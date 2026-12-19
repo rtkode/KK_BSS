@@ -1,4 +1,5 @@
 import { CountUp } from "@/app/CountUp";
+import { StatePill, stateCard, type CardState } from "@/app/CardState";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, FilePen, MessageSquare, Phone, Search, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -79,7 +80,7 @@ function Card({ p, onOpen }: { p: P; onOpen: () => void }) {
   const t = useT();
   const cat = useCatalog();
   const c = p.card;
-  const bar = !c ? "before:bg-slate-300" : c.status === "active" ? "before:bg-emerald-500" : "before:bg-amber-400";
+  const st: CardState = !c ? "off" : c.status === "active" ? "live" : "part";
   const services = c ? [
     { key: "data", icon: Wifi, n: c.data },
     { key: "voice", icon: Phone, n: c.voice },
@@ -87,17 +88,15 @@ function Card({ p, onOpen }: { p: P; onOpen: () => void }) {
   ] : [];
   return (
     <button type="button" onClick={onOpen}
-      className={cx("shadow-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 before:absolute before:inset-x-0 before:top-0 before:h-1", bar)}>
+      className={cx("shadow-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40", stateCard(st))} data-state={st}>
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0">
           <span className="block truncate font-medium text-slate-900">{p.name}</span>
           <span className="block truncate text-xs text-slate-500">{p.parent_name ? t("suppliers.partnerCards.under", { name: p.parent_name }) : cat.tenantType(p.type)}</span>
         </span>
         {c ? (
-          <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset", c.status === "active" ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-amber-50 text-amber-700 ring-amber-600/20")}>
-            {t(`suppliers.partnerCards.status.${c.status}`)} · v{c.version}
-          </span>
-        ) : <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">{t("suppliers.partnerCards.noCard")}</span>}
+          <StatePill state={st}>{t(`suppliers.partnerCards.status.${c.status}`)} · v{c.version}</StatePill>
+        ) : <StatePill state="off">{t("suppliers.partnerCards.noCard")}</StatePill>}
       </div>
 
       {c ? (

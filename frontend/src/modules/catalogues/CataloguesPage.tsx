@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
+import { NeedBar, StatePill, byState, legendOf, stateCard, StateLegend, type CardState } from "@/app/CardState";
 import { PartnerLogo, PartnerStatus, tierOf } from "@/modules/network/partners";
 import { useT } from "@/i18n";
 import { Alert, Button, Spinner, cx } from "@/ui";
 import { Flag } from "@/modules/geo/geo";
 import {
-  CatalogueStatus, KINDS, catIcon, money, useCatalogueAccounts, useCatalogues, type AccountRow, type CatalogueSummary, type CataloguesOut, type Kind,
+  KINDS, catIcon, money, useCatalogueAccounts, useCatalogues, type AccountRow, type CatalogueSummary, type CataloguesOut, type Kind,
 } from "./catalogues";
 import { killedOn } from "./KillConfirm";
 import { KindViews } from "./KindViews";
@@ -54,6 +55,7 @@ function Dashboard({ list, open }: { list: AccountRow[]; open: (id: string) => v
   const me = useMe().data;
   const canManage = !!me?.permissions.includes("catalogue.manage");
   const [search, setSearch] = useState("");
+  const [pick, setPick] = useState<CardState | null>(null);
   // Active partners first; when none is active yet (all still onboarding), show them all.
   const [which, setWhich] = useState<"active" | "selling" | "all">(() => (list.some((a) => a.status === "active") ? "active" : "all"));
   const shown = list.filter((a) =>
@@ -87,11 +89,12 @@ function Dashboard({ list, open }: { list: AccountRow[]; open: (id: string) => v
         </div>
         <Segmented value={which} onChange={setWhich} options={[["active", t("catalogues.dash.active")], ["selling", t("catalogues.dash.withSales")], ["all", t("catalogues.filter.all")]]} />
       </div>
+      <StateLegend value={pick} onPick={setPick} items={legendOf(shown, accState, { live: t("catalogues.st.live"), part: t("catalogues.st.part"), off: t("catalogues.st.off") })} />
       {shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-slate-500">{t("catalogues.noMatch")}</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((a) => <PartnerWidget key={a.id} a={a} open={() => open(a.id)}
+          {byState(shown.filter((a) => !pick || accState(a) === pick), accState, (a) => a.own).map((a) => <PartnerWidget key={a.id} a={a} open={() => open(a.id)}
             add={canManage && a.rate_card ? () => nav(`/catalogues/new?tenant=${a.id}`) : undefined} />)}
         </div>
       )}
@@ -99,8 +102,14 @@ function Dashboard({ list, open }: { list: AccountRow[]; open: (id: string) => v
   );
 }
 
+/** Selling = live; rate card but nothing on sale = half way; no rate card or partner not active = off. */
+function accState(a: AccountRow): CardState {
+  return !a.rate_card || (a.status !== "active" && !a.own) ? "off" : a.on_sale > 0 ? "live" : "part";
+}
+
 function PartnerWidget({ a, open, add }: { a: AccountRow; open: () => void; add?: () => void }) {
   const t = useT();
+  const st = accState(a);
   const tier = tierOf(a.type, a.parent_type);
   const stats = [
     [t("catalogues.dash.total"), a.catalogues],
@@ -109,17 +118,17 @@ function PartnerWidget({ a, open, add }: { a: AccountRow; open: () => void; add?
     [t("catalogues.dash.countries"), a.countries],
   ] as const;
   return (
-    <div className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300">
+    <div data-state={st} className={cx("group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300", stateCard(st))}>
       <button type="button" onClick={open} className="flex flex-1 flex-col p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-t-2xl">
         <div className="flex w-full items-start gap-3">
-          <PartnerLogo name={a.name} url={a.logo_url} className="size-11 rounded-xl text-sm" />
+          <PartnerLogo name={a.name} url={a.logo_url} className="sc-dim size-11 rounded-xl text-sm" />
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
             <p className="truncate text-xs text-slate-500">
               {t(`catalogues.dash.tier.${tier}`)}{a.parent_name ? ` · ${t("catalogues.dash.under", { name: a.parent_name })}` : ""}
             </p>
           </div>
-          <PartnerStatus status={a.status} />
+          {a.status !== "active" ? <PartnerStatus status={a.status} /> : <StatePill state={st}>{t(`catalogues.st.pill.${st}`)}</StatePill>}
         </div>
         <div className="mt-4 grid w-full grid-cols-4 gap-2">
           {stats.map(([label, v]) => (
@@ -132,12 +141,13 @@ function PartnerWidget({ a, open, add }: { a: AccountRow; open: () => void; add?
         <div className="mt-3 flex w-full flex-wrap gap-1.5 text-xs">
           {a.rate_card
             ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{t("catalogues.dash.card", { card: a.rate_card })}</span>
-            : <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">{t("catalogues.noCardShort")}</span>}
+            : null}
           {a.drafts > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t("catalogues.dash.drafts", { count: a.drafts })}</span>}
           {a.below_cost > 0 && <span className="rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-700">{t("catalogues.belowCount", { count: a.below_cost })}</span>}
         </div>
       </button>
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
+      {!a.rate_card && <button type="button" onClick={open} className="block w-full text-left"><NeedBar action={<>{t("catalogues.dash.open")}<ArrowRight className="size-3.5" /></>}>{t("catalogues.noCardShort")}</NeedBar></button>}
+      <div className={cx("flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5", !a.rate_card && "hidden")}>
         <button type="button" onClick={open} className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
           {a.catalogues ? t("catalogues.dash.view") : t("catalogues.dash.open")}<ArrowRight className="size-4" />
         </button>
@@ -319,11 +329,12 @@ function CatalogueTile({ c }: { c: CatalogueSummary }) {
   const t = useT();
   const links = useAccountLinks();
   const killed = c.status === "killed";
+  const st: CardState = c.status === "active" ? "live" : c.status === "draft" ? "part" : "off";
   const Icon = catIcon(c.icon);
   const flags = c.countries.slice(0, 8);
   return (
-    <Link to={links.catalogue(c.id)} className={cx("group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300", killed && "opacity-90 grayscale-[60%]")}>
-      <div className="relative h-28 bg-gradient-to-br from-brand/15 via-slate-100 to-white">
+    <Link to={links.catalogue(c.id)} data-state={st} className={cx("group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300", stateCard(st), killed && "opacity-90")}>
+      <div className="sc-dim relative h-28 bg-gradient-to-br from-brand/15 via-slate-100 to-white">
         {c.image_url && <img src={c.image_url} alt="" className="absolute inset-0 size-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
         <span className="absolute bottom-3 left-4 flex size-11 items-center justify-center rounded-xl bg-white/95 text-brand shadow-sm"><Icon className="size-5" /></span>
@@ -338,7 +349,7 @@ function CatalogueTile({ c }: { c: CatalogueSummary }) {
             <h3 className="truncate font-semibold text-slate-900 group-hover:text-brand">{c.name}</h3>
             <p className="text-xs text-slate-500">{t(`catalogues.kind.${c.kind}`)} · {t("catalogues.countries", { count: c.countries.length })}{c.supplier_name ? ` · ${c.supplier_name}` : ""}{c.supply_type && c.supply_type !== "travel" ? ` · ${t(`supply.types.${c.supply_type}`)}` : ""}</p>
           </div>
-          <CatalogueStatus status={c.status} />
+          <StatePill state={st}>{t(`catalogues.status.${c.status}`)}</StatePill>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-1">
           {flags.map((iso) => <Flag key={iso} iso2={iso} className="h-3.5 w-5 rounded-[2px] ring-1 ring-slate-200" />)}

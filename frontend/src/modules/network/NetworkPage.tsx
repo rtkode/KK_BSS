@@ -9,6 +9,7 @@ import { getLanguage, useT } from "@/i18n";
 import { useFmt } from "@/modules/dashboard/widgets";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { StatePill, stateCard, type CardState } from "@/app/CardState";
 import { PartnerLogo, PartnerStatus, tierOf, usePartners, type PartnerRow } from "./partners";
 import { StageChip, StageTrack, needed, nextStage, openStages, stageHref } from "./Stages";
 
@@ -307,13 +308,15 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
   const everyone = branchOf(n);
   const branch = everyone.filter((b) => !filtering || visible.has(b.n.id));
   const [open, setOpen] = useState(filtering && branch.length > 0);
+  // Running = live, still onboarding = half way, suspended / switched off = off.
+  const st: CardState = n.status === "suspended" ? "off" : n.status !== "active" || nextStage(n.stages ?? []) ? "part" : "live";
   return (
-    <article className="group/card rounded-xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-[0_6px_24px_-12px_rgba(15,23,42,0.25)] hover:ring-slate-300">
+    <article data-state={st} className={cx("group/card rounded-xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-[0_6px_24px_-12px_rgba(15,23,42,0.25)] hover:ring-slate-300", stateCard(st))}>
       <div role="link" tabIndex={0} onClick={() => nav(`/network/${n.id}`)} onKeyDown={(e) => e.key === "Enter" && nav(`/network/${n.id}`)}
         className="cursor-pointer rounded-t-xl px-4 pb-1 pt-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <PartnerLogo name={n.name} url={n.logo_url} tier={n.tier} className="size-10 rounded-xl text-xs" />
+            <PartnerLogo name={n.name} url={n.logo_url} tier={n.tier} className="sc-dim size-10 rounded-xl text-xs" />
             <span className={cx("absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-white", DOT[n.status])} title={t(`partners.status.${n.status}`)} />
           </div>
           <div className="min-w-0 flex-1">
@@ -324,6 +327,7 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
               {n.status !== "active" && <> · <span className={n.status === "onboarding" ? "text-amber-700" : "text-red-700"}>{t(`partners.status.${n.status}`)}</span></>}
             </p>
           </div>
+          {st === "off" && <StatePill state="off">{t(`partners.status.${n.status}`)}</StatePill>}
           <ArrowRight className="size-4 shrink-0 -translate-x-1 text-slate-300 opacity-0 transition group-hover/card:translate-x-0 group-hover/card:opacity-100" />
         </div>
 

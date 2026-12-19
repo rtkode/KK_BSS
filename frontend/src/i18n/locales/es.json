@@ -6505,6 +6505,16 @@
       "zoneTagHint": "Zona ya creada en el proveedor ({name}): se reutiliza, solo se hacen las llamadas de paquetes.",
       "reused": "Reutiliza la zona {name}",
       "reusedNote": "Sin llamada de zona: este país ya tiene la zona {id} ({name}) en el proveedor, así que solo se hacen las llamadas de paquetes."
+    },
+    "st": {
+      "live": "Vendiendo",
+      "part": "Tarifa, nada a la venta",
+      "off": "Sin tarifa",
+      "pill": {
+        "live": "Vendiendo",
+        "part": "Nada a la venta",
+        "off": "Sin configurar"
+      }
     }
   },
   "promos": {
@@ -6827,6 +6837,16 @@
       "terms": "Letra pequeña",
       "termsPh": "Por ejemplo: Una oferta por pedido. No acumulable con otros códigos.",
       "note": "La tienda muestra como mucho {max} ofertas a la vez, primero las que terminan antes, con cuenta atrás si la promoción tiene fecha de fin. Sale de la tienda sola al terminar."
+    },
+    "st": {
+      "live": "Promoción activa",
+      "part": "Vende, sin promoción",
+      "off": "Nada a la venta",
+      "pill": {
+        "live": "Activa",
+        "part": "Sin promoción",
+        "off": "Apagada"
+      }
     }
   },
   "storefronts": {
@@ -7044,6 +7064,14 @@
       "server_missing": "El servidor Next.js de tiendas aún no está configurado en esta plataforma (NEXTJS_STORE_URL). Mientras tanto, la tienda muestra la plantilla de abajo, o una página de \"arrancando\" si no hay ninguna.",
       "templateFallback": "Plantilla (opcional con Next.js)",
       "templateFallbackHint": "Emosim lo dibuja el servidor Next.js con su propio diseño y todos sus ajustes. Las demás plantillas reciben un diseño Next.js sencillo (se usan sus textos de titular) y se muestran tal cual solo mientras el servidor Next.js no está disponible."
+    },
+    "st": {
+      "live": "Abierta",
+      "part": "Activada, aún no puede abrir",
+      "off": "Cerrada",
+      "noRetail": "No habilitado para tienda",
+      "closed": "La tienda está cerrada",
+      "held": "Aún no puede abrir"
     }
   },
   "payments": {
@@ -7232,7 +7260,15 @@
       "testOn": "Activa en modo de prueba: la tienda solo acepta pagos de prueba. Cambia a modo real cuando quieras.",
       "liveOn": "Activa: la tienda cobra pagos reales.",
       "currencyNo": "Esta pasarela no cobra en {currency} (solo {list}), así que el pago de la tienda sigue cerrado.",
-      "unassign": "Quitar esta pasarela"
+      "unassign": "Quitar esta pasarela",
+      "st": {
+        "live": "Cobrando",
+        "part": "Modo de prueba",
+        "off": "Sin pasarela de pago"
+      },
+      "noGatewayShort": "Sin configurar",
+      "setUpGateway": "Configurar",
+      "needActivate": "Pasarela asignada pero no activada"
     },
     "orders": {
       "title": "Pagos recientes",
@@ -12770,6 +12806,13 @@
       "flame": "Llama",
       "rocket": "Cohete",
       "gift": "Regalo"
+    },
+    "st": {
+      "live": "Funcionando",
+      "part": "Requiere atención",
+      "off": "Sin configurar",
+      "setUp": "Configurar",
+      "need": "Los suscriptores aún no pueden comprar tokens"
     }
   },
   "builder": {

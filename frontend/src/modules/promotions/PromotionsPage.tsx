@@ -6,6 +6,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Button, Spinner, cx } from "@/ui";
+import { NeedBar, StatePill, byState, legendOf, stateCard, StateLegend, type CardState } from "@/app/CardState";
 import { PartnerLogo, tierOf } from "@/modules/network/partners";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { PromoTicket, usePromoAccounts, usePromotions, type PromoAccount, type PromoState } from "./promotions";
@@ -47,6 +48,7 @@ function Dashboard({ list, open }: { list: PromoAccount[]; open: (id: string) =>
   const nav = useNavigate();
   const canManage = !!useMe().data?.permissions.includes("promo.manage");
   const [search, setSearch] = useState("");
+  const [pick, setPick] = useState<CardState | null>(null);
   const [which, setWhich] = useState<"selling" | "running" | "all">(() => (list.some((a) => a.catalogues_on_sale > 0) ? "selling" : "all"));
   const shown = list.filter((a) =>
     (which === "all" || (which === "selling" ? a.catalogues_on_sale > 0 : a.live + a.scheduled > 0))
@@ -65,9 +67,10 @@ function Dashboard({ list, open }: { list: PromoAccount[]; open: (id: string) =>
         <SearchBox value={search} onChange={setSearch} placeholder={t("catalogues.dash.search")} />
         <Segmented value={which} onChange={setWhich} options={[["selling", t("promos.dash.selling")], ["running", t("promos.dash.running")], ["all", t("catalogues.filter.all")]]} />
       </div>
+      <StateLegend value={pick} onPick={setPick} items={legendOf(shown, promoState, { live: t("promos.st.live"), part: t("promos.st.part"), off: t("promos.st.off") })} />
       {shown.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">{t("catalogues.noMatch")}</p> : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {shown.map((a) => (
+          {byState(shown.filter((a) => !pick || promoState(a) === pick), promoState, (a) => a.own).map((a) => (
             <AccountCard key={a.id} a={a} open={() => open(a.id)}
               add={canManage && a.catalogues_on_sale > 0 ? () => nav(`/promotions/new?tenant=${a.id}`) : undefined} />
           ))}
@@ -77,13 +80,19 @@ function Dashboard({ list, open }: { list: PromoAccount[]; open: (id: string) =>
   );
 }
 
+/** A promotion running = live; selling but no promotion running = half way; nothing on sale = off. */
+function promoState(a: PromoAccount): CardState {
+  return !a.catalogues_on_sale ? "off" : a.live > 0 ? "live" : "part";
+}
+
 function AccountCard({ a, open, add }: { a: PromoAccount; open: () => void; add?: () => void }) {
   const t = useT();
+  const st = promoState(a);
   const stats = [[t("promos.kpi.live"), a.live], [t("promos.kpi.scheduled"), a.scheduled], [t("promos.kpi.drafts"), a.drafts]] as const;
   return (
-    <div className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300">
+    <div data-state={st} className={cx("group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300", stateCard(st))}>
       <button type="button" onClick={open} className="flex flex-1 items-center gap-3 rounded-t-2xl p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
-        <PartnerLogo name={a.name} url={a.logo_url} className="size-10 rounded-xl text-sm" />
+        <PartnerLogo name={a.name} url={a.logo_url} className="sc-dim size-10 rounded-xl text-sm" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
           <p className="truncate text-xs text-slate-500">
@@ -96,12 +105,14 @@ function AccountCard({ a, open, add }: { a: PromoAccount; open: () => void; add?
           ))}
         </div>
       </button>
+      {st === "off" ? <button type="button" onClick={open} className="block w-full text-left"><NeedBar action={<>{t("promos.dash.view", { count: a.promotions })}<ArrowRight className="size-3.5" /></>}>{t("promos.dash.nothingOnSale")}</NeedBar></button> : (
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2">
+        <StatePill state={st}>{t(`promos.st.pill.${st}`)}</StatePill>
         <button type="button" onClick={open} className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">
           {t("promos.dash.view", { count: a.promotions })}<ArrowRight className="size-3.5" />
         </button>
         {add && <button type="button" onClick={add} className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-brand"><Plus className="size-3.5" />{t("promos.new")}</button>}
-      </div>
+      </div>)}
     </div>
   );
 }

@@ -6227,6 +6227,16 @@
       "zoneTagHint": "Zone already made at the supplier ({name}): reused, only the package calls are made.",
       "reused": "Reusing zone {name}",
       "reusedNote": "No zone call: this country already has zone {id} ({name}) at the supplier, so only the package calls below are made."
+    },
+    "st": {
+      "live": "Selling",
+      "part": "Rate card, nothing on sale",
+      "off": "No rate card",
+      "pill": {
+        "live": "Selling",
+        "part": "Nothing on sale",
+        "off": "Not set up"
+      }
     }
   },
   "promos": {
@@ -6549,6 +6559,16 @@
       "terms": "Small print",
       "termsPh": "For example: One offer per order. Not with other promo codes.",
       "note": "The shop shows at most {max} offers at once, ending soonest first, with a countdown when the promotion has an end date. It leaves the shop by itself when it ends."
+    },
+    "st": {
+      "live": "Promotion running",
+      "part": "Selling, no promotion",
+      "off": "Nothing on sale",
+      "pill": {
+        "live": "Running",
+        "part": "No promotion",
+        "off": "Off"
+      }
     }
   },
   "storefronts": {
@@ -6766,6 +6786,14 @@
       "server_missing": "The Next.js storefront server isn't set up on this platform yet (NEXTJS_STORE_URL). Until it is, the shop shows the template below, or a \"starting up\" page if none is picked.",
       "templateFallback": "Template (optional with Next.js)",
       "templateFallbackHint": "Emosim is drawn by the Next.js server in its own design, with all its settings. Other templates get a simple Next.js design (their headline and text settings are used) and show as they are only while the Next.js server is away."
+    },
+    "st": {
+      "live": "Open",
+      "part": "On, can't open yet",
+      "off": "Closed",
+      "noRetail": "Not enabled for storefront",
+      "closed": "Shop is closed",
+      "held": "Can't open yet"
     }
   },
   "payments": {
@@ -6954,7 +6982,15 @@
       "testOn": "On in test mode: the shop takes test payments only. Switch to live mode when you're ready.",
       "liveOn": "On: the shop takes real payments.",
       "currencyNo": "This gateway doesn't charge in {currency} (only {list}), so the shop's checkout stays closed.",
-      "unassign": "Take this gateway away"
+      "unassign": "Take this gateway away",
+      "st": {
+        "live": "Taking payments",
+        "part": "Test mode",
+        "off": "No payment gateway"
+      },
+      "noGatewayShort": "Not set up",
+      "setUpGateway": "Set up",
+      "needActivate": "Gateway assigned but not switched on"
     },
     "orders": {
       "title": "Recent payments",
@@ -12492,6 +12528,13 @@
       "flame": "Flame",
       "rocket": "Rocket",
       "gift": "Gift"
+    },
+    "st": {
+      "live": "Working",
+      "part": "Needs attention",
+      "off": "Not set up",
+      "setUp": "Set up",
+      "need": "Subscribers can't buy tokens yet"
     }
   },
   "builder": {

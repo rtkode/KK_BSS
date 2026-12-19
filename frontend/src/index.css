@@ -572,6 +572,51 @@ body {
 [data-mode="dark"] .kpi-hero { --kpi-tint: 30%; --kpi-mark: 0.16; }
 [data-mode="dark"] .kpi-hero .kpi-value { color: color-mix(in oklab, var(--kpi) 45%, white); }
 
+/*
+ * Card states (app/CardState.tsx). The card itself says whether its subject works:
+ * live = green edge + faint green wash; part = amber edge (test, draft, closed);
+ * off = an empty, dashed, hatched slot with a greyed logo, so "not set up" reads before any label.
+ * Unlayered on purpose: it must beat the card's bg-white / ring / shadow utilities.
+ */
+.sc { --sc: transparent; position: relative; isolation: isolate; overflow: hidden; }
+.sc::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; z-index: 2;
+  background: var(--sc); pointer-events: none;
+}
+.sc-live { --sc: oklch(69.6% 0.17 162.48); }
+.sc-part { --sc: oklch(76.9% 0.188 70.08); }
+.sc-live, .sc-part {
+  background-image: linear-gradient(100deg, color-mix(in oklab, var(--sc) 9%, transparent), transparent 45%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sc) 30%, var(--color-slate-200));
+}
+.sc-live:hover, .sc-part:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sc) 55%, transparent), 0 14px 30px -18px color-mix(in oklab, var(--sc) 70%, transparent);
+}
+.sc-off {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-slate-300) 26%, transparent) 0 1px, transparent 1px 9px);
+  box-shadow: none;
+  border-color: transparent;
+  outline: 1.5px dashed var(--color-slate-300);
+  outline-offset: -1.5px;
+}
+.sc-off:hover { outline-color: var(--color-slate-400); background-color: color-mix(in oklab, var(--color-slate-100) 45%, transparent); box-shadow: none; transform: none; }
+.sc-off :is(h3, h4) { color: var(--color-slate-500); }
+.sc-off .sc-dim { filter: grayscale(1); opacity: 0.5; transition: filter 0.2s ease, opacity 0.2s ease; }
+.sc-off:hover .sc-dim { filter: grayscale(0.4); opacity: 0.8; }
+.sc-off > .border-t, .sc-off .sc-need { border-top: 1px dashed var(--color-slate-300); }
+.sc-off .sc-need { background: color-mix(in oklab, oklch(76.9% 0.188 70.08) 9%, transparent); }
+.sc-pulse { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); animation: sc-pulse 2.4s ease-out infinite; }
+@keyframes sc-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); } 70%, 100% { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0); } }
+@media (prefers-reduced-motion: reduce) { .sc-pulse { animation: none; } }
+/* Legend swatches: tiny copies of the three card looks. */
+.sc-swatch { display: inline-block; width: 1.1rem; height: 0.8rem; border-radius: 0.25rem; }
+.sc-swatch-live { background: linear-gradient(90deg, oklch(69.6% 0.17 162.48) 0 3px, color-mix(in oklab, oklch(69.6% 0.17 162.48) 14%, var(--color-surface, #fff)) 3px); box-shadow: inset 0 0 0 1px color-mix(in oklab, oklch(69.6% 0.17 162.48) 40%, transparent); }
+.sc-swatch-part { background: linear-gradient(90deg, oklch(76.9% 0.188 70.08) 0 3px, color-mix(in oklab, oklch(76.9% 0.188 70.08) 14%, var(--color-surface, #fff)) 3px); box-shadow: inset 0 0 0 1px color-mix(in oklab, oklch(76.9% 0.188 70.08) 45%, transparent); }
+.sc-swatch-off { outline: 1.5px dashed var(--color-slate-400); outline-offset: -1.5px; background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-slate-400) 40%, transparent) 0 1px, transparent 1px 4px); }
+[data-mode="dark"] .sc-live, [data-mode="dark"] .sc-part { background-image: linear-gradient(100deg, color-mix(in oklab, var(--sc) 16%, transparent), transparent 50%); }
+[data-mode="dark"] .sc-off { background-color: color-mix(in oklab, var(--color-paper) 35%, transparent); }
+
 /* Key figure that just changed after fresh data (app/CountUp.tsx): a short glow so the eye catches it. */
 @keyframes count-flash {
   0% { background-color: color-mix(in srgb, var(--brand-primary) 22%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-primary) 22%, transparent); }
