@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, func, select
 
+from app.core import catalog
 from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require, tenant_in_scope
 from app.core.security import hash_password
 from app.models import (
@@ -98,6 +99,28 @@ class PermissionOut(BaseModel):
     key: str
     module_key: str
     description: str
+
+
+class AccessRight(BaseModel):
+    key: str
+    description: str
+    # A read-only right ("Partial" access starts from these).
+    view: bool
+    # The caller holds it, so it can go into a role they create or change.
+    grantable: bool
+
+
+class AccessSection(BaseModel):
+    key: str
+    name: str
+    rights: list[AccessRight]
+
+
+class AccessModule(BaseModel):
+    key: str
+    name: str
+    description: str
+    sections: list[AccessSection]
 
 
 class RoleOut(BaseModel):
@@ -427,6 +450,36 @@ def list_permissions(db: DbDep, ctx: UsersView) -> list[PermissionOut]:
         for p in rows
         if p.key in ctx.permissions
     ]
+
+
+@router.get("/access-map", response_model=list[AccessModule])
+def access_map(ctx: UsersView) -> list[AccessModule]:
+    """Every module, its sub-modules and their rights, for the role editor's access grid."""
+    descriptions = {p.key: p.description for p in catalog.PERMISSIONS}
+    out: list[AccessModule] = []
+    for m in sorted(catalog.MODULES, key=lambda m: m.sort_order):
+        sections = [
+            AccessSection(
+                key=s.key,
+                name=s.name,
+                rights=[
+                    AccessRight(
+                        key=k,
+                        description=descriptions[k],
+                        view=k.endswith(".view"),
+                        grantable=k in ctx.grantable,
+                    )
+                    for k in s.permissions
+                ],
+            )
+            for s in catalog.ACCESS_SECTIONS
+            if s.module_key == m.key
+        ]
+        if sections:
+            out.append(
+                AccessModule(key=m.key, name=m.name, description=m.description, sections=sections)
+            )
+    return out
 
 
 def _role_out(db: DbDep, ctx: SessionContext, role: Role) -> RoleOut:

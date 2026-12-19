@@ -15,6 +15,8 @@ export function useCatalog() {
     moduleText: (key: string, text: string) => tOr(`catalog.modules.${key}.description`, text),
     part: (key: string, name: string) => tOr(`catalog.parts.${seg(key)}.name`, name),
     partText: (key: string, text: string) => tOr(`catalog.parts.${seg(key)}.description`, text),
+    /** A sub-module as the role editor groups rights. */
+    section: (key: string, name: string) => tOr(`catalog.sections.${seg(key)}`, name),
     permission: (key: string, text: string) => tOr(`catalog.permissions.${seg(key)}`, text),
     scope: (key: string, text: string) => tOr(`catalog.scopes.${seg(key)}`, text),
     /** A role by key; `name`/`text` are the server's (custom roles fall through to them). */

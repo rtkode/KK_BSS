@@ -823,6 +823,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Access Map
+         * @description Every module, its sub-modules and their rights, for the role editor's access grid.
+         */
+        get: operations["access_map_api_v1_access_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -9773,6 +9793,37 @@ export interface components {
             parts?: {
                 [key: string]: boolean;
             };
+        };
+        /** AccessModule */
+        AccessModule: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Sections */
+            sections: components["schemas"]["AccessSection"][];
+        };
+        /** AccessRight */
+        AccessRight: {
+            /** Key */
+            key: string;
+            /** Description */
+            description: string;
+            /** View */
+            view: boolean;
+            /** Grantable */
+            grantable: boolean;
+        };
+        /** AccessSection */
+        AccessSection: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Rights */
+            rights: components["schemas"]["AccessRight"][];
         };
         /** Account */
         Account: {
@@ -29158,6 +29209,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionOut"][];
+                };
+            };
+        };
+    };
+    access_map_api_v1_access_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessModule"][];
                 };
             };
         };

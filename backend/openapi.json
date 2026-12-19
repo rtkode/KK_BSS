@@ -2238,6 +2238,32 @@
         }
       }
     },
+    "/api/v1/access-map": {
+      "get": {
+        "tags": [
+          "users and roles"
+        ],
+        "summary": "Access Map",
+        "description": "Every module, its sub-modules and their rights, for the role editor's access grid.",
+        "operationId": "access_map_api_v1_access_map_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccessModule"
+                  },
+                  "type": "array",
+                  "title": "Response Access Map Api V1 Access Map Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/roles": {
       "get": {
         "tags": [
@@ -31964,6 +31990,91 @@
           "modules"
         ],
         "title": "AccessIn"
+      },
+      "AccessModule": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/AccessSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "sections"
+        ],
+        "title": "AccessModule"
+      },
+      "AccessRight": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "view": {
+            "type": "boolean",
+            "title": "View"
+          },
+          "grantable": {
+            "type": "boolean",
+            "title": "Grantable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "description",
+          "view",
+          "grantable"
+        ],
+        "title": "AccessRight"
+      },
+      "AccessSection": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rights": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRight"
+            },
+            "type": "array",
+            "title": "Rights"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "rights"
+        ],
+        "title": "AccessSection"
       },
       "Account": {
         "properties": {

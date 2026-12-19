@@ -3,11 +3,12 @@ import { useState, type FormEvent } from "react";
 import { api, call, type Role } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { keys } from "@/app/queries";
-import { Alert, Badge, Button, Card, Check, Field, Modal, Spinner } from "@/ui";
+import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner } from "@/ui";
 import { useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { UsersPanel } from "./UsersPanel";
 import { useCan } from "@/app/access";
+import { AccessGrid, LevelChip, moduleLevel, useAccessMap } from "./AccessGrid";
 
 export function UsersPage() {
   const t = useT();
@@ -19,45 +20,61 @@ export function UsersPage() {
   );
 }
 
+type Editing = { role: Role | null; copyOf?: Role; readOnly?: boolean };
+
 export function RolesPage() {
   const t = useT();
   const cat = useCatalog();
   const roles = useQuery({ queryKey: keys.roles(), queryFn: () => call(api.GET("/api/v1/roles")) });
-  const [editing, setEditing] = useState<Role | "new" | null>(null);
+  const map = useAccessMap();
+  const [editing, setEditing] = useState<Editing | null>(null);
   const canManage = useCan("roles.manage");
+  const roleName = (r: Role) => (r.is_system ? cat.role(r.key, r.name) : r.name);
   return (
     <>
       <PageHeader refresh title={t("roles.title")} subtitle={t("roles.subtitle")}
-        actions={canManage && <Button onClick={() => setEditing("new")}>{t("roles.new")}</Button>} />
+        actions={canManage && <Button onClick={() => setEditing({ role: null })}>{t("roles.new")}</Button>} />
       <Card>
         {roles.isPending && <Spinner />}
         {roles.error && <Alert>{roles.error.message}</Alert>}
         <ul className="divide-y divide-slate-100">
-          {roles.data?.map((r) => (
-            <li key={r.id} className="flex items-start justify-between gap-4 py-3">
-              <div>
-                <p className="font-medium text-slate-800">{r.is_system ? cat.role(r.key, r.name) : r.name} {r.is_system ? <Badge>{t("roles.builtIn")}</Badge> : <Badge tone="blue">{t("roles.custom")}</Badge>}</p>
-                {r.description && <p className="text-sm text-slate-600">{r.is_system ? cat.roleText(r.key, r.description) : r.description}</p>}
-                <p className="mt-1 text-xs text-slate-500">{t("roles.permissionCount", { count: r.permissions.length })} · {t("roles.userCount", { count: r.user_count })}</p>
-              </div>
-              {r.editable && <Button variant="secondary" onClick={() => setEditing(r)}>{t("common.edit")}</Button>}
-            </li>
-          ))}
+          {roles.data?.map((r) => {
+            const chips = (map.data ?? []).map((m) => ({ m, level: moduleLevel(m, r.permissions) })).filter((x) => x.level !== "none");
+            return (
+              <li key={r.id} className="flex items-start justify-between gap-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-800">{roleName(r)} {r.is_system ? <Badge>{t("roles.builtIn")}</Badge> : <Badge tone="blue">{t("roles.custom")}</Badge>}</p>
+                  {r.description && <p className="text-sm text-slate-600">{r.is_system ? cat.roleText(r.key, r.description) : r.description}</p>}
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {chips.map(({ m, level }) => <LevelChip key={m.key} level={level}>{cat.module(m.key, m.name)}</LevelChip>)}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">{t("roles.permissionCount", { count: r.permissions.length })} · {t("roles.userCount", { count: r.user_count })}</p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  {r.editable
+                    ? <Button variant="secondary" onClick={() => setEditing({ role: r })}>{t("common.edit")}</Button>
+                    : <Button variant="secondary" onClick={() => setEditing({ role: r, readOnly: true })}>{t("roles.seeAccess")}</Button>}
+                  {canManage && r.grantable && <Button variant="secondary" onClick={() => setEditing({ role: null, copyOf: r })}>{t("roles.copy")}</Button>}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </Card>
-      {editing && <RoleEditor role={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && <RoleEditor {...editing} roles={roles.data ?? []} roleName={roleName} onClose={() => setEditing(null)} />}
     </>
   );
 }
 
-function RoleEditor({ role, onClose }: { role: Role | null; onClose: () => void }) {
+function RoleEditor({ role, copyOf, readOnly, roles, roleName, onClose }: Editing & {
+  roles: Role[]; roleName: (r: Role) => string; onClose: () => void;
+}) {
   const t = useT();
-  const cat = useCatalog();
   const qc = useQueryClient();
-  const perms = useQuery({ queryKey: keys.permissions, queryFn: () => call(api.GET("/api/v1/permissions")) });
-  const [name, setName] = useState(role?.name ?? "");
+  const map = useAccessMap();
+  const [name, setName] = useState(role?.name ?? (copyOf ? t("roles.copyName", { name: roleName(copyOf) }) : ""));
   const [description, setDescription] = useState(role?.description ?? "");
-  const [selected, setSelected] = useState<string[]>(role?.permissions ?? []);
+  const [selected, setSelected] = useState<string[]>(role?.permissions ?? copyOf?.permissions ?? []);
   const done = () => { void qc.invalidateQueries({ queryKey: ["roles"] }); onClose(); };
   const save = useMutation({
     mutationFn: () => {
@@ -72,34 +89,38 @@ function RoleEditor({ role, onClose }: { role: Role | null; onClose: () => void 
     mutationFn: () => call(api.DELETE("/api/v1/roles/{role_id}", { params: { path: { role_id: role!.id } } })),
     onSuccess: done,
   });
-  const groups = new Map<string, { key: string; description: string }[]>();
-  for (const p of perms.data ?? []) groups.set(p.module_key, [...(groups.get(p.module_key) ?? []), p]);
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
+  const sources = roles.filter((r) => r.grantable && r.id !== role?.id);
+  const title = readOnly && role ? t("roles.accessTitle", { name: roleName(role) }) : role ? t("roles.editTitle", { name: role.name }) : t("roles.new");
 
   return (
-    <Modal title={role ? t("roles.editTitle", { name: role.name }) : t("roles.new")} onClose={onClose} wide>
+    <Modal title={title} onClose={onClose} wide="xl">
       <form className="space-y-4" onSubmit={submit}>
-        <Field label={t("roles.name")} name="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-        <Field label={t("roles.description")} name="description" maxLength={255} value={description} onChange={(e) => setDescription(e.target.value)} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[...groups].map(([module, list]) => (
-            <fieldset key={module} className="space-y-2">
-              <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500">{cat.module(module, module.replace("_", " "))}</legend>
-              {list.map((p) => (
-                <Check key={p.key} label={cat.permission(p.key, p.description)} checked={selected.includes(p.key)}
-                  onChange={(on) => setSelected(on ? [...selected, p.key] : selected.filter((k) => k !== p.key))} />
-              ))}
-            </fieldset>
-          ))}
-        </div>
-        {(save.error ?? remove.error) && <Alert>{(save.error ?? remove.error)?.message}</Alert>}
-        <div className="flex justify-between gap-2">
-          <div>{role && <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("roles.delete")}</Button>}</div>
-          <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-            <Button type="submit" busy={save.isPending} disabled={selected.length === 0}>{t("roles.save")}</Button>
+        {!readOnly && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("roles.name")} name="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+            <Field label={t("roles.description")} name="description" maxLength={255} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
-        </div>
+        )}
+        {!readOnly && sources.length > 0 && (
+          <Select label={t("roles.startFrom")} value="" onChange={(e) => { const r = sources.find((x) => x.id === e.target.value); if (r) setSelected(r.permissions); }}
+            options={[{ value: "", label: t("roles.startFromPick") }, ...sources.map((r) => ({ value: r.id, label: roleName(r) }))]} />
+        )}
+        {map.isPending && <Spinner />}
+        {map.error && <Alert>{map.error.message}</Alert>}
+        {map.data && <AccessGrid map={map.data} selected={selected} onChange={setSelected} readOnly={readOnly} />}
+        {(save.error ?? remove.error) && <Alert>{(save.error ?? remove.error)?.message}</Alert>}
+        {readOnly ? (
+          <div className="flex justify-end"><Button type="button" variant="secondary" onClick={onClose}>{t("common.close")}</Button></div>
+        ) : (
+          <div className="flex justify-between gap-2">
+            <div>{role && <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("roles.delete")}</Button>}</div>
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+              <Button type="submit" busy={save.isPending} disabled={selected.length === 0}>{t("roles.save")}</Button>
+            </div>
+          </div>
+        )}
       </form>
     </Modal>
   );
