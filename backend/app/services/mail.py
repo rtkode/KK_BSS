@@ -299,18 +299,21 @@ def build_message(
     msg["X-Auto-Response-Suppress"] = "All"
     msg.set_content(rendered.text)
     msg.add_alternative(rendered.html, subtype="html")
-    if rendered.logo is not None:
+    # Pictures go in only when the message shows them: a picture the HTML never uses is listed
+    # as an attachment by mail apps. The logo has no file name, so Gmail and others show it in
+    # the message instead of offering logo.png as a file.
+    if rendered.logo is not None and "cid:logo" in rendered.html:
         data, subtype = rendered.logo
         html_part = msg.get_body(preferencelist=("html",))
         assert isinstance(html_part, MIMEPart)
         html_part.add_related(data, maintype="image", subtype=subtype, cid="<logo>",
-                              disposition="inline", filename=f"logo.{subtype}")  # fmt: skip
-    if rendered.qr is not None:
+                              disposition="inline")  # fmt: skip
+    if rendered.qr is not None and "cid:qr" in rendered.html:
         html_part = msg.get_body(preferencelist=("html",))
         assert isinstance(html_part, MIMEPart)
         html_part.add_related(rendered.qr, maintype="image", subtype="png", cid="<qr>",
                               filename="esim-qr-code.png")  # fmt: skip
-    if rendered.lock is not None:
+    if rendered.lock is not None and "cid:lock" in rendered.html:
         html_part = msg.get_body(preferencelist=("html",))
         assert isinstance(html_part, MIMEPart)
         html_part.add_related(rendered.lock, maintype="image", subtype="png", cid="<lock>")
