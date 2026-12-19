@@ -11,6 +11,7 @@ import { keys } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
 import { delta, fmtMoney, fmtPct } from "@/modules/reports/reports";
+import { CountUp } from "@/app/CountUp";
 import { Dot, KpiCard, TONE, useFmt, type KpiHue, type Tone } from "./widgets";
 
 type D = Schemas["DashboardOut"];
@@ -168,32 +169,32 @@ function Tile({ k, d, tickets }: { k: CardKey; d: D; tickets?: Schemas["TicketPa
   const t = useT();
   const fmt = useFmt();
   const h = HUE[k]!;
-  let value: ReactNode = "—";
+  let value: number | null = null;
   let sub: ReactNode = null;
   let foot: { tone: Tone; text: string } | null = null;
   const inv = d.inventory;
   if (k === "suppliers") {
-    value = fmt.num(d.suppliers.active);
+    value = d.suppliers.active;
     sub = t("dashboard.key.suppliersSub", { countries: fmt.num(d.suppliers.countries), networks: fmt.num(d.suppliers.networks) });
     foot = d.suppliers.rate_gaps ? { tone: "warn", text: t("dashboard.key.rateGaps", { count: d.suppliers.rate_gaps }) } : { tone: "ok", text: t("dashboard.key.ratesOk") };
   } else if (k === "inventory") {
-    value = fmt.num(inv.by_status.available ?? 0);
+    value = inv.by_status.available ?? 0;
     sub = t("dashboard.key.stockSub", { esim: fmt.num(inv.available_by_form?.esim ?? 0), psim: fmt.num(inv.available_by_form?.psim ?? 0) });
     const out = inv.low.filter((x) => x.state === "out").length;
     foot = inv.low.length ? { tone: out ? "bad" : "warn", text: t("dashboard.key.lowStock", { count: inv.low.length }) }
       : { tone: "ok", text: t("dashboard.key.activatedToday", { count: inv.activated_24h }) };
   } else if (k === "partners") {
-    value = fmt.num(d.partners.active);
+    value = d.partners.active;
     sub = t("dashboard.key.partnersSub", { onboarding: d.partners.onboarding, suspended: d.partners.suspended });
     foot = d.partners.new_24h ? { tone: "ok", text: t("dashboard.key.newToday", { count: d.partners.new_24h }) } : { tone: "off", text: t("dashboard.key.total", { count: d.partners.total }) };
   } else if (k === "tickets") {
     const c = tickets?.counts;
-    value = c ? fmt.num(c.open) : "—";
+    value = c ? c.open : null;
     sub = c ? t("dashboard.key.ticketsSub", { unassigned: c.unassigned, waiting: c.waiting }) : "";
     foot = c ? (c.overdue ? { tone: "bad", text: t("dashboard.key.overdue", { count: c.overdue }) } : { tone: "ok", text: t("dashboard.key.onTime") }) : null;
   } else if (k === "database") {
     const db = d.database;
-    value = db.score != null ? String(db.score) : "—";
+    value = db.score ?? null;
     sub = `${t(`dashboard.ops.dbStatus.${db.status}`)} · ${db.connections != null ? t("dashboard.key.conns", { n: db.connections }) : `MySQL ${db.version}`}`;
     const stale = !db.last_backup_at || Date.now() - new Date(db.last_backup_at).getTime() > 2 * 86400_000;
     foot = db.open_alerts ? { tone: "bad", text: t("dashboard.ops.dbAlerts", { count: db.open_alerts }) }
@@ -202,7 +203,7 @@ function Tile({ k, d, tickets }: { k: CardKey; d: D; tickets?: Schemas["TicketPa
   return (
     <KpiCard icon={h.icon} hue={h.hue} label={t(`dashboard.key.cards.${k}`)} to={h.to}>
       <p className="kpi-value font-display mt-2 truncate text-[2.35rem] leading-none tabular-nums text-slate-900">
-        {value}{k === "database" && value !== "—" && <span className="ml-1 text-sm font-sans text-slate-400">/100</span>}
+        <CountUp value={value} format={fmt.num} />{k === "database" && value != null && <span className="ml-1 text-sm font-sans text-slate-400">/100</span>}
       </p>
       <p className="mt-1.5 truncate text-xs text-slate-500">{sub}</p>
       {foot && <p className={cx("mt-2 flex items-center gap-1.5 truncate text-[0.72rem] font-medium", TONE[foot.tone].text)}><Dot tone={foot.tone} />{foot.text}</p>}
@@ -250,13 +251,13 @@ function MonthPanel({ c }: { c: C }) {
     <Shell icon={Wallet} title={t("dashboard.key.cards.month")} note={month} to="/reports?tab=pnl" action={t("dashboard.key.openReports")}>
       <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{s.is_platform ? t("dashboard.sales.billed") : t("dashboard.sales.yourSales")}</p>
       <div className="flex items-baseline gap-3">
-        <p className="font-display truncate text-[2.2rem] leading-tight tabular-nums text-slate-900">{m(s.revenue)}</p>
+        <p className="font-display truncate text-[2.2rem] leading-tight tabular-nums text-slate-900"><CountUp value={s.revenue} format={(v) => m(v)} fallback={m(null)} /></p>
         <Change v={delta(s.revenue, s.prev_revenue)} />
       </div>
       <dl className="mt-2 grid grid-cols-3 gap-2 border-y border-slate-100 py-2.5">
-        <Fig label={s.is_platform ? t("reports.k.supplierCost") : t("dashboard.key.cost")} value={m(s.cost)} />
-        <Fig label={t("reports.k.profit")} value={m(s.profit)} tone={(s.profit ?? 0) < 0 ? "text-rose-600" : "text-emerald-700"} />
-        <Fig label={t("dashboard.key.margin")} value={fmtPct(s.margin)} />
+        <Fig label={s.is_platform ? t("reports.k.supplierCost") : t("dashboard.key.cost")} value={s.cost} format={m} />
+        <Fig label={t("reports.k.profit")} value={s.profit} format={m} tone={(s.profit ?? 0) < 0 ? "text-rose-600" : "text-emerald-700"} />
+        <Fig label={t("dashboard.key.margin")} value={s.margin} format={fmtPct} />
       </dl>
       <div role="img" aria-label={t("dashboard.key.daily")} className="mt-3 flex min-h-[3rem] flex-1 items-end gap-[3px]">
         {s.series.map((p) => {
@@ -276,11 +277,11 @@ function MonthPanel({ c }: { c: C }) {
   );
 }
 
-function Fig({ label, value, tone }: { label: string; value: string; tone?: string }) {
+function Fig({ label, value, format, tone }: { label: string; value: number | null | undefined; format: (v: number | null) => string; tone?: string }) {
   return (
     <div className="min-w-0">
       <dt className="truncate text-[0.68rem] text-slate-500">{label}</dt>
-      <dd className={cx("truncate text-[0.95rem] font-semibold tabular-nums", tone ?? "text-slate-900")}>{value}</dd>
+      <dd className={cx("truncate text-[0.95rem] font-semibold tabular-nums", tone ?? "text-slate-900")}><CountUp value={value} format={format} fallback={format(null)} /></dd>
     </div>
   );
 }
@@ -298,9 +299,9 @@ function PaymentsPanel({ c }: { c: C }) {
   return (
     <Shell icon={CreditCard} title={t("dashboard.key.cards.payments")} to="/payments" action={t("dashboard.pay.open")}>
       <dl className="grid shrink-0 grid-cols-3 gap-2">
-        <Stat label={t("dashboard.key.paid")} value={fmt.num(paid)} tone="text-emerald-700" />
-        <Stat label={t("dashboard.key.pending")} value={fmt.num(p.checkouts.pending ?? 0)} tone="text-sky-700" />
-        <Stat label={t("dashboard.key.failed")} value={fmt.num(failed)} tone={failed ? "text-rose-600" : "text-slate-900"} />
+        <Stat label={t("dashboard.key.paid")} value={paid} tone="text-emerald-700" />
+        <Stat label={t("dashboard.key.pending")} value={p.checkouts.pending ?? 0} tone="text-sky-700" />
+        <Stat label={t("dashboard.key.failed")} value={failed} tone={failed ? "text-rose-600" : "text-slate-900"} />
       </dl>
       <p className="mt-2 shrink-0 truncate text-xs text-slate-500">
         {t("dashboard.key.gateways", { live: p.shops_live, test: p.shops_test })}
@@ -331,10 +332,10 @@ function PaymentsPanel({ c }: { c: C }) {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
+function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
     <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-      <dd className={cx("font-display text-[1.35rem] leading-none tabular-nums", tone)}>{value}</dd>
+      <dd className={cx("font-display text-[1.35rem] leading-none tabular-nums", tone)}><CountUp value={value} /></dd>
       <dt className="mt-1 truncate text-[0.68rem] text-slate-500">{label}</dt>
     </div>
   );

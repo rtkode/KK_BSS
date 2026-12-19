@@ -1,3 +1,4 @@
+import { CountUp } from "@/app/CountUp";
 import { AlertTriangle, BarChart3, ChevronDown, ChevronUp, Bell, Bot, BookOpen, CircleHelp, Clock, Hand, Headphones, Sparkles, Ticket, Zap, type LucideIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api, call } from "@/api/client";
@@ -163,14 +164,14 @@ function WorkQueue({ waiting, critical, tenant }: { waiting: number; critical: n
       <Link to={first!.to} className="relative p-6 transition hover:bg-slate-50 lg:p-7">
         <span aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-amber-400/10 blur-3xl" />
         <p className="relative text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("service.queue.title")}</p>
-        <p className={cx("font-display relative mt-1 text-[5rem] leading-none tabular-nums", hotCls(first!.hot, true))}>{fmt.num(first!.n)}</p>
+        <p className={cx("font-display relative mt-1 text-[5rem] leading-none tabular-nums", hotCls(first!.hot, true))}><CountUp value={first!.n} format={fmt.num} /></p>
         <p className="relative mt-3 flex items-center gap-1.5 text-sm text-slate-500"><Headphones className="size-4" />{first!.label}</p>
       </Link>
       <div className={cx("grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 lg:border-l lg:border-t-0", rest.length >= 4 ? "sm:grid-cols-4" : rest.length === 3 ? "sm:grid-cols-3" : "")}>
         {rest.map(({ to, icon: Icon, label, n, hot }) => (
           <Link key={to} to={to} className={cx("flex flex-col justify-center px-5 py-5 transition", hot ? "bg-amber-50/60 hover:bg-amber-50" : "bg-white hover:bg-slate-50")}>
             <span title={label} className={cx("flex min-w-0 items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em]", hot ? "text-amber-700" : "text-slate-400")}><Icon className="size-3.5 shrink-0" /><span className="truncate">{label}</span></span>
-            <span className={cx("font-display mt-1 text-[2.8rem] leading-none tabular-nums", hotCls(hot))}>{fmt.num(n)}</span>
+            <span className={cx("font-display mt-1 text-[2.8rem] leading-none tabular-nums", hotCls(hot))}><CountUp value={n} format={fmt.num} /></span>
           </Link>
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { CountUp } from "@/app/CountUp";
 import { Bot } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useT } from "@/i18n";
@@ -19,7 +20,7 @@ export function AutomationPanel() {
       action={{ label: t("automation.panel.open"), to: "/automation" }}>
       <div className="flex flex-wrap items-center gap-5">
         <div className="flex items-baseline gap-1.5">
-          <span className="font-display text-4xl tabular-nums text-slate-900">{d.health ?? "—"}</span>
+          <span className="font-display text-4xl tabular-nums text-slate-900"><CountUp value={d.health} /></span>
           <span className="text-xs text-slate-400">{t("automation.panel.health")}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">

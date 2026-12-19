@@ -1,3 +1,4 @@
+import { CountText } from "@/app/CountUp";
 import { ArrowUpRight, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -99,7 +100,7 @@ export function Kpi({ icon, label, value, sub, to, hue }: {
 }) {
   return (
     <KpiCard icon={icon} hue={hue} label={label} to={to}>
-      <p className="kpi-value font-display mt-2 truncate text-[1.7rem] leading-none tabular-nums text-slate-900">{value}</p>
+      <p className="kpi-value font-display mt-2 truncate text-[1.7rem] leading-none tabular-nums text-slate-900"><CountText text={value} /></p>
       <div className="mt-2 truncate text-xs text-slate-500">{sub}</div>
     </KpiCard>
   );

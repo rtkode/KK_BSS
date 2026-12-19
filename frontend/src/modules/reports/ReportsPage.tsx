@@ -1,3 +1,4 @@
+import { CountText } from "@/app/CountUp";
 import { ArrowDownRight, ArrowUpRight, CircleAlert, Download, FlaskConical, Info, Search, TrendingUp, Wallet, Receipt, Coins, ChevronRight } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -297,7 +298,7 @@ function Kpi({ icon: Icon, label, value, sub, change, invert, strong }: {
         <p className="min-w-0 text-[0.7rem] font-semibold uppercase leading-tight tracking-[0.12em] text-slate-500">{label}</p>
         <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-lg", strong ? "bg-brand/10 text-brand" : "bg-slate-100 text-slate-500")}><Icon className="size-4" /></span>
       </div>
-      <p className="font-display mt-2 truncate text-[1.6rem] leading-none tabular-nums text-slate-900">{value}</p>
+      <p className="font-display mt-2 truncate text-[1.6rem] leading-none tabular-nums text-slate-900"><CountText text={value} /></p>
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
         {change !== null && (
           <span className={cx("inline-flex items-center font-semibold tabular-nums", good ? "text-emerald-600" : "text-rose-600")}>

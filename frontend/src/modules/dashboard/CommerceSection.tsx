@@ -1,3 +1,4 @@
+import { CountText } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, CircleCheck, Coins, CreditCard, FlaskConical, Receipt, ShoppingBag, Store, TrendingUp, Wallet,
@@ -73,7 +74,7 @@ function Tile({ icon, label, value, sub, change, to, hue, strong }: {
   const up = change != null && change >= 0;
   return (
     <KpiCard icon={icon} hue={hue} label={label} to={to} hero={strong}>
-      <p className="kpi-value font-display mt-2 truncate text-[1.6rem] leading-none tabular-nums text-slate-900">{value}</p>
+      <p className="kpi-value font-display mt-2 truncate text-[1.6rem] leading-none tabular-nums text-slate-900"><CountText text={value} /></p>
       <div className="mt-2 flex min-w-0 items-center gap-2 text-xs text-slate-500">
         {change != null && (
           <span className={cx("inline-flex shrink-0 items-center font-semibold tabular-nums", up ? "text-emerald-600" : "text-rose-600")}>

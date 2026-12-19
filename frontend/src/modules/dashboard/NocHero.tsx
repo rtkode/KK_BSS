@@ -1,3 +1,4 @@
+import { CountText } from "@/app/CountUp";
 import { RefreshCw, type LucideIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -78,7 +79,7 @@ function Chain(p: Props) {
                 <Link to={s.to} className="group flex flex-col items-start">
                   <span className="flex items-center gap-3">
                     <Medal s={s} />
-                    <Big>{s.value}</Big>
+                    <Big><CountText text={s.value} /></Big>
                   </span>
                   <Label className="mt-3">{s.label}</Label>
                   <Sub>{s.sub}</Sub>
@@ -116,7 +117,7 @@ function Tiles(p: Props) {
                 <Label>{s.label}</Label>
                 <s.icon className="h-4 w-4 text-[var(--s-icon)]" strokeWidth={1.5} />
               </span>
-              <Big className="mt-3 block">{s.value}</Big>
+              <Big className="mt-3 block"><CountText text={s.value} /></Big>
               <Sub>{s.sub}</Sub>
             </Link>
           </li>
@@ -146,7 +147,7 @@ function Editorial(p: Props) {
                 <span className="h-2 w-2 rounded-full" style={{ background: JEWEL[s.tone] }} />
                 <Label>{s.label}</Label>
               </span>
-              <Big className="mt-3 block text-[3rem]">{s.value}</Big>
+              <Big className="mt-3 block text-[3rem]"><CountText text={s.value} /></Big>
               <Sub>{s.sub}</Sub>
             </Link>
           </li>
@@ -170,7 +171,7 @@ function Rings(p: Props) {
               <span className="salon-ring relative flex h-28 w-28 flex-col items-center justify-center rounded-full transition group-hover:scale-[1.03]"
                 style={{ ["--ring" as string]: JEWEL[s.tone] }}>
                 <s.icon className="h-4 w-4 text-[var(--s-icon)]" strokeWidth={1.5} />
-                <span className="font-display mt-1 text-[1.75rem] leading-none tabular-nums text-[var(--s-text)]">{s.value}</span>
+                <span className="font-display mt-1 text-[1.75rem] leading-none tabular-nums text-[var(--s-text)]"><CountText text={s.value} /></span>
               </span>
               <Label className="mt-3">{s.label}</Label>
               <Sub className="max-w-[12rem]">{s.sub}</Sub>
@@ -212,7 +213,7 @@ function Route(p: Props) {
             <li key={s.key} className="relative py-2">
               <Link to={s.to} className="group flex items-center gap-4">
                 <Medal s={s} />
-                <Big className="w-28 shrink-0 text-right text-[1.9rem]">{s.value}</Big>
+                <Big className="w-28 shrink-0 text-right text-[1.9rem]"><CountText text={s.value} /></Big>
                 <span className="min-w-0">
                   <Label>{s.label}</Label>
                   <Sub className="mt-0.5 truncate">{s.sub}</Sub>
@@ -271,7 +272,7 @@ function MiniStation({ s, look }: { s: Station; look: BannerStyle }) {
   // Figure over label, so four stations and the health line share one row.
   const text = (
     <span className="flex flex-col">
-      <span className="font-display text-[1.3rem] leading-none tabular-nums text-[var(--s-text)]">{s.value}</span>
+      <span className="font-display text-[1.3rem] leading-none tabular-nums text-[var(--s-text)]"><CountText text={s.value} /></span>
       <span className="mt-1 text-[0.58rem] font-medium uppercase tracking-[0.16em] text-[var(--s-accent)]">{s.label}</span>
     </span>
   );

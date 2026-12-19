@@ -1,3 +1,4 @@
+import { CountUp } from "@/app/CountUp";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowUpCircle, BadgeCheck, Bot, CheckCircle2, ChevronLeft, Clock, CreditCard, ExternalLink, Globe2, Hand, History, Inbox,
@@ -93,7 +94,7 @@ export function TicketsPage() {
                   <span className={cx("flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em]", on ? "text-white/70" : hot ? (v === "overdue" ? "text-red-700" : "text-amber-700") : "text-slate-400")}>
                     <Icon className="size-3.5" />{t(`support.view.${v}`)}
                   </span>
-                  <span className={cx("font-display mt-1 text-[2.4rem] leading-none tabular-nums", on ? "text-white" : hot ? (v === "overdue" ? "text-red-700" : "text-amber-700") : "text-slate-900")}>{n ?? "—"}</span>
+                  <span className={cx("font-display mt-1 text-[2.4rem] leading-none tabular-nums", on ? "text-white" : hot ? (v === "overdue" ? "text-red-700" : "text-amber-700") : "text-slate-900")}><CountUp value={n} /></span>
                 </button>
               );
             })}

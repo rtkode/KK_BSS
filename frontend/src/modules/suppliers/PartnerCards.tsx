@@ -1,3 +1,4 @@
+import { CountUp } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, FilePen, MessageSquare, Phone, Search, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -103,12 +104,12 @@ function Card({ p, onOpen }: { p: P; onOpen: () => void }) {
         <>
           <div className="mt-3 flex items-end justify-between gap-3">
             <span>
-              <span className="font-display block text-[3.2rem] leading-none tabular-nums text-slate-900">{c.countries}</span>
+              <span className="font-display block text-[3.2rem] leading-none tabular-nums text-slate-900"><CountUp value={c.countries} /></span>
               <span className="mt-1 block text-xs text-slate-500">{t("suppliers.partnerCards.countries", { count: c.countries })} · {t("suppliers.partnerCards.lines", { count: c.lines })}</span>
             </span>
             {c.avg_markup != null && (
               <span className="text-right">
-                <span className="font-display block text-[1.6rem] leading-none tabular-nums text-emerald-700">{Math.round(c.avg_markup)}%</span>
+                <span className="font-display block text-[1.6rem] leading-none tabular-nums text-emerald-700"><CountUp value={Math.round(c.avg_markup)} format={(v) => `${v}%`} /></span>
                 <span className="mt-1 block text-[0.68rem] text-slate-500">{t("suppliers.partnerCards.markup")}</span>
               </span>
             )}

@@ -1,3 +1,4 @@
+import { CountUp } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BarChart3, Building2, CalendarClock, FilePen, Layers, Network, Search, Table2, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -157,7 +158,7 @@ function Tile({ item: x, onOpen }: { item: Item; onOpen: () => void }) {
         <>
           <div className="mt-4 flex items-end justify-between gap-3">
             <div>
-              <div className="font-display text-[3.2rem] tabular-nums leading-none text-slate-900">{x.countries}</div>
+              <div className="font-display text-[3.2rem] tabular-nums leading-none text-slate-900"><CountUp value={x.countries} /></div>
               <div className="mt-1 text-xs text-slate-500">{t("suppliers.rateCards.countries", { count: x.countries })}{x.network_lines > 0 && ` · ${t("suppliers.rateCards.networks", { count: x.network_lines })}`}</div>
             </div>
             <div className="text-right">

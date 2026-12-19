@@ -1,3 +1,4 @@
+import { CountText } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, Building2, Database, Globe2, Info, Store, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -139,7 +140,7 @@ function TotalCard({ d, fmt, current }: { d: Data; fmt: Fmt; current: boolean })
               {t(d.is_platform ? "currentRevenue.totalPlatform" : "currentRevenue.totalPartner")}
               {d.sales_mode === "test" && <Badge tone="amber">{t("currentRevenue.testBadge")}</Badge>}
             </p>
-            <p className="font-display mt-3 text-[2.6rem] leading-none tabular-nums text-slate-900">{fmt.money(s.revenue)}</p>
+            <p className="font-display mt-3 text-[2.6rem] leading-none tabular-nums text-slate-900"><CountText text={fmt.money(s.revenue)} /></p>
             <p className="mt-2 text-xs text-slate-500">{t("currentRevenue.revenueHint")}</p>
             <div className="mt-6 grid grid-cols-3 gap-3">
               <Stat label={t(d.is_platform ? "currentRevenue.costPlatform" : "currentRevenue.costPartner")} value={fmt.money(s.cost)} dot={COST} />
@@ -281,7 +282,7 @@ function PartnerCard({ a, fmt, onOpen }: { a: Account; fmt: Fmt; onOpen: () => v
       ) : (
         <>
           <p className="mt-5 text-[0.68rem] font-medium uppercase tracking-wide text-slate-500">{t("currentRevenue.revenue")}</p>
-          <p className="font-display text-[1.7rem] leading-tight tabular-nums text-slate-900">{fmt.money(a.revenue)}</p>
+          <p className="font-display text-[1.7rem] leading-tight tabular-nums text-slate-900"><CountText text={fmt.money(a.revenue)} /></p>
           <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
             <div><p className="text-[0.68rem] uppercase tracking-wide text-slate-500">{t("currentRevenue.cost")}</p><p className="tabular-nums text-slate-800">{fmt.money(a.cost)}</p></div>
             <div><p className="text-[0.68rem] uppercase tracking-wide text-slate-500">{t("currentRevenue.profit")}</p><p className={cx("font-semibold tabular-nums", a.profit < 0 ? "text-red-700" : "text-emerald-700")}>{fmt.money(a.profit)}</p></div>
@@ -340,7 +341,7 @@ function OwnCard({ f, fmt, test, platform, onOpen }: { f: Own; fmt: Fmt; test: b
       ) : (
         <>
           <p className="mt-5 text-[0.68rem] font-medium uppercase tracking-wide text-slate-500">{t("currentRevenue.payments")}</p>
-          <p className="font-display text-[1.7rem] leading-tight tabular-nums text-slate-900">{fmt.money(f.revenue)}</p>
+          <p className="font-display text-[1.7rem] leading-tight tabular-nums text-slate-900"><CountText text={fmt.money(f.revenue)} /></p>
           <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
             <div><p className="text-[0.68rem] uppercase tracking-wide text-slate-500">{t("currentRevenue.usageCost")}</p><p className="tabular-nums text-slate-800">{fmt.money(f.cost)}</p></div>
             <div><p className="text-[0.68rem] uppercase tracking-wide text-slate-500">{t("currentRevenue.profit")}</p><p className={cx("font-semibold tabular-nums", f.profit < 0 ? "text-red-700" : "text-emerald-700")}>{fmt.money(f.profit)}</p></div>

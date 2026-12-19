@@ -1,3 +1,4 @@
+import { CountUp } from "@/app/CountUp";
 import { AlertTriangle, ArrowRight, CalendarClock, ChevronDown, ChevronUp, DatabaseZap, Gauge, Layers, PackageCheck, Pencil, Plus, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -272,7 +273,7 @@ function StockHero({ data, go }: { data: StockSummary; go: (t: Tab, extra?: Reco
       <div className="relative grid gap-6 p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)] lg:p-8">
         <button type="button" onClick={() => go("sims", { status: "available" })} className="text-left">
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("inventory.key.availableNow")}</p>
-          <p className="font-display mt-1 text-[5rem] leading-none tabular-nums text-emerald-700 xl:text-[6.5rem]">{fmtNum(available)}</p>
+          <p className="font-display mt-1 text-[5rem] leading-none tabular-nums text-emerald-700 xl:text-[6.5rem]"><CountUp value={available} format={fmtNum} /></p>
           <p className="mt-3 text-sm text-slate-500">{t("inventory.key.ofTotal", { total: fmtNum(data.total) })}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
             {daysLeft != null && <span className={cx("rounded-full px-2.5 py-1 ring-1", daysLeft < 14 ? "bg-rose-50 text-rose-700 ring-rose-200" : daysLeft < 30 ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200")}>
@@ -287,7 +288,7 @@ function StockHero({ data, go }: { data: StockSummary; go: (t: Tab, extra?: Reco
           {figs.map((f) => (
             <button key={f.key} type="button" onClick={f.click} className="bg-white px-4 py-5 text-left transition hover:bg-slate-50">
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{f.label}</p>
-              <p className="font-display mt-1 text-[2.6rem] leading-none tabular-nums text-slate-900">{fmtNum(f.value)}</p>
+              <p className="font-display mt-1 text-[2.6rem] leading-none tabular-nums text-slate-900"><CountUp value={f.value} format={fmtNum} /></p>
               {(f.key === "esim" || f.key === "psim") && <p className="mt-1.5 text-xs text-slate-500">{t("inventory.key.availableOf", { total: fmtNum(sum(data.by_form[f.key])) })}</p>}
             </button>
           ))}
@@ -318,7 +319,7 @@ function SupplierStock({ rows, go, onLevel }: { rows: StockRow[]; go: (t: Tab, e
                 <StockState state={r.state} />
               </div>
               <button type="button" onClick={() => go("sims", { supplier_id: r.supplier_id, form_factor: r.form_factor, status: "available" })} className="mt-3 block text-left">
-                <span className="font-display block text-[3.2rem] leading-none tabular-nums text-slate-900">{fmtNum(avail)}</span>
+                <span className="font-display block text-[3.2rem] leading-none tabular-nums text-slate-900"><CountUp value={avail} format={fmtNum} /></span>
                 <span className="mt-1 block text-xs text-slate-500">{t("inventory.key.availableOf", { total: fmtNum(r.total) })}</span>
               </button>
               <div className="mt-3"><StatusBar row={r} bare /></div>

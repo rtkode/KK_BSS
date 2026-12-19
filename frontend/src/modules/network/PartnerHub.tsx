@@ -1,3 +1,4 @@
+import { CountText } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity, ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, Handshake, KeyRound, Network, Plus, ReceiptText,
@@ -50,7 +51,7 @@ const LOOK: Record<string, { icon: LucideIcon; hue: KpiHue }> = {
   api: { icon: KeyRound, hue: "orange" },
 };
 
-type Widget = { value: ReactNode; sub: ReactNode; warn?: boolean; action?: { label: string; to: string; warn?: boolean } };
+type Widget = { value: ReactNode; sub: ReactNode; /** a label, not a count: never rolls */ fixed?: boolean; warn?: boolean; action?: { label: string; to: string; warn?: boolean } };
 
 function money(amount: number, currency: string | null | undefined) {
   if (!currency) return amount.toLocaleString(getLanguage());
@@ -155,7 +156,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
       }
       case "rates":
         return p.rate_card
-          ? { value: `v${p.rate_card.version}`, sub: t("partners.hub.rates.sub", { lines: p.rate_card.lines, currency: p.rate_card.currency }) }
+          ? { value: `v${p.rate_card.version}`, fixed: true, sub: t("partners.hub.rates.sub", { lines: p.rate_card.lines, currency: p.rate_card.currency }) }
           : { value: t("partners.hub.rates.none"), sub: t("partners.hub.rates.noneSub"), warn: true };
       case "invoices": {
         const v = h?.invoices;
@@ -240,7 +241,7 @@ function HubWidget({ tab, label, todo, w, open }: { tab: string; label: string; 
             <span className="kpi-chip flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-8"><Icon className="h-4 w-4" /></span>
           </span>
         </div>
-        <p className="kpi-value font-display mt-2 truncate text-[1.2rem] sm:text-[1.45rem] leading-tight tabular-nums text-slate-900">{w.value}</p>
+        <p className="kpi-value font-display mt-2 truncate text-[1.2rem] sm:text-[1.45rem] leading-tight tabular-nums text-slate-900">{typeof w.value === "string" && !w.fixed ? <CountText text={w.value} /> : w.value}</p>
         <p className={cx("mt-1 truncate text-xs", w.warn ? "font-medium text-amber-700" : "text-slate-500")}>{w.sub}</p>
       </div>
       <div className="flex min-h-[2.25rem] items-center gap-2 px-3 pb-3 pt-1 sm:px-4">

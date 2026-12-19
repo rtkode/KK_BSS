@@ -1,3 +1,4 @@
+import { CountUp } from "@/app/CountUp";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DatabaseZap, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -82,14 +83,14 @@ export function SuppliersPage() {
         <button type="button" onClick={() => setStatus("active")} className="relative p-6 text-left lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-sky-400/10 blur-3xl" />
           <p className="relative text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("suppliers.key.active")}</p>
-          <p className="font-display relative mt-1 text-[4.5rem] leading-none tabular-nums text-sky-700">{active}</p>
+          <p className="font-display relative mt-1 text-[4.5rem] leading-none tabular-nums text-sky-700"><CountUp value={active} /></p>
           <p className="relative mt-3 text-sm text-slate-500">{t("suppliers.key.ofTotal", { total: all.length, draft: count("draft"), paused: count("suspended") + count("inactive") })}</p>
         </button>
         <div className={cx("grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 lg:border-l lg:border-t-0", figs.length >= 4 ? "sm:grid-cols-4" : figs.length === 3 ? "sm:grid-cols-3" : "")}>
           {figs.map((f) => (
             <Link key={f.key} to={f.to} className="flex flex-col justify-center bg-white px-5 py-5 transition hover:bg-slate-50">
               <span className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{f.label}</span>
-              <span className={cx("font-display mt-1 text-[2.6rem] leading-none tabular-nums", f.warn ? "text-amber-600" : "text-slate-900")}>{(f.value ?? 0).toLocaleString()}</span>
+              <span className={cx("font-display mt-1 text-[2.6rem] leading-none tabular-nums", f.warn ? "text-amber-600" : "text-slate-900")}><CountUp value={f.value ?? 0} /></span>
               {f.sub && <span className={cx("mt-1.5 truncate text-xs", f.warn ? "text-amber-700" : "text-slate-500")}>{f.sub}</span>}
             </Link>
           ))}

@@ -1,3 +1,4 @@
+import { CountText } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Coins, LayoutDashboard, Palette, Receipt, Search, ShoppingBag, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
@@ -138,7 +139,7 @@ function Num({ icon: Icon, hue, to, label, value, change, spark, note }: {
       <span className="cockpit-badge h-10 w-10 shrink-0 rounded-xl"><Icon className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-slate-500">{label}<span className="text-slate-400"> · {t("cockpit.days30")}</span></span>
-        <span className="font-display block truncate text-[1.35rem] leading-tight tabular-nums text-slate-900">{value}</span>
+        <span className="font-display block truncate text-[1.35rem] leading-tight tabular-nums text-slate-900"><CountText text={value} /></span>
         {change != null ? (
           <span className={cx("inline-flex items-center text-xs font-semibold tabular-nums", up ? "text-emerald-600" : "text-rose-600")}>
             {up ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}{Math.abs(change).toFixed(0)} %

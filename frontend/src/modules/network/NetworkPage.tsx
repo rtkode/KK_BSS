@@ -1,3 +1,4 @@
+import { CountText, CountUp } from "@/app/CountUp";
 import { ArrowRight, Ban, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, Coins, Globe2, Handshake, LayoutGrid, ListTree, Lock, Network, Plus, Search, Store, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -565,7 +566,7 @@ function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
       <div className="relative grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] lg:p-8">
         <button type="button" onClick={() => setStatus(status === "active" ? "all" : "active")} className="text-left">
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("partners.hero.live")}</p>
-          <p className="font-display mt-1 text-[5rem] leading-none tabular-nums text-brand xl:text-[6.5rem]">{fmt.num(live)}</p>
+          <p className="font-display mt-1 text-[5rem] leading-none tabular-nums text-brand xl:text-[6.5rem]"><CountUp value={live} format={fmt.num} /></p>
           <p className="mt-3 text-sm text-slate-500">{t("partners.hero.ofTotal", { total: all.length, ready })}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium" onClick={(e) => e.stopPropagation()}>
             {kpis.onboarding > 0 && <span role="button" tabIndex={0} onClick={() => setStatus(status === "onboarding" ? "all" : "onboarding")} className={cx(chip(status === "onboarding"), "cursor-pointer bg-amber-50 text-amber-700 ring-amber-200")}><CircleDot className="size-3" />{t("partners.hero.settingUp", { count: kpis.onboarding })}</span>}
@@ -580,7 +581,7 @@ function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
               <p className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">
                 {t(`partners.hero.fig.${f.key}`)}{f.test && <span className="rounded bg-amber-100 px-1 py-px text-[9px] text-amber-800">{t("partners.smart.test")}</span>}
               </p>
-              <p className="font-display mt-1 truncate text-[2.1rem] leading-none tabular-nums text-slate-900 xl:text-[2.4rem]" title={f.value}>{f.value}</p>
+              <p className="font-display mt-1 truncate text-[2.1rem] leading-none tabular-nums text-slate-900 xl:text-[2.4rem]" title={f.value}><CountText text={f.value} /></p>
               <p className="mt-1.5 truncate text-xs text-slate-500">{f.sub}</p>
             </div>
           ))}
@@ -608,7 +609,7 @@ function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
                       <span className={cx("grid size-4 place-items-center rounded-full text-[0.55rem] text-white", key === "payments" ? "bg-sky-500" : "bg-amber-500", !n && "bg-slate-300")}>{i + 1}</span>
                       <span className="truncate">{t(`partners.stages.${key}.short`)}</span>
                     </span>
-                    <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", n ? "text-slate-900" : "text-slate-300")}>{n}</span>
+                    <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", n ? "text-slate-900" : "text-slate-300")}><CountUp value={n} /></span>
                   </button>
                 </li>
               );
@@ -617,7 +618,7 @@ function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
               <button type="button" disabled={!ready} onClick={() => { setStage(""); setStatus(status === "active" ? "all" : "active"); }}
                 className={cx("w-full rounded-xl px-3 py-2.5 text-left ring-1 transition", ready ? "bg-emerald-50 ring-emerald-200 hover:ring-emerald-300" : "bg-white/60 ring-slate-100")}>
                 <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-emerald-700"><CircleCheck className="size-4" />{t("partners.hero.ready")}</span>
-                <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", ready ? "text-emerald-700" : "text-slate-300")}>{ready}</span>
+                <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", ready ? "text-emerald-700" : "text-slate-300")}><CountUp value={ready} /></span>
               </button>
             </li>
           </ol>
