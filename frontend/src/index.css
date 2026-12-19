@@ -264,7 +264,24 @@ body {
   /* "Selected" chips are dark with white text; flipped, they are light, so their text goes dark. */
   :where([data-mode="dark"]) .bg-slate-900.text-white,
   :where([data-mode="dark"]) .bg-slate-800.text-white,
-  :where([data-mode="dark"]) .bg-slate-950.text-white { color: var(--color-paper); }
+  :where([data-mode="dark"]) .bg-slate-950.text-white,
+  :where([data-mode="dark"]) .bg-slate-700.text-white,
+  :where([data-mode="dark"]) .bg-slate-600.text-white { color: var(--color-paper); }
+  /* ...and so does white text on items inside them (a selected tile's label and figure), unless the
+     item paints its own background (a brand badge keeps its white text). */
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white:not([class*="bg-"]) { color: var(--color-paper); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/35:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 35%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/40:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 40%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/45:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 45%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/50:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 50%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/55:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 55%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/60:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 60%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/65:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 65%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/70:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 70%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/75:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 75%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/80:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 80%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/85:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 85%, transparent); }
+  :where([data-mode="dark"]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700, .bg-slate-600) .text-white\/90:not([class*="bg-"]) { color: color-mix(in oklab, var(--color-paper) 90%, transparent); }
 }
 
 /* Generated: Tailwind's colour scales flipped for dark themes, so tinted backgrounds (-50, -100)

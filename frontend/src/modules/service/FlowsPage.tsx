@@ -122,7 +122,7 @@ function NewFlow({ tenant, bot, onClose }: { tenant: string; bot: string; onClos
               const Icon = icons[k];
               return (
                 <button key={k} type="button" onClick={() => setTpl(k)}
-                  className={cx("rounded-2xl border-2 p-3 text-left transition", tpl === k ? "border-[var(--brand-primary)] bg-[color-mix(in_srgb,var(--brand-primary)_6%,white)]" : "border-slate-200 hover:border-slate-300")}>
+                  className={cx("rounded-2xl border-2 p-3 text-left transition", tpl === k ? "border-[var(--brand-primary)] bg-[color-mix(in_srgb,var(--brand-primary)_6%,var(--color-surface,white))]" : "border-slate-200 hover:border-slate-300")}>
                   <span className="brand-tile-soft mb-2 flex size-8 items-center justify-center rounded-lg"><Icon className="size-4" /></span>
                   <span className="block text-sm font-semibold text-slate-900">{t(`service.flows.template.${k}.name`)}</span>
                   <span className="mt-0.5 block text-xs text-slate-500">{t(`service.flows.template.${k}.hint`)}</span>

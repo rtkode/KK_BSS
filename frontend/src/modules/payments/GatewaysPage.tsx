@@ -16,7 +16,7 @@ const BASE = "/master-data/payment-gateways";
 
 /** A provider's mark: its initial on its own colour (no third-party logos). */
 export function ProviderMark({ provider, className }: { provider: string; className?: string }) {
-  const colours: Record<string, string> = { stripe: "bg-indigo-600", razorpay: "bg-sky-700", paypal: "bg-blue-800" };
+  const colours: Record<string, string> = { stripe: "bg-indigo-600", razorpay: "bg-[#0369a1]", paypal: "bg-[#1e40af]" };
   return (
     <span className={cx("flex shrink-0 items-center justify-center rounded-xl font-semibold text-white", colours[provider] ?? "bg-slate-700", className ?? "size-10 text-base")}>
       {provider.slice(0, 1).toUpperCase()}
