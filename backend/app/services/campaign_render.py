@@ -19,6 +19,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
+from urllib.parse import urlencode
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -40,6 +41,7 @@ BLOCK_TYPES = (
     "video",
     "html",
     "footer",
+    "motion",
 )
 MAX_BLOCKS = 80
 # Merge tags anyone can use; contact attributes come in as attr_<key>.
@@ -129,6 +131,7 @@ class Block(BaseModel):
         "video",
         "html",
         "footer",
+        "motion",
     ]
     props: dict[str, Any] = Field(default_factory=dict)
 
@@ -206,6 +209,7 @@ class Ctx:
     link: Callable[[str], str]
     brand_name: str
     logo_url: str | None
+    asset_base: str = ""
     links: list[str] = field(default_factory=list)
 
 
@@ -247,13 +251,14 @@ def _button(
     align: str,
     full: bool = False,
     size: str = "md",
+    anim: str = "",
 ) -> str:
     href = _href(ctx, url) or "#"
     pad = {"sm": "9px 18px", "md": "13px 28px", "lg": "16px 38px"}.get(size, "13px 28px")
     fs = {"sm": 13, "md": 15, "lg": 17}.get(size, 15)
     width = ' width="100%"' if full else ""
     return (
-        f'<table role="presentation" cellpadding="0" cellspacing="0"{width} align="{align}"'
+        f'<table role="presentation" cellpadding="0" cellspacing="0"{width} align="{align}"{anim}'
         f' style="margin:{"0 auto" if align == "center" else "0"}"><tr>'
         f'<td align="center" style="border-radius:{radius}px;background:{color}">'
         f'<a href="{href}" style="display:{"block" if full else "inline-block"};padding:{pad};'
@@ -335,13 +340,13 @@ def _hero(p: dict[str, Any], ctx: Ctx) -> str:
         )
     if title:
         inner += (
-            f'<h1 style="margin:0 0 12px 0;font-family:{ctx.heading_font};'
+            f'<h1{anim_class(p)} style="margin:0 0 12px 0;font-family:{ctx.heading_font};'
             f"font-size:{_n(p, 'title_size', 34, 18, 64)}px;line-height:1.15;"
             f'font-weight:800;color:{color}">{inline(title, ctx, color)}</h1>'
         )
     if subtitle:
         inner += (
-            f'<p style="margin:0 0 22px 0;font-family:{ctx.font};font-size:17px;'
+            f'<p{anim_class(p, second=True)} style="margin:0 0 22px 0;font-family:{ctx.font};font-size:17px;'
             f'line-height:1.5;color:{color}">{inline(subtitle, ctx, color)}</p>'
         )
     label, url = _s(p, "button_label", "", 60), _s(p, "button_url")
@@ -357,6 +362,7 @@ def _hero(p: dict[str, Any], ctx: Ctx) -> str:
             text=_c(p, "button_text_color", None) or _on(bcol),
             radius=_n(p, "button_radius", 999, 0, 999),
             align=align,
+            anim=anim_class({"animate": p.get("button_animate")}),
         )
     side = ctx.st.padding + 8
     radius = _n(p, "radius", 0, 0, 40)
@@ -475,6 +481,7 @@ def _button_block(p: dict[str, Any], ctx: Ctx) -> str:
             align=_align(p, "center"),
             full=bool(p.get("full_width")),
             size=_s(p, "size", "md"),
+            anim=anim_class(p),
         ),
         p,
         ctx,
@@ -583,7 +590,7 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
         )
     if code:
         parts.append(
-            f'<div style="display:inline-block;border:2px dashed {accent};border-radius:10px;'
+            f'<div{anim_class(p)} style="display:inline-block;border:2px dashed {accent};border-radius:10px;'
             f"padding:10px 22px;font-family:'Courier New',monospace;font-size:22px;"
             f'font-weight:800;letter-spacing:3px;color:{accent};background:#FFFFFF">'
             f"{html.escape(code)}</div>"
@@ -741,6 +748,88 @@ def _footer(p: dict[str, Any], ctx: Ctx) -> str:
     )
 
 
+# ---------------------------------------------------------------- motion (animated banners)
+
+# Moving words in the email itself. Apple Mail, iOS Mail and some others play CSS animation;
+# Gmail and Outlook drop it and show the words standing still, so nothing is ever hidden.
+ANIMATIONS = ("none", "rise", "pop", "glow", "pulse", "wiggle")
+ANIM_CSS = (
+    "@keyframes kk-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}"
+    "@keyframes kk-pop{0%{opacity:0;transform:scale(.8)}60%{opacity:1;transform:scale(1.05)}"
+    "100%{transform:scale(1)}}"
+    "@keyframes kk-glow{0%,100%{text-shadow:0 0 0 rgba(255,255,255,0)}"
+    "50%{text-shadow:0 0 18px rgba(255,255,255,.75)}}"
+    "@keyframes kk-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}"
+    "@keyframes kk-wiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-3deg)}"
+    "90%{transform:rotate(3deg)}95%{transform:rotate(-2deg)}}"
+    ".kk-a-rise{animation:kk-rise .9s ease-out both}"
+    ".kk-a-rise2{animation:kk-rise .9s .25s ease-out both}"
+    ".kk-a-pop{animation:kk-pop .8s cubic-bezier(.2,.9,.3,1.3) both}"
+    ".kk-a-glow{animation:kk-glow 2.4s ease-in-out infinite}"
+    ".kk-a-pulse{animation:kk-pulse 1.6s ease-in-out infinite}"
+    ".kk-a-wiggle{animation:kk-wiggle 2.8s ease-in-out infinite}"
+    "@media (prefers-reduced-motion:reduce){[class*=kk-a-]{animation:none!important}}"
+)
+
+
+def anim_class(p: dict[str, Any], *, second: bool = False) -> str:
+    """The class for a block's `animate` setting ('' when it doesn't move)."""
+    a = p.get("animate")
+    if a not in ANIMATIONS or a == "none":
+        return ""
+    if second:  # the line under a title follows it in
+        return ' class="kk-a-rise2"' if a in ("rise", "pop") else ""
+    return f' class="kk-a-{a}"'
+
+
+MOTION_FIELDS = {  # block prop -> picture address field
+    "effect": "fx",
+    "text_animation": "ta",
+    "title": "t",
+    "subtitle": "s",
+    "badge": "b",
+    "font": "f",
+    "color1": "c1",
+    "color2": "c2",
+    "text_color": "tc",
+    "accent": "ac",
+    "height": "h",
+    "until": "u",
+}
+
+
+def motion_query(p: dict[str, Any]) -> str:
+    """The picture's address settings, in a fixed order (the designer builds the same one)."""
+    out: list[tuple[str, str]] = []
+    for prop, key in MOTION_FIELDS.items():
+        v = p.get(prop)
+        if v is None or v == "":
+            continue
+        v = str(v)
+        if key in ("c1", "c2", "tc", "ac"):
+            v = v.lstrip("#").upper()
+        out.append((key, v[:120]))
+    return urlencode(out)
+
+
+def _motion(p: dict[str, Any], ctx: Ctx) -> str:
+    src = f"{ctx.asset_base.rstrip('/')}/api/v1/c/m.gif?{motion_query(p)}"
+    radius = _n(p, "radius", 0, 0, 40)
+    alt = _s(p, "alt", "", 200) or " - ".join(
+        x for x in (_s(p, "title", "", 60).replace("\n", " "), _s(p, "subtitle", "", 90)) if x
+    )
+    img = (
+        f'<img src="{html.escape(src, quote=True)}" width="600" alt="{html.escape(alt, quote=True)}"'
+        f' style="display:block;width:100%;max-width:100%;height:auto;border:0;'
+        f'border-radius:{radius}px">'
+    )
+    href = _href(ctx, _s(p, "link")) if p.get("link") else None
+    if href:
+        img = f'<a href="{href}" style="text-decoration:none;display:block">{img}</a>'
+    inset = _n(p, "inset", 0, 0, 40)
+    return _wrap(f'<div style="line-height:0">{img}</div>', p, ctx, pad=(0, 0), side=inset)
+
+
 RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
     "header": _header,
     "hero": _hero,
@@ -756,6 +845,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
     "video": _video,
     "html": _html,
     "footer": _footer,
+    "motion": _motion,
 }
 
 
@@ -782,6 +872,7 @@ def render(
     reason_text: str = "",
     view_text: str = "View in your browser",
     lang: str = "en",
+    asset_base: str = "",
 ) -> Rendered:
     """The page with merge tags left in. With track_links, every link becomes {{__link_N}} and
     the original addresses are returned in order, for fill() to point at the click tracker."""
@@ -802,6 +893,7 @@ def render(
         link=link,
         brand_name=brand_name,
         logo_url=logo_url,
+        asset_base=asset_base,
     )
     rows = "".join(RENDERERS[b.type](b.props, ctx) for b in design.blocks)
     muted = _muted(st.background)
@@ -835,6 +927,7 @@ def render(
 <style>
 body{{margin:0;padding:0;-webkit-text-size-adjust:100%}} img{{-ms-interpolation-mode:bicubic}}
 a{{color:{st.link_color}}}
+{ANIM_CSS}
 @media only screen and (max-width:{st.content_width + 20}px){{
  .kk-wrap{{width:100%!important}} .kk-col{{display:block!important;width:100%!important;padding:0 0 16px 0!important}}
  .kk-pad{{padding-left:18px!important;padding-right:18px!important}} .kk-hide-m{{display:none!important}}
@@ -890,6 +983,14 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
                 out.append(f"Code: {p['code']}")
             if p.get("expires"):
                 out.append(_s(p, "expires"))
+        elif b.type == "motion":
+            out += [
+                strip(_s(p, k)).replace("\n", " ")
+                for k in ("badge", "title", "subtitle")
+                if p.get(k)
+            ]
+            if p.get("link"):
+                out.append(_s(p, "link"))
         elif b.type == "video" and p.get("url"):
             out.append(f"Video: {p['url']}")
         elif b.type == "image" and p.get("link"):

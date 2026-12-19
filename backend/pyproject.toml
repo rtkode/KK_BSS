@@ -23,6 +23,7 @@ dependencies = [
     "httpx>=0.28",
     "paramiko>=3.5",
     "anthropic>=2.16",
+    "pillow>=11",
 ]
 
 [dependency-groups]

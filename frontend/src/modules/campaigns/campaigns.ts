@@ -129,10 +129,14 @@ export const BLOCK_DEFAULTS: Record<BlockType, () => Props> = {
   video: () => ({ image_url: "", url: "https://youtube.com/", caption: "", radius: 12 }),
   html: () => ({ html: "<p style=\"text-align:center\">Your own HTML</p>" }),
   footer: () => ({ text: "{{account_name}} · Your address here\nQuestions? Reply to this email.", align: "center" }),
+  motion: () => ({
+    effect: "confetti", text_animation: "pop", badge: "Limited time", title: "BIG SALE", subtitle: "Up to 40% off every plan", font: "bold",
+    color1: "#1E1B4B", color2: "#7C3AED", text_color: "#FFFFFF", accent: "#FACC15", height: 240, link: "",
+  }),
 };
 
 export const BLOCK_GROUPS: { key: string; types: BlockType[] }[] = [
-  { key: "layout", types: ["header", "hero", "columns", "divider", "spacer", "footer"] },
+  { key: "layout", types: ["header", "hero", "motion", "columns", "divider", "spacer", "footer"] },
   { key: "content", types: ["heading", "text", "image", "button", "offer", "social", "video", "html"] },
 ];
 

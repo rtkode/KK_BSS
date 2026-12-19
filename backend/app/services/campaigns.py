@@ -373,6 +373,7 @@ def preview_html(
         view_text=tx["view"],
         reason_text=tx["reason"].format(sender=name),
         lang=lang,
+        asset_base=base,
     )
     return cr.fill(page.html, {**cr.sample_values(name, support), **(values or {})})
 
@@ -515,6 +516,7 @@ def recipient_page(
         view_text=tx["view"],
         reason_text=tx["reason"].format(sender=name),
         lang=lang,
+        asset_base=base,
     )
     contact = db.get(CampaignContact, r.contact_id) if r.contact_id else None
     values = _values(db, c, r, contact, base, c.from_name or name, support)

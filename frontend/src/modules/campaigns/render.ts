@@ -6,7 +6,7 @@
 
 export type BlockType =
   | "header" | "hero" | "heading" | "text" | "image" | "button" | "columns" | "offer"
-  | "divider" | "spacer" | "social" | "video" | "html" | "footer";
+  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Props = Record<string, any>;
@@ -85,7 +85,56 @@ function lum(c: string) {
 const muted = (bg: string) => (lum(bg) > 140 ? "#64748B" : "#CBD5E1");
 export const onColor = (bg: string) => (lum(bg) > 160 ? "#0F172A" : "#FFFFFF");
 
-type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null };
+type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; assetBase: string };
+
+/* ── Moving words (CSS): Apple Mail and iOS play them; Gmail and Outlook show them standing still. ── */
+
+export const ANIMATIONS = ["none", "rise", "pop", "glow", "pulse", "wiggle"] as const;
+export const ANIM_CSS =
+  "@keyframes kk-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}"
+  + "@keyframes kk-pop{0%{opacity:0;transform:scale(.8)}60%{opacity:1;transform:scale(1.05)}100%{transform:scale(1)}}"
+  + "@keyframes kk-glow{0%,100%{text-shadow:0 0 0 rgba(255,255,255,0)}50%{text-shadow:0 0 18px rgba(255,255,255,.75)}}"
+  + "@keyframes kk-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}"
+  + "@keyframes kk-wiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}95%{transform:rotate(-2deg)}}"
+  + ".kk-a-rise{animation:kk-rise .9s ease-out both}"
+  + ".kk-a-rise2{animation:kk-rise .9s .25s ease-out both}"
+  + ".kk-a-pop{animation:kk-pop .8s cubic-bezier(.2,.9,.3,1.3) both}"
+  + ".kk-a-glow{animation:kk-glow 2.4s ease-in-out infinite}"
+  + ".kk-a-pulse{animation:kk-pulse 1.6s ease-in-out infinite}"
+  + ".kk-a-wiggle{animation:kk-wiggle 2.8s ease-in-out infinite}"
+  + "@media (prefers-reduced-motion:reduce){[class*=kk-a-]{animation:none!important}}";
+
+function animClass(p: Props, second = false): string {
+  const a = p.animate;
+  if (!(ANIMATIONS as readonly string[]).includes(a) || a === "none") return "";
+  if (second) return a === "rise" || a === "pop" ? ' class="kk-a-rise2"' : "";
+  return ` class="kk-a-${a}"`;
+}
+
+/* ── Motion banners: an animated GIF made by the server from these settings (campaign_motion.py). ── */
+
+export const MOTION_EFFECTS = ["confetti", "sparkle", "snow", "fireworks", "hearts", "bubbles", "rays", "neon", "shine", "none"] as const;
+export const MOTION_TEXT = ["pop", "rise", "slide", "fade", "type", "none"] as const;
+export const MOTION_FONTS = ["bold", "condensed", "script", "serif"] as const;
+const MOTION_FIELDS: [string, string][] = [
+  ["effect", "fx"], ["text_animation", "ta"], ["title", "t"], ["subtitle", "s"], ["badge", "b"], ["font", "f"],
+  ["color1", "c1"], ["color2", "c2"], ["text_color", "tc"], ["accent", "ac"], ["height", "h"], ["until", "u"],
+];
+
+/** The banner picture's address settings, in the same order as the server builds them. */
+export function motionQuery(p: Props): string {
+  const q = new URLSearchParams();
+  for (const [prop, key] of MOTION_FIELDS) {
+    const v = p[prop];
+    if (v == null || v === "") continue;
+    let s = String(v);
+    if (["c1", "c2", "tc", "ac"].includes(key)) s = s.replace(/^#/, "").toUpperCase();
+    q.append(key, s.slice(0, 120));
+  }
+  return q.toString();
+}
+
+export const motionSrc = (p: Props, base = "") => `${base.replace(/\/$/, "")}/api/v1/c/m.gif?${motionQuery(p)}`;
 
 function href(url: string): string | null {
   const clean = safeUrl(url);
@@ -104,11 +153,11 @@ export function inline(text: string, ctx: Ctx, color?: string): string {
   return out.replace(/\n/g, "<br>");
 }
 
-function button(ctx: Ctx, label: string, url: string, o: { color: string; text: string; radius: number; align: string; full?: boolean; size?: string }) {
+function button(ctx: Ctx, label: string, url: string, o: { color: string; text: string; radius: number; align: string; full?: boolean; size?: string; anim?: string }) {
   const h = href(url) ?? "#";
   const pad = ({ sm: "9px 18px", md: "13px 28px", lg: "16px 38px" } as Record<string, string>)[o.size ?? "md"] ?? "13px 28px";
   const fs = ({ sm: 13, md: 15, lg: 17 } as Record<string, number>)[o.size ?? "md"] ?? 15;
-  return `<table role="presentation" cellpadding="0" cellspacing="0"${o.full ? ' width="100%"' : ""} align="${o.align}" style="margin:${o.align === "center" ? "0 auto" : "0"}"><tr>`
+  return `<table role="presentation" cellpadding="0" cellspacing="0"${o.full ? ' width="100%"' : ""} align="${o.align}"${o.anim ?? ""} style="margin:${o.align === "center" ? "0 auto" : "0"}"><tr>`
     + `<td align="center" style="border-radius:${o.radius}px;background:${o.color}">`
     + `<a href="${h}" style="display:${o.full ? "block" : "inline-block"};padding:${pad};font-family:${ctx.font};font-size:${fs}px;font-weight:700;letter-spacing:.2px;color:${o.text};text-decoration:none;border-radius:${o.radius}px">${esc(label)}</a>`
     + "</td></tr></table>";
@@ -143,12 +192,12 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const title = str(p, "title", "", 200), subtitle = str(p, "subtitle", "", 600), eyebrow = str(p, "eyebrow", "", 80);
     let inner = "";
     if (eyebrow) inner += `<div style="font-family:${ctx.font};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${c};opacity:.85;margin-bottom:10px">${esc(eyebrow)}</div>`;
-    if (title) inner += `<h1 style="margin:0 0 12px 0;font-family:${ctx.headingFont};font-size:${num(p, "title_size", 34, 18, 64)}px;line-height:1.15;font-weight:800;color:${c}">${inline(title, ctx, c)}</h1>`;
-    if (subtitle) inner += `<p style="margin:0 0 22px 0;font-family:${ctx.font};font-size:17px;line-height:1.5;color:${c}">${inline(subtitle, ctx, c)}</p>`;
+    if (title) inner += `<h1${animClass(p)} style="margin:0 0 12px 0;font-family:${ctx.headingFont};font-size:${num(p, "title_size", 34, 18, 64)}px;line-height:1.15;font-weight:800;color:${c}">${inline(title, ctx, c)}</h1>`;
+    if (subtitle) inner += `<p${animClass(p, true)} style="margin:0 0 22px 0;font-family:${ctx.font};font-size:17px;line-height:1.5;color:${c}">${inline(subtitle, ctx, c)}</p>`;
     const label = str(p, "button_label", "", 60), url = str(p, "button_url");
     if (label && url) {
       const bcol = col(p, "button_color") ?? (c === "#FFFFFF" ? "#FFFFFF" : ctx.st.button_color);
-      inner += button(ctx, label, url, { color: bcol, text: col(p, "button_text_color") ?? onColor(bcol), radius: num(p, "button_radius", 999, 0, 999), align: a });
+      inner += button(ctx, label, url, { color: bcol, text: col(p, "button_text_color") ?? onColor(bcol), radius: num(p, "button_radius", 999, 0, 999), align: a, anim: animClass({ animate: p.button_animate }) });
     }
     const side = ctx.st.padding + 8;
     const radius = num(p, "radius", 0, 0, 40);
@@ -201,7 +250,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const c = col(p, "color") ?? ctx.st.button_color;
     return wrap(button(ctx, str(p, "label", "Shop now", 60), str(p, "url"), {
       color: c, text: col(p, "text_color") ?? ctx.st.button_text_color, radius: num(p, "radius", 10, 0, 999),
-      align: align(p, "center"), full: !!p.full_width, size: str(p, "size", "md"),
+      align: align(p, "center"), full: !!p.full_width, size: str(p, "size", "md"), anim: animClass(p),
     }), p, ctx, [12, 14]);
   },
   columns(p, ctx) {
@@ -235,7 +284,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (p.eyebrow) parts.push(`<div style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:${accent}">${esc(str(p, "eyebrow", "", 60))}</div>`);
     if (p.title) parts.push(`<div style="font-family:${ctx.headingFont};font-size:${num(p, "title_size", 30, 16, 60)}px;font-weight:900;color:${c};margin:6px 0">${inline(str(p, "title", "", 120), ctx)}</div>`);
     if (p.text) parts.push(`<div style="font-size:15px;line-height:1.5;color:${c};opacity:.85;margin-bottom:14px">${inline(str(p, "text", "", 400), ctx)}</div>`);
-    if (p.code) parts.push(`<div style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:10px 22px;font-family:'Courier New',monospace;font-size:22px;font-weight:800;letter-spacing:3px;color:${accent};background:#FFFFFF">${esc(str(p, "code", "", 40))}</div>`);
+    if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:10px 22px;font-family:'Courier New',monospace;font-size:22px;font-weight:800;letter-spacing:3px;color:${accent};background:#FFFFFF">${esc(str(p, "code", "", 40))}</div>`);
     if (p.expires) parts.push(`<div style="font-size:12px;color:${c};opacity:.7;margin-top:10px">${esc(str(p, "expires", "", 120))}</div>`);
     if (p.button_label && p.button_url) parts.push('<div style="height:14px"></div>' + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: 999, align: "center" }));
     const radius = num(p, "radius", 16, 0, 40);
@@ -275,6 +324,14 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     // Drawn in a sandboxed frame by the designer; thumbnails show a label only.
     return wrap(`<div style="font-family:${ctx.font};font-size:12px;color:#64748B;text-align:center;border:1px dashed #CBD5E1;border-radius:8px;padding:12px">&lt;/&gt; HTML</div>`, p, ctx, [8, 8]);
   },
+  motion(p, ctx) {
+    const radius = num(p, "radius", 0, 0, 40);
+    const alt = str(p, "alt", "", 200) || [str(p, "title", "", 60).replace(/\n/g, " "), str(p, "subtitle", "", 90)].filter(Boolean).join(" - ");
+    let img = `<img src="${esc(motionSrc(p, ctx.assetBase))}" width="600" alt="${esc(alt)}" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:${radius}px">`;
+    const h = p.link ? href(str(p, "link")) : null;
+    if (h) img = `<a href="${h}" style="text-decoration:none;display:block">${img}</a>`;
+    return wrap(`<div style="line-height:0">${img}</div>`, p, ctx, [0, 0], num(p, "inset", 0, 0, 40));
+  },
   footer(p, ctx) {
     const c = col(p, "color") ?? muted(ctx.st.content_background);
     return wrap(`<div style="font-family:${ctx.font};font-size:12px;line-height:1.6;color:${c};text-align:${align(p, "center")}">${inline(str(p, "text", "", 1000), ctx, c)}</div>`, p, ctx, [18, 18]);
@@ -286,13 +343,14 @@ function placeholder(kind: string) {
   return `<div style="height:110px;border:2px dashed #CBD5E1;border-radius:12px;background:#F8FAFC;display:flex;align-items:center;justify-content:center;font-size:28px;color:#94A3B8">${label}</div>`;
 }
 
-export type RenderOpts = { brandName?: string; logoUrl?: string | null; values?: Record<string, string> };
+export type RenderOpts = { brandName?: string; logoUrl?: string | null; values?: Record<string, string>; assetBase?: string; still?: boolean };
 
 const SYSTEM_FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 function ctxFor(st: DesignSettings, o: RenderOpts): Ctx {
   const font = FONTS[st.font]?.[1] ?? SYSTEM_FONT;
-  return { st, font, headingFont: FONTS[st.heading_font ?? st.font]?.[1] ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null };
+  const assetBase = o.assetBase ?? (typeof window !== "undefined" ? window.location.origin : "");
+  return { st, font, headingFont: FONTS[st.heading_font ?? st.font]?.[1] ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, assetBase };
 }
 
 /** One block as table rows (for the designer canvas). */
@@ -318,7 +376,7 @@ export function pageHtml(d: Design, o: RenderOpts = {}): string {
   const ctx = ctxFor(st, o);
   const rows = d.blocks.map((b) => (R[b.type] ?? (() => ""))(b.props ?? {}, ctx)).join("");
   const m = muted(st.background);
-  return fill(`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:${st.background}}a{color:${st.link_color}}</style></head><body>`
+  return fill(`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:${st.background}}a{color:${st.link_color}}${o.still ? "" : ANIM_CSS}</style></head><body>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${st.background}"><tr><td align="center" style="padding:24px 10px">`
     + `<table role="presentation" width="${st.content_width}" cellpadding="0" cellspacing="0" style="width:${st.content_width}px;max-width:100%;background:${st.content_background};border-radius:${st.radius}px;overflow:hidden">${rows}</table>`
     + `<div style="font-family:${ctx.font};font-size:12px;color:${m};padding:16px">Unsubscribe</div></td></tr></table></body></html>`, o.values ?? {});

@@ -10451,7 +10451,12 @@
       "name": "Nombre de la plantilla",
       "category": "Categoría",
       "pickStarter": "Empezar con",
-      "create": "Crear y diseñar"
+      "create": "Crear y diseñar",
+      "ready": "Listas para usar ({n})",
+      "animated": "Animadas",
+      "animatedBadge": "Animada",
+      "useThis": "Usar esta plantilla",
+      "noReady": "Ninguna plantilla coincide."
     },
     "starter": {
       "blank": "En blanco",
@@ -10459,7 +10464,25 @@
       "flash": "Oferta relámpago",
       "newsletter": "Boletín",
       "banner": "Gran banner",
-      "announcement": "Aviso"
+      "announcement": "Aviso",
+      "black_friday": "Black Friday",
+      "cyber_monday": "Cyber Monday",
+      "last_chance": "Última oportunidad",
+      "flash_rays": "Venta flash",
+      "singles_day": "Mega venta 11.11",
+      "weekend_deal": "Oferta de fin de semana",
+      "christmas": "Navidad",
+      "new_year": "Año Nuevo",
+      "valentines": "San Valentín",
+      "summer": "Rebajas de verano",
+      "diwali": "Diwali",
+      "spring": "Rebajas de primavera",
+      "welcome": "Bienvenida",
+      "birthday": "Regalo de cumpleaños",
+      "vip": "Miembros VIP",
+      "winback": "Te echamos de menos",
+      "refer": "Invita a un amigo",
+      "low_data": "Aviso de pocos datos"
     },
     "starterHint": {
       "blank": "Cabecera, texto y pie",
@@ -10467,7 +10490,25 @@
       "flash": "Código de descuento con urgencia",
       "newsletter": "Novedades, consejos y enlaces",
       "banner": "Un anuncio visual llamativo",
-      "announcement": "Un mensaje de servicio claro"
+      "announcement": "Un mensaje de servicio claro",
+      "black_friday": "Destellos dorados, cupón y ofertas",
+      "cyber_monday": "Letrero de neón con cuenta atrás",
+      "last_chance": "Reloj de cuenta atrás y cupón",
+      "flash_rays": "Rayos giratorios y un código",
+      "singles_day": "Confeti y ofertas por horas",
+      "weekend_deal": "Compra uno y llévate otro gratis",
+      "christmas": "Nieve cayendo y un código regalo",
+      "new_year": "Fuegos artificiales en azul noche",
+      "valentines": "Corazones flotando, dos por uno",
+      "summer": "Burbujas y destinos de playa",
+      "diwali": "Destellos del festival de las luces",
+      "spring": "Verdes frescos con destellos",
+      "welcome": "Confeti, 3 pasos y un código de primera compra",
+      "birthday": "Confeti y datos gratis",
+      "vip": "Negro y oro con un brillo",
+      "winback": "Recupera a antiguos clientes",
+      "refer": "Regala 5 GB, recibe 5 GB",
+      "low_data": "Recordatorio de recarga"
     },
     "theme": {
       "indigo": "Índigo",
@@ -10561,7 +10602,9 @@
       "sendTest": "Enviar prueba",
       "testSent": "Prueba enviada a {to}.",
       "rejectHint": "Di qué hay que cambiar. Quien diseña verá tu nota.",
-      "emptyUrl": "Añade la dirección web que debe abrir el enlace."
+      "emptyUrl": "Añade la dirección web que debe abrir el enlace.",
+      "motionHint": "Una imagen en movimiento creada con estos ajustes. Se reproduce en todas las apps de correo, incluidas Gmail y Outlook (Outlook en Windows muestra la imagen final).",
+      "untilHint": "Déjalo vacío para no mostrar cuenta atrás. El reloj muestra el tiempo que queda al abrir el correo."
     },
     "block": {
       "header": "Logo",
@@ -10577,7 +10620,8 @@
       "social": "Redes",
       "video": "Vídeo",
       "html": "HTML",
-      "footer": "Pie"
+      "footer": "Pie",
+      "motion": "Banner animado"
     },
     "prop": {
       "use_logo": "Usar el logo de la cuenta",
@@ -10640,7 +10684,15 @@
       "price": "Precio",
       "old_price": "Precio anterior",
       "addLink": "Añadir enlace",
-      "label": "Texto del botón"
+      "label": "Texto del botón",
+      "effect": "Gráficos en movimiento",
+      "text_animation": "Entrada del texto",
+      "font": "Tipo de letra",
+      "color1": "Fondo",
+      "color2": "Fondo, segundo color",
+      "until": "Cuenta atrás hasta (UTC)",
+      "animate": "Movimiento",
+      "button_animate": "Movimiento del botón"
     },
     "style": {
       "background": "Fondo de la página",
@@ -10820,6 +10872,48 @@
       "expired": "Suscrito · no activo",
       "none": "No suscrito",
       "inactive": "No activo (caducado o nunca compró)"
+    },
+    "motion": {
+      "fx": {
+        "confetti": "Confeti",
+        "sparkle": "Destellos",
+        "snow": "Nieve",
+        "fireworks": "Fuegos artificiales",
+        "hearts": "Corazones",
+        "bubbles": "Burbujas",
+        "rays": "Rayos de sol",
+        "neon": "Letrero de neón",
+        "shine": "Brillo",
+        "none": "Ninguno"
+      },
+      "ta": {
+        "pop": "Aparecer de golpe",
+        "rise": "Subir",
+        "slide": "Deslizar",
+        "fade": "Fundido",
+        "type": "Máquina de escribir",
+        "none": "Sin movimiento"
+      },
+      "font": {
+        "bold": "Negrita",
+        "condensed": "Alta y estrecha",
+        "script": "Manuscrita",
+        "serif": "Elegante"
+      }
+    },
+    "anim": {
+      "none": "Ninguno",
+      "rise": "Subir",
+      "pop": "Aparecer",
+      "glow": "Brillo",
+      "pulse": "Latido",
+      "wiggle": "Sacudida"
+    },
+    "starterGroup": {
+      "sale": "Ofertas",
+      "holiday": "Festivos",
+      "customer": "Momentos del cliente",
+      "basic": "Básicas"
     }
   },
   "service": {

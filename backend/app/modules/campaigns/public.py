@@ -8,6 +8,7 @@
 - POST /c/u/{token}            unsubscribe: the page's button, or the mail app's own
                                "Unsubscribe" button (RFC 8058 one-click)
 - POST /c/u/{token}/again      subscribe again
+- GET  /c/m.gif?fx=...         an animated banner (campaign_motion), addressed by its settings
 """
 
 from __future__ import annotations
@@ -16,9 +17,11 @@ import base64
 import html
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from pydantic import ValidationError
 
-from app.core.deps import DbDep, SettingsDep
+from app.core.deps import DbDep, SettingsDep, client_ip
+from app.core.ratelimit import RateLimiter
 from app.models import (
     Campaign,
     CampaignContact,
@@ -27,6 +30,7 @@ from app.models import (
     CampaignUnsubscribe,
 )
 from app.models.base import utcnow
+from app.services import campaign_motion as motion
 from app.services import campaign_render as cr
 from app.services import campaigns as svc
 
@@ -42,6 +46,33 @@ def opened(token: str, db: DbDep) -> Response:
     if r is not None and r.status == "sent":
         svc.track_open(db, r)
     return Response(GIF, media_type="image/gif", headers=NO_CACHE)
+
+
+# Making a banner takes a fraction of a second; made ones are served from disk for free. Mail
+# apps fetch pictures through their own proxies (one address for many readers), so only new
+# pictures count against the limit.
+_MAKE_PER_IP = RateLimiter(120)
+_MAKE_ALL = RateLimiter(1200)
+
+
+@router.get("/m.gif")
+def motion_banner(request: Request, settings: SettingsDep) -> Response:
+    try:
+        spec = motion.MotionSpec.model_validate(dict(request.query_params))
+    except ValidationError:
+        return Response(GIF, media_type="image/gif", status_code=422)
+    cache = settings.instance_dir / "motion"
+    path = motion.cached(cache, spec)
+    if path is None:
+        if not (_MAKE_PER_IP.allow(client_ip(request) or "-") and _MAKE_ALL.allow("all")):
+            return Response(GIF, media_type="image/gif", status_code=429, headers=NO_CACHE)
+        path = motion.make(cache, spec)
+    headers = (
+        {"Cache-Control": "public, max-age=60"}
+        if spec.u
+        else {"Cache-Control": "public, max-age=31536000, immutable"}
+    )
+    return FileResponse(path, media_type="image/gif", headers=headers)
 
 
 @router.get("/c/{token}/{n}")

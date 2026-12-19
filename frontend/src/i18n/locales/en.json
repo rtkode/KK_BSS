@@ -10173,7 +10173,12 @@
       "name": "Template name",
       "category": "Category",
       "pickStarter": "Start from",
-      "create": "Create and design"
+      "create": "Create and design",
+      "ready": "Ready-made ({n})",
+      "animated": "Animated",
+      "animatedBadge": "Animated",
+      "useThis": "Use this template",
+      "noReady": "No ready-made template matches."
     },
     "starter": {
       "blank": "Blank",
@@ -10181,7 +10186,25 @@
       "flash": "Flash sale",
       "newsletter": "Newsletter",
       "banner": "Big banner",
-      "announcement": "Announcement"
+      "announcement": "Announcement",
+      "black_friday": "Black Friday",
+      "cyber_monday": "Cyber Monday",
+      "last_chance": "Last chance",
+      "flash_rays": "Flash sale burst",
+      "singles_day": "11.11 mega sale",
+      "weekend_deal": "Weekend deal",
+      "christmas": "Christmas",
+      "new_year": "New Year",
+      "valentines": "Valentine's Day",
+      "summer": "Summer sale",
+      "diwali": "Diwali",
+      "spring": "Spring sale",
+      "welcome": "Welcome offer",
+      "birthday": "Birthday gift",
+      "vip": "VIP members",
+      "winback": "We miss you",
+      "refer": "Refer a friend",
+      "low_data": "Low data reminder"
     },
     "starterHint": {
       "blank": "Header, text and footer",
@@ -10189,7 +10212,25 @@
       "flash": "Discount code with countdown feel",
       "newsletter": "News, tips and links",
       "banner": "One bold visual advert",
-      "announcement": "A clear service message"
+      "announcement": "A clear service message",
+      "black_friday": "Gold sparkles, coupon and deal cards",
+      "cyber_monday": "Neon sign with a live countdown",
+      "last_chance": "Live countdown clock and coupon",
+      "flash_rays": "Spinning sun rays and a code",
+      "singles_day": "Confetti and hourly deals",
+      "weekend_deal": "Buy one, get one free",
+      "christmas": "Falling snow and a gift code",
+      "new_year": "Fireworks over midnight blue",
+      "valentines": "Floating hearts, two for one",
+      "summer": "Bubbles and beach destinations",
+      "diwali": "Festival of lights sparkles",
+      "spring": "Fresh greens with sparkles",
+      "welcome": "Confetti, 3 steps and a first-order code",
+      "birthday": "Confetti and free data",
+      "vip": "Black and gold with a light sweep",
+      "winback": "Win back past customers",
+      "refer": "Give 5 GB, get 5 GB",
+      "low_data": "Top-up nudge with quick picks"
     },
     "theme": {
       "indigo": "Indigo",
@@ -10283,7 +10324,9 @@
       "sendTest": "Send test",
       "testSent": "Test sent to {to}.",
       "rejectHint": "Say what needs changing. The designer sees your note.",
-      "emptyUrl": "Add the web address the link should open."
+      "emptyUrl": "Add the web address the link should open.",
+      "motionHint": "A moving picture made from these settings. It plays in every mail app, Gmail and Outlook included (Outlook on Windows shows the finished picture).",
+      "untilHint": "Leave empty for no countdown. The clock shows the time left when the email is opened."
     },
     "block": {
       "header": "Logo",
@@ -10299,7 +10342,8 @@
       "social": "Social",
       "video": "Video",
       "html": "HTML",
-      "footer": "Footer"
+      "footer": "Footer",
+      "motion": "Animated banner"
     },
     "prop": {
       "use_logo": "Use the account logo",
@@ -10362,7 +10406,15 @@
       "price": "Price",
       "old_price": "Old price",
       "addLink": "Add link",
-      "label": "Button text"
+      "label": "Button text",
+      "effect": "Moving graphics",
+      "text_animation": "Words come in",
+      "font": "Lettering",
+      "color1": "Background",
+      "color2": "Background, second colour",
+      "until": "Countdown to (UTC)",
+      "animate": "Movement",
+      "button_animate": "Button movement"
     },
     "style": {
       "background": "Page background",
@@ -10542,6 +10594,48 @@
       "expired": "Subscribed · not active",
       "none": "Not subscribed",
       "inactive": "Not active (expired or never bought)"
+    },
+    "motion": {
+      "fx": {
+        "confetti": "Confetti",
+        "sparkle": "Sparkles",
+        "snow": "Snow",
+        "fireworks": "Fireworks",
+        "hearts": "Hearts",
+        "bubbles": "Bubbles",
+        "rays": "Sun rays",
+        "neon": "Neon sign",
+        "shine": "Light sweep",
+        "none": "None"
+      },
+      "ta": {
+        "pop": "Pop in",
+        "rise": "Rise up",
+        "slide": "Slide in",
+        "fade": "Fade in",
+        "type": "Typewriter",
+        "none": "Standing still"
+      },
+      "font": {
+        "bold": "Bold",
+        "condensed": "Tall and narrow",
+        "script": "Handwritten",
+        "serif": "Elegant"
+      }
+    },
+    "anim": {
+      "none": "None",
+      "rise": "Rise up",
+      "pop": "Pop in",
+      "glow": "Glow",
+      "pulse": "Pulse",
+      "wiggle": "Wiggle"
+    },
+    "starterGroup": {
+      "sale": "Sales",
+      "holiday": "Holidays",
+      "customer": "Customer moments",
+      "basic": "Basics"
     }
   },
   "service": {

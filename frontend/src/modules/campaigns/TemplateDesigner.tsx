@@ -4,7 +4,7 @@ import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowUp, Braces, CheckCircle2, ChevronDown, Code2, Columns3, Copy, Eye, EyeOff,
   GalleryHorizontalEnd, GripVertical, Heading, History, Image as ImageIcon, Images, Layers, LayoutTemplate, Minus, MonitorSmartphone, MoveVertical,
   Palette, PanelTop, PanelBottom, Plus, Redo2, Save, Send, Share2, Smartphone, Monitor, Sparkles, Tag, Trash2, Type, Undo2, Upload, Users2,
-  Video, XCircle, MousePointerClick, type LucideIcon,
+  Video, XCircle, MousePointerClick, Clapperboard, type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -17,13 +17,14 @@ import {
   BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
 } from "./campaigns";
 import {
-  DEFAULT_SETTINGS, FONTS, MERGE_TAGS, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl, type Block, type BlockType, type Design,
+  ANIM_CSS, DEFAULT_SETTINGS, FONTS, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
+  type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   header: PanelTop, hero: Sparkles, heading: Heading, text: Type, image: ImageIcon, button: MousePointerClick, columns: Columns3,
-  offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom,
+  offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom, motion: Clapperboard,
 };
 
 type Panel = "blocks" | "layers" | "style" | "images";
@@ -464,7 +465,7 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove
   return (
     <div className="min-h-[70vh] overflow-x-auto rounded-2xl p-4 shadow-inner ring-1 ring-slate-200/80 sm:p-8" style={{ background: st.background }}
       onClick={() => onSelect(null)} data-tour="designer-canvas">
-      <style>{`.kk-mobile .kk-col{display:block!important;width:100%!important;padding:0 0 16px 0!important}.kk-mobile .kk-pad{padding-left:18px!important;padding-right:18px!important}.kk-canvas a{pointer-events:none}`}</style>
+      <style>{`.kk-mobile .kk-col{display:block!important;width:100%!important;padding:0 0 16px 0!important}.kk-mobile .kk-pad{padding-left:18px!important;padding-right:18px!important}.kk-canvas a{pointer-events:none}${ANIM_CSS}`}</style>
       <div className={cx("kk-canvas mx-auto transition-[width] duration-300", device === "mobile" && "kk-mobile")} style={{ width }}
         onDragOver={(e) => { if (!design.blocks.length) { e.preventDefault(); setDrop({ index: 0 }); } }} onDrop={dropped} onDragLeave={(e) => { if (e.currentTarget === e.target) setDrop(null); }}>
         {device === "mobile" && <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-900/20" />}
@@ -483,7 +484,7 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove
                   onDragOver={(e) => over(e, i)} onDrop={dropped}
                   onClick={(e) => { e.stopPropagation(); onSelect(b.id); }}
                   className={cx("group relative cursor-pointer outline-offset-[-2px] transition", selected === b.id ? "outline outline-2 outline-brand" : "hover:outline hover:outline-2 hover:outline-brand/40", hidden && "opacity-35")}>
-                  {b.type === "html" ? <HtmlFrame html={String(b.props.html ?? "")} /> : (
+                  {b.type === "html" ? <HtmlFrame html={String(b.props.html ?? "")} /> : b.type === "motion" ? <MotionRow b={b} st={st} /> : (
                     <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
                       <tbody dangerouslySetInnerHTML={{ __html: blockHtml(b, st, { brandName, values }) }} />
                     </table>
@@ -518,6 +519,36 @@ function CanvasBtn({ label, onClick, danger, children }: { label: string; onClic
   );
 }
 
+/** A motion banner on the canvas. The picture is made by the server, so it waits for typing to
+ *  pause before asking for a new one. */
+function MotionRow({ b, st }: { b: Block; st: DesignSettings }) {
+  const [props, setProps] = useState(b.props);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const id = window.setTimeout(() => setProps(b.props), 600);
+    return () => window.clearTimeout(id);
+  }, [b.props]);
+  const html = useMemo(() => blockHtml({ ...b, props }, st), [b, props, st]);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setLoading(true);
+    const el = box.current;
+    if (!el) return;
+    // Load events don't bubble, but they pass the parent on the way down (capture).
+    const done = () => setLoading(false);
+    el.addEventListener("load", done, true);
+    el.addEventListener("error", done, true);
+    if (el.querySelector("img")?.complete) done();
+    return () => { el.removeEventListener("load", done, true); el.removeEventListener("error", done, true); };
+  }, [html]);
+  return (
+    <div ref={box} className="relative">
+      <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}><tbody dangerouslySetInnerHTML={{ __html: html }} /></table>
+      {(loading || props !== b.props) && <span className="absolute right-2 top-2 rounded-full bg-white/90 p-1 shadow"><Spinner className="size-4" /></span>}
+    </div>
+  );
+}
+
 function HtmlFrame({ html }: { html: string }) {
   const [h, setH] = useState(80);
   return (
@@ -547,21 +578,41 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
   const toggle = (k: string, d = false) => fields.push(f(k, <ToggleF label={L(k)} value={p[k] ?? d} onChange={set(k)} />));
   const image = (k = "image_url") => fields.push(f(k, <ImageF label={L(k)} value={p[k] ?? ""} onChange={set(k)} />));
   const select = (k: string, opts: [string, string][], d: string) => fields.push(f(k, <SelectF label={L(k)} value={String(p[k] ?? d)} options={opts} onChange={set(k)} />));
+  const anims = (keys: string[]): [string, string][] => keys.map((k) => [k, t(`campaigns.anim.${k}`)]);
+  const plain = (k: string, max: number, multiline = false) => fields.push(f(k, <label className="block"><span className="mb-1 block text-xs font-medium text-slate-500">{L(k)}</span>
+    {multiline
+      ? <textarea value={p[k] ?? ""} maxLength={max} rows={2} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />
+      : <input value={p[k] ?? ""} maxLength={max} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />}</label>));
 
   switch (b.type) {
     case "header": toggle("use_logo", true); image(); range("width", 150, 40, 400); text("text"); alignF("center"); color("color"); break;
     case "hero":
       text("eyebrow"); text("title", true); text("subtitle", true); range("title_size", 34, 18, 64);
-      text("button_label"); url("button_url"); color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
+      select("animate", anims(["none", "rise", "pop", "glow"]), "none");
+      text("button_label"); url("button_url"); select("button_animate", anims(["none", "pulse", "wiggle"]), "none"); color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
       image(); select("layout", [["overlay", L("layout_overlay")], ["image_top", L("layout_image_top")]], "overlay"); toggle("overlay", true);
       range("min_height", 280, 120, 600); range("radius", 0, 0, 40); range("inset", 0, 0, 40); alignF("center"); break;
     case "heading": text("text"); select("level", [["1", "H1"], ["2", "H2"], ["3", "H3"]], "2"); range("size", 24, 14, 60); color("color"); alignF(); break;
     case "text": text("text", true); range("size", 15, 11, 24); color("color"); alignF(); break;
     case "image": image(); text("alt"); url("link"); text("caption"); range("width", 100, 10, 100, "%"); range("radius", 0, 0, 40); toggle("full_bleed"); alignF("center"); break;
     case "button": text("label"); url("url"); color("color"); color("text_color"); range("radius", 10, 0, 40);
-      select("size", [["sm", L("size_sm")], ["md", L("size_md")], ["lg", L("size_lg")]], "md"); toggle("full_width"); alignF("center"); break;
+      select("size", [["sm", L("size_sm")], ["md", L("size_md")], ["lg", L("size_lg")]], "md"); toggle("full_width");
+      select("animate", anims(["none", "pulse", "wiggle"]), "none"); alignF("center"); break;
     case "columns": color("card_background"); range("radius", 12, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
-    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); text("expires"); text("button_label"); url("button_url"); color("background"); color("accent"); range("radius", 16, 0, 40); break;
+    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
+      text("expires"); text("button_label"); url("button_url"); color("background"); color("accent"); range("radius", 16, 0, 40); break;
+    case "motion":
+      fields.push(f("motionHint", <p className="rounded-lg bg-violet-50 px-2.5 py-2 text-xs text-violet-800">{t("campaigns.designer.motionHint")}</p>));
+      select("effect", MOTION_EFFECTS.map((k) => [k, t(`campaigns.motion.fx.${k}`)]), "confetti");
+      select("text_animation", MOTION_TEXT.map((k) => [k, t(`campaigns.motion.ta.${k}`)]), "pop");
+      plain("badge", 30); plain("title", 60, true); plain("subtitle", 90);
+      select("font", MOTION_FONTS.map((k) => [k, t(`campaigns.motion.font.${k}`)]), "bold");
+      color("color1"); color("color2"); color("text_color"); color("accent");
+      range("height", 240, 140, 360);
+      fields.push(f("until", <label className="block"><span className="mb-1 block text-xs font-medium text-slate-500">{L("until")}</span>
+        <input type="datetime-local" value={p.until ?? ""} onChange={(e) => onChange({ until: e.target.value.slice(0, 16) })} className={inputCls} />
+        <span className="mt-1 block text-xs text-slate-500">{t("campaigns.designer.untilHint")}</span></label>));
+      url("link"); plain("alt", 200); range("radius", 0, 0, 40); range("inset", 0, 0, 40); break;
     case "divider": color("color"); range("thickness", 1, 1, 8); range("width", 100, 10, 100, "%"); select("style", [["solid", L("style_solid")], ["dashed", L("style_dashed")], ["dotted", L("style_dotted")]], "solid"); break;
     case "spacer": range("height", 24, 4, 160); break;
     case "social": fields.push(f("links", <SocialF links={p.links ?? []} onChange={set("links")} />)); select("style", [["color", L("social_color")], ["mono", L("social_mono")]], "color"); alignF("center"); break;
@@ -588,7 +639,7 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
             {t("campaigns.designer.spacing")}<ChevronDown className="size-4 transition group-open:rotate-180" />
           </summary>
           <div className="mt-3 space-y-3">
-            {!["hero", "offer"].includes(b.type) && <ColorF label={L("row_background")} value={p.background ?? ""} onChange={set("background")} clearable />}
+            {!["hero", "offer", "motion"].includes(b.type) && <ColorF label={L("row_background")} value={p.background ?? ""} onChange={set("background")} clearable />}
             <RangeF label={L("padding_top")} value={Number(p.padding_top ?? (b.type === "hero" ? 0 : 12))} min={0} max={120} unit="px" onChange={set("padding_top")} />
             <RangeF label={L("padding_bottom")} value={Number(p.padding_bottom ?? (b.type === "hero" ? 0 : 12))} min={0} max={120} unit="px" onChange={set("padding_bottom")} />
             <ToggleF label={<span className="flex items-center gap-1.5"><EyeOff className="size-3.5" />{L("hide_mobile")}</span>} value={!!p.hide_mobile} onChange={set("hide_mobile")} />
