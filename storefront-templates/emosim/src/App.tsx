@@ -575,7 +575,7 @@ function useRoute() {
 
 export default function App() {
   const route = useRoute();
-  if (route === "account" && accountsOpen()) return <AccountPage />;
+  if (route === "account" && accountsOpen()) return <AccountPage header={<Header />} />;
   // The admin shows this beside the "How offers look" setting.
   if (route === "offers-look") {
     return (

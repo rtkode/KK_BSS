@@ -533,6 +533,7 @@ function AccountLink() {
 function Account() {
   return (
     <CustomerArea client={accountClient} classes={{ button: "pill", ghost: "pill ghost-pill" }}
+        brand={{ name: store.name, support_email: store.support_email }}
       onBuy={() => { window.location.hash = "#/destinations"; }}
       orderHref={(o) => `#/order/${encodeURIComponent(o.id)}/${encodeURIComponent(o.key)}`} />
   );

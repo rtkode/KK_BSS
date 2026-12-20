@@ -582,7 +582,7 @@ function useMounted() {
 export default function App({ route }: { route: Route }) {
   useHashLinks();
   const mounted = useMounted();
-  if (route.page === "account" && accountsOpen()) return mounted ? <AccountPage /> : <main className="auth-page" />;
+  if (route.page === "account" && accountsOpen()) return mounted ? <AccountPage header={<Header mounted />} /> : <main className="auth-page" />;
   // The admin shows this beside the "How offers look" setting.
   if (route.page === "offers-look") {
     return (

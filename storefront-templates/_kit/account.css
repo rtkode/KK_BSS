@@ -23,6 +23,8 @@
 .kk-acc-new { margin-top: 16px; font-size: 14px; color: var(--acc-muted); }
 .kk-acc-new summary { cursor: pointer; }
 .kk-acc-link { background: none; border: 0; padding: 0; font: inherit; color: var(--acc-accent); cursor: pointer; text-decoration: underline; }
+.kk-acc-help-line { margin-top: 18px; }
+.kk-acc-help-line a { color: var(--acc-accent); }
 .kk-acc-link:disabled { opacity: .5; cursor: default; }
 .kk-acc-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
 .kk-acc-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

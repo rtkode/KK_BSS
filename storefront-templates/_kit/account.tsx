@@ -340,8 +340,14 @@ type Classes = {
   ghost: string;
 };
 
-export function CustomerArea({ client, onBuy, classes, orderHref }: {
+/** The shop the customer signs in to: its name (and help address) on the sign-in step, so the
+ *  page says whose account this is. */
+export type ShopBrand = { name: string; support_email?: string | null };
+
+export function CustomerArea({ client, onBuy, classes, orderHref, brand }: {
   client: AccountClient;
+  /** The shop's name and help address for the sign-in step. */
+  brand?: ShopBrand;
   /** Go to the plans (buy another plan). */
   onBuy: () => void;
   classes: Classes;
@@ -402,10 +408,10 @@ export function CustomerArea({ client, onBuy, classes, orderHref }: {
   if (!client.live) {
     return demoIn
       ? <AccountView account={DEMO} client={client} token={null} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={() => undefined} orderHref={orderHref} />
-      : <SignIn client={client} classes={classes} onDone={() => setDemoIn(true)} />;
+      : <SignIn client={client} classes={classes} brand={brand} onDone={() => setDemoIn(true)} />;
   }
   if (!token && resumingNow) return <div className="kk-acc"><p className="kk-acc-muted">Signing you back in…</p></div>;
-  if (!token) return <SignIn client={client} classes={classes} onDone={signedIn} />;
+  if (!token) return <SignIn client={client} classes={classes} brand={brand} onDone={signedIn} />;
   if (!account) return <div className="kk-acc"><p className="kk-acc-muted">{loading ? "Loading your account…" : "Couldn’t load your account. Please try again."}</p></div>;
   return (
     <>
@@ -419,7 +425,9 @@ export function CustomerArea({ client, onBuy, classes, orderHref }: {
 
 /* ------------------------------------------------------------------ sign in */
 
-function SignIn({ client, classes, onDone }: { client: AccountClient; classes: Classes; onDone: (token: string, a: Account) => void }) {
+function SignIn({ client, classes, brand, onDone }: {
+  client: AccountClient; classes: Classes; brand?: ShopBrand; onDone: (token: string, a: Account) => void;
+}) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -471,11 +479,13 @@ function SignIn({ client, classes, onDone }: { client: AccountClient; classes: C
 
   return (
     <div className="kk-acc kk-acc-signin">
-      <h2 className="kk-acc-title">{step === "email" ? "Sign in or create an account" : "Check your email"}</h2>
+      <h2 className="kk-acc-title">
+        {step === "code" ? "Check your email" : brand?.name ? `Sign in to ${brand.name}` : "Sign in or create an account"}
+      </h2>
       <p className="kk-acc-muted">
-        {step === "email"
-          ? "No password needed: we’ll email you a code. See your eSIMs, buy another plan and find your orders."
-          : note}
+        {step === "code" ? note : brand?.name
+          ? `We’ll email you a code, so there’s no password to remember. New to ${brand.name}? The same steps create your account.`
+          : "No password needed: we’ll email you a code. See your eSIMs, buy another plan and find your orders."}
       </p>
       {step === "email" ? (
         <form onSubmit={send}>
@@ -484,6 +494,11 @@ function SignIn({ client, classes, onDone }: { client: AccountClient; classes: C
           </label>
           {error && <p className="kk-acc-error" role="alert">{error}</p>}
           <button className={classes.button} disabled={busy}>{busy ? "Sending…" : "Email me a code"}</button>
+          {brand?.support_email && (
+            <p className="kk-acc-muted kk-acc-small kk-acc-help-line">
+              Trouble signing in? <a href={`mailto:${brand.support_email}`}>{brand.support_email}</a>
+            </p>
+          )}
         </form>
       ) : (
         <form onSubmit={verify}>

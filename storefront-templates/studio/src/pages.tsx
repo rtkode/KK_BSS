@@ -160,6 +160,7 @@ export function Account() {
   return (
     <Frame>
       <CustomerArea client={accountClient} classes={{ button: "btn", ghost: "btn second" }}
+        brand={{ name: store.name, support_email: store.support_email }}
         onBuy={() => { window.location.hash = "#/destinations"; }}
         orderHref={(o) => `#/order/${encodeURIComponent(o.id)}/${encodeURIComponent(o.key)}`} />
     </Frame>
