@@ -57,7 +57,9 @@ export type AccountOrder = {
   created_at: string | null;
   paid_at: string | null;
   /** "tokens" when paid from the token wallet (`tokens` says how many). */
-  paid_with?: "card" | "tokens";
+  paid_with?: "card" | "tokens" | "split";
+  /** What the card paid (the total, less the wallet's part for "split"). */
+  card_amount?: number | null;
   tokens?: number | null;
 };
 
@@ -77,6 +79,9 @@ export type WalletEntry = {
 /** The customer's token wallet (only when the shop has tokens on). */
 export type Wallet = {
   balance: number;
+  /** Tokens kept aside for a card payment in progress (wallet + card), and what is free. */
+  held?: number;
+  available?: number;
   value: number;
   currency: string;
   topped_up: number;
@@ -161,6 +166,43 @@ export function useSignedIn(slug: string): boolean {
     return () => { window.removeEventListener("kk-account", f); window.removeEventListener("storage", f); };
   }, [slug]);
   return on;
+}
+
+/** The signed-in customer's token balance, for a chip in the shop's header (null: not signed in,
+ *  tokens off, or not loaded). Reloads when someone signs in or out and when the tab comes back. */
+export function useWalletBalance(client: AccountClient): { balance: number; available: number; token: TokenInfo } | null {
+  const signedIn = useSignedIn(client.slug);
+  const [w, setW] = useState<{ balance: number; available: number; token: TokenInfo } | null>(null);
+  useEffect(() => {
+    if (!client.live) {
+      setW(signedIn ? { balance: DEMO.wallet!.balance, available: DEMO.wallet!.balance, token: DEMO.wallet!.token } : null);
+      return;
+    }
+    const token = readToken(client.slug);
+    if (!signedIn || !token) { setW(null); return; }
+    let on = true;
+    const load = () => client.call<Wallet & { available?: number }>("/account/wallet", { token })
+      .then((x) => on && setW({ balance: x.balance, available: x.available ?? x.balance, token: x.token }))
+      .catch(() => on && setW(null));
+    void load();
+    const again = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("kk-wallet", again);
+    return () => { on = false; document.removeEventListener("visibilitychange", again); window.removeEventListener("kk-wallet", again); };
+  }, [client, signedIn]);
+  return w;
+}
+
+/** The balance chip for the shop's header: the token picture and the balance, linking to the
+ *  wallet. Renders nothing unless a signed-in customer has a wallet. */
+export function WalletChip({ client, href = "#/account/wallet", className }: { client: AccountClient; href?: string; className?: string }) {
+  const w = useWalletBalance(client);
+  if (!w) return null;
+  return (
+    <a className={`kk-wallet-chip${className ? ` ${className}` : ""}`} href={href} title={`Your ${w.token.name} balance`}>
+      <TokenIcon info={w.token} size={15} /><span>{fmtTokens(w.balance, w.token.symbol)}</span>
+    </a>
+  );
 }
 
 /** The signed-in customer's email, to fill in at checkout. */
@@ -479,7 +521,9 @@ function AccountView({ account, client, token, classes, onBuy, onSignOut, onChan
                 <div className="kk-acc-muted kk-acc-small">{day(o.paid_at ?? o.created_at)}{o.promo_code ? ` · code ${o.promo_code}` : ""}{o.mode === "test" ? " · test payment" : ""}</div>
               </div>
               <div className="kk-acc-right">
-                <strong>{o.paid_with === "tokens" && o.tokens != null && w ? fmtTokens(o.tokens, w.token.symbol) : money(o.total, o.currency)}</strong>
+                <strong>{o.paid_with === "tokens" && o.tokens != null && w ? fmtTokens(o.tokens, w.token.symbol)
+                  : o.paid_with === "split" && o.tokens != null && w ? `${fmtTokens(o.tokens, w.token.symbol)} + ${money(o.card_amount ?? 0, o.currency)}`
+                  : money(o.total, o.currency)}</strong>
                 <div className={`kk-acc-badge is-${o.status === "paid" ? "ok" : o.status === "pending" ? "wait" : "off"}`}>
                   {o.status === "paid" ? "Paid" : o.status === "refunded" ? "Refunded" : o.status === "pending" ? "Not paid" : o.status}
                 </div>
@@ -642,7 +686,10 @@ function WalletView({ wallet, account, client, token, classes, onChange }: {
         if (stop) return;
         setBack({ t, cancelled: ret.cancelled });
         if (t.status === "pending" && !ret.cancelled && tries++ < 15) window.setTimeout(load, 2000);
-        else if (t.status === "paid") void client.call<Account>("/account", { token }).then(onChange).catch(() => undefined);
+        else if (t.status === "paid") {
+          void client.call<Account>("/account", { token }).then(onChange).catch(() => undefined);
+          window.dispatchEvent(new Event("kk-wallet"));
+        }
       }).catch(() => !stop && setBack(null));
     };
     load();
@@ -704,8 +751,14 @@ function WalletView({ wallet, account, client, token, classes, onChange }: {
           <p className="kk-acc-muted kk-acc-small">Your {info.name}</p>
           <p className="kk-wal-balance">{fmtTokens(wallet.balance, info.symbol)}</p>
           <p className="kk-acc-muted kk-acc-small">
-            1 {info.symbol} = {money(info.value, info.currency)}{info.pay ? " · use them to pay for plans" : ""}
+            Worth {money(wallet.balance * info.value, info.currency)} · 1 {info.symbol} = {money(info.value, info.currency)}{info.pay ? " · use them to pay for plans, alone or with a card" : ""}
           </p>
+          {(wallet.held ?? 0) > 0 && (
+            <p className="kk-acc-muted kk-acc-small">
+              {fmtTokens(wallet.held, info.symbol)} kept aside for a card payment in progress · {fmtTokens(wallet.available ?? 0, info.symbol)} free to spend
+            </p>
+          )}
+          <p className="kk-acc-muted kk-acc-small">Bought {fmtTokens(wallet.topped_up, info.symbol)} · spent {fmtTokens(wallet.spent, info.symbol)} so far</p>
         </div>
         <button className={classes.ghost} onClick={() => window.location.assign("#/destinations")}>Browse plans</button>
       </div>

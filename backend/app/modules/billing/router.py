@@ -521,6 +521,25 @@ class RevDay(BaseModel):
     future: bool
 
 
+class RevWallet(BaseModel):
+    """Subscriber token wallets this month (Partners > Tokens)."""
+
+    enabled: bool
+    name: str
+    symbol: str
+    currency: str
+    top_ups: int
+    top_up_money: float
+    top_up_tokens: float
+    bonus_tokens: float
+    purchases: int
+    spent_tokens: float
+    spent_money: float
+    outstanding_tokens: float
+    outstanding_money: float
+    wallets: int  # wallets holding tokens now
+
+
 class CurrentRevenueOut(BaseModel):
     period: str
     currency: str
@@ -537,6 +556,8 @@ class CurrentRevenueOut(BaseModel):
     sales_mode: Literal["live", "test"]  # which shop payments are counted
     sales_modes: SalesModes  # paid orders this month per mode
     unmatched: RevFigures  # platform only: CDR lines no plan or SIM holder matched
+    # Top-ups bought by the caller's subscribers, plans paid from their wallets, unspent tokens.
+    wallet: RevWallet | None = None
 
 
 @router.get("/current-revenue", response_model=CurrentRevenueOut)

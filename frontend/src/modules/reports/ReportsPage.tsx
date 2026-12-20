@@ -8,8 +8,8 @@ import { Alert, Badge, Spinner, cx } from "@/ui";
 import { PartnerLogo } from "@/modules/network/partners";
 import {
   PRESETS, TABS, csvUrl, delta, fmtMoney, fmtPct, matchPreset, periodLabel, presetRange,
-  useConsolidated, useOverview, usePartners, usePnl, useProducts, useReportsMeta, useSales,
-  type AccountRow, type Filters, type Overview, type Source, type GroupBy, type GroupRow, type Head, type Interval, type Mode, type Period, type Preset, type ReportsMeta, type Tab, type Totals,
+  useConsolidated, useOverview, usePartners, usePnl, useProducts, useReportsMeta, useSales, useWalletReport,
+  type AccountRow, type WalletTotals, type Filters, type Overview, type Source, type GroupBy, type GroupRow, type Head, type Interval, type Mode, type Period, type Preset, type ReportsMeta, type Tab, type Totals,
 } from "./reports";
 
 /** Reports > Financial reports: sales, profit and loss, consolidated, products and partners. */
@@ -57,6 +57,7 @@ export function ReportsPage() {
       {tab === "consolidated" && <ConsolidatedTab f={f} set={set} />}
       {tab === "products" && <ProductsTab f={f} set={set} m={m} />}
       {tab === "partners" && <PartnersTab f={f} set={set} />}
+      {tab === "wallet" && <WalletTab f={f} />}
     </div>
   );
 }
@@ -71,7 +72,7 @@ function FilterBar({ m, f, set, tab }: { m: ReportsMeta; f: Filters; set: SetFn;
   const t = useT();
   const [sp] = useSearchParams();
   const preset = matchPreset(f.start, f.end, m.today);
-  const csv: Record<Tab, string | null> = { overview: null, sales: "sales", pnl: "pnl", consolidated: "consolidated", products: "products", partners: "partners" };
+  const csv: Record<Tab, string | null> = { overview: null, sales: "sales", pnl: "pnl", consolidated: "consolidated", products: "products", partners: "partners", wallet: "wallet" };
   const path = csv[tab];
   const extra: Record<string, string> = {};
   const by = sp.get("by");
@@ -240,6 +241,7 @@ function OverviewBody({ d, set, m }: { d: NonNullable<ReturnType<typeof useOverv
         <Kpi icon={Receipt} label={t("reports.k.avg")} value={money(tt.avg_order)} sub={t("reports.k.orders", { count: tt.orders })} change={delta(tt.orders, p.orders)} />
       </div>
       {d.booked && d.booked.count > 0 && <NetStrip b={d.booked} money={money} />}
+      {d.wallet && d.wallet.enabled && <WalletStrip w={d.wallet} onOpen={() => set({ tab: "wallet" })} />}
       <p className="text-xs text-slate-500">
         {t("reports.k.compared", { from: d.previous_start, to: d.previous_end })}
         {tt.refunds > 0 && <> · {t("reports.k.refunds", { count: tt.refunds, amount: money(tt.refunded) })}</>}
@@ -443,6 +445,11 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                         <td className={tdr}>
                           {money(r.total)}
                           {r.own && !!r.discount && <span className="block text-[0.7rem] text-emerald-600">−{money(r.discount)}{r.promo_code ? ` · ${r.promo_code}` : ""}</span>}
+                          {r.paid_with && r.paid_with !== "card" && (
+                            <span className="block text-[0.7rem] font-medium text-amber-700">
+                              {r.paid_with === "split" ? t("reports.wallet.paidSplit", { amount: money(r.wallet_amount) }) : t("reports.wallet.paidTokens")}
+                            </span>
+                          )}
                         </td>
                         <td className={tdr}>{r.status === "refunded" ? "—" : money(r.cost)}</td>
                         {r.status === "refunded" ? <td className={tdr}>—</td> : (
@@ -782,6 +789,120 @@ function PartnersTab({ f, set }: { f: Filters; set: SetFn }) {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+          </Panel>
+        </div>
+      );
+    }}</Loading>
+  );
+}
+
+// ---------------------------------------------------------------- token wallets
+
+function tokenFmt(n: number | null | undefined, symbol: string, lang: string) {
+  if (n == null) return "—";
+  return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(n)} ${symbol}`;
+}
+
+/** Overview: the shop's token wallets in the period, in one line, linking to the Wallet tab. */
+function WalletStrip({ w, onOpen }: { w: WalletTotals; onOpen: () => void }) {
+  const t = useT();
+  const { lang } = useI18n();
+  const money = (v: number | null | undefined) => fmtMoney(v, w.currency, lang);
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-amber-200/80">
+      <span className="flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-amber-700"><Coins className="size-3.5" />{t("reports.wallet.strip", { name: w.name })}</span>
+      <span className="text-slate-600">{t("reports.wallet.topUps")} <b className="tabular-nums text-slate-900">{money(w.top_up_money)}</b> <span className="text-xs text-slate-500">({w.top_ups})</span></span>
+      <span className="text-slate-600">{t("reports.wallet.spent")} <b className="tabular-nums text-slate-900">{money(w.spent_money)}</b></span>
+      <span className="text-slate-600">{t("reports.wallet.unspent")} <b className="tabular-nums text-slate-900">{money(w.outstanding_money)}</b> <span className="text-xs text-slate-500">({tokenFmt(w.outstanding_tokens, w.symbol, lang)})</span></span>
+      <button type="button" onClick={onOpen} className="ml-auto text-xs font-medium text-brand hover:underline">{t("reports.wallet.open")} →</button>
+    </div>
+  );
+}
+
+function WalletTab({ f }: { f: Filters }) {
+  const t = useT();
+  const { lang } = useI18n();
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const r = useWalletReport(f, q);
+  return (
+    <Loading q={r}>{() => {
+      const d = r.data!;
+      const w = d.wallet;
+      if (!w) {
+        return (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+            <Coins className="mx-auto size-8 text-slate-400" />
+            <p className="mt-2 font-medium text-slate-800">{t("reports.wallet.offTitle", { name: d.account_name })}</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{t("reports.wallet.offHint")}</p>
+            <Link to="/tokens" className="mt-3 inline-block text-sm font-medium text-brand hover:underline">{t("reports.wallet.setUp")} →</Link>
+          </div>
+        );
+      }
+      const money = (v: number | null | undefined) => fmtMoney(v, w.currency, lang);
+      const tok = (v: number | null | undefined) => tokenFmt(v, w.symbol, lang);
+      const max = Math.max(1, ...d.series.map((p) => Math.max(p.top_up_money, p.spent_money)));
+      return (
+        <div className="space-y-5">
+          {!d.head.account_name && <p className="text-sm text-slate-600">{t("reports.wallet.forShop", { name: d.account_name })}</p>}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Kpi icon={Wallet} label={t("reports.wallet.kTopUps")} value={money(w.top_up_money)} sub={t("reports.wallet.kTopUpsSub", { count: w.top_ups, tokens: tok(w.top_up_tokens) })} change={null} strong />
+            <Kpi icon={Receipt} label={t("reports.wallet.kSpent")} value={money(w.spent_money)} sub={t("reports.wallet.kSpentSub", { count: w.purchases, tokens: tok(w.spent_tokens) })} change={null} />
+            <Kpi icon={Coins} label={t("reports.wallet.kUnspent")} value={money(w.outstanding_money)} sub={t("reports.wallet.kUnspentSub", { tokens: tok(w.outstanding_tokens), count: w.wallets })} change={null} />
+            <Kpi icon={TrendingUp} label={t("reports.wallet.kBonus")} value={tok(w.bonus_tokens)} sub={t("reports.wallet.kBonusSub", { tokens: tok(w.refunded_tokens) })} change={null} />
+          </div>
+          <p className="text-xs text-slate-500">{t("reports.wallet.how", { name: w.name })}</p>
+          <Panel title={t("reports.wallet.chart")} hint={t("reports.wallet.chartHint")}>
+            <div className="flex h-44 items-end gap-1 px-4 pb-2 pt-4">
+              {d.series.map((p) => (
+                <div key={p.period} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end" title={`${periodLabel(p.period, d.head.interval, lang)} · ${t("reports.wallet.topUps")} ${money(p.top_up_money)} · ${t("reports.wallet.spent")} ${money(p.spent_money)}`}>
+                  <div className="flex h-full w-full items-end justify-center gap-px">
+                    <div className="w-1/2 max-w-3 rounded-t bg-amber-400/90" style={{ height: `${(p.top_up_money / max) * 100}%` }} />
+                    <div className="w-1/2 max-w-3 rounded-t bg-slate-400/80" style={{ height: `${(p.spent_money / max) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-4 px-4 pb-3 text-xs text-slate-500">
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-amber-400" />{t("reports.wallet.topUps")}</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-slate-400" />{t("reports.wallet.spent")}</span>
+            </div>
+          </Panel>
+          <Panel title={t("reports.wallet.list")} hint={t("reports.wallet.listHint", { count: d.total_rows })}
+            actions={
+              <form className="relative" onSubmit={(e) => { e.preventDefault(); setQ(search.trim()); }}>
+                <Search className="pointer-events-none absolute left-2.5 top-2 size-4 text-slate-400" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => setQ(search.trim())} placeholder={t("reports.wallet.search")} className={cx(input, "w-60 pl-8")} />
+              </form>
+            }>
+            {d.rows.length === 0 ? <p className="px-4 py-8 text-center text-sm text-slate-500">{t("reports.wallet.none")}</p> : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className="bg-slate-50/70"><tr>
+                    <th className={th}>{t("reports.col.paid")}</th><th className={th}>{t("reports.wallet.colTopUp")}</th>
+                    <th className={th}>{t("reports.wallet.colCustomer")}</th>
+                    <th className={thr}>{t("reports.wallet.colTokens")}</th><th className={thr}>{t("reports.wallet.colBonus")}</th><th className={thr}>{t("reports.wallet.colPaid")}</th>
+                  </tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {d.rows.map((x) => (
+                      <tr key={x.id} className={cx(x.status === "refunded" && "bg-rose-50/40 text-slate-400")}>
+                        <td className={td}>{x.paid_at ? new Date(x.paid_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) : "—"}</td>
+                        <td className={td}>
+                          <span className="font-mono text-xs">{x.number}</span>
+                          {x.status === "refunded" && <span className="ml-2"><Badge tone="red">{t("reports.sales.refunded")}</Badge></span>}
+                          {x.mode === "test" && <span className="ml-2"><Badge tone="blue">{t("reports.mode.test")}</Badge></span>}
+                        </td>
+                        <td className={td}>{x.email ? <Link to={`/customers/${x.customer_id}`} className="hover:text-brand hover:underline">{x.email}</Link> : "—"}</td>
+                        <td className={tdr}>{tok(x.tokens)}</td>
+                        <td className={tdr}>{x.bonus ? `+${tok(x.bonus)}` : "—"}</td>
+                        <td className={cx(tdr, "font-semibold text-slate-900")}>{fmtMoney(x.amount, x.currency, lang)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {d.total_rows > d.rows.length && <p className="px-4 py-3 text-xs text-slate-500">{t("reports.sales.more", { shown: d.rows.length, count: d.total_rows })}</p>}
               </div>
             )}
           </Panel>

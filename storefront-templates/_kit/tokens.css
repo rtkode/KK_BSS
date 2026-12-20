@@ -15,3 +15,10 @@
 .kk-pay-hint { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--kk-acc-muted, #6e6e73); }
 .kk-pay-hint .kk-tok-coin, .kk-pay-body .kk-tok-coin { color: var(--kk-tok, #a26b00); }
 .kk-tok-img { border-radius: 50%; object-fit: cover; }
+.kk-pay-wallet { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 2px 2px; font-size: 13px; color: var(--kk-acc-muted, #6e6e73); font-variant-numeric: tabular-nums; }
+.kk-pay-wallet .kk-tok-coin { color: var(--kk-tok, #a26b00); }
+.kk-pay-wallet a { color: var(--kk-acc-accent, #0a66ff); }
+/* The balance chip in a shop's header (_kit/account.tsx WalletChip). */
+.kk-wallet-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--kk-acc-line, rgba(0,0,0,.12)); background: var(--kk-acc-card, rgba(255,255,255,.9)); color: var(--kk-acc-ink, #1d1d1f); font-size: 13px; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kk-wallet-chip .kk-tok-coin { color: var(--kk-tok, #a26b00); }
+.kk-wallet-chip:hover { border-color: var(--kk-acc-accent, #0a66ff); }

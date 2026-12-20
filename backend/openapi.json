@@ -15837,6 +15837,175 @@
         }
       }
     },
+    "/api/v1/reports/wallet": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Wallet",
+        "description": "Token purchases (top-ups) in the shop's subscriber wallets: totals for the period, money\nin and tokens spent per period, and every top-up paid or refunded, newest first.",
+        "operationId": "wallet_api_v1_reports_wallet_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "live",
+                "test",
+                "all"
+              ],
+              "type": "string",
+              "default": "live",
+              "title": "Mode"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "day",
+                    "week",
+                    "month"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Interval"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportWallet"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts/meta": {
       "get": {
         "tags": [
@@ -49053,6 +49222,16 @@
           },
           "unmatched": {
             "$ref": "#/components/schemas/RevFigures"
+          },
+          "wallet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RevWallet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -62047,6 +62226,33 @@
               }
             ],
             "title": "Paid At"
+          },
+          "paid_with": {
+            "type": "string",
+            "title": "Paid With",
+            "default": "card"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          },
+          "wallet_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Amount"
           }
         },
         "type": "object",
@@ -69815,6 +70021,16 @@
                 "type": "null"
               }
             ]
+          },
+          "wallet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportWalletTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -70251,6 +70467,33 @@
               }
             ],
             "title": "Problem"
+          },
+          "paid_with": {
+            "type": "string",
+            "title": "Paid With",
+            "default": "card"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          },
+          "wallet_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Amount"
           }
         },
         "type": "object",
@@ -70438,6 +70681,90 @@
           "profits"
         ],
         "title": "ReportSource"
+      },
+      "ReportTopUpRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "tokens": {
+            "type": "number",
+            "title": "Tokens"
+          },
+          "bonus": {
+            "type": "number",
+            "title": "Bonus"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "mode",
+          "email",
+          "customer_id",
+          "tokens",
+          "bonus",
+          "amount",
+          "currency",
+          "created_at",
+          "paid_at"
+        ],
+        "title": "ReportTopUpRow"
       },
       "ReportTotals": {
         "properties": {
@@ -70644,6 +70971,168 @@
           "under_cost_loss"
         ],
         "title": "ReportTotals"
+      },
+      "ReportWallet": {
+        "properties": {
+          "head": {
+            "$ref": "#/components/schemas/ReportHead"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "wallet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportWalletTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/ReportWalletPeriod"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ReportTopUpRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "head",
+          "account_name",
+          "wallet",
+          "series",
+          "rows",
+          "total_rows"
+        ],
+        "title": "ReportWallet"
+      },
+      "ReportWalletPeriod": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "format": "date",
+            "title": "Period"
+          },
+          "top_ups": {
+            "type": "integer",
+            "title": "Top Ups"
+          },
+          "top_up_money": {
+            "type": "number",
+            "title": "Top Up Money"
+          },
+          "spent_money": {
+            "type": "number",
+            "title": "Spent Money"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "top_ups",
+          "top_up_money",
+          "spent_money"
+        ],
+        "title": "ReportWalletPeriod"
+      },
+      "ReportWalletTotals": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "top_ups": {
+            "type": "integer",
+            "title": "Top Ups"
+          },
+          "top_up_money": {
+            "type": "number",
+            "title": "Top Up Money"
+          },
+          "top_up_tokens": {
+            "type": "number",
+            "title": "Top Up Tokens"
+          },
+          "bonus_tokens": {
+            "type": "number",
+            "title": "Bonus Tokens"
+          },
+          "purchases": {
+            "type": "integer",
+            "title": "Purchases"
+          },
+          "spent_tokens": {
+            "type": "number",
+            "title": "Spent Tokens"
+          },
+          "spent_money": {
+            "type": "number",
+            "title": "Spent Money"
+          },
+          "refunded_tokens": {
+            "type": "number",
+            "title": "Refunded Tokens"
+          },
+          "outstanding_tokens": {
+            "type": "number",
+            "title": "Outstanding Tokens"
+          },
+          "outstanding_money": {
+            "type": "number",
+            "title": "Outstanding Money"
+          },
+          "wallets": {
+            "type": "integer",
+            "title": "Wallets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "symbol",
+          "currency",
+          "enabled",
+          "top_ups",
+          "top_up_money",
+          "top_up_tokens",
+          "bonus_tokens",
+          "purchases",
+          "spent_tokens",
+          "spent_money",
+          "refunded_tokens",
+          "outstanding_tokens",
+          "outstanding_money",
+          "wallets"
+        ],
+        "title": "ReportWalletTotals",
+        "description": "A shop's subscriber token wallets in the period (Partners > Tokens)."
       },
       "ReportsMeta": {
         "properties": {
@@ -72435,6 +72924,85 @@
           "projected_profit"
         ],
         "title": "RevTotal"
+      },
+      "RevWallet": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "top_ups": {
+            "type": "integer",
+            "title": "Top Ups"
+          },
+          "top_up_money": {
+            "type": "number",
+            "title": "Top Up Money"
+          },
+          "top_up_tokens": {
+            "type": "number",
+            "title": "Top Up Tokens"
+          },
+          "bonus_tokens": {
+            "type": "number",
+            "title": "Bonus Tokens"
+          },
+          "purchases": {
+            "type": "integer",
+            "title": "Purchases"
+          },
+          "spent_tokens": {
+            "type": "number",
+            "title": "Spent Tokens"
+          },
+          "spent_money": {
+            "type": "number",
+            "title": "Spent Money"
+          },
+          "outstanding_tokens": {
+            "type": "number",
+            "title": "Outstanding Tokens"
+          },
+          "outstanding_money": {
+            "type": "number",
+            "title": "Outstanding Money"
+          },
+          "wallets": {
+            "type": "integer",
+            "title": "Wallets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "name",
+          "symbol",
+          "currency",
+          "top_ups",
+          "top_up_money",
+          "top_up_tokens",
+          "bonus_tokens",
+          "purchases",
+          "spent_tokens",
+          "spent_money",
+          "outstanding_tokens",
+          "outstanding_money",
+          "wallets"
+        ],
+        "title": "RevWallet",
+        "description": "Subscriber token wallets this month (Partners > Tokens)."
       },
       "RevealedSecret": {
         "properties": {
@@ -79244,7 +79812,8 @@
             "type": "string",
             "enum": [
               "card",
-              "tokens"
+              "tokens",
+              "split"
             ],
             "title": "Pay With",
             "default": "card"

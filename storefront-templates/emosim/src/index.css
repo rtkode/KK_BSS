@@ -2583,3 +2583,7 @@ footer nav a {
 .plan-tok { display: flex; margin-top: 2px; }
 .summary-tok { display: flex; margin: 4px 0 8px; font-size: 13px; }
 .kk-pay, .kk-pay-hint { font-family: "Montserrat", sans-serif; }
+/* The signed-in customer's token balance beside the account button. */
+.topbar-end { display: inline-flex; align-items: center; gap: 10px; }
+.topbar-end .kk-wallet-chip { height: 44px; padding: 0 16px; border-radius: 16px; font-size: 15px; }
+@media (max-width: 640px) { .topbar-end .kk-wallet-chip { height: 36px; padding: 0 10px; font-size: 13px; } }

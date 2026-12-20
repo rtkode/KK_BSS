@@ -14,6 +14,12 @@ See `app/models/tokens.py` for what each table holds. The rules:
   row lock on the wallet, so two purchases can never spend the same tokens.
 - A plan paid with tokens is an ordinary shop order (provider `tokens`): it is costed, held and
   charged to prepaid partner wallets, counted in the reports and delivered like any other.
+- **Wallet + card** (a part payment): when the wallet holds some tokens but not enough, the
+  customer can use them all and pay the rest by card. The tokens are **held** on the card order
+  (`StoreOrder.token_hold`) while the customer is on the payment page: they count against what
+  can be spent, but stay in the wallet. They leave it when the card payment succeeds (a ledger
+  purchase line for the part they cover) and are let go when it fails or expires. The card pays
+  at least `MIN_CARD`, the providers' smallest charge.
 """
 
 from __future__ import annotations
@@ -23,7 +29,7 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import case, func, select
@@ -52,6 +58,11 @@ CENT = Decimal("0.01")
 MODULE, PART = "billing", "billing.tokens"
 MAX_PACKS = 6
 TOP_UP_MINUTES = 30
+# Tokens held for a card payment count for this long (the payment page lives 30 minutes): a hold
+# older than this no longer keeps the tokens aside. A payment that still comes through later takes
+# them then, if the wallet has them.
+HOLD_MINUTES = 45
+MIN_CARD = Decimal("0.50")
 NAME_DEFAULT, SYMBOL_DEFAULT = "Tokens", "TK"
 DEFAULT_PACKS: list[dict[str, Any]] = [
     {"tokens": 10, "bonus": 0}, {"tokens": 25, "bonus": 0},
@@ -211,6 +222,24 @@ def ensure(db: Session, customer: Customer) -> CustomerWallet:
     return w
 
 
+def held(db: Session, customer_id: str) -> Decimal:
+    """Tokens kept aside for card payments the customer is making right now."""
+    since = utcnow() - timedelta(minutes=HOLD_MINUTES)
+    return q2(db.scalar(
+        select(func.sum(StoreOrder.tokens)).where(
+            StoreOrder.customer_id == customer_id, StoreOrder.token_hold == "held",
+            StoreOrder.status == "pending", StoreOrder.created_at >= since,
+        )
+    ))  # fmt: skip
+
+
+def available(db: Session, w: CustomerWallet | None) -> Decimal:
+    """What the customer can spend now: the balance less the tokens held for card payments."""
+    if w is None:
+        return ZERO
+    return max(ZERO, q2(w.balance) - held(db, w.customer_id))
+
+
 def lock(db: Session, customer: Customer) -> CustomerWallet:
     ensure(db, customer)
     w = db.scalar(select(CustomerWallet).where(CustomerWallet.customer_id == customer.id)
@@ -240,8 +269,9 @@ def adjust(db: Session, customer: Customer, tokens: Decimal, *, by: str, reason:
     if not reason.strip():
         raise TokenError("Say why the wallet is being corrected.")
     w = lock(db, customer)
-    if tokens < 0 and q2(w.balance) + tokens < 0:
-        raise TokenError(f"The wallet only has {num(q2(w.balance))} tokens.")
+    if tokens < 0 and available(db, w) + tokens < 0:
+        raise TokenError(f"The wallet only has {num(available(db, w))} tokens free to take"
+                         " (the rest is held for a payment).")  # fmt: skip
     e = _entry(
         db,
         w,
@@ -273,9 +303,10 @@ def spend(db: Session, customer: Customer, ts: TokenSettings, order: StoreOrder)
     w = lock(db, customer)
     if w.frozen:
         raise TokenError("Your token wallet is on hold. Please contact the shop.")
-    if q2(w.balance) < tokens:
+    free = available(db, w)
+    if free < tokens:
         raise TokenError(f"Not enough {ts.name}: this plan needs {num(tokens)}"
-                         f" {ts.symbol}, you have {num(q2(w.balance))}.")  # fmt: skip
+                         f" {ts.symbol}, you have {num(free)}.")  # fmt: skip
     w.spent = q2(w.spent) + tokens
     order.tokens = tokens
     _entry(db, w, "purchase", -tokens, amount=q2(order.total), currency=order.currency,
@@ -284,9 +315,114 @@ def spend(db: Session, customer: Customer, ts: TokenSettings, order: StoreOrder)
     db.flush()
 
 
+def paid_from_wallet(order: StoreOrder) -> bool:
+    """Tokens left the wallet for this order: all of it (provider tokens), or a part of it."""
+    return bool(order.tokens) and (order.provider == "tokens" or order.token_hold == "captured")
+
+
+def paid_with(order: StoreOrder) -> str:
+    """card, tokens (the wallet alone) or split (wallet + card), for people and reports."""
+    if order.provider == "tokens":
+        return "tokens"
+    if order.token_hold in ("held", "captured") and order.tokens:
+        return "split"
+    return "card"
+
+
+def card_part(order: StoreOrder) -> Decimal:
+    """The money the card pays (or paid) for an order: its total less what the wallet covers."""
+    if order.provider == "tokens":
+        return ZERO
+    if order.token_hold in ("held", "captured") and order.wallet_amount:
+        return q2(order.total) - q2(order.wallet_amount)
+    return q2(order.total)
+
+
+@dataclass
+class Part:
+    tokens: Decimal
+    money: Decimal  # what the tokens cover
+    card: Decimal  # what the card pays
+
+
+def plan_part(ts: TokenSettings, free: Decimal, total: Decimal) -> Part:
+    """How much of `total` the wallet covers when it can't cover all of it: every free token,
+    leaving the card at least MIN_CARD."""
+    total = q2(total)
+    needed = to_tokens(ts, total)
+    if needed is None or free <= 0:
+        raise TokenError(f"You have no {ts.name} to use.")
+    if free >= needed:
+        raise TokenError(f"You have enough {ts.name} to pay for all of it.")
+    value = Decimal(ts.value)
+    step = Decimal(1) if ts.decimals == 0 else CENT
+    tokens = free.quantize(step, rounding=ROUND_FLOOR)
+    money = (tokens * value).quantize(CENT, rounding=ROUND_FLOOR)
+    if total - money < MIN_CARD:
+        tokens = ((total - MIN_CARD) / value).quantize(step, rounding=ROUND_FLOOR)
+        money = (tokens * value).quantize(CENT, rounding=ROUND_FLOOR)
+    if tokens <= 0 or money <= 0:
+        raise TokenError(f"Too few {ts.name} to use on this plan.")
+    return Part(tokens=q2(tokens), money=q2(money), card=q2(total - money))
+
+
+def hold_part(db: Session, customer: Customer, ts: TokenSettings, order: StoreOrder) -> Part:
+    """Keep the wallet's free tokens aside for a card order (wallet + card). The order's total
+    stays the plan's price; the card is charged `Part.card`."""
+    w = lock(db, customer)
+    if w.frozen:
+        raise TokenError("Your token wallet is on hold. Please contact the shop.")
+    part = plan_part(ts, available(db, w), Decimal(order.total))
+    order.customer_id = customer.id
+    order.tokens = part.tokens
+    order.wallet_amount = part.money
+    order.token_hold = "held"
+    db.flush()
+    return part
+
+
+def capture_part(db: Session, order: StoreOrder) -> None:
+    """The card payment of a part payment succeeded: the held tokens leave the wallet."""
+    if order.token_hold != "held" or not order.tokens or not order.customer_id:
+        return
+    customer = db.get(Customer, order.customer_id)
+    if customer is None:
+        order.token_hold = "released"
+        return
+    w = lock(db, customer)
+    tokens = q2(order.tokens)
+    if q2(w.balance) < tokens:  # a hold that ran out, and the tokens were spent since
+        log.warning("Order %s: wallet has %s of the %s tokens held", order.number,
+                    w.balance, tokens)  # fmt: skip
+        tokens = max(ZERO, q2(w.balance))
+        order.tokens = tokens
+    w.spent = q2(w.spent) + tokens
+    order.token_hold = "captured"
+    if tokens > 0:
+        _entry(db, w, "purchase", -tokens, amount=q2(order.wallet_amount),
+               currency=order.currency, token_value=to_value(order), mode=order.mode,
+               order_id=order.id, reference=order.number,
+               description=f"{order.plan_name} (with card)"[:200])  # fmt: skip
+    db.flush()
+
+
+def to_value(order: StoreOrder) -> Decimal | None:
+    if order.tokens and order.wallet_amount:
+        return (Decimal(order.wallet_amount) / Decimal(order.tokens)).quantize(Decimal("0.0001"))
+    return None
+
+
+def release_part(db: Session, order: StoreOrder) -> None:
+    """The card payment failed or expired: the held tokens are free again."""
+    if order.token_hold == "held":
+        order.token_hold = "released"
+        db.flush()
+
+
 def refund_order(db: Session, order: StoreOrder, *, by: str, reason: str | None = None) -> None:
-    """A plan paid with tokens is refunded: its tokens go back into the wallet."""
-    if order.provider != "tokens" or not order.tokens or not order.customer_id:
+    """A plan paid with tokens is refunded: its tokens go back into the wallet (for a part
+    payment, the tokens part; the card part is refunded at the payment provider)."""
+    if not paid_from_wallet(order) or not order.customer_id:
         raise TokenError("Only plans paid with tokens can be refunded to the wallet.")
     customer = db.get(Customer, order.customer_id)
     if customer is None:
@@ -301,7 +437,9 @@ def refund_order(db: Session, order: StoreOrder, *, by: str, reason: str | None 
     w = lock(db, customer)
     tokens = q2(order.tokens)
     w.spent = max(ZERO, q2(w.spent) - tokens)
-    _entry(db, w, "refund", tokens, amount=q2(order.total), currency=order.currency,
+    _entry(db, w, "refund", tokens,
+           amount=q2(order.total if order.provider == "tokens" else order.wallet_amount),
+           currency=order.currency,
            mode=order.mode, order_id=order.id, reference=order.number,
            description=f"Refund: {order.plan_name}"[:200], note=reason, created_by=by)  # fmt: skip
     db.flush()
@@ -588,3 +726,38 @@ def by_month(db: Session, tenant_id: uuid.UUID, start: datetime, end: datetime,
         else:
             r["other_tokens"] += tokens
     return list(rows.values())
+
+
+def top_ups_in(db: Session, tenant_id: uuid.UUID, start: datetime, end: datetime,
+               mode: str | None = "live", q: str | None = None
+               ) -> list[tuple[TokenTopUp, str | None]]:  # fmt: skip
+    """Top-ups paid (or refunded since) in the period, newest first, with the buyer's email."""
+    stmt = (
+        select(TokenTopUp, Customer.email)
+        .join(Customer, Customer.id == TokenTopUp.customer_id, isouter=True)
+        .where(TokenTopUp.tenant_id == tenant_id, TokenTopUp.status.in_(("paid", "refunded")),
+               TokenTopUp.paid_at >= start, TokenTopUp.paid_at < end)
+        .order_by(TokenTopUp.paid_at.desc())
+    )  # fmt: skip
+    if mode:
+        stmt = stmt.where(TokenTopUp.mode == mode)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(TokenTopUp.number.like(like) | Customer.email.like(like))
+    return [(t, e) for t, e in db.execute(stmt).tuples()]
+
+
+def money_moves(db: Session, tenant_id: uuid.UUID, start: datetime, end: datetime,
+                mode: str | None = "live") -> list[tuple[str, datetime, int, Decimal]]:  # fmt: skip
+    """Ledger lines with money behind them (top-ups and plans paid), one per line: kind, when,
+    1, money (positive)."""
+    stmt = (
+        select(CustomerWalletEntry.kind, CustomerWalletEntry.created_at,
+               CustomerWalletEntry.amount)
+        .where(CustomerWalletEntry.tenant_id == tenant_id,
+               CustomerWalletEntry.kind.in_(("top_up", "purchase")),
+               CustomerWalletEntry.created_at >= start, CustomerWalletEntry.created_at < end)
+    )  # fmt: skip
+    if mode:
+        stmt = stmt.where(CustomerWalletEntry.mode == mode)
+    return [(k, at, 1, abs(q2(a))) for k, at, a in db.execute(stmt).tuples()]

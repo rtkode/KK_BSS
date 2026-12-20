@@ -15,6 +15,8 @@ export type Consolidated = Schemas["ReportConsolidated"];
 export type Source = Schemas["ReportSource"];
 export type Groups = Schemas["ReportGroups"];
 export type Accounts = Schemas["ReportAccounts"];
+export type WalletReport = Schemas["ReportWallet"];
+export type WalletTotals = Schemas["ReportWalletTotals"];
 
 export type Mode = "live" | "test" | "all";
 export type Interval = "day" | "week" | "month";
@@ -30,7 +32,7 @@ export type Filters = {
   interval?: Interval;
 };
 
-export const TABS = ["overview", "sales", "pnl", "consolidated", "products", "partners"] as const;
+export const TABS = ["overview", "sales", "pnl", "consolidated", "products", "partners", "wallet"] as const;
 export type Tab = (typeof TABS)[number];
 
 function query(f: Filters) {
@@ -74,6 +76,10 @@ export function useConsolidated(f: Filters) {
 
 export function useProducts(f: Filters, by: GroupBy) {
   return useQuery({ ...opts, queryKey: ["reports", "products", f, by], queryFn: () => call(api.GET("/api/v1/reports/products", { params: { query: { ...query(f), by } } })) });
+}
+
+export function useWalletReport(f: Filters, q: string) {
+  return useQuery({ ...opts, queryKey: ["reports", "wallet", f, q], queryFn: () => call(api.GET("/api/v1/reports/wallet", { params: { query: { ...query(f), ...(q ? { q } : {}) } } })) });
 }
 
 export function usePartners(f: Filters) {

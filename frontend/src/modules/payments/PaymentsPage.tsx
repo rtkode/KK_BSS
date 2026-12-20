@@ -386,7 +386,7 @@ function OrdersCard({ orders }: { orders: Order[] }) {
             <tbody className="divide-y divide-slate-100">
               {orders.map((o) => (
                 <tr key={o.id}>
-                  <td className="px-6 py-2.5 font-mono text-xs text-slate-800">{o.number}{o.mode === "test" && <span className="ml-1.5 rounded bg-blue-50 px-1 py-0.5 font-sans text-[10px] font-medium text-blue-700">{t("payments.mode.test")}</span>}{o.provider === "tokens" && <span className="ml-1.5 rounded bg-amber-50 px-1 py-0.5 font-sans text-[10px] font-medium text-amber-800">{t("tokens.paidWith")}</span>}</td>
+                  <td className="px-6 py-2.5 font-mono text-xs text-slate-800">{o.number}{o.mode === "test" && <span className="ml-1.5 rounded bg-blue-50 px-1 py-0.5 font-sans text-[10px] font-medium text-blue-700">{t("payments.mode.test")}</span>}{o.paid_with && o.paid_with !== "card" && <span className="ml-1.5 rounded bg-amber-50 px-1 py-0.5 font-sans text-[10px] font-medium text-amber-800">{t(o.paid_with === "split" ? "tokens.paidSplit" : "tokens.paidWith")}</span>}</td>
                   <td className="px-3 py-2.5 text-slate-700">{o.email}</td>
                   <td className="px-3 py-2.5 text-slate-700">{o.plan_name}{o.validity_days ? <span className="text-slate-400"> · {t("payments.orders.days", { count: o.validity_days })}</span> : null}{o.promo_code && <span className="ml-1 text-xs text-emerald-700">{o.promo_code}</span>}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-slate-900">{money(o.total, o.currency)}</td>

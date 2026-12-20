@@ -147,7 +147,12 @@ class StoreOrder(TimestampMixin, Base):
     promotion_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     promo_code_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     # Paid with the customer's tokens (provider "tokens"): how many left the token wallet.
+    # Also set on a card order paid partly from the wallet (`wallet_amount` is the money those
+    # tokens cover; the card paid `total - wallet_amount`).
     tokens: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    wallet_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    # A part payment's tokens: held (kept aside while the card is paid), captured, released.
+    token_hold: Mapped[str | None] = mapped_column(String(10), nullable=True)
     # The payment at the provider.
     gateway_id: Mapped[str | None] = mapped_column(
         SupplierId, ForeignKey("tenant_payment_gateways.id", ondelete="SET NULL"), nullable=True

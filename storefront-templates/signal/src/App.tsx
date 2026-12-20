@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { accountClient, logoUrl, offersClient, offersLook, on, rows, store, text } from "@kit/store";
 import { CheckoutOffers, OffersLookPreview, OffersStrip, useCheckoutOffers } from "@kit/offers";
 import "@kit/offers.css";
-import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
+import { CustomerArea, WalletChip, signedInEmail, useSignedIn } from "@kit/account";
 import "@kit/account.css";
-import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
+import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
 import "@kit/esim.css";
@@ -482,7 +482,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             <button className="btn block" disabled={!open || paying || !/^\S+@\S+\.\S+$/.test(email)} onClick={pay}>
               {blocked ? "Not available here" : !open ? "Payment coming soon"
                 : payChoice.method === "tokens" ? (paying ? "Paying…" : `Pay ${fmtTokens(payChoice.needed, tokenInfo()?.symbol)}`)
-                : paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`}
+                : paying ? "Opening secure payment…" : `Pay ${money(cardDue(payChoice, total), plan.currency)}${payChoice.method === "split" ? " by card" : ""}`}
             </button>
             {error && <p className="warn" role="alert">{error}</p>}
             <p className="fine center">Secure payment page · eSIM by email</p>
@@ -532,7 +532,7 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
             <Line k="Price" v={money(order.price, order.currency)} />
             {order.discount > 0 && <Line k={`Discount${order.promo_code ? ` (${order.promo_code})` : ""}`} v={`− ${money(order.discount, order.currency)}`} />}
             <div className="total"><span>{paid ? "Paid" : "Total"}</span><b>{money(order.total, order.currency)}</b></div>
-            {order.paid_with === "tokens" && <p className="fine center">Paid with {fmtTokens(order.tokens, tokenInfo()?.symbol ?? "tokens")} from your wallet</p>}
+            {paid && paidWithText(order, tokenInfo(), money) && <p className="fine center">{paidWithText(order, tokenInfo(), money)}</p>}
             {order.mode === "test" && <p className="fine center">Test payment · no real money charged</p>}
           </aside>
         </div>
@@ -549,7 +549,7 @@ function Line({ k, v }: { k: ReactNode; v: ReactNode }) {
 
 function AccountLink() {
   const signedIn = useSignedIn(store.slug);
-  return <a href="#/account">{signedIn ? "My account" : "Sign in"}</a>;
+  return <><WalletChip client={accountClient} /><a href="#/account">{signedIn ? "My account" : "Sign in"}</a></>;
 }
 
 function Account() {

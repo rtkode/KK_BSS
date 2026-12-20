@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, tenant_in_scope
 from app.models import PaymentGateway, StoreOrder, Tenant, TenantPaymentGateway, TenantType
 from app.models.base import utcnow
-from app.services import audit, partners
+from app.services import audit, partners, tokens
 from app.services import partner_rates as pr
 from app.services import payment_providers as providers
 from app.services import payments as svc
@@ -216,6 +216,11 @@ class OrderOut(BaseModel):
     failure_message: str | None
     created_at: datetime
     paid_at: datetime | None
+    # card, tokens (the token wallet alone) or split (wallet + card); tokens and the money they
+    # covered when the token wallet paid all or part of it.
+    paid_with: str = "card"
+    tokens: Decimal | None = None
+    wallet_amount: Decimal | None = None
 
 
 class AccountPaymentsOut(BaseModel):
@@ -418,7 +423,13 @@ def _tg_out(db: Session, settings: SettingsDep, request: Request, tg: TenantPaym
 
 
 def _order_out(o: StoreOrder) -> OrderOut:
-    return OrderOut.model_validate(o, from_attributes=True)
+    out = OrderOut.model_validate(o, from_attributes=True)
+    out.paid_with = tokens.paid_with(o)
+    if out.paid_with == "card":
+        out.tokens = out.wallet_amount = None
+    elif out.paid_with == "tokens":
+        out.wallet_amount = o.total
+    return out
 
 
 def _pay_account(db: Session, ctx: SessionContext, t: Tenant, parents: dict[uuid.UUID, Tenant],

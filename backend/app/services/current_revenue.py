@@ -139,13 +139,17 @@ def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
     rows = db.execute(q).all()
 
     # Subscribers' payments to the account itself: its shop's paid orders this month (cash
-    # collected, so plans paid with tokens are left out; token top-ups are not plan sales).
+    # collected, so plans paid with tokens are left out, and of a plan paid with wallet + card
+    # only the card part counts; token top-ups are not plan sales: see `wallet` below).
     start, end = bounds(period)
     lo = datetime(start.year, start.month, start.day)
     hi = datetime(end.year, end.month, end.day) + timedelta(days=1)
     orders = db.execute(
         select(StoreOrder.mode, StoreOrder.currency, func.date(StoreOrder.paid_at),
-               StoreOrder.country_iso2, func.count(), func.sum(StoreOrder.total))
+               StoreOrder.country_iso2, func.count(),
+               func.sum(StoreOrder.total - case(
+                   (StoreOrder.token_hold == "captured",
+                    func.coalesce(StoreOrder.wallet_amount, 0)), else_=0)))
         .where(StoreOrder.tenant_id == me.id, StoreOrder.status == "paid",
                StoreOrder.provider != "tokens",
                StoreOrder.paid_at >= lo, StoreOrder.paid_at < hi)
@@ -239,5 +243,27 @@ def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
                 if total.revenue else 0.0},
         "sales_mode": used,
         "sales_modes": modes,
+        "wallet": wallet_block(db, me.id, lo, hi, used),
         "unmatched": unmatched.out(top=5),
+    }  # fmt: skip
+
+
+def wallet_block(db: Session, tenant_id: uuid.UUID, lo: datetime, hi: datetime, mode: str
+                 ) -> dict[str, Any] | None:  # fmt: skip
+    """The account's subscriber token wallets this month: money taken for top-ups (cash in,
+    owed to customers until spent), plans paid from wallets (at the plans' prices) and what is
+    still unspent. None when the account never set tokens up."""
+    from app.services import tokens  # tokens imports payments, which imports finance
+
+    ts = tokens.settings_of(db, tenant_id)
+    if ts is None:
+        return None
+    s = tokens.summary(db, tenant_id, lo, hi, mode=mode)
+    return {
+        "enabled": bool(ts.enabled), "name": ts.name, "symbol": ts.symbol,
+        "currency": ts.currency, "top_ups": s.top_ups, "top_up_money": _m(s.top_up_money),
+        "top_up_tokens": float(s.topped_up_tokens), "bonus_tokens": float(s.bonus_tokens),
+        "purchases": s.purchases, "spent_tokens": float(s.spent_tokens),
+        "spent_money": _m(s.spent_money), "outstanding_tokens": float(s.outstanding),
+        "outstanding_money": _m(tokens.to_money(ts, s.outstanding)), "wallets": s.with_balance,
     }  # fmt: skip

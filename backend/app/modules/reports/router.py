@@ -29,6 +29,7 @@ from app.models import AccountTransaction, Tenant, TenantType
 from app.models.base import utcnow
 from app.services import account_transactions as txs
 from app.services import finance as fin
+from app.services import tokens
 from app.services.media import media_url
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -144,6 +145,57 @@ class ReportAccountRow(BaseModel):
     last_sale: datetime | None
 
 
+class ReportWalletTotals(BaseModel):
+    """A shop's subscriber token wallets in the period (Partners > Tokens)."""
+
+    name: str
+    symbol: str
+    currency: str
+    enabled: bool
+    top_ups: int  # token purchases paid
+    top_up_money: float  # what customers paid for tokens (cash in, owed until spent)
+    top_up_tokens: float
+    bonus_tokens: float
+    purchases: int  # plans paid from wallets (all or part)
+    spent_tokens: float
+    spent_money: float  # the part of those plans' prices the tokens covered
+    refunded_tokens: float
+    outstanding_tokens: float  # held by customers now
+    outstanding_money: float
+    wallets: int  # wallets holding tokens now
+
+
+class ReportWalletPeriod(BaseModel):
+    period: date
+    top_ups: int
+    top_up_money: float
+    spent_money: float
+
+
+class ReportTopUpRow(BaseModel):
+    id: str
+    number: str
+    status: str
+    mode: str
+    email: str | None
+    customer_id: str
+    tokens: float
+    bonus: float
+    amount: float
+    currency: str
+    created_at: datetime
+    paid_at: datetime | None
+
+
+class ReportWallet(BaseModel):
+    head: ReportHead
+    account_name: str
+    wallet: ReportWalletTotals | None  # None: this shop never set tokens up
+    series: list[ReportWalletPeriod]
+    rows: list[ReportTopUpRow]
+    total_rows: int
+
+
 class ReportOverview(BaseModel):
     head: ReportHead
     totals: ReportTotals
@@ -155,6 +207,8 @@ class ReportOverview(BaseModel):
     top_accounts: list[ReportAccountRow]
     # None when transactions don't count here (test payments, or one account's branch).
     booked: ReportBooked | None = None
+    # The shop's token wallets (the chosen account's, else yours): None without tokens.
+    wallet: ReportWalletTotals | None = None
 
 
 class ReportSaleRow(BaseModel):
@@ -185,6 +239,11 @@ class ReportSaleRow(BaseModel):
     estimated: bool
     missing: bool
     problem: str | None
+    # Your shop's sales only: card, tokens (the customer's token wallet) or split (wallet +
+    # card), with the tokens used and the money they covered.
+    paid_with: str = "card"
+    tokens: float | None = None
+    wallet_amount: float | None = None
 
 
 class ReportSales(BaseModel):
@@ -543,14 +602,25 @@ def overview(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportOverview:
         series=[_period(d, t) for d, t in fin.by_period(c.lines, c.scope, c.interval)],
         top_products=products[:5],
         top_accounts=sorted(top, key=lambda a: -(a.profit or 0))[:5],
-        booked=booked,
+        booked=booked, wallet=_wallet_totals(c),
     )  # fmt: skip
 
 
 SALES_CSV = ["Paid at (UTC)", "Order", "Status", "Mode", "Sold to", "Plan", "Data", "Days",
              "Catalogue", "Country", "Supplier", "Promo code", "List price", "Discount",
              "Your sale", "Your cost", "Your profit", "Margin %", "Estimated",
-             "Note"]  # fmt: skip
+             "Note", "Paid with", "Tokens used", "Paid from wallet"]  # fmt: skip
+PAID_WITH = {"card": "Card", "tokens": "Wallet", "split": "Wallet + card"}
+
+
+def _paid_with(o: Any, own: bool) -> dict[str, Any]:
+    if not own:
+        return {}
+    how = tokens.paid_with(o)
+    if how == "card":
+        return {}
+    return {"paid_with": how, "tokens": float(o.tokens) if o.tokens is not None else None,
+            "wallet_amount": _m(o.total if how == "tokens" else o.wallet_amount)}  # fmt: skip
 
 
 @router.get("/sales", response_model=ReportSales)
@@ -589,6 +659,7 @@ def sales(
             margin=fin.pct(ln.profit, ln.revenue),
             shop_loss=own and ln.profit is not None and ln.profit < 0,
             estimated=ln.estimated, missing=ln.missing, problem=o.cost_problem,
+            **_paid_with(o, own),
         ))  # fmt: skip
     if f.format == "csv":
         return c.csv("sales", SALES_CSV, [[
@@ -596,6 +667,7 @@ def sales(
             r.plan_name, r.data_label, r.validity_days, r.catalogue_name,
             r.country_name or r.country, r.supplier_name, r.promo_code, r.price, r.discount,
             r.total, r.cost, r.profit, r.margin, "yes" if r.estimated else "", r.problem,
+            PAID_WITH[r.paid_with], r.tokens, r.wallet_amount,
         ] for r in rows])  # fmt: skip
     return ReportSales(head=c.head(), totals=_totals(fin.totals(lines)), rows=rows,
                     total_rows=len(lines))  # fmt: skip
@@ -771,3 +843,74 @@ def partners(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportAccounts | Respons
             r.last_sale.strftime("%Y-%m-%d %H:%M") if r.last_sale else None,
         ] for r in rows])  # fmt: skip
     return ReportAccounts(head=c.head(), totals=_totals(total), rows=rows)
+
+
+# ---------------------------------------------------------------- token wallets
+
+TOP_UP_CSV = ["Created (UTC)", "Paid at (UTC)", "Top-up", "Status", "Mode", "Customer",
+              "Tokens", "Bonus tokens", "Paid", "Currency"]  # fmt: skip
+
+
+def _wallet_tenant(c: Ctx) -> Tenant:
+    """Whose shop the token figures are for: the chosen account's, else the viewer's."""
+    s = c.scope
+    t = s.tenants.get(s.account) if s.account else None
+    return t or s.viewer
+
+
+def _wallet_totals(c: Ctx) -> ReportWalletTotals | None:
+    t = _wallet_tenant(c)
+    ts = tokens.settings_of(c.db, t.id)
+    if ts is None:
+        return None
+    lo, hi = c.scope.window()
+    mode = None if c.scope.mode == "all" else c.scope.mode
+    s = tokens.summary(c.db, t.id, lo, hi, mode=mode)
+    return ReportWalletTotals(
+        name=ts.name, symbol=ts.symbol, currency=ts.currency, enabled=bool(ts.enabled),
+        top_ups=s.top_ups, top_up_money=float(s.top_up_money),
+        top_up_tokens=float(s.topped_up_tokens), bonus_tokens=float(s.bonus_tokens),
+        purchases=s.purchases, spent_tokens=float(s.spent_tokens),
+        spent_money=float(s.spent_money), refunded_tokens=float(s.refunded_tokens),
+        outstanding_tokens=float(s.outstanding),
+        outstanding_money=float(tokens.to_money(ts, s.outstanding)), wallets=s.with_balance,
+    )  # fmt: skip
+
+
+@router.get("/wallet", response_model=ReportWallet)
+def wallet(
+    db: DbDep, ctx: ViewCtx, f: FiltersDep,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+) -> ReportWallet | Response:  # fmt: skip
+    """Token purchases (top-ups) in the shop's subscriber wallets: totals for the period, money
+    in and tokens spent per period, and every top-up paid or refunded, newest first."""
+    c = _ctx(db, ctx, f)
+    t = _wallet_tenant(c)
+    lo, hi = c.scope.window()
+    mode = None if f.mode == "all" else f.mode
+    items = tokens.top_ups_in(db, t.id, lo, hi, mode=mode, q=q)
+    if f.format == "csv":
+        return c.csv("token-top-ups", TOP_UP_CSV, [[
+            tu.created_at.strftime("%Y-%m-%d %H:%M"),
+            tu.paid_at.strftime("%Y-%m-%d %H:%M") if tu.paid_at else None, tu.number,
+            tu.status, tu.mode, email, tu.tokens, tu.bonus, tu.amount, tu.currency,
+        ] for tu, email in items])  # fmt: skip
+    per = {d: ReportWalletPeriod(period=d, top_ups=0, top_up_money=0, spent_money=0)
+           for d in fin.buckets(f.start, f.end, c.interval)}  # fmt: skip
+    for kind, at, n, amount in tokens.money_moves(db, t.id, lo, hi, mode=mode):
+        p = per.get(fin.bucket(at.date(), c.interval))
+        if p is None:
+            continue
+        if kind == "top_up":
+            p.top_ups += n
+            p.top_up_money = round(p.top_up_money + float(amount), 2)
+        else:
+            p.spent_money = round(p.spent_money + float(amount), 2)
+    rows = [ReportTopUpRow(
+        id=tu.id, number=tu.number, status=tu.status, mode=tu.mode, email=email,
+        customer_id=tu.customer_id, tokens=float(tu.tokens), bonus=float(tu.bonus),
+        amount=float(tu.amount), currency=tu.currency, created_at=tu.created_at,
+        paid_at=tu.paid_at,
+    ) for tu, email in items[:MAX_ROWS]]  # fmt: skip
+    return ReportWallet(head=c.head(), account_name=t.name, wallet=_wallet_totals(c),
+                        series=list(per.values()), rows=rows, total_rows=len(items))  # fmt: skip
