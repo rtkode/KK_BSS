@@ -236,6 +236,15 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     # Signed-in customer calls send a Bearer token: the sandboxed page (origin null) must be
     # allowed to send it, or the browser blocks the call ("Failed to fetch").
     assert "authorization" in pre.headers["access-control-allow-headers"]
+    # A crash still answers with CORS headers, so the shop can show a message.
+    from unittest import mock
+
+    from fastapi.testclient import TestClient
+
+    with mock.patch("app.modules.storefronts.public._shop", side_effect=RuntimeError("boom")):
+        c500 = TestClient(c.app, raise_server_exceptions=False)
+        r = c500.get(f"{STORE}/stores/{slug}")
+    assert r.status_code == 500 and r.headers["access-control-allow-origin"] == "*"
 
     # Its own domain, through the storefront server (picked by Host).
     page = c.get("/_storefront/", headers={"host": "shop.nova.example"})

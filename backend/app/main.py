@@ -411,7 +411,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.method == "OPTIONS":
             response: Response = Response(status_code=204)
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:
+                # Without this the browser only sees "Failed to fetch" (no CORS headers on the
+                # server's own error page); the shop can then say what went wrong.
+                logging.getLogger("app.store_api").exception(
+                    "Store API %s %s failed", request.method, request.url.path
+                )
+                response = JSONResponse(
+                    {"detail": ["Something went wrong on our side. Please try again."]},
+                    status_code=500,
+                )
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         response.headers["Access-Control-Allow-Headers"] = "authorization, content-type"
