@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PartnerHeaderCrumb } from "@/modules/network/PartnerHeaderCrumb";
 import { partnerScopeOf } from "@/modules/network/scope";
-import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, MonitorSmartphone, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, MonitorSmartphone, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, SlidersHorizontal, Wrench, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -686,20 +686,57 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
     </button>
   );
 
+  const isSuper = !!me?.roles.includes("super_admin") && !me?.view_as;
+  const canViewAs = !!me?.permissions.includes(VIEW_AS);
+  const showAppearance = !hiddenScreens.includes("/me/appearance");
+  const showDevices = !!me?.devices_page_on && !me?.view_as;
+  const showLanguage = languages.length > 1 && !hiddenScreens.includes("/me/language");
+  const hasPrefs = showAppearance || showDevices || showLanguage;
+  const hasTools = isSuper || canViewAs;
+  const SectionLabel = ({ children }: { children: ReactNode }) => (
+    <p className="px-2.5 pb-0.5 pt-1.5 text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-slate-400" {...plain}>{children}</p>
+  );
+  const Divider = () => <div className="my-1 h-px bg-slate-100" {...plain} />;
+
   const subContent = (id: string): { title: string; body: ReactNode } | null => {
-    if (id === "language") {
+    if (id === "prefs") {
       const pick = (code: string | null) => { void setLanguage(code); };
       const Opt = ({ code, label }: { code: string | null; label: string }) => (
-        <button type="button" onClick={() => pick(code)} className={cx(POP_ROW, choice === code && "font-medium text-slate-900")}>
+        <button type="button" role="menuitemradio" aria-checked={choice === code} onClick={() => pick(code)}
+          className={cx(POP_ROW, "pl-[2.1rem]", choice === code && "font-medium text-slate-900")}>
           <span className="flex-1 truncate">{label}</span>
           {choice === code && <Check className="h-4 w-4 text-brand-ink" />}
         </button>
       );
       return {
-        title: t("language.label"),
+        title: t("layout.myPreferences"),
         body: <>
-          <Opt code={null} label={t("language.accountDefault", { name: langName(accountLanguage) })} />
-          {languages.map((l) => <Opt key={l.code} code={l.code} label={l.name} />)}
+          {showAppearance && <Link to="/me/appearance" className={POP_ROW}><Palette className="h-4 w-4 text-slate-400" />{t("layout.myAppearance")}</Link>}
+          {showDevices && <Link to="/me/devices" className={POP_ROW}><MonitorSmartphone className="h-4 w-4 text-slate-400" />{t("layout.myDevices")}</Link>}
+          {showLanguage && <>
+            {(showAppearance || showDevices) && <div className="my-1 h-px bg-slate-100" />}
+            <p className="flex items-center gap-2.5 px-2.5 pb-0.5 pt-1 text-[0.85rem] text-slate-500"><Languages className="h-4 w-4 text-slate-400" />{t("language.label")}</p>
+            <Opt code={null} label={t("language.accountDefault", { name: langName(accountLanguage) })} />
+            {languages.map((l) => <Opt key={l.code} code={l.code} label={l.name} />)}
+          </>}
+        </>,
+      };
+    }
+    if (id === "tools") {
+      return {
+        title: t("layout.adminTools"),
+        body: <>
+          {isSuper && (
+            <button type="button" data-testid="open-license-manager" className={POP_ROW}
+              onClick={() => { setOpen(false); window.open("/license-manager", "kk-license-manager", "popup,width=1440,height=920"); }}>
+              <KeyRound className="h-4 w-4 text-slate-400" />
+              <span className="flex-1 text-left">{t("licenses.menu")}</span>
+              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+          )}
+          {canViewAs && <Link to="/view-as" className={POP_ROW}><Eye className="h-4 w-4 text-slate-400" />{t("viewAs.menu")}</Link>}
+          {isSuper && <UpdateAppRow className={POP_ROW} rowProps={{}} onOpen={() => { setOpen(false); setUpdating(true); }} />}
+          {isSuper && <PublishLiveRow className={POP_ROW} rowProps={{}} onOpen={() => { setOpen(false); setPublishing(true); }} />}
         </>,
       };
     }
@@ -752,30 +789,15 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
                 {me?.roles.length ? <> · {me.roles.join(", ")}</> : null}
               </p>
               {(me?.accounts?.length ?? 0) > 1 && !me?.view_as && <AccountSwitch accounts={me!.accounts} rowProps={plain} />}
-              {account.length > 0 && <div className="my-1 h-px bg-slate-100" />}
+              {(account.length > 0 || hasTools) && <><Divider /><SectionLabel>{t("layout.sectionAdmin")}</SectionLabel></>}
               {account.map((g) => {
                 const Icon = g.icon;
                 return <SubRow key={g.id} id={g.id} icon={<Icon className="h-4 w-4" />} label={g.label} />;
               })}
-              <div className="my-1 h-px bg-slate-100" />
-              {!hiddenScreens.includes("/me/appearance") && <Link to="/me/appearance" className={POP_ROW} {...plain}><Palette className="h-4 w-4 text-slate-400" />{t("layout.myAppearance")}</Link>}
-              {me?.devices_page_on && !me.view_as && <Link to="/me/devices" className={POP_ROW} {...plain}><MonitorSmartphone className="h-4 w-4 text-slate-400" />{t("layout.myDevices")}</Link>}
-              {me?.roles.includes("super_admin") && !me.view_as && (
-                <button type="button" data-testid="open-license-manager" className={POP_ROW} {...plain}
-                  onClick={() => { setOpen(false); window.open("/license-manager", "kk-license-manager", "popup,width=1440,height=920"); }}>
-                  <KeyRound className="h-4 w-4 text-slate-400" />
-                  <span className="flex-1 text-left">{t("licenses.menu")}</span>
-                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-                </button>
-              )}
-              {me?.roles.includes("super_admin") && !me.view_as && (
-                <UpdateAppRow className={POP_ROW} rowProps={plain} onOpen={() => { setOpen(false); setUpdating(true); }} />
-              )}
-              {me?.roles.includes("super_admin") && !me.view_as && (
-                <PublishLiveRow className={POP_ROW} rowProps={plain} onOpen={() => { setOpen(false); setPublishing(true); }} />
-              )}
-              {me?.permissions.includes(VIEW_AS) && <Link to="/view-as" className={POP_ROW} {...plain}><Eye className="h-4 w-4 text-slate-400" />{t("viewAs.menu")}</Link>}
-              {languages.length > 1 && !hiddenScreens.includes("/me/language") && <SubRow id="language" icon={<Languages className="h-4 w-4" />} label={t("language.label")} value={langName(lang)} />}
+              {hasTools && <SubRow id="tools" icon={<Wrench className="h-4 w-4" />} label={t("layout.adminTools")} />}
+              <Divider />
+              <SectionLabel>{t("layout.sectionYou")}</SectionLabel>
+              {hasPrefs && <SubRow id="prefs" icon={<SlidersHorizontal className="h-4 w-4" />} label={t("layout.myPreferences")} value={showLanguage ? langName(lang) : undefined} />}
               <button type="button" className={POP_ROW} {...plain} onClick={() => { setOpen(false); openCenter(true); }}>
                 <CircleHelp className="h-4 w-4 text-slate-400" />{t("layout.helpGuides")}
               </button>

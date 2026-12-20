@@ -309,6 +309,10 @@
     "hideReminder": "Ocultar",
     "hideReminderHint": "Dejar de mostrar este aviso en este navegador. Ajustes > Seguridad lo vuelve a mostrar.",
     "myAppearance": "Mi apariencia",
+    "myPreferences": "Mis preferencias",
+    "adminTools": "Herramientas de administración",
+    "sectionAdmin": "Administración",
+    "sectionYou": "Tú",
     "helpGuides": "Ayuda y guías",
     "sections": {
       "desk": "Mesa de soporte",

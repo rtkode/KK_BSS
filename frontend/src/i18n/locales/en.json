@@ -309,6 +309,10 @@
     "hideReminder": "Hide",
     "hideReminderHint": "Stop showing this reminder in this browser. Settings > Security brings it back.",
     "myAppearance": "My appearance",
+    "myPreferences": "My preferences",
+    "adminTools": "Admin tools",
+    "sectionAdmin": "Administration",
+    "sectionYou": "You",
     "helpGuides": "Help and guides",
     "sections": {
       "desk": "Support desk",
