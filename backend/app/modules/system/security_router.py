@@ -92,6 +92,12 @@ def set_policy(
     themselves out."""
     _reauth(request, db, settings, ctx.user, form)
     new = form.policy
+    if new.limits and new.captcha and new.captcha_after >= new.max_failures:
+        # The picture must come before the lock, or people are locked without ever seeing it.
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ["Ask for the picture after fewer failures than the lock needs."],
+        )
     if new.ip_allowlist and not new.allowed_ips:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["Add at least one address."])
     if new.ip_allowlist and not signin_policy.ip_allowed(new, meta.ip):
