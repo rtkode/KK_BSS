@@ -129,6 +129,9 @@ export const BLOCK_DEFAULTS: Record<BlockType, () => Props> = {
   video: () => ({ image_url: "", url: "https://youtube.com/", caption: "", radius: 12 }),
   html: () => ({ html: "<p style=\"text-align:center\">Your own HTML</p>" }),
   footer: () => ({ text: "{{account_name}} · Your address here\nQuestions? Reply to this email.", align: "center" }),
+  summary: () => ({
+    title: "Your order", rows: "Europe 10 GB · 30 days | €19.00\nDiscount | −€3.80", total: "Total | €15.20", line_color: "#E6E8EB",
+  }),
   motion: () => ({
     effect: "confetti", text_animation: "pop", badge: "Limited time", title: "BIG SALE", subtitle: "Up to 40% off every plan", font: "bold",
     color1: "#1E1B4B", color2: "#7C3AED", text_color: "#FFFFFF", accent: "#FACC15", height: 240, link: "",
@@ -137,7 +140,7 @@ export const BLOCK_DEFAULTS: Record<BlockType, () => Props> = {
 
 export const BLOCK_GROUPS: { key: string; types: BlockType[] }[] = [
   { key: "layout", types: ["header", "hero", "motion", "columns", "divider", "spacer", "footer"] },
-  { key: "content", types: ["heading", "text", "image", "button", "offer", "social", "video", "html"] },
+  { key: "content", types: ["heading", "text", "image", "button", "offer", "summary", "social", "video", "html"] },
 ];
 
 export const block = (type: BlockType, props?: Props): Block => ({ id: newId(), type, props: { ...BLOCK_DEFAULTS[type](), ...props } });
@@ -145,14 +148,12 @@ export const block = (type: BlockType, props?: Props): Block => ({ id: newId(), 
 /* ── Looks: one click sets the colours of the whole email ── */
 
 export const THEMES: { key: string; settings: Partial<DesignSettings>; hero: [string, string] }[] = [
-  { key: "noir", hero: ["#0A0A0A", "#1C1917"], settings: { background: "#0B0B0C", content_background: "#121212", font: "montserrat", heading_font: "playfair-display", heading_weight: 600, button_caps: true, button_color: "#C9A45C", button_text_color: "#0B0B0C", link_color: "#C9A45C", heading_color: "#F5E6C8", text_color: "#BDB6A8", radius: 0 } },
-  { key: "ivory", hero: ["#2B241C", "#4A3B2A"], settings: { background: "#EFE8DC", content_background: "#FFFDF8", font: "manrope", heading_font: "cormorant-garamond", heading_weight: 600, button_caps: true, button_color: "#1F1A14", button_text_color: "#F7F1E6", link_color: "#A07A3F", heading_color: "#1F1A14", text_color: "#5B5247", radius: 0 } },
-  { key: "emerald", hero: ["#0B231D", "#174A3D"], settings: { background: "#0E2A23", content_background: "#FBF8F1", font: "dm-sans", heading_font: "fraunces", heading_weight: 600, button_caps: true, button_color: "#0E2A23", button_text_color: "#F3EAD7", link_color: "#9C7A3C", heading_color: "#0E2A23", text_color: "#4A524E", radius: 0 } },
-  { key: "sapphire", hero: ["#081428", "#1D3461"], settings: { background: "#E9EDF3", content_background: "#FFFFFF", font: "inter", heading_font: "dm-serif-display", heading_weight: 400, button_caps: true, button_color: "#0B1A33", button_text_color: "#F1E6CF", link_color: "#A8874A", heading_color: "#0B1A33", text_color: "#4B5563", radius: 0 } },
-  { key: "bordeaux", hero: ["#2E0712", "#6B1428"], settings: { background: "#F3E9E6", content_background: "#FFFBFA", font: "raleway", heading_font: "playfair-display", heading_weight: 500, button_caps: true, button_color: "#4A0E1C", button_text_color: "#FBEDEA", link_color: "#B76E79", heading_color: "#4A0E1C", text_color: "#5E4B4E", radius: 0 } },
-  { key: "midnight", hero: ["#0B0B14", "#1E1B4B"], settings: { background: "#07070D", content_background: "#0F0F1A", font: "inter", heading_font: "sora", heading_weight: 700, button_caps: true, button_color: "#FFFFFF", button_text_color: "#0A0A14", link_color: "#A78BFA", heading_color: "#FFFFFF", text_color: "#A6A6BA", radius: 0 } },
-  { key: "sand", hero: ["#3A322B", "#6B5B4B"], settings: { background: "#ECE6DD", content_background: "#FFFFFF", font: "work-sans", heading_font: "eb-garamond", heading_weight: 500, button_caps: true, button_color: "#2B2622", button_text_color: "#F4EFE8", link_color: "#8C6E4E", heading_color: "#2B2622", text_color: "#5C554E", radius: 0 } },
-  { key: "riviera", hero: ["#0B3A52", "#1E7A93"], settings: { background: "#E6EEF0", content_background: "#FFFFFF", font: "montserrat", heading_font: "playfair-display", heading_weight: 600, button_caps: true, button_color: "#0E3445", button_text_color: "#FFF6EA", link_color: "#B5824A", heading_color: "#0E3445", text_color: "#4E626B", radius: 0 } },
+  { key: "studio", hero: ["#F5F5F7", "#E8E8ED"], settings: { background: "#FFFFFF", content_background: "#FFFFFF", font: "inter", heading_font: "inter", heading_weight: 600, heading_spacing: -1, button_caps: false, button_color: "#0071E3", button_text_color: "#FFFFFF", link_color: "#0066CC", heading_color: "#1D1D1F", text_color: "#424245", radius: 0 } },
+  { key: "ledger", hero: ["#0A2540", "#635BFF"], settings: { background: "#F6F9FC", content_background: "#FFFFFF", font: "inter", heading_font: "inter", heading_weight: 600, heading_spacing: -0.4, button_caps: false, button_color: "#635BFF", button_text_color: "#FFFFFF", link_color: "#635BFF", heading_color: "#0A2540", text_color: "#425466", radius: 10 } },
+  { key: "paper", hero: ["#F0EEE6", "#E3DACC"], settings: { background: "#F0EEE6", content_background: "#FAF9F5", font: "inter", heading_font: "lora", heading_weight: 500, heading_spacing: -0.3, button_caps: false, button_color: "#141413", button_text_color: "#FAF9F5", link_color: "#C6613F", heading_color: "#141413", text_color: "#3D3D3A", radius: 14 } },
+  { key: "material", hero: ["#E8F0FE", "#D2E3FC"], settings: { background: "#F1F3F4", content_background: "#FFFFFF", font: "figtree", heading_font: "figtree", heading_weight: 600, heading_spacing: -0.4, button_caps: false, button_color: "#1A73E8", button_text_color: "#FFFFFF", link_color: "#1A73E8", heading_color: "#202124", text_color: "#3C4043", radius: 24 } },
+  { key: "night", hero: ["#000000", "#1C1C3A"], settings: { background: "#000000", content_background: "#000000", font: "inter", heading_font: "inter", heading_weight: 600, heading_spacing: -1, button_caps: false, button_color: "#F5F5F7", button_text_color: "#000000", link_color: "#2997FF", heading_color: "#F5F5F7", text_color: "#A1A1A6", radius: 0 } },
+  { key: "noir", hero: ["#0A0A0A", "#1C1917"], settings: { background: "#0B0B0C", content_background: "#121212", font: "montserrat", heading_font: "playfair-display", heading_weight: 600, heading_spacing: 0, button_caps: true, button_color: "#C9A45C", button_text_color: "#0B0B0C", link_color: "#C9A45C", heading_color: "#F5E6C8", text_color: "#BDB6A8", radius: 0 } },
 ];
 
 export const defaultAudience = (): Audience => ({

@@ -191,3 +191,54 @@ def test_premium_design_uses_web_fonts_and_fine_styles() -> None:
     assert "text-transform:uppercase" in html
     with pytest.raises(ValueError):
         cr.Design.model_validate({"settings": {"font": "comic-sans"}})
+
+
+def test_modern_lettering_on_a_colour_mesh_settles_and_stays() -> None:
+    still = motion.MotionSpec(
+        fx="none", ta="rise", t="Hello", s="There", b="New", f="clean", g="mesh"
+    )
+    img = _gif(motion.render(still))
+    assert img.n_frames > 1 and "loop" not in img.info  # comes in once, then stays
+    moving = motion.MotionSpec(fx="sparkle", ta="rise", t="Hello", f="warm", g="mesh")
+    assert _gif(motion.render(moving)).info.get("loop") == 0
+    clock = motion.MotionSpec(fx="none", t="Ends in", f="clean", u="2026-11-27T23:59")
+    assert _gif(motion.render(clock, datetime(2026, 11, 20, tzinfo=UTC))).n_frames == 60
+    with pytest.raises(ValueError):
+        motion.MotionSpec(g="radial")
+
+
+def test_summary_rows_link_buttons_and_soft_codes() -> None:
+    design = cr.Design.model_validate(
+        {
+            "blocks": [
+                {
+                    "id": "s",
+                    "type": "summary",
+                    "props": {
+                        "title": "Your order",
+                        "rows": "Europe 10 GB | €19.00\nDiscount | -€3.80\n\nNote only",
+                        "total": "Total | €15.20",
+                    },
+                },
+                {
+                    "id": "b",
+                    "type": "button",
+                    "props": {"label": "Learn more", "url": "https://x.example", "style": "link"},
+                },
+                {
+                    "id": "o",
+                    "type": "button",
+                    "props": {"label": "Go", "url": "https://x.example", "style": "outline"},
+                },
+                {"id": "c", "type": "offer", "props": {"code": "SAVE", "code_style": "soft"}},
+            ]
+        }
+    )
+    page = cr.render(design, subject="x")
+    assert "Your order" in page.html and "€19.00" in page.html and "Note only" in page.html
+    assert "font-weight:700" in page.html.split("Total", 1)[1][:400]
+    assert "Learn more&nbsp;&rsaquo;</a>" in page.html
+    assert "background:transparent" in page.html
+    assert "letter-spacing:3px" in page.html
+    assert "Europe 10 GB: €19.00" in page.text and "Total: €15.20" in page.text
+    assert cr.summary_rows("a|b\nc") == [("a", "b"), ("c", "")]

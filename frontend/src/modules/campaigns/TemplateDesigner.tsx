@@ -4,7 +4,7 @@ import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowUp, Braces, CheckCircle2, ChevronDown, Code2, Columns3, Copy, Eye, EyeOff,
   GalleryHorizontalEnd, GripVertical, Heading, History, Image as ImageIcon, Images, Layers, LayoutTemplate, Minus, MonitorSmartphone, MoveVertical,
   Palette, PanelTop, PanelBottom, Plus, Redo2, Save, Send, Share2, Smartphone, Monitor, Sparkles, Tag, Trash2, Type, Undo2, Upload, Users2,
-  Video, XCircle, MousePointerClick, Clapperboard, type LucideIcon,
+  Video, XCircle, MousePointerClick, Clapperboard, ReceiptText, type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -18,14 +18,14 @@ import {
   BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
 } from "./campaigns";
 import {
-  ANIM_CSS, DEFAULT_SETTINGS, FONTS, WEB_FONTS, fontStack, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
+  ANIM_CSS, DEFAULT_SETTINGS, FONTS, WEB_FONTS, fontStack, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   header: PanelTop, hero: Sparkles, heading: Heading, text: Type, image: ImageIcon, button: MousePointerClick, columns: Columns3,
-  offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom, motion: Clapperboard,
+  offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom, motion: Clapperboard, summary: ReceiptText,
 };
 
 type Panel = "blocks" | "layers" | "style" | "images";
@@ -606,7 +606,7 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
   const anims = (keys: string[]): [string, string][] => keys.map((k) => [k, t(`campaigns.anim.${k}`)]);
   const plain = (k: string, max: number, multiline = false) => fields.push(f(k, <label className="block"><span className="mb-1 block text-xs font-medium text-slate-500">{L(k)}</span>
     {multiline
-      ? <textarea value={p[k] ?? ""} maxLength={max} rows={2} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />
+      ? <textarea value={p[k] ?? ""} maxLength={max} rows={k === "rows" ? 5 : 2} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />
       : <input value={p[k] ?? ""} maxLength={max} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />}</label>));
 
   switch (b.type) {
@@ -614,25 +614,29 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
     case "hero":
       text("eyebrow"); text("title", true); text("subtitle", true); range("title_size", 34, 18, 64);
       select("animate", anims(["none", "rise", "pop", "glow"]), "none");
-      text("button_label"); url("button_url"); select("button_animate", anims(["none", "pulse", "wiggle"]), "none"); color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
+      text("button_label"); url("button_url"); select("button_style", BUTTON_STYLES.map((k) => [k, L(`style_${k}`)]), "solid"); select("button_animate", anims(["none", "pulse", "wiggle"]), "none"); color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
       image(); select("layout", [["overlay", L("layout_overlay")], ["image_top", L("layout_image_top")]], "overlay"); toggle("overlay", true);
       range("min_height", 280, 120, 600); range("radius", 0, 0, 40); range("inset", 0, 0, 40); alignF("center"); break;
     case "heading": text("eyebrow"); color("eyebrow_color"); text("text"); select("level", [["1", "H1"], ["2", "H2"], ["3", "H3"]], "2"); range("size", 24, 14, 60); color("color"); alignF(); break;
     case "text": text("text", true); range("size", 15, 11, 24); color("color"); alignF(); break;
     case "image": image(); text("alt"); url("link"); text("caption"); range("width", 100, 10, 100, "%"); range("radius", 0, 0, 40); toggle("full_bleed"); alignF("center"); break;
-    case "button": text("label"); url("url"); color("color"); color("text_color"); range("radius", 10, 0, 40);
+    case "button": text("label"); url("url"); select("style", BUTTON_STYLES.map((k) => [k, L(`style_${k}`)]), "solid"); color("color"); color("text_color"); range("radius", 10, 0, 40);
       select("size", [["sm", L("size_sm")], ["md", L("size_md")], ["lg", L("size_lg")]], "md"); toggle("full_width");
       select("animate", anims(["none", "pulse", "wiggle"]), "none"); alignF("center"); break;
     case "columns": color("card_background"); color("card_border"); range("radius", 12, 0, 40); range("button_radius", 8, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
-    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("code_style", [["dashed", L("code_dashed")], ["line", L("code_line")]], "dashed");
+    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("code_style", [["dashed", L("code_dashed")], ["line", L("code_line")], ["soft", L("code_soft")]], "dashed");
       select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
       text("expires"); text("button_label"); url("button_url"); color("background"); color("accent"); color("border"); range("radius", 16, 0, 40); range("button_radius", 40, 0, 40); break;
+    case "summary": text("title"); plain("rows", 2000, true); plain("total", 200);
+      fields.push(f("rowsHint", <p className="text-xs text-slate-500">{t("campaigns.designer.summaryHint")}</p>));
+      color("box_background"); color("line_color"); range("radius", 8, 0, 40); break;
     case "motion":
       fields.push(f("motionHint", <p className="rounded-lg bg-violet-50 px-2.5 py-2 text-xs text-violet-800">{t("campaigns.designer.motionHint")}</p>));
       select("effect", MOTION_EFFECTS.map((k) => [k, t(`campaigns.motion.fx.${k}`)]), "confetti");
       select("text_animation", MOTION_TEXT.map((k) => [k, t(`campaigns.motion.ta.${k}`)]), "pop");
       plain("badge", 30); plain("title", 60, true); plain("subtitle", 90);
       select("font", MOTION_FONTS.map((k) => [k, t(`campaigns.motion.font.${k}`)]), "bold");
+      select("background_style", [["linear", L("bg_linear")], ["mesh", L("bg_mesh")]], "linear");
       color("color1"); color("color2"); color("text_color"); color("accent");
       range("height", 240, 140, 360);
       fields.push(f("until", <label className="block"><span className="mb-1 block text-xs font-medium text-slate-500">{L("until")}</span>

@@ -44,8 +44,13 @@ FONT_FILES: dict[str, tuple[str, int | None]] = {
     "italic": ("PlayfairDisplay-Italic.ttf", 600),
     "elegant": ("CormorantGaramond.ttf", 600),
     "modern": ("Montserrat.ttf", 800),
+    "clean": ("Inter.ttf", 650),
+    "warm": ("Lora.ttf", 500),
 }
 PREMIUM = ("luxe", "italic", "elegant", "modern", "serif")
+# Modern product lettering: no shadow, a plain second line in sentence case, a soft pill badge.
+MODERN = ("clean", "warm")
+TEXT_FONT = ("Inter.ttf", 400)
 SUB_FONT = ("Poppins-SemiBold.ttf", None)
 CAPS_FONT = ("Montserrat.ttf", 600)
 BADGE_FONT = ("Poppins-Bold.ttf", None)
@@ -69,6 +74,8 @@ TEXT_ANIMS = ("none", "pop", "rise", "slide", "fade", "type")
 WIDTH = 600
 HEX = re.compile(r"^#?[0-9A-Fa-f]{6}$")
 MAX_CACHE_FILES = 3000
+# Raise when the drawing changes, so pictures kept on disk are made again.
+DRAWING_VERSION = 2
 
 
 def _hex(v: str) -> str:
@@ -100,14 +107,24 @@ class MotionSpec(BaseModel):
     t: str = Field(default="", max_length=60)  # title (a line break starts a second line)
     s: str = Field(default="", max_length=90)  # line under the title
     b: str = Field(default="", max_length=30)  # small badge above the title
-    f: Literal["bold", "condensed", "script", "serif", "luxe", "italic", "elegant", "modern"] = (
-        "bold"
-    )
+    f: Literal[
+        "bold",
+        "condensed",
+        "script",
+        "serif",
+        "luxe",
+        "italic",
+        "elegant",
+        "modern",
+        "clean",
+        "warm",
+    ] = "bold"
     c1: str = "#1E1B4B"  # background, top left
     c2: str = "#7C3AED"  # background, bottom right (same as c1 = plain colour)
     tc: str = "#FFFFFF"  # words
     ac: str = "#FACC15"  # accent: badge, glow, effect colour
     h: int = Field(default=240, ge=140, le=360)
+    g: Literal["linear", "mesh"] = "linear"  # background: diagonal gradient or soft colour mesh
     u: str = Field(default="", max_length=16)  # countdown to this UTC time, YYYY-MM-DDTHH:MM
 
     @field_validator("c1", "c2", "tc", "ac", mode="before")
@@ -130,7 +147,7 @@ class MotionSpec(BaseModel):
 
     def key(self, now: datetime | None = None) -> str:
         """A file name for this picture. A countdown's name changes every minute."""
-        raw = self.model_dump_json()
+        raw = f"v{DRAWING_VERSION}:" + self.model_dump_json()
         if self.u:
             raw += (now or datetime.now(UTC)).strftime("%Y%m%d%H%M")
         return hashlib.sha256(raw.encode()).hexdigest()[:40]
@@ -160,7 +177,19 @@ def _lum(c: tuple[int, int, int]) -> float:
 def _font(face: tuple[str, int | None], size: int) -> ImageFont.FreeTypeFont:
     f = ImageFont.truetype(str(FONT_DIR / face[0]), size)
     if face[1] is not None:
-        f.set_variation_by_axes([face[1]])
+        # Set the weight axis; other axes (optical size...) keep or take their best value.
+        vals: list[float] = []
+        for ax in f.get_variation_axes():
+            raw = ax["name"]
+            name = (raw.decode() if isinstance(raw, bytes) else str(raw)).lower()
+            lo, hi = float(ax["minimum"] or 0), float(ax["maximum"] or 0)
+            if name.startswith("weight"):
+                vals.append(float(face[1]))
+            elif name.startswith("optical"):
+                vals.append(min(hi, max(lo, float(size))))
+            else:
+                vals.append(float(ax["default"] or lo))
+        f.set_variation_by_axes(vals)
     return f
 
 
@@ -168,7 +197,27 @@ def _width(font: ImageFont.FreeTypeFont, text: str, track: float = 0) -> float:
     return font.getlength(text) + track * max(0, len(text) - 1)
 
 
+def _mesh(spec: MotionSpec, w: int, h: int) -> Image.Image:
+    """Soft pools of colour melting into each other, as modern product pages use."""
+    a, b, c = _rgb(spec.c1), _rgb(spec.c2), _rgb(spec.ac)
+    sw, sh = 120, max(30, round(120 * h / w))
+    img = Image.new("RGB", (sw, sh), a)
+    d = ImageDraw.Draw(img)
+    for cx, cy, r, col in (
+        (0.95, 0.05, 0.75, b),
+        (0.10, 1.00, 0.65, _mix(b, c, 0.3)),
+        (0.55, 0.55, 0.35, _mix(a, c, 0.2)),
+        (0.05, 0.00, 0.40, _mix(a, (255, 255, 255), 0.18)),
+    ):
+        rr = r * sw
+        d.ellipse((cx * sw - rr, cy * sh - rr, cx * sw + rr, cy * sh + rr), fill=col)
+    img = img.filter(ImageFilter.GaussianBlur(sw / 7))
+    return img.resize((w, h), Image.Resampling.BICUBIC).convert("RGBA")
+
+
 def _background(spec: MotionSpec, w: int, h: int) -> Image.Image:
+    if spec.g == "mesh":
+        return _mesh(spec, w, h)
     a, b = _rgb(spec.c1), _rgb(spec.c2)
     # Diagonal gradient: a small one stretched up is smooth and fast.
     small = Image.new("RGB", (64, 64))
@@ -274,7 +323,18 @@ def _text_layer(
     return Image.alpha_composite(img, solid)
 
 
-def _badge(text: str, accent: tuple[int, int, int], premium: bool = False) -> Image.Image:
+def _badge(
+    text: str, accent: tuple[int, int, int], premium: bool = False, modern: bool = False
+) -> Image.Image:
+    if modern:
+        font = _font(("Inter.ttf", 600), 13)
+        w, h = round(font.getlength(text) + 28), 28
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=h // 2, fill=(*accent, 255))
+        ink = (17, 17, 17) if _lum(accent) > 150 else (255, 255, 255)
+        d.text((14, 6), text, font=font, fill=(*ink, 255))
+        return img
     label = text.upper()
     if premium:
         # A thin outlined tag in small spaced capitals.
@@ -696,6 +756,8 @@ def _countdown_text(until: str, now: datetime) -> list[tuple[str, str]]:
 
 
 def _clock(spec: MotionSpec, parts: list[tuple[str, str]]) -> Image.Image:
+    if spec.f in MODERN:
+        return _soft_clock(spec, parts)
     premium = spec.f in PREMIUM
     if premium:
         num = _font(FONT_FILES[spec.f] if spec.f != "italic" else FONT_FILES["luxe"], 36)
@@ -736,6 +798,28 @@ def _clock(spec: MotionSpec, parts: list[tuple[str, str]]) -> Image.Image:
     return img
 
 
+def _soft_clock(spec: MotionSpec, parts: list[tuple[str, str]]) -> Image.Image:
+    """Soft rounded tiles, light numbers, small quiet labels."""
+    num = _font(("Inter.ttf", 600), 34)
+    lab = _font(("Inter.ttf", 500), 11)
+    box_w, box_h, gap = 78, 72, 10
+    img = Image.new("RGBA", (4 * box_w + 3 * gap, box_h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    text, bg = _rgb(spec.tc), _rgb(spec.c1)
+    light = _lum(bg) > 150
+    tile = (255, 255, 255, 210) if light else (255, 255, 255, 26)
+    quiet = _mix(text, bg, 0.45)
+    for i, (n, label) in enumerate(parts):
+        x = i * (box_w + gap)
+        d.rounded_rectangle((x, 0, x + box_w - 1, box_h - 1), radius=14, fill=tile)
+        d.text((x + (box_w - num.getlength(n)) / 2, 8), n, font=num, fill=(*text, 255))
+        word = label.lower()
+        d.text(
+            (x + (box_w - lab.getlength(word)) / 2, box_h - 20), word, font=lab, fill=(*quiet, 255)
+        )
+    return img
+
+
 def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
     """The GIF's bytes."""
     w, h = WIDTH, spec.h
@@ -751,6 +835,7 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
     sub_h = 0
     sub_font = None
     premium = spec.f in PREMIUM
+    modern = spec.f in MODERN
     sub_text = spec.s.upper() if premium else spec.s
     sub_track = 3.2 if premium else 0
     if spec.s and not countdown:
@@ -758,27 +843,41 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
             sub_font = _fit(
                 sub_text, CAPS_FONT, max(12, min(15, round(h * 0.06))), w - 70, 10, sub_track
             )
+        elif modern:
+            sub_font = _fit(spec.s, TEXT_FONT, max(15, min(21, round(h * 0.075))), w - 70)
         else:
             sub_font = _fit(spec.s, SUB_FONT, max(15, min(22, round(h * 0.085))), w - 60)
         sub_h = sum(sub_font.getmetrics()) + (14 if premium else 8)
-    clock_h = 74 if countdown else 0
+    clock_h = (88 if modern else 74) if countdown else 0
     badge_h = 38 if spec.b else 0
     room = h - 30 - sub_h - badge_h - clock_h
     want = room / (len(title_lines) * 1.25) if has_title else 0
     if spec.f == "condensed":
         want *= 1.15
+    if modern:
+        want = min(want * 0.75, 54)  # quieter headline, more space around it
     if countdown:
         want = min(want, h * 0.2)
-    title_font = _fit(spec.t, FONT_FILES[spec.f], max(18, min(84, round(want))), w - 50, 16)
+    title_track = -0.025 * want if spec.f == "clean" else 0  # tight, like product headlines
+    title_font = _fit(
+        spec.t,
+        FONT_FILES[spec.f],
+        max(18, min(84, round(want))),
+        w - (140 if modern else 60),
+        16,
+        title_track,
+    )
+    title_track = -0.025 * title_font.size if spec.f == "clean" else 0
     glow = accent if spec.fx == "neon" else None
     title_img = (
         _text_layer(
             title_lines,
             title_font,
             text,
-            shadow=True,
+            shadow=not modern,
             glow=glow,
             spacing=-6 if spec.f == "condensed" else 0,
+            track=title_track,
         )
         if has_title
         else None
@@ -787,15 +886,22 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
     y = (h - content_h) / 2
     layers: dict[str, Layer] = {}
     if spec.b:
-        bimg = _badge(spec.b, accent, premium)
+        bimg = _badge(spec.b, accent, premium, modern)
         layers["badge"] = Layer(bimg, round((w - bimg.width) / 2), round(y))
         y += badge_h
     if title_img:
         layers["title"] = Layer(title_img, round((w - title_img.width) / 2), round(y - 20))
         y += title_img.height - 40
     if sub_font:
-        sub_col = _mix(text, accent, 0.55) if premium else _mix(text, _rgb(spec.c2), 0.12)
-        simg = _text_layer([sub_text], sub_font, sub_col, shadow=not premium, track=sub_track)
+        if premium:
+            sub_col = _mix(text, accent, 0.55)
+        elif modern:
+            sub_col = _mix(text, _rgb(spec.c1), 0.3)
+        else:
+            sub_col = _mix(text, _rgb(spec.c2), 0.12)
+        simg = _text_layer(
+            [sub_text], sub_font, sub_col, shadow=not (premium or modern), track=sub_track
+        )
         layers["sub"] = Layer(
             simg, round((w - simg.width) / 2), round(y - 16 + (6 if premium else 0))
         )
@@ -830,7 +936,7 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
             _shine(img, layers["title"], shine_band, t)
         if clock_parts is not None:
             c = _clock(spec, clock_parts)
-            _paste(img, c, round((w - c.width) / 2), round(y + 2))
+            _paste(img, c, round((w - c.width) / 2), round(y + (14 if modern else 2)))
         return img.convert("RGB")
 
     # One palette for every frame keeps colours steady. The background is dithered once into
@@ -850,9 +956,12 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
             durations.append(1000)
         loop: int | None = None  # play once and stop on the last second shown
     else:
-        intro_n = 0 if spec.ta == "none" else 12
+        moving = bool(effect) or spec.fx in ("neon", "shine")
+        # Modern lettering keeps still over a moving background: the words come in only on a
+        # banner that plays once, so they never keep disappearing and coming back.
+        intro_n = 0 if spec.ta == "none" or (modern and moving) else 12
         slow = spec.fx == "bokeh"  # soft lights change every pixel: fewer, longer frames
-        hold_n = 16 if slow else 30 if effect or spec.fx in ("neon", "shine") else 1
+        hold_n = 16 if slow else 30 if moving else 1
         total = intro_n + hold_n
         frames.append(frame(0.5, 1))  # the finished picture first
         durations.append(20 if total > 1 else 1000)
@@ -862,7 +971,8 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
                 t = 0 if i < intro_n else (i - intro_n) / hold_n
             frames.append(frame(t, (i + 1) / intro_n if intro_n and i < intro_n else 1))
             durations.append(55 if i < intro_n else 150 if slow else 80)
-        loop = 0
+        # Words coming in over a still background play once and stay; moving ones loop.
+        loop = 0 if moving else None
     return _encode(frames, durations, loop, pal)
 
 

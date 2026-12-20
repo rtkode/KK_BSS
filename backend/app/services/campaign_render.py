@@ -197,6 +197,7 @@ class Block(BaseModel):
         "html",
         "footer",
         "motion",
+        "summary",
     ]
     props: dict[str, Any] = Field(default_factory=dict)
 
@@ -317,19 +318,33 @@ def _button(
     full: bool = False,
     size: str = "md",
     anim: str = "",
+    style: str = "solid",
 ) -> str:
     href = _href(ctx, url) or "#"
+    caps = ctx.st.button_caps
+    if style == "link":
+        # A quiet text link with an arrow, as product emails use for secondary actions.
+        fs = {"sm": 14, "md": 16, "lg": 18}.get(size, 16)
+        return (
+            f'<div{anim} style="text-align:{align}"><a href="{href}" style="font-family:{ctx.font};'
+            f'font-size:{fs}px;font-weight:600;color:{color};text-decoration:none">'
+            f"{html.escape(label)}&nbsp;&rsaquo;</a></div>"
+        )
     pad = {"sm": "9px 18px", "md": "13px 28px", "lg": "16px 38px"}.get(size, "13px 28px")
     fs = {"sm": 13, "md": 15, "lg": 17}.get(size, 15)
     width = ' width="100%"' if full else ""
+    if style == "outline":
+        fill, ink = f"border:1px solid {color};background:transparent", color
+    else:
+        fill, ink = f"background:{color}", text
     return (
         f'<table role="presentation" cellpadding="0" cellspacing="0"{width} align="{align}"{anim}'
         f' style="margin:{"0 auto" if align == "center" else "0"}"><tr>'
-        f'<td align="center" style="border-radius:{radius}px;background:{color}">'
+        f'<td align="center" style="border-radius:{radius}px;{fill}">'
         f'<a href="{href}" style="display:{"block" if full else "inline-block"};padding:{pad};'
-        f"font-family:{ctx.font};font-size:{fs - (1 if ctx.st.button_caps else 0)}px;font-weight:700;"
-        f"{'letter-spacing:2px;text-transform:uppercase;' if ctx.st.button_caps else 'letter-spacing:.2px;'}"
-        f'color:{text};text-decoration:none;border-radius:{radius}px">{html.escape(label)}</a>'
+        f"font-family:{ctx.font};font-size:{fs - (1 if caps else 0)}px;font-weight:{600 if style == 'outline' else 700};"
+        f"{'letter-spacing:2px;text-transform:uppercase;' if caps else 'letter-spacing:.2px;'}"
+        f'color:{ink};text-decoration:none;border-radius:{radius}px">{html.escape(label)}</a>'
         "</td></tr></table>"
     )
 
@@ -429,6 +444,7 @@ def _hero(p: dict[str, Any], ctx: Ctx) -> str:
             radius=_n(p, "button_radius", 999, 0, 999),
             align=align,
             anim=anim_class({"animate": p.get("button_animate")}),
+            style=_style(p.get("button_style")),
         )
     side = ctx.st.padding + 8
     radius = _n(p, "radius", 0, 0, 40)
@@ -542,6 +558,10 @@ def _image(p: dict[str, Any], ctx: Ctx) -> str:
     )
 
 
+def _style(v: object) -> str:
+    return str(v) if v in ("solid", "outline", "link") else "solid"
+
+
 def _button_block(p: dict[str, Any], ctx: Ctx) -> str:
     color = _c(p, "color", None) or ctx.st.button_color
     return _wrap(
@@ -556,6 +576,7 @@ def _button_block(p: dict[str, Any], ctx: Ctx) -> str:
             full=bool(p.get("full_width")),
             size=_s(p, "size", "md"),
             anim=anim_class(p),
+            style=_style(p.get("style")),
         ),
         p,
         ctx,
@@ -674,6 +695,10 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
                 f"border-radius:2px;padding:13px 30px;font-family:{ctx.font};font-size:19px;"
                 f'font-weight:600;letter-spacing:6px;color:{accent};background:transparent">'
                 if p.get("code_style") == "line"
+                else f'<div{anim_class(p)} style="display:inline-block;border-radius:8px;'
+                f"padding:12px 24px;font-family:{ctx.font};font-size:18px;font-weight:600;"
+                f'letter-spacing:3px;color:{accent};background:{accent}14">'
+                if p.get("code_style") == "soft"
                 else f'<div{anim_class(p)} style="display:inline-block;border:2px dashed {accent};'
                 f"border-radius:10px;padding:12px 26px;font-family:{ctx.font};font-size:21px;"
                 f"font-weight:700;letter-spacing:4px;color:{accent};"
@@ -707,6 +732,62 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
         f'text-align:center;font-family:{ctx.font}">{"".join(parts)}</div>'
     )
     return _wrap(box, {**p, "background": None}, ctx, pad=(12, 12))
+
+
+def summary_rows(value: object, limit: int = 20) -> list[tuple[str, str]]:
+    """Lines "Label | Value" as pairs (a line without a bar is a label alone)."""
+    out = []
+    for line in str(value or "").split("\n")[:limit]:
+        if not line.strip():
+            continue
+        label, _, val = line.partition("|")
+        out.append((label.strip()[:120], val.strip()[:60]))
+    return out
+
+
+def _summary(p: dict[str, Any], ctx: Ctx) -> str:
+    """A receipt-like list: label on the left, value on the right, a total underneath."""
+    rows = summary_rows(p.get("rows"))
+    total = summary_rows(p.get("total"), 1)
+    line = _c(p, "line_color", None) or "#E6E8EB"
+    bg = _c(p, "box_background", None)
+    muted = _muted(bg or ctx.st.content_background)
+    title = _s(p, "title", "", 120)
+    cell = f"font-family:{ctx.font};font-size:14px;line-height:1.5;padding:11px 0;"
+    trs = "".join(
+        f'<tr><td style="{cell}color:{muted};border-top:1px solid {line}">'
+        f"{inline(label, ctx)}</td>"
+        f'<td align="right" style="{cell}color:{ctx.st.text_color};border-top:1px solid {line};'
+        f'text-align:right;white-space:nowrap">{inline(val, ctx)}</td></tr>'
+        for label, val in rows
+    )
+    if total:
+        label, val = total[0]
+        trs += (
+            f'<tr><td style="{cell}font-weight:700;color:{ctx.st.heading_color};'
+            f'border-top:1px solid {ctx.st.heading_color}">{inline(label, ctx)}</td>'
+            f'<td align="right" style="{cell}font-weight:700;color:{ctx.st.heading_color};'
+            f'border-top:1px solid {ctx.st.heading_color};text-align:right;white-space:nowrap">'
+            f"{inline(val, ctx)}</td></tr>"
+        )
+    head = (
+        f'<div style="font-family:{ctx.font};font-size:12px;font-weight:600;letter-spacing:1px;'
+        f'text-transform:uppercase;color:{muted};margin:0 0 6px 0">{html.escape(title)}</div>'
+        if title
+        else ""
+    )
+    box = (
+        f"background:{bg};border-radius:{_n(p, 'radius', 8, 0, 40)}px;padding:18px 22px;"
+        if bg
+        else ""
+    )
+    return _wrap(
+        f'<div style="{box}">{head}<table role="presentation" width="100%" cellpadding="0" '
+        f'cellspacing="0">{trs}</table></div>',
+        p,
+        ctx,
+        pad=(10, 10),
+    )
 
 
 def _divider(p: dict[str, Any], ctx: Ctx) -> str:
@@ -883,6 +964,7 @@ MOTION_FIELDS = {  # block prop -> picture address field
     "accent": "ac",
     "height": "h",
     "until": "u",
+    "background_style": "g",
 }
 
 
@@ -934,6 +1016,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
     "html": _html,
     "footer": _footer,
     "motion": _motion,
+    "summary": _summary,
 }
 
 
@@ -1080,6 +1163,11 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
             ]
             if p.get("link"):
                 out.append(_s(p, "link"))
+        elif b.type == "summary":
+            if p.get("title"):
+                out.append(_s(p, "title"))
+            for label, val in summary_rows(p.get("rows")) + summary_rows(p.get("total"), 1):
+                out.append(f"{strip(label)}: {strip(val)}" if val else strip(label))
         elif b.type == "video" and p.get("url"):
             out.append(f"Video: {p['url']}")
         elif b.type == "image" and p.get("link"):

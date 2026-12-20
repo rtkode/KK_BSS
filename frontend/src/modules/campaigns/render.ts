@@ -6,7 +6,7 @@
 
 export type BlockType =
   | "header" | "hero" | "heading" | "text" | "image" | "button" | "columns" | "offer"
-  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion";
+  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion" | "summary";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Props = Record<string, any>;
@@ -153,10 +153,11 @@ function animClass(p: Props, second = false): string {
 
 export const MOTION_EFFECTS = ["confetti", "sparkle", "snow", "fireworks", "hearts", "bubbles", "rays", "neon", "shine", "gold", "bokeh", "frame", "none"] as const;
 export const MOTION_TEXT = ["pop", "rise", "slide", "fade", "type", "none"] as const;
-export const MOTION_FONTS = ["bold", "condensed", "script", "serif", "luxe", "italic", "elegant", "modern"] as const;
+export const MOTION_FONTS = ["clean", "warm", "bold", "condensed", "script", "serif", "luxe", "italic", "elegant", "modern"] as const;
+export const BUTTON_STYLES = ["solid", "outline", "link"] as const;
 const MOTION_FIELDS: [string, string][] = [
   ["effect", "fx"], ["text_animation", "ta"], ["title", "t"], ["subtitle", "s"], ["badge", "b"], ["font", "f"],
-  ["color1", "c1"], ["color2", "c2"], ["text_color", "tc"], ["accent", "ac"], ["height", "h"], ["until", "u"],
+  ["color1", "c1"], ["color2", "c2"], ["text_color", "tc"], ["accent", "ac"], ["height", "h"], ["until", "u"], ["background_style", "g"],
 ];
 
 /** The banner picture's address settings, in the same order as the server builds them. */
@@ -191,13 +192,21 @@ export function inline(text: string, ctx: Ctx, color?: string): string {
   return out.replace(/\n/g, "<br>");
 }
 
-function button(ctx: Ctx, label: string, url: string, o: { color: string; text: string; radius: number; align: string; full?: boolean; size?: string; anim?: string }) {
+const btnStyle = (v: unknown) => ((BUTTON_STYLES as readonly unknown[]).includes(v) ? String(v) : "solid");
+
+function button(ctx: Ctx, label: string, url: string, o: { color: string; text: string; radius: number; align: string; full?: boolean; size?: string; anim?: string; style?: string }) {
   const h = href(url) ?? "#";
+  const caps = ctx.st.button_caps;
+  if (o.style === "link") {
+    const lfs = ({ sm: 14, md: 16, lg: 18 } as Record<string, number>)[o.size ?? "md"] ?? 16;
+    return `<div${o.anim ?? ""} style="text-align:${o.align}"><a href="${h}" style="font-family:${ctx.font};font-size:${lfs}px;font-weight:600;color:${o.color};text-decoration:none">${esc(label)}&nbsp;&rsaquo;</a></div>`;
+  }
+  const [fill, ink] = o.style === "outline" ? [`border:1px solid ${o.color};background:transparent`, o.color] : [`background:${o.color}`, o.text];
   const pad = ({ sm: "9px 18px", md: "13px 28px", lg: "16px 38px" } as Record<string, string>)[o.size ?? "md"] ?? "13px 28px";
   const fs = ({ sm: 13, md: 15, lg: 17 } as Record<string, number>)[o.size ?? "md"] ?? 15;
   return `<table role="presentation" cellpadding="0" cellspacing="0"${o.full ? ' width="100%"' : ""} align="${o.align}"${o.anim ?? ""} style="margin:${o.align === "center" ? "0 auto" : "0"}"><tr>`
-    + `<td align="center" style="border-radius:${o.radius}px;background:${o.color}">`
-    + `<a href="${h}" style="display:${o.full ? "block" : "inline-block"};padding:${pad};font-family:${ctx.font};font-size:${fs - (ctx.st.button_caps ? 1 : 0)}px;font-weight:700;${ctx.st.button_caps ? "letter-spacing:2px;text-transform:uppercase;" : "letter-spacing:.2px;"}color:${o.text};text-decoration:none;border-radius:${o.radius}px">${esc(label)}</a>`
+    + `<td align="center" style="border-radius:${o.radius}px;${fill}">`
+    + `<a href="${h}" style="display:${o.full ? "block" : "inline-block"};padding:${pad};font-family:${ctx.font};font-size:${fs - (caps ? 1 : 0)}px;font-weight:${o.style === "outline" ? 600 : 700};${caps ? "letter-spacing:2px;text-transform:uppercase;" : "letter-spacing:.2px;"}color:${ink};text-decoration:none;border-radius:${o.radius}px">${esc(label)}</a>`
     + "</td></tr></table>";
 }
 
@@ -235,7 +244,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const label = str(p, "button_label", "", 60), url = str(p, "button_url");
     if (label && url) {
       const bcol = col(p, "button_color") ?? (c === "#FFFFFF" ? "#FFFFFF" : ctx.st.button_color);
-      inner += button(ctx, label, url, { color: bcol, text: col(p, "button_text_color") ?? onColor(bcol), radius: num(p, "button_radius", 999, 0, 999), align: a, anim: animClass({ animate: p.button_animate }) });
+      inner += button(ctx, label, url, { color: bcol, text: col(p, "button_text_color") ?? onColor(bcol), radius: num(p, "button_radius", 999, 0, 999), align: a, anim: animClass({ animate: p.button_animate }), style: btnStyle(p.button_style) });
     }
     const side = ctx.st.padding + 8;
     const radius = num(p, "radius", 0, 0, 40);
@@ -290,7 +299,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const c = col(p, "color") ?? ctx.st.button_color;
     return wrap(button(ctx, str(p, "label", "Shop now", 60), str(p, "url"), {
       color: c, text: col(p, "text_color") ?? ctx.st.button_text_color, radius: num(p, "radius", 10, 0, 999),
-      align: align(p, "center"), full: !!p.full_width, size: str(p, "size", "md"), anim: animClass(p),
+      align: align(p, "center"), full: !!p.full_width, size: str(p, "size", "md"), anim: animClass(p), style: btnStyle(p.style),
     }), p, ctx, [12, 14]);
   },
   columns(p, ctx) {
@@ -327,6 +336,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (p.title) parts.push(`<div style="font-family:${ctx.headingFont};font-size:${num(p, "title_size", 30, 16, 60)}px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${c};margin:6px 0">${inline(str(p, "title", "", 120), ctx)}</div>`);
     if (p.text) parts.push(`<div style="font-size:15px;line-height:1.5;color:${c};opacity:.85;margin-bottom:14px">${inline(str(p, "text", "", 400), ctx)}</div>`);
     if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${esc(str(p, "code", "", 40))}</div>`);
+    else if (p.code && p.code_style === "soft") parts.push(`<div${animClass(p)} style="display:inline-block;border-radius:8px;padding:12px 24px;font-family:${ctx.font};font-size:18px;font-weight:600;letter-spacing:3px;color:${accent};background:${accent}14">${esc(str(p, "code", "", 40))}</div>`);
     else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${esc(str(p, "code", "", 40))}</div>`);
     if (p.expires) parts.push(`<div style="font-size:12px;color:${c};opacity:.7;margin-top:10px">${esc(str(p, "expires", "", 120))}</div>`);
     if (p.button_label && p.button_url) parts.push('<div style="height:14px"></div>' + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: num(p, "button_radius", 999, 0, 999), align: "center" }));
@@ -376,11 +386,37 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (h) img = `<a href="${h}" style="text-decoration:none;display:block">${img}</a>`;
     return wrap(`<div style="line-height:0">${img}</div>`, p, ctx, [0, 0], num(p, "inset", 0, 0, 40));
   },
+  summary(p, ctx) {
+    const rows = summaryRows(p.rows), total = summaryRows(p.total, 1);
+    const line = col(p, "line_color") ?? "#E6E8EB";
+    const bg = col(p, "box_background");
+    const m = muted(bg ?? ctx.st.content_background);
+    const cell = `font-family:${ctx.font};font-size:14px;line-height:1.5;padding:11px 0;`;
+    let trs = rows.map(([l, v]) => `<tr><td style="${cell}color:${m};border-top:1px solid ${line}">${inline(l, ctx)}</td>`
+      + `<td align="right" style="${cell}color:${ctx.st.text_color};border-top:1px solid ${line};text-align:right;white-space:nowrap">${inline(v, ctx)}</td></tr>`).join("");
+    if (total[0]) {
+      const [l, v] = total[0], hc = ctx.st.heading_color;
+      trs += `<tr><td style="${cell}font-weight:700;color:${hc};border-top:1px solid ${hc}">${inline(l, ctx)}</td>`
+        + `<td align="right" style="${cell}font-weight:700;color:${hc};border-top:1px solid ${hc};text-align:right;white-space:nowrap">${inline(v, ctx)}</td></tr>`;
+    }
+    const title = str(p, "title", "", 120);
+    const head = title ? `<div style="font-family:${ctx.font};font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:${m};margin:0 0 6px 0">${esc(title)}</div>` : "";
+    const box = bg ? `background:${bg};border-radius:${num(p, "radius", 8, 0, 40)}px;padding:18px 22px;` : "";
+    return wrap(`<div style="${box}">${head}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${trs}</table></div>`, p, ctx, [10, 10]);
+  },
   footer(p, ctx) {
     const c = col(p, "color") ?? muted(ctx.st.content_background);
     return wrap(`<div style="font-family:${ctx.font};font-size:12px;line-height:1.6;color:${c};text-align:${align(p, "center")}">${inline(str(p, "text", "", 1000), ctx, c)}</div>`, p, ctx, [18, 18]);
   },
 };
+
+/** Lines "Label | Value" as pairs (campaign_render.summary_rows). */
+export function summaryRows(v: unknown, limit = 20): [string, string][] {
+  return String(v ?? "").split("\n").slice(0, limit).filter((l) => l.trim()).map((l) => {
+    const i = l.indexOf("|");
+    return i < 0 ? [l.trim().slice(0, 120), ""] : [l.slice(0, i).trim().slice(0, 120), l.slice(i + 1).trim().slice(0, 60)];
+  });
+}
 
 function placeholder(kind: string) {
   const label = ({ image: "🖼", video: "▶", columns: "▥", social: "@" } as Record<string, string>)[kind] ?? "+";
