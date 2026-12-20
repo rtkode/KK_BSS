@@ -74,6 +74,15 @@ def test_wallet_and_card(admin: Session, stripe: FakeStripe, monkeypatch: Any) -
     assert (
         "20 KC from your wallet" in form["line_items[0][price_data][product_data][description]"][0]
     )
+    # The way back carries a one-time key that signs the customer in again.
+    back = form["success_url"][0]
+    key = back.split("resume=", 1)[1].split("&", 1)[0]
+    assert c.post(f"{acc}/resume", json={"key": "x" * 20}).status_code == 401
+    r = c.post(f"{acc}/resume", json={"key": key})
+    assert r.status_code == 200 and r.json()["customer"]["email"] == "asha@example.com"
+    assert c.get(acc, headers={"authorization": f"Bearer {r.json()['token']}"}).status_code == 200
+    assert c.post(f"{acc}/resume", json={"key": key}).status_code == 401  # once only
+    assert c.get(acc, headers={"authorization": f"Bearer {key}"}).status_code == 401
 
     # While the card is paid, the tokens are held: still in the wallet, not free to spend.
     w = c.get(f"{acc}/wallet", headers=me).json()

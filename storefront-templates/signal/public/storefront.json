@@ -1,7 +1,7 @@
 {
   "key": "signal",
   "name": "Signal",
-  "version": "1.9.0",
+  "version": "1.9.2",
   "description": "Bold mobile-operator style: promo bar, plan finder, deal cards with ribbons, coverage by continent and a full footer. Built to sell.",
   "author": "KK BSS",
   "entry": "index.html",

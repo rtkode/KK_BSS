@@ -326,6 +326,10 @@ def quote(slug: str, body: StoreQuoteIn, request: Request, db: DbDep, settings: 
     return _quote_out(q, svc.money(o.price), shelf.currency, shelf.tokens)
 
 
+def with_resume(url: str, key: str) -> str:
+    return f"{url}{'&' if '?' in url else '?'}resume={key}"
+
+
 def _return_url(settings: Settings, request: Request, shop: svc.Shop, raw: str | None) -> str:
     """Where the payment page sends the customer back: the page they came from, when it is one
     of the shop's own addresses, else the shop's main address."""
@@ -522,6 +526,12 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     )  # fmt: skip
     name = shop.storefront.display_name or shop.tenant.name
     back = _return_url(settings, request, shop, body.return_url)
+    # Signed in: a one-time key in the way back signs the customer in again (no storage
+    # survives leaving a sandboxed page).
+    signed = me or (customer_auth.current(db, shop.tenant.id, _bearer(request))
+                    if _bearer(request) else None)  # fmt: skip
+    if signed is not None:
+        back = with_resume(back, customer_auth.handoff(db, signed, shop.tenant.id))
     charges: list[wallets.Charge] = []
     locked: dict[Any, Any] = {}
     if wallets.charged(settings.wallet_charge_test_orders, mode):

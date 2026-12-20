@@ -31424,6 +31424,78 @@
         }
       }
     },
+    "/store-api/v1/stores/{slug}/account/resume": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Resume",
+        "description": "Back from the payment page: the one-time key in the address signs the customer in.",
+        "operationId": "resume_store_api_v1_stores__slug__account_resume_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Resume Store Api V1 Stores  Slug  Account Resume Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/stores/{slug}/account": {
       "get": {
         "tags": [
@@ -72472,6 +72544,21 @@
           "confirm"
         ],
         "title": "RestoreIn"
+      },
+      "ResumeIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 10,
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ResumeIn"
       },
       "RevAccount": {
         "properties": {

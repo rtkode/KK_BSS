@@ -156,6 +156,7 @@ def test_top_up_pay_with_tokens_refund_and_report(admin: Session, stripe: FakeSt
     assert (
         "evil.example" not in form["success_url"][0]
         and f"topup={t['id']}" in form["success_url"][0]
+        and "resume=" in form["success_url"][0]
     )
     assert c.get(acc, headers=me).json()["wallet"]["balance"] == 0
     assert _paid(admin, shop, t["id"]) == "top-up paid"

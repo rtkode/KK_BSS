@@ -96,6 +96,8 @@ def _call(
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         reason = getattr(e, "reason", e)
         raise StripeError(f"Could not reach Stripe: {reason}.") from None
+    except ValueError:
+        raise StripeError("Stripe's answer could not be read.") from None
 
 
 @dataclass

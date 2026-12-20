@@ -33,6 +33,7 @@ CODE_TRIES = 5
 CODES_PER_WINDOW = 5
 WINDOW = timedelta(minutes=15)
 SESSION_DAYS = 30
+HANDOFF_HOURS = 2
 
 
 class AuthError(ValueError):
@@ -131,6 +132,12 @@ def verify(db: Session, settings: Settings, tenant_id: uuid.UUID, email: str, co
         c.last_name = c.last_name or ((last_name or "").strip()[:80] or None)
     c.last_login_at = now
     db.flush()
+    return SignedIn(_new_session(db, c, tenant_id, ip, user_agent), c, created)
+
+
+def _new_session(db: Session, c: Customer, tenant_id: uuid.UUID, ip: str | None,
+                 user_agent: str | None) -> str:  # fmt: skip
+    now = utcnow()
     token = secrets.token_urlsafe(32)
     db.add(CustomerSession(
         id=_token_hash(token), customer_id=c.id, tenant_id=tenant_id, created_at=now,
@@ -138,7 +145,43 @@ def verify(db: Session, settings: Settings, tenant_id: uuid.UUID, email: str, co
         user_agent=(user_agent or "")[:200] or None,
     ))  # fmt: skip
     db.flush()
-    return SignedIn(token, c, created)
+    return token
+
+
+def _handoff_hash(key: str) -> str:
+    # Its own prefix: a hand-off key is never a session token, and the other way round.
+    return _token_hash(f"handoff:{key}")
+
+
+def handoff(db: Session, c: Customer, tenant_id: uuid.UUID) -> str:
+    """A one-time key that signs the customer back in when the payment page sends them back
+    (shop pages can be sandboxed: no storage survives leaving the page). Used once, within
+    HANDOFF_HOURS."""
+    now = utcnow()
+    key = secrets.token_urlsafe(24)
+    db.add(CustomerSession(
+        id=_handoff_hash(key), customer_id=c.id, tenant_id=tenant_id, created_at=now,
+        last_seen_at=now, expires_at=now + timedelta(hours=HANDOFF_HOURS), user_agent="handoff",
+    ))  # fmt: skip
+    db.flush()
+    return key
+
+
+def resume(db: Session, tenant_id: uuid.UUID, key: str, *, ip: str | None = None,
+           user_agent: str | None = None) -> SignedIn | None:  # fmt: skip
+    """Sign in with a hand-off key (once): a new session, or None."""
+    if not key:
+        return None
+    s = db.scalar(select(CustomerSession).where(CustomerSession.id == _handoff_hash(key))
+                  .with_for_update())  # fmt: skip
+    if s is None or s.tenant_id != tenant_id:
+        return None
+    db.delete(s)
+    db.flush()
+    c = db.get(Customer, s.customer_id)
+    if s.expires_at < utcnow() or c is None or c.status == "blocked":
+        return None
+    return SignedIn(_new_session(db, c, tenant_id, ip, user_agent), c, False)
 
 
 def current(db: Session, tenant_id: uuid.UUID, token: str | None) -> Customer | None:

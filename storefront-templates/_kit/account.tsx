@@ -138,8 +138,42 @@ function writeToken(slug: string, token: string | null) {
 /** The signed-in customer's session for this shop (sent with a checkout paid from the wallet). */
 export const accountToken = (slug: string): string | null => readToken(slug);
 
+/** Back from the payment page with a one-time key (?resume=<key>) that signs the customer in
+ *  again: a sandboxed shop page keeps nothing once it is left. Read once, taken out of the address. */
+let resumeKey: string | null = (() => {
+  try {
+    const url = new URL(window.location.href);
+    const key = url.searchParams.get("resume");
+    if (!key) return null;
+    url.searchParams.delete("resume");
+    window.history.replaceState(null, "", url.toString());
+    return key;
+  } catch {
+    return null;
+  }
+})();
+let resuming: Promise<(Account & { token: string }) | null> | null = null;
+
+/** Sign back in with the key from the address (once, shared by everyone asking). */
+function resumeSession(client: AccountClient): Promise<(Account & { token: string }) | null> {
+  if (!resuming) {
+    const key = resumeKey;
+    resumeKey = null;
+    resuming = !key || !client.live || readToken(client.slug)
+      ? Promise.resolve(null)
+      : client.call<Account & { token: string }>("/account/resume", { method: "POST", body: { key } })
+        .then((a) => {
+          writeToken(client.slug, a.token);
+          rememberEmail(client.slug, a.customer.email);
+          return a;
+        })
+        .catch(() => null);
+  }
+  return resuming;
+}
+
 /** Back from paying for a top-up (?topup=<id>, &cancelled=1): read once when the page loads,
- *  taken out of the address, and the customer area opens on the Wallet tab to show it. */
+ *  taken out of the address; the customer area shows the tokens arriving, then the dashboard. */
 const topUpReturn = (() => {
   try {
     const url = new URL(window.location.href);
@@ -147,7 +181,7 @@ const topUpReturn = (() => {
     if (!id) return null;
     const cancelled = !!url.searchParams.get("cancelled");
     for (const k of ["topup", "cancelled"]) url.searchParams.delete(k);
-    url.hash = "#/account/wallet";
+    url.hash = "#/account";
     window.history.replaceState(null, "", url.toString());
     return { id, cancelled };
   } catch {
@@ -173,6 +207,7 @@ export function useSignedIn(slug: string): boolean {
 export function useWalletBalance(client: AccountClient): { balance: number; available: number; token: TokenInfo } | null {
   const signedIn = useSignedIn(client.slug);
   const [w, setW] = useState<{ balance: number; available: number; token: TokenInfo } | null>(null);
+  useEffect(() => { if (resumeKey && client.live) void resumeSession(client); }, [client]);
   useEffect(() => {
     if (!client.live) {
       setW(signedIn ? { balance: DEMO.wallet!.balance, available: DEMO.wallet!.balance, token: DEMO.wallet!.token } : null);
@@ -314,6 +349,7 @@ export function CustomerArea({ client, onBuy, classes, orderHref }: {
   const [account, setAccount] = useState<Account | null>(null);
   const [demoIn, setDemoIn] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resumingNow, setResumingNow] = useState(() => client.live && !token && !!(resumeKey || resuming));
 
   const load = useCallback(async (t: string) => {
     setLoading(true);
@@ -332,6 +368,18 @@ export function CustomerArea({ client, onBuy, classes, orderHref }: {
   useEffect(() => {
     if (client.live && token) void load(token);
   }, [client.live, token, load]);
+
+  // Back from the payment page: signed in again with the key in the address.
+  useEffect(() => {
+    if (!resumingNow) return;
+    let on = true;
+    void resumeSession(client).then((a) => {
+      if (!on) return;
+      if (a) { setToken(a.token); setAccount(a); }
+      setResumingNow(false);
+    });
+    return () => { on = false; };
+  }, [client, resumingNow]);
 
   const signedIn = (t: string, a: Account) => {
     writeToken(client.slug, t);
@@ -353,9 +401,17 @@ export function CustomerArea({ client, onBuy, classes, orderHref }: {
       ? <AccountView account={DEMO} client={client} token={null} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={() => undefined} orderHref={orderHref} />
       : <SignIn client={client} classes={classes} onDone={() => setDemoIn(true)} />;
   }
+  if (!token && resumingNow) return <div className="kk-acc"><p className="kk-acc-muted">Signing you back in…</p></div>;
   if (!token) return <SignIn client={client} classes={classes} onDone={signedIn} />;
   if (!account) return <div className="kk-acc"><p className="kk-acc-muted">{loading ? "Loading your account…" : "Couldn’t load your account. Please try again."}</p></div>;
-  return <AccountView account={account} client={client} token={token} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={setAccount} orderHref={orderHref} />;
+  return (
+    <>
+      {topUpReturn && !topUpSeen && account.wallet && (
+        <TopUpArrival client={client} token={token} account={account} onChange={setAccount} classes={classes} />
+      )}
+      <AccountView account={account} client={client} token={token} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={setAccount} orderHref={orderHref} />
+    </>
+  );
 }
 
 /* ------------------------------------------------------------------ sign in */
@@ -453,12 +509,146 @@ function SignIn({ client, classes, onDone }: { client: AccountClient; classes: C
   );
 }
 
+/* ------------------------------------------------------------------ top-up arrival */
+
+const reducedMotion = () => {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+};
+
+/** A number counting from one value to another (eased), for the balance as tokens arrive. */
+function useCountUp(from: number, to: number, run: boolean, ms = 1600): number {
+  const [n, setN] = useState(from);
+  useEffect(() => {
+    if (!run) { setN(from); return; }
+    if (reducedMotion()) { setN(to); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      setN(from + (to - from) * e);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [from, to, run, ms]);
+  return n;
+}
+
+/** Back from paying for a top-up: confirms the payment, shows the tokens flying into the
+ *  wallet while the balance counts up, then hands over to the account's dashboard. */
+function TopUpArrival({ client, token, account, onChange, classes }: {
+  client: AccountClient; token: string; account: Account; onChange: (a: Account) => void; classes: Classes;
+}) {
+  const ret = topUpReturn!;
+  const info = account.wallet!.token;
+  const [t, setT] = useState<TopUp | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [phase, setPhase] = useState<"wait" | "fly" | "done" | "off" | "closing">(ret.cancelled ? "off" : "wait");
+  const [after, setAfter] = useState<number | null>(null);
+  const [open, setOpen] = useState(true);
+  const added = t ? t.tokens + t.bonus : 0;
+  const end = after ?? (t?.balance ?? account.wallet!.balance);
+  const shown = useCountUp(Math.max(0, end - added), end, phase === "fly" || phase === "done");
+
+  const close = useCallback(() => {
+    topUpSeen = true;
+    setPhase("closing");
+    window.setTimeout(() => setOpen(false), 350);
+  }, []);
+
+  // Check the top-up, again every 2 s while the payment is being confirmed.
+  useEffect(() => {
+    let tries = 0;
+    let stop = false;
+    const load = () => {
+      client.call<TopUp>(`/account/wallet/top-ups/${encodeURIComponent(ret.id)}`, { token }).then((x) => {
+        if (stop) return;
+        setT(x);
+        if (x.status === "pending" && !ret.cancelled && tries++ < 20) window.setTimeout(load, 2000);
+        else if (x.status === "paid") {
+          setPhase("fly");
+          void client.call<Account>("/account", { token }).then((a) => {
+            if (stop) return;
+            setAfter(a.wallet?.balance ?? null);
+            onChange(a);
+          }).catch(() => undefined);
+          window.dispatchEvent(new Event("kk-wallet"));
+        } else setPhase("off");
+      }).catch(() => { if (!stop) { setFailed(true); setPhase("off"); } });
+    };
+    load();
+    return () => { stop = true; };
+  }, [client, token, ret, onChange]);
+
+  // The coins land, the balance settles, then the dashboard.
+  useEffect(() => {
+    if (phase === "fly") {
+      const a = window.setTimeout(() => setPhase("done"), reducedMotion() ? 200 : 2000);
+      return () => window.clearTimeout(a);
+    }
+    if (phase === "done") {
+      const b = window.setTimeout(close, 2200);
+      return () => window.clearTimeout(b);
+    }
+  }, [phase, close]);
+
+  if (!open) return null;
+  const paid = phase === "fly" || phase === "done" || (phase === "closing" && t?.status === "paid");
+  const coins = Array.from({ length: Math.min(12, Math.max(5, Math.round(added / 10))) }, (_, i) => i);
+  return (
+    <div className={`kk-arrive${phase === "closing" ? " is-closing" : ""}`} role="dialog" aria-modal="true" aria-live="polite"
+      aria-label={paid ? `${fmtTokens(added, info.symbol)} added to your wallet` : "Your top-up"}>
+      <div className="kk-arrive-card">
+        {!paid && phase !== "off" && !(phase === "closing") && (
+          <>
+            <div className="kk-arrive-spin" aria-hidden="true" />
+            <h3 className="kk-arrive-title">Confirming your payment…</h3>
+            <p className="kk-acc-muted">This takes a few seconds. Please keep this page open.</p>
+          </>
+        )}
+        {(phase === "off" || (phase === "closing" && t?.status !== "paid")) && (
+          <>
+            <div className="kk-arrive-icon is-off" aria-hidden="true">!</div>
+            <h3 className="kk-arrive-title">{ret.cancelled ? "Top-up cancelled" : failed ? "We couldn’t check your top-up" : t?.status === "pending" ? "Still confirming your payment" : "The top-up didn’t go through"}</h3>
+            <p className="kk-acc-muted">
+              {ret.cancelled || (t && t.status !== "pending") ? "No money was taken." : "Your tokens arrive in your wallet as soon as the payment is confirmed."}
+            </p>
+            <button type="button" className={classes.button} onClick={close}>Go to my account</button>
+          </>
+        )}
+        {paid && t && (
+          <>
+            <div className="kk-arrive-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div>
+            <h3 className="kk-arrive-title">Payment successful</h3>
+            <p className="kk-acc-muted kk-acc-small">Top-up {t.number} · {money(t.amount, t.currency)}</p>
+            <div className="kk-arrive-stage" aria-hidden="true">
+              <div className="kk-arrive-from"><span>{money(t.amount, t.currency)}</span></div>
+              <div className="kk-arrive-path">
+                {coins.map((i) => (
+                  <span key={i} className="kk-arrive-coin" style={{ animationDelay: `${i * 110}ms` }}>
+                    <TokenIcon info={info} size={18} />
+                  </span>
+                ))}
+              </div>
+              <div className={`kk-arrive-wallet${phase === "done" ? " is-full" : ""}`}><TokenIcon info={info} size={30} /></div>
+            </div>
+            <p className="kk-arrive-plus">+{fmtTokens(added, info.symbol)}{t.bonus > 0 ? <span> ({fmtTokens(t.bonus)} free)</span> : null}</p>
+            <p className="kk-arrive-balance">{fmtTokens(Math.round(shown * 100) / 100, info.symbol)}</p>
+            <p className="kk-acc-muted kk-acc-small">Your new balance</p>
+            <button type="button" className={classes.ghost} onClick={close}>{phase === "done" ? "Go to my account" : "Skip"}</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ signed in */
 
 type Tab = "esims" | "wallet" | "orders" | "profile" | "help";
 
 const startTab = (): Tab => {
-  if (topUpReturn && !topUpSeen) return "wallet";
   return /^#\/account\/wallet/.test(window.location.hash) ? "wallet" : "esims";
 };
 
@@ -668,33 +858,9 @@ function WalletView({ wallet, account, client, token, classes, onChange }: {
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [back, setBack] = useState<{ t: TopUp | null; cancelled: boolean } | null>(null);
   const [entries, setEntries] = useState(wallet.entries);
   const [more, setMore] = useState(wallet.more);
   useEffect(() => { setEntries(wallet.entries); setMore(wallet.more); }, [wallet]);
-
-  // Back from the payment page: show the top-up, checking again while the payment is confirmed.
-  useEffect(() => {
-    if (!topUpReturn || topUpSeen || !client.live) return;
-    topUpSeen = true;
-    const ret = topUpReturn;
-    setBack({ t: null, cancelled: ret.cancelled });
-    let tries = 0;
-    let stop = false;
-    const load = () => {
-      client.call<TopUp>(`/account/wallet/top-ups/${encodeURIComponent(ret.id)}`, { token }).then((t) => {
-        if (stop) return;
-        setBack({ t, cancelled: ret.cancelled });
-        if (t.status === "pending" && !ret.cancelled && tries++ < 15) window.setTimeout(load, 2000);
-        else if (t.status === "paid") {
-          void client.call<Account>("/account", { token }).then(onChange).catch(() => undefined);
-          window.dispatchEvent(new Event("kk-wallet"));
-        }
-      }).catch(() => !stop && setBack(null));
-    };
-    load();
-    return () => { stop = true; };
-  }, [client, token, onChange]);
 
   const amount = custom ? Number(custom) : null;
   const chosen = amount ? null : info.packs.find((p) => p.tokens === pack) ?? null;
@@ -736,15 +902,6 @@ function WalletView({ wallet, account, client, token, classes, onChange }: {
 
   return (
     <div className="kk-acc-list">
-      {back && (
-        <div className={`kk-acc-card kk-wal-back is-${back.t?.status === "paid" ? "ok" : back.cancelled || (back.t && back.t.status !== "pending") ? "off" : "wait"}`} role="status">
-          {!back.t ? "Checking your top-up…"
-            : back.t.status === "paid" ? <>Done: <b>{fmtTokens(back.t.tokens + back.t.bonus, info.symbol)}</b> added to your wallet{back.t.bonus > 0 ? `, ${fmtTokens(back.t.bonus)} of them free` : ""}.</>
-            : back.cancelled ? "Top-up cancelled. No money was taken."
-            : back.t.status === "pending" ? "Confirming your payment… this takes a few seconds."
-            : "The top-up didn't go through. No money was taken."}
-        </div>
-      )}
       <div className="kk-acc-card kk-wal-head">
         <div className={`kk-wal-coin${info.icon === "image" && info.icon_url ? " is-img" : ""}`}><TokenIcon info={info} size={info.icon === "image" ? 62 : 30} /></div>
         <div>

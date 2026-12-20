@@ -32,7 +32,7 @@ from app.services import customers, fulfilment, payments, tokens
 from app.services import storefronts as svc
 from app.services.tenants import module_enabled
 
-from .public import STORE_API, Preview, _limit, _return_url, _shop
+from .public import STORE_API, Preview, _limit, _return_url, _shop, with_resume
 
 router = APIRouter(tags=["store"])
 BASE = f"{STORE_API}/stores/{{slug}}/account"
@@ -222,6 +222,25 @@ def verify(slug: str, body: VerifyIn, request: Request, db: DbDep, settings: Set
     return {"token": r.token, "created": r.created, **_account(db, shop, r.customer)}
 
 
+class ResumeIn(BaseModel):
+    key: str = Field(min_length=10, max_length=100)
+
+
+@router.post(f"{BASE}/resume")
+def resume(slug: str, body: ResumeIn, request: Request, db: DbDep, settings: SettingsDep,
+           preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+    """Back from the payment page: the one-time key in the address signs the customer in."""
+    shop = _shop(request, db, settings, slug, preview)
+    _accounts_on(db, shop)
+    _limit(request, "checkout")
+    r = auth.resume(db, shop.tenant.id, body.key, ip=client_ip(request),
+                    user_agent=request.headers.get("user-agent"))  # fmt: skip
+    db.commit()
+    if r is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
+    return {"token": r.token, "created": False, **_account(db, shop, r.customer)}
+
+
 @router.get(BASE)
 def account(slug: str, request: Request, db: DbDep, settings: SettingsDep,
             preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
@@ -341,7 +360,8 @@ def top_up(slug: str, body: WalletTopUpIn, request: Request, db: DbDep, settings
         t = tokens.start_top_up(
             db, settings, shop.tenant, tg, c, ts, choice,
             shop.storefront.display_name or shop.tenant.name,
-            _return_url(settings, request, shop, body.return_url),
+            with_resume(_return_url(settings, request, shop, body.return_url),
+                        auth.handoff(db, c, shop.tenant.id)),
             lambda g: payments.read_secrets(settings, g).get("secret_key", ""),
         )  # fmt: skip
     except tokens.TokenError as e:

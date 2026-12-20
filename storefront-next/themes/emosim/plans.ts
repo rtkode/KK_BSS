@@ -208,7 +208,7 @@ export async function startCheckout(o: { planId: string; email: string; code: st
   try {
     const split = o.payWith === "split";
     const r = await api<{ checkout_url: string }>("/checkout", {
-      method: "POST", token: split ? o.token : undefined,
+      method: "POST", token: split ? o.token : accountToken(store.slug),
       body: {
         plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
         no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(), esim: o.esim ?? null,

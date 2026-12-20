@@ -9757,6 +9757,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-api/v1/stores/{slug}/account/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume
+         * @description Back from the payment page: the one-time key in the address signs the customer in.
+         */
+        post: operations["resume_store_api_v1_stores__slug__account_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-api/v1/stores/{slug}/account": {
         parameters: {
             query?: never;
@@ -22649,6 +22669,11 @@ export interface components {
              * @constant
              */
             confirm: true;
+        };
+        /** ResumeIn */
+        ResumeIn: {
+            /** Key */
+            key: string;
         };
         /** RevAccount */
         RevAccount: {
@@ -47800,6 +47825,45 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_store_api_v1_stores__slug__account_resume_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeIn"];
             };
         };
         responses: {
