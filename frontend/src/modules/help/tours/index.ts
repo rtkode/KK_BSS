@@ -25,7 +25,7 @@ export const TOURS: Tour[] = [
   S.addSupplier, S.suppliersPage, S.supplierOverview, S.supplierRates, S.rateCardsPage, S.comparePage, S.apiConsole, S.cdrFiles, S.s2pPage,
   S.inventoryPage,
   P.apiKeys, P.audit, P.viewAs,
-  P.settingsHome, P.users, P.roles, P.appearance, P.branding, P.mail, P.security, P.database, P.menu, P.myAppearance,
+  P.settingsHome, P.users, P.roles, P.appearance, P.branding, P.mail, P.security, P.database, P.menu, P.myAppearance, P.myDevices,
 ];
 
 /** The order of modules in the Help centre (help.modules.<key>). */

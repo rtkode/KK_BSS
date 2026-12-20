@@ -9,7 +9,7 @@ from typing import Any, Literal, get_args
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core import i18n
@@ -18,6 +18,7 @@ from app.core.crypto import Encryptor
 from app.core.deps import (
     CurrentDep,
     DbDep,
+    MailerDep,
     MetaDep,
     SessionContext,
     SessionDep,
@@ -33,14 +34,16 @@ from app.core.security import (
     verify_password,
     verify_totp,
 )
-from app.models import AuthSession, Branding, User, UserStatus
+from app.models import AuthSession, Branding, User, UserDevice, UserStatus
 from app.models.base import utcnow
+from app.models.geo import GeoCountry
 from app.models.partner import TenantProfile
 from app.modules.branding.router import Font, Theme
 from app.modules.view_as.router import ViewAsState, state_of
 from app.services import (
     audit,
     email_code,
+    geoip,
     iam,
     licensing,
     login_portal,
@@ -48,15 +51,30 @@ from app.services import (
     security,
     sessions,
 )
+from app.services import signin_guard as guard
+from app.services import signin_policy as pol
 from app.services.login_portal import Portal
 from app.services.tenancy import is_active_chain
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-AuthStep = Literal["ok", "password_change_required", "mfa_enrollment_required", "mfa_required"]
+AuthStep = Literal[
+    "ok",
+    "device_check_required",
+    "password_change_required",
+    "mfa_enrollment_required",
+    "mfa_required",
+]
 
 
-class LoginForm(BaseModel):
+class CaptchaAnswer(BaseModel):
+    """The picture puzzle, when Settings > Security asks for one after repeated failures."""
+
+    captcha_token: str | None = Field(default=None, max_length=2000)
+    captcha_answer: str | None = Field(default=None, max_length=20)
+
+
+class LoginForm(CaptchaAnswer):
     # Not EmailStr: sign-in must not reject addresses the validator dislikes (e.g. *.local).
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=256)
@@ -84,6 +102,10 @@ class Me(BaseModel):
     password_login: bool  # False: signs in with a code by email only
     email_code_available: bool  # a mail server is set up, so codes by email are possible
     two_factor_on: bool  # False: the platform switched two-factor sign-in off
+    # An admin who must use an authenticator app (codes by email don't count for them).
+    app_required: bool = False
+    # People can see and end their own sessions (Settings > Security).
+    devices_page_on: bool = True
     language: str  # the language to show: the user's choice, else the account's default
     language_choice: str | None  # the user's own choice (None: follow the account)
     account_language: str  # the account's default language
@@ -182,12 +204,12 @@ class PasswordChangeForm(BaseModel):
     new_password: str = Field(min_length=1, max_length=256)
 
 
-class LoginCodeRequest(BaseModel):
+class LoginCodeRequest(CaptchaAnswer):
     email: str = Field(min_length=3, max_length=254)
     portal: str | None = Field(default=None, max_length=100)
 
 
-class LoginCodeForm(BaseModel):
+class LoginCodeForm(CaptchaAnswer):
     email: str = Field(min_length=3, max_length=254)
     code: str = Field(min_length=4, max_length=8)
     portal: str | None = Field(default=None, max_length=100)
@@ -200,6 +222,7 @@ class CodeForm(BaseModel):
 class LoginMethods(BaseModel):
     password: bool
     code: bool
+    captcha: bool = False  # the picture puzzle must be solved to sign in from here
 
 
 class EmailCodeSent(BaseModel):
@@ -275,13 +298,182 @@ def _check_page(
 
 
 def _context(db: DbDep, session_row: AuthSession, user: User) -> SessionContext:
+    roles = sessions.user_role_keys(db, user)
+    two_factor_on = security.two_factor_enabled(db)
     return SessionContext(
         session=session_row,
         user=user,
         permissions=sessions.user_permissions(db, user),
-        roles=sessions.user_role_keys(db, user),
-        two_factor_on=security.two_factor_enabled(db),
+        roles=roles,
+        two_factor_on=two_factor_on,
+        app_required=two_factor_on and pol.get(db).app_for_admins and pol.is_admin(roles),
     )
+
+
+# ---------------------------------------------------------------- sign-in protections
+
+
+def _captcha_gate(
+    db: Session,
+    settings: Settings,
+    policy: pol.SignInPolicy,
+    form: CaptchaAnswer,
+    meta: MetaDep,
+    email: str,
+) -> None:
+    """After repeated failures from this address or for this email, the picture puzzle."""
+    if not guard.captcha_needed(db, policy, ip=meta.ip, email=email):
+        return
+    if guard.check_captcha(settings, form.captcha_token, form.captcha_answer):
+        return
+    if form.captcha_answer:
+        audit.record(db, action="auth.captcha_failed", meta=meta, actor_email=email[:254])
+        db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "captcha_wrong")
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "captcha_required")
+
+
+def _locked_detail(user: User, now: Any) -> str | None:
+    if user.self_locked_at is not None:
+        return "account_locked_by_owner"
+    if user.locked_until is not None and user.locked_until > now:
+        return "account_locked"
+    return None
+
+
+def _failed(user: User, policy: pol.SignInPolicy, now: Any) -> None:
+    """Count a wrong password or code; enough of them lock the account for a while."""
+    if not policy.limits:
+        return
+    user.failed_login_count += 1
+    if user.failed_login_count >= policy.max_failures:
+        user.locked_until = now + timedelta(minutes=policy.lockout_minutes)
+        user.failed_login_count = 0
+
+
+def _code_limits(policy: pol.SignInPolicy) -> dict[str, Any]:
+    return {
+        "minutes": pol.code_minutes(policy),
+        "per_hour": policy.codes_per_hour if policy.limits else None,
+    }
+
+
+def _when(now: Any) -> str:
+    return f"{now:%d %b %Y, %H:%M} UTC"
+
+
+def _place(db: Session, settings: Settings, ip: str | None) -> tuple[str | None, str]:
+    """The country of the address (code, and a name for people)."""
+    country = geoip.country(settings, ip)
+    if country is None:
+        return None, "Unknown place"
+    row = db.get(GeoCountry, country)
+    return country, row.name if row is not None else country
+
+
+def _sign_in_values(
+    settings: Settings, request: Request, user: User, meta: MetaDep, place: str, now: Any
+) -> dict[str, str]:
+    # The lock page lives on the main site.
+    base = login_portal.login_url(settings, None, str(request.base_url)).rsplit("/login", 1)[0]
+    return {
+        "device": guard.describe(meta.user_agent),
+        "place": place,
+        "ip": meta.ip or "unknown",
+        "time": _when(now),
+        "lock_url": f"{base}/lock-account?t={guard.lock_token(settings, user)}",
+    }
+
+
+def _set_device_cookie(response: Response, settings: Settings, token: str) -> None:
+    response.set_cookie(
+        guard.DEVICE_COOKIE,
+        token,
+        max_age=guard.DEVICE_COOKIE_DAYS * 86400,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+
+
+def _start_session(
+    db: Session,
+    settings: Settings,
+    request: Request,
+    response: Response,
+    meta: MetaDep,
+    mailer: MailerDep,
+    policy: pol.SignInPolicy,
+    user: User,
+    method: Literal["password", "code"],
+) -> AuthState:
+    """The password (or emailed code) was right: check the admin address list, open the
+    session, ask for a new-device code where needed and send the sign-in emails."""
+    roles = sessions.user_role_keys(db, user)
+    if pol.is_admin(roles) and not pol.ip_allowed(policy, meta.ip):
+        audit.record(
+            db,
+            action="auth.login_ip_refused",
+            meta=meta,
+            tenant_id=user.tenant_id,
+            actor_user_id=user.id,
+            actor_email=user.email,
+        )
+        db.commit()
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "ip_not_allowed")
+
+    now = utcnow()
+    first_ever = user.last_login_at is None
+    country, place = _place(db, settings, meta.ip)
+    cookie = request.cookies.get(guard.DEVICE_COOKIE)
+    new_device = policy.new_device and guard.is_new(db, policy, user, cookie, country)
+
+    token, session_row = sessions.create_session(
+        db, settings, user, ip=meta.ip, user_agent=meta.user_agent
+    )
+    session_row.login_method = method
+    if method == "code":
+        # The emailed code already proves the inbox; only an authenticator app adds a step.
+        session_row.mfa_passed = not user.totp_enabled
+    ctx = _context(db, session_row, user)
+    # A new browser with only a password so far: prove the inbox too, unless a second step
+    # (authenticator app or emailed code) is asked anyway.
+    if (
+        new_device
+        and method == "password"
+        and not ctx.mfa_required(settings)
+        and email_code.available(db, user, "device")
+    ):
+        session_row.device_check = True
+    else:
+        _set_device_cookie(
+            response,
+            settings,
+            guard.remember(
+                db, user, cookie, ip=meta.ip, country=country, user_agent=meta.user_agent
+            ),
+        )
+    user.last_login_at = now
+    _set_cookie(response, settings, token)
+    if new_device or (policy.alerts and not first_ever):
+        mailer.send(
+            user.tenant_id,
+            "new_device_sign_in" if new_device else "sign_in_alert",
+            [(user.email, user.full_name)],
+            _sign_in_values(settings, request, user, meta, place, now),
+        )
+    if new_device:
+        audit.record(
+            db,
+            action="auth.new_device",
+            meta=meta,
+            tenant_id=user.tenant_id,
+            actor_user_id=user.id,
+            actor_email=user.email,
+            after={"country": country, "check": session_row.device_check},
+        )
+    return _state(ctx, settings)
 
 
 @router.post("/login", response_model=AuthState)
@@ -292,6 +484,7 @@ def login(
     db: DbDep,
     settings: SettingsDep,
     meta: MetaDep,
+    mailer: MailerDep,
 ) -> AuthState:
     ip = client_ip(request) or "unknown"
     if not request.app.state.login_limiter.allow(ip):
@@ -299,12 +492,15 @@ def login(
 
     page = _page(db, settings, request, form.portal)
     email = form.email.strip().lower()
+    policy = pol.get(db)
+    _captcha_gate(db, settings, policy, form, meta, email)
     user = db.scalar(
         select(User).where(func.lower(User.email) == email, User.login_user_id.is_(None))
     )
     now = utcnow()
 
-    if user is not None and user.locked_until is not None and user.locked_until > now:
+    def refuse_locked(detail: str) -> None:
+        assert user is not None
         audit.record(
             db,
             action="auth.login_locked",
@@ -313,15 +509,20 @@ def login(
             actor_user_id=user.id,
             actor_email=user.email,
         )
-        raise HTTPException(status.HTTP_423_LOCKED, "account_locked")
+        db.commit()
+        raise HTTPException(status.HTTP_423_LOCKED, detail)
+
+    locked = _locked_detail(user, now) if user is not None else None
+    # Hiding which accounts exist: a locked account answers like any other until the
+    # password is right.
+    if locked and not policy.hide_accounts:
+        refuse_locked(locked)
 
     valid = verify_password(user.password_hash if user else None, form.password)
     if user is None or not valid or user.status is not UserStatus.ACTIVE:
         if user is not None:
-            user.failed_login_count += 1
-            if user.failed_login_count >= settings.login_max_failures:
-                user.locked_until = now + timedelta(minutes=settings.login_lockout_minutes)
-                user.failed_login_count = 0
+            if not locked:
+                _failed(user, policy, now)
             audit.record(
                 db,
                 action="auth.login_failed",
@@ -335,6 +536,8 @@ def login(
         # Commit the failure counters even though we return an error.
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_credentials")
+    if locked:
+        refuse_locked(locked)
 
     _check_page(db, settings, request, meta, user, page)
 
@@ -358,13 +561,8 @@ def login(
         user.password_hash = hash_password(form.password)
     user.failed_login_count = 0
     user.locked_until = None
-    user.last_login_at = now
 
-    token, session_row = sessions.create_session(
-        db, settings, user, ip=meta.ip, user_agent=meta.user_agent
-    )
-    session_row.login_method = "password"
-    _set_cookie(response, settings, token)
+    state = _start_session(db, settings, request, response, meta, mailer, policy, user, "password")
     audit.record(
         db,
         action="auth.login",
@@ -373,7 +571,9 @@ def login(
         actor_user_id=user.id,
         actor_email=user.email,
     )
-    return _state(_context(db, session_row, user), settings)
+    # Save now: sign-in emails go out after the response, and the page asks /me at once.
+    db.commit()
+    return state
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -416,6 +616,8 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         password_login=sec.password_login if ctx.view is None else u.password_login,
         email_code_available=email_code.available(db, u),
         two_factor_on=ctx.two_factor_on,
+        app_required=ctx.app_required,
+        devices_page_on=pol.get(db).devices_page,
         language=i18n.user_language(db, u),
         language_choice=u.language if i18n.supported(u.language) else None,
         account_language=i18n.account_language(db, u.tenant_id),
@@ -635,7 +837,8 @@ def mfa_enroll_start(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> MfaEn
     user = ctx.user
     if ctx.password_change_due:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
-    if user.has_mfa:
+    # An admin who must use an app may swap codes by email for one.
+    if user.totp_enabled or (user.has_mfa and not ctx.app_required):
         raise HTTPException(status.HTTP_409_CONFLICT, "mfa_already_enabled")
     # Reuse a pending secret so a repeated request (reload, double click) shows the same QR code.
     crypto = _totp_crypto(settings)
@@ -660,7 +863,7 @@ def mfa_enroll_confirm(
 ) -> AuthState:
     _linked_only_main(ctx)
     user = ctx.user
-    if user.has_mfa or not user.totp_pending_enc:
+    if user.totp_enabled or (user.has_mfa and not ctx.app_required) or not user.totp_pending_enc:
         raise HTTPException(status.HTTP_409_CONFLICT, "no_enrollment_in_progress")
     secret = _totp_crypto(settings).decrypt(user.totp_pending_enc)
     step = verify_totp(secret, form.code, last_step=None)
@@ -670,6 +873,7 @@ def mfa_enroll_confirm(
     user.totp_pending_enc = None
     user.totp_enabled = True
     user.totp_last_step = step
+    user.email_mfa_enabled = False  # the app replaces codes by email
     ctx.session.mfa_passed = True
     token = sessions.rotate_session(db, ctx.session)
     _set_cookie(response, settings, token)
@@ -701,6 +905,8 @@ def mfa_verify(
     user = ctx.user
     if not user.has_mfa:
         raise HTTPException(status.HTTP_409_CONFLICT, "mfa_not_enabled")
+    if ctx.app_required and not user.totp_enabled:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "mfa_enrollment_required")
     if not request.app.state.mfa_limiter.allow(str(user.id)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
     if user.totp_enabled and user.totp_secret_enc:
@@ -753,10 +959,13 @@ def mfa_email_send(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
     if user.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "uses_authenticator_app")
+    if ctx.app_required and not ctx.session.mfa_passed:
+        raise HTTPException(status.HTTP_409_CONFLICT, "app_required")
     if not email_code.available(db, user):
         raise HTTPException(status.HTTP_409_CONFLICT, "email_unavailable")
+    limits = _code_limits(pol.get(db))
     try:
-        email_code.send(db, settings, user, fallback_url=str(request.base_url))
+        email_code.send(db, settings, user, fallback_url=str(request.base_url), **limits)
     except email_code.CodeError as exc:
         if exc.retry_after is not None:
             raise HTTPException(
@@ -768,7 +977,7 @@ def mfa_email_send(
         raise HTTPException(code, exc.detail) from None
     return EmailCodeSent(
         sent_to=email_code.mask(user.email),
-        valid_minutes=email_code.VALID_MINUTES,
+        valid_minutes=limits["minutes"],
         resend_after=email_code.RESEND_SECONDS,
     )
 
@@ -790,6 +999,8 @@ def mfa_email_enroll_confirm(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
     if user.has_mfa:
         raise HTTPException(status.HTTP_409_CONFLICT, "mfa_already_enabled")
+    if ctx.app_required:
+        raise HTTPException(status.HTTP_409_CONFLICT, "app_required")
     if not request.app.state.mfa_limiter.allow(str(user.id)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
     if not email_code.check(db, settings, user, form.code):
@@ -827,19 +1038,28 @@ def _code_user(db: DbDep, email: str) -> User | None:
 
 
 @router.post("/login/methods", response_model=LoginMethods)
-def login_methods(form: LoginCodeRequest, request: Request, db: DbDep) -> LoginMethods:
+def login_methods(
+    form: LoginCodeRequest, request: Request, db: DbDep, meta: MetaDep
+) -> LoginMethods:
     """The ways this email can sign in, so the page shows only those. An address with no
     usable account gets both, the same as someone who has both, so the answer doesn't tell
-    strangers which addresses have accounts with both ways on. Rate limited like sign-in."""
+    strangers which addresses have accounts with both ways on. With "hide which accounts
+    exist" on (Settings > Security), everyone gets both. Rate limited like sign-in."""
     ip = client_ip(request) or "unknown"
     if not request.app.state.login_limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    policy = pol.get(db)
+    email = form.email.strip().lower()
+    captcha = guard.captcha_needed(db, policy, ip=meta.ip, email=email)
+    both = LoginMethods(password=True, code=True, captcha=captcha)
+    if policy.hide_accounts:
+        return both
     user = _code_user(db, form.email)
     if user is None or user.status is not UserStatus.ACTIVE:
-        return LoginMethods(password=True, code=True)
+        return both
     if not (user.password_login or user.email_login):
-        return LoginMethods(password=True, code=True)
-    return LoginMethods(password=user.password_login, code=user.email_login)
+        return both
+    return LoginMethods(password=user.password_login, code=user.email_login, captcha=captcha)
 
 
 @router.post("/login/code/send", response_model=EmailCodeSent)
@@ -853,10 +1073,14 @@ def login_code_send(
     if not request.app.state.login_limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
     page = _page(db, settings, request, form.portal)
+    policy = pol.get(db)
+    email = form.email.strip().lower()
+    _captcha_gate(db, settings, policy, form, meta, email)
     user = _code_user(db, form.email)
+    limits = _code_limits(policy)
     sent = EmailCodeSent(
-        sent_to=email_code.mask(form.email.strip().lower()),
-        valid_minutes=email_code.VALID_MINUTES,
+        sent_to=email_code.mask(email),
+        valid_minutes=limits["minutes"],
         resend_after=email_code.RESEND_SECONDS,
     )
     now = utcnow()
@@ -864,7 +1088,7 @@ def login_code_send(
         user is None
         or not user.email_login
         or user.status is not UserStatus.ACTIVE
-        or (user.locked_until is not None and user.locked_until > now)
+        or _locked_detail(user, now) is not None
         or not is_active_chain(db, user.tenant_id)
         or not login_portal.same(login_portal.portal_for_tenant(db, user.tenant_id), page)
         or not email_code.available(db, user, "login")
@@ -880,8 +1104,12 @@ def login_code_send(
             )
         return sent
     try:
-        email_code.send(db, settings, user, fallback_url=str(request.base_url), purpose="login")
+        email_code.send(
+            db, settings, user, fallback_url=str(request.base_url), purpose="login", **limits
+        )
     except email_code.CodeError as exc:
+        if exc.detail == "too_many_codes" and policy.hide_accounts:
+            return sent  # don't tell strangers this address gets codes
         if exc.retry_after is not None:
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,
@@ -908,6 +1136,7 @@ def login_with_code(
     db: DbDep,
     settings: SettingsDep,
     meta: MetaDep,
+    mailer: MailerDep,
 ) -> AuthState:
     """Sign in with the code from the email. It stands in for the password; someone who also
     uses an authenticator app is still asked for its code."""
@@ -915,21 +1144,24 @@ def login_with_code(
     if not request.app.state.login_limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
     page = _page(db, settings, request, form.portal)
+    policy = pol.get(db)
+    email = form.email.strip().lower()
+    _captcha_gate(db, settings, policy, form, meta, email)
     user = _code_user(db, form.email)
     now = utcnow()
-    if user is not None and user.locked_until is not None and user.locked_until > now:
-        raise HTTPException(status.HTTP_423_LOCKED, "account_locked")
+    locked = _locked_detail(user, now) if user is not None else None
+    if locked and not policy.hide_accounts:
+        raise HTTPException(status.HTTP_423_LOCKED, locked)
     if (
         user is None
+        or locked
         or not user.email_login
         or user.status is not UserStatus.ACTIVE
         or not email_code.check(db, settings, user, form.code, "login")
     ):
         if user is not None:
-            user.failed_login_count += 1
-            if user.failed_login_count >= settings.login_max_failures:
-                user.locked_until = now + timedelta(minutes=settings.login_lockout_minutes)
-                user.failed_login_count = 0
+            if not locked:
+                _failed(user, policy, now)
             audit.record(
                 db,
                 action="auth.login_failed",
@@ -948,14 +1180,7 @@ def login_with_code(
 
     user.failed_login_count = 0
     user.locked_until = None
-    user.last_login_at = now
-    token, session_row = sessions.create_session(
-        db, settings, user, ip=meta.ip, user_agent=meta.user_agent
-    )
-    # The emailed code already proves the inbox; only an authenticator app adds a step.
-    session_row.mfa_passed = not user.totp_enabled
-    session_row.login_method = "code"
-    _set_cookie(response, settings, token)
+    state = _start_session(db, settings, request, response, meta, mailer, policy, user, "code")
     audit.record(
         db,
         action="auth.login",
@@ -965,4 +1190,266 @@ def login_with_code(
         actor_email=user.email,
         after={"method": "email_code"},
     )
-    return _state(_context(db, session_row, user), settings)
+    db.commit()  # before the sign-in emails go out (see login)
+    return state
+
+
+# ---------------------------------------------------------------- new device check
+
+
+class DeviceCodeSent(EmailCodeSent):
+    device: str
+    place: str
+
+
+@router.post("/device/send", response_model=DeviceCodeSent)
+def device_code_send(
+    request: Request, ctx: SessionDep, db: DbDep, settings: SettingsDep, meta: MetaDep
+) -> DeviceCodeSent:
+    """Email the code that confirms a sign-in from a new browser."""
+    if not ctx.session.device_check:
+        raise HTTPException(status.HTTP_409_CONFLICT, "no_device_check")
+    user = ctx.user
+    limits = _code_limits(pol.get(db))
+    _, place = _place(db, settings, meta.ip)
+    device = guard.describe(meta.user_agent)
+    try:
+        email_code.send(
+            db,
+            settings,
+            user,
+            fallback_url=str(request.base_url),
+            purpose="device",
+            extra={"device": device, "place": place, "ip": meta.ip or "", "time": ""},
+            **limits,
+        )
+    except email_code.CodeError as exc:
+        if exc.retry_after is not None:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                exc.detail,
+                headers={"Retry-After": str(exc.retry_after)},
+            ) from None
+        code = 502 if exc.detail == "email_failed" else status.HTTP_409_CONFLICT
+        raise HTTPException(code, exc.detail) from None
+    return DeviceCodeSent(
+        sent_to=email_code.mask(user.email),
+        valid_minutes=limits["minutes"],
+        resend_after=email_code.RESEND_SECONDS,
+        device=device,
+        place=place,
+    )
+
+
+@router.post("/device/verify", response_model=AuthState)
+def device_code_verify(
+    form: CodeForm,
+    request: Request,
+    ctx: SessionDep,
+    response: Response,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+) -> AuthState:
+    """The code from the email: this browser is now known, and sign-in carries on."""
+    if not ctx.session.device_check:
+        raise HTTPException(status.HTTP_409_CONFLICT, "no_device_check")
+    user = ctx.user
+    if not request.app.state.mfa_limiter.allow(f"device:{user.id}"):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    if not email_code.check(db, settings, user, form.code, "device"):
+        audit.record(
+            db,
+            action="auth.device_check_failed",
+            meta=meta,
+            tenant_id=user.tenant_id,
+            actor_user_id=user.id,
+            actor_email=user.email,
+        )
+        db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "invalid_code")
+    country, _ = _place(db, settings, meta.ip)
+    _set_device_cookie(
+        response,
+        settings,
+        guard.remember(
+            db,
+            user,
+            request.cookies.get(guard.DEVICE_COOKIE),
+            ip=meta.ip,
+            country=country,
+            user_agent=meta.user_agent,
+        ),
+    )
+    ctx.session.device_check = False
+    token = sessions.rotate_session(db, ctx.session)
+    _set_cookie(response, settings, token)
+    audit.record(
+        db,
+        action="auth.device_confirmed",
+        meta=meta,
+        tenant_id=user.tenant_id,
+        actor_user_id=user.id,
+        actor_email=user.email,
+    )
+    new_row = sessions.load_session(db, settings, token)
+    assert new_row is not None
+    return _state(_context(db, new_row.session, user), settings)
+
+
+# ---------------------------------------------------------------- picture puzzle
+
+
+class CaptchaOut(BaseModel):
+    token: str
+    image: str  # data: URL
+
+
+@router.post("/captcha", response_model=CaptchaOut)
+def captcha(request: Request, settings: SettingsDep) -> CaptchaOut:
+    """A new picture puzzle for the sign-in page (asked after repeated failures)."""
+    ip = client_ip(request) or "unknown"
+    if not request.app.state.login_limiter.allow(f"captcha:{ip}"):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    c = guard.new_captcha(settings)
+    return CaptchaOut(token=c.token, image=c.image)
+
+
+# ---------------------------------------------------------------- "Lock my account"
+
+
+class LockForm(BaseModel):
+    token: str = Field(min_length=10, max_length=2000)
+
+
+class LockState(BaseModel):
+    email: str  # masked
+    locked: bool
+
+
+def _lock_user(db: Session, settings: Settings, request: Request, form: LockForm) -> User:
+    ip = client_ip(request) or "unknown"
+    if not request.app.state.login_limiter.allow(ip):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    user = guard.user_for_lock(db, settings, form.token)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "lock_link_invalid")
+    return user
+
+
+@router.post("/lock/check", response_model=LockState)
+def lock_check(form: LockForm, request: Request, db: DbDep, settings: SettingsDep) -> LockState:
+    """What the lock link from a sign-in email is for (the page asks before locking)."""
+    user = _lock_user(db, settings, request, form)
+    return LockState(email=email_code.mask(user.email), locked=user.self_locked_at is not None)
+
+
+@router.post("/lock", response_model=LockState)
+def lock_account(
+    form: LockForm, request: Request, db: DbDep, settings: SettingsDep, meta: MetaDep
+) -> LockState:
+    """Lock the account from the link in a sign-in email: everyone signed in is signed out,
+    known browsers are forgotten and nobody signs in until an admin resets the password."""
+    user = _lock_user(db, settings, request, form)
+    if user.self_locked_at is None:
+        user.self_locked_at = utcnow()
+        sessions.end_other_sessions(db, user.id, None)
+        db.execute(delete(UserDevice).where(UserDevice.user_id == user.id))
+        audit.record(
+            db,
+            action="auth.locked_by_owner",
+            meta=meta,
+            tenant_id=user.tenant_id,
+            actor_user_id=user.id,
+            actor_email=user.email,
+            entity_type="user",
+            entity_id=str(user.id),
+        )
+    return LockState(email=email_code.mask(user.email), locked=True)
+
+
+# ---------------------------------------------------------------- signed-in devices
+
+
+class MySession(BaseModel):
+    id: str  # a short handle, not the session itself
+    device: str
+    ip: str | None
+    place: str
+    signed_in_at: Any
+    last_seen_at: Any
+    current: bool
+
+
+def _devices_on(db: Session) -> None:
+    if not pol.get(db).devices_page:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "devices_page_off")
+
+
+def _handle(row: AuthSession) -> str:
+    return row.id[:16]
+
+
+@router.get("/sessions", response_model=list[MySession])
+def my_sessions(ctx: CurrentDep, db: DbDep, settings: SettingsDep) -> list[MySession]:
+    """Where this person is signed in now."""
+    _devices_on(db)
+    main = ctx.viewer or ctx.user
+    rows = db.scalars(
+        select(AuthSession)
+        .where(AuthSession.user_id == main.id, AuthSession.expires_at > utcnow())
+        .order_by(AuthSession.last_seen_at.desc())
+    ).all()
+    return [
+        MySession(
+            id=_handle(r),
+            device=guard.describe(r.user_agent),
+            ip=r.ip,
+            place=_place(db, settings, r.ip)[1],
+            signed_in_at=r.created_at,
+            last_seen_at=r.last_seen_at,
+            current=r.id == ctx.session.id,
+        )
+        for r in rows
+    ]
+
+
+@router.delete("/sessions/{handle}", status_code=status.HTTP_204_NO_CONTENT)
+def end_my_session(handle: str, ctx: CurrentDep, db: DbDep, meta: MetaDep) -> None:
+    """Sign out one of this person's other sessions."""
+    _devices_on(db)
+    main = ctx.viewer or ctx.user
+    row = next(
+        (
+            r
+            for r in db.scalars(select(AuthSession).where(AuthSession.user_id == main.id))
+            if _handle(r) == handle
+        ),
+        None,
+    )
+    if row is None or row.id == ctx.session.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    sessions.end_session(db, row)
+    audit.record(
+        db,
+        action="auth.session_ended",
+        meta=meta,
+        tenant_id=main.tenant_id,
+        actor_user_id=main.id,
+        actor_email=main.email,
+    )
+
+
+@router.post("/sessions/sign-out-others", status_code=status.HTTP_204_NO_CONTENT)
+def end_other_sessions(ctx: CurrentDep, db: DbDep, meta: MetaDep) -> None:
+    _devices_on(db)
+    main = ctx.viewer or ctx.user
+    sessions.end_other_sessions(db, main.id, keep_id=ctx.session.id)
+    audit.record(
+        db,
+        action="auth.other_sessions_ended",
+        meta=meta,
+        tenant_id=main.tenant_id,
+        actor_user_id=main.id,
+        actor_email=main.email,
+    )

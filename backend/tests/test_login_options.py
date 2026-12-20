@@ -156,11 +156,11 @@ def test_login_methods_show_only_this_persons_ways(admin: Session) -> None:
     new_user(admin, "pw@example.com")
     new_user(admin, "code@example.com", password_login=False, email_login=True)
     new_user(admin, "two@example.com", email_login=True)
-    assert ways("pw@example.com") == {"password": True, "code": False}
-    assert ways("CODE@example.com ") == {"password": False, "code": True}
-    assert ways("two@example.com") == {"password": True, "code": True}
+    assert ways("pw@example.com") == {"password": True, "code": False, "captcha": False}
+    assert ways("CODE@example.com ") == {"password": False, "code": True, "captcha": False}
+    assert ways("two@example.com") == {"password": True, "code": True, "captcha": False}
     # An unknown address looks like someone with both.
-    assert ways("nobody@example.com") == {"password": True, "code": True}
+    assert ways("nobody@example.com") == {"password": True, "code": True, "captcha": False}
 
 
 def test_browser_on_the_api_address_gets_a_page(admin: Session) -> None:

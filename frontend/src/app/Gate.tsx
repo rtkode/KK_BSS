@@ -8,6 +8,7 @@ import { useMe, useSetupStatus } from "./queries";
 import { forgetReturn, peekReturn, rememberReturn, setStepShown, stepShown } from "./returnTo";
 
 const STEP_ROUTES: Record<string, string> = {
+  device_check_required: "/login/device",
   password_change_required: "/login/password",
   mfa_enrollment_required: "/login/mfa-setup",
   mfa_required: "/login/mfa",

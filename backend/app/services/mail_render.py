@@ -249,6 +249,50 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "code", "minutes"),
     ),
     TemplateDef(
+        "new_device_code",
+        "New device code",
+        "Sent when someone signs in with the right password from a browser the person never"
+        " used (Settings > Security > New device check). Contains a 6-digit code.",
+        "{{code}} confirms your {{platform_name}} sign-in on a new device",
+        "# Confirm it's you\n\nSomeone signed in to your account from a new device or place:"
+        " **{{device}}**, {{place}}.\n\nIf that was you, enter this code to continue\n\n"
+        "{{code}}\n\nIt works once and expires in {{minutes}} minutes.\n\nIf it wasn't you,"
+        " don't share the code. Your password is known to someone else: change it, and contact"
+        " {{support_email}}.",
+        None,
+        None,
+        (*_COMMON, "code", "minutes", "device", "place", "ip", "time"),
+    ),
+    TemplateDef(
+        "new_device_sign_in",
+        "Was this you? (new device)",
+        "Sent when the person signs in from a new device or country, with a link to lock the"
+        " account at once (Settings > Security > New device check).",
+        "New sign-in to {{platform_name}} from {{device}}",
+        "# Was this you?\n\nHello {{name}}, your account was just signed in to from a new"
+        " device or place.\n\n- **Device:** {{device}}\n- **Where:** {{place}}"
+        " ({{ip}})\n- **When:** {{time}}\n\nIf this was you, there's nothing to do.\n\n"
+        "If it wasn't, lock your account now. Everyone signed in is signed out and nobody can"
+        " sign in until an administrator resets your password.\n\n{{button}}",
+        "Lock my account",
+        "lock_url",
+        (*_COMMON, "device", "place", "ip", "time", "lock_url"),
+    ),
+    TemplateDef(
+        "sign_in_alert",
+        "Sign-in alert",
+        "Sent on every sign-in, when sign-in alerts are on (Settings > Security), with a link"
+        " to lock the account.",
+        "You signed in to {{platform_name}}",
+        "# New sign-in\n\nHello {{name}}, your account was just signed in to.\n\n"
+        "- **Device:** {{device}}\n- **Where:** {{place}} ({{ip}})\n- **When:** {{time}}"
+        "\n\nIf this wasn't you, lock your account now: everyone is signed out and nobody can"
+        " sign in until an administrator resets your password.\n\n{{button}}",
+        "Lock my account",
+        "lock_url",
+        (*_COMMON, "device", "place", "ip", "time", "lock_url"),
+    ),
+    TemplateDef(
         "db_alert",
         "Database alert",
         "Sent to the platform's admins when the database breaks an alert rule.",
@@ -588,10 +632,21 @@ SAMPLE_VALUES = {
 }
 
 
+SIGN_IN_SAMPLE = {
+    "device": "Chrome on Windows",
+    "place": "Spain",
+    "ip": "203.0.113.24",
+    "time": "20 Dec 2026, 09:41 UTC",
+    "lock_url": "https://admin.example.com/lock-account?t=demo",
+}
+
+
 def sample_values(key: str) -> dict[str, str]:
     """Sample details for a preview or test of one message."""
-    if key in ("login_code", "data_cleanup_code"):
-        return {**SAMPLE_VALUES, "code": "482193"}
+    if key in ("login_code", "data_cleanup_code", "new_device_code"):
+        return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE, "code": "482193"}
+    if key in ("new_device_sign_in", "sign_in_alert"):
+        return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE}
     return dict(SAMPLE_VALUES)
 
 

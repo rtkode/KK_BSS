@@ -326,7 +326,11 @@ export const mail = pageTour({
 export const security = pageTour({
   id: "security", module: "settings", icon: ShieldCheck, pages: ["/settings/security"], need: ["platform.settings.manage"], platform: true,
   at: { path: "/settings/security" },
-  steps: [{ id: "twoFactor", target: [card("security.twoFactor"), ...BODY] }],
+  steps: [
+    { id: "twoFactor", target: [card("security.twoFactor"), ...BODY] },
+    { id: "protection", target: card("signinSec.title"), optional: true },
+    { id: "failed", target: card("failedSignIns.title"), optional: true },
+  ],
 });
 
 export const database = pageTour({
@@ -355,6 +359,12 @@ export const myAppearance = pageTour({
     { id: "banner", target: card("myAppearance.banner"), optional: true },
     { id: "fonts", target: card("appearance.fonts"), optional: true },
   ],
+});
+
+export const myDevices = pageTour({
+  id: "myDevices", module: "settings", icon: ShieldCheck, pages: ["/me/devices"],
+  at: { path: "/me/devices" },
+  steps: [{ id: "list", target: card("devices.title"), optional: true }],
 });
 
 export { HEADER };

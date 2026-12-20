@@ -31,6 +31,7 @@ from app.services.tenancy import is_active_chain
 class ActiveSession:
     session: AuthSession
     user: User
+    idle_seconds: float = 0.0  # time since the request before this one
 
 
 def create_session(
@@ -85,9 +86,10 @@ def load_session(db: Session, settings: Settings, token: str | None) -> ActiveSe
         db.delete(row)
         db.flush()
         return None
-    if (now - row.last_seen_at) > timedelta(seconds=30):
+    idle = (now - row.last_seen_at).total_seconds()
+    if idle > 30:
         row.last_seen_at = now
-    return ActiveSession(row, user)
+    return ActiveSession(row, user, idle)
 
 
 def end_session(db: Session, row: AuthSession) -> None:
@@ -115,6 +117,8 @@ def rotate_session(db: Session, row: AuthSession) -> str:
         expires_at=row.expires_at,
         ip=row.ip,
         user_agent=row.user_agent,
+        login_method=row.login_method,
+        device_check=row.device_check,
     )
     db.delete(row)
     db.flush()

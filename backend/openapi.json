@@ -561,7 +561,7 @@
           "auth"
         ],
         "summary": "Login Methods",
-        "description": "The ways this email can sign in, so the page shows only those. An address with no\nusable account gets both, the same as someone who has both, so the answer doesn't tell\nstrangers which addresses have accounts with both ways on. Rate limited like sign-in.",
+        "description": "The ways this email can sign in, so the page shows only those. An address with no\nusable account gets both, the same as someone who has both, so the answer doesn't tell\nstrangers which addresses have accounts with both ways on. With \"hide which accounts\nexist\" on (Settings > Security), everyone gets both. Rate limited like sign-in.",
         "operationId": "login_methods_api_v1_auth_login_methods_post",
         "requestBody": {
           "content": {
@@ -677,6 +677,252 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/device/send": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Device Code Send",
+        "description": "Email the code that confirms a sign-in from a new browser.",
+        "operationId": "device_code_send_api_v1_auth_device_send_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCodeSent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/device/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Device Code Verify",
+        "description": "The code from the email: this browser is now known, and sign-in carries on.",
+        "operationId": "device_code_verify_api_v1_auth_device_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/captcha": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Captcha",
+        "description": "A new picture puzzle for the sign-in page (asked after repeated failures).",
+        "operationId": "captcha_api_v1_auth_captcha_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptchaOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/lock/check": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Lock Check",
+        "description": "What the lock link from a sign-in email is for (the page asks before locking).",
+        "operationId": "lock_check_api_v1_auth_lock_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/lock": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Lock Account",
+        "description": "Lock the account from the link in a sign-in email: everyone signed in is signed out,\nknown browsers are forgotten and nobody signs in until an admin resets the password.",
+        "operationId": "lock_account_api_v1_auth_lock_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "My Sessions",
+        "description": "Where this person is signed in now.",
+        "operationId": "my_sessions_api_v1_auth_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MySession"
+                  },
+                  "type": "array",
+                  "title": "Response My Sessions Api V1 Auth Sessions Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions/{handle}": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "End My Session",
+        "description": "Sign out one of this person's other sessions.",
+        "operationId": "end_my_session_api_v1_auth_sessions__handle__delete",
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Handle"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions/sign-out-others": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "End Other Sessions",
+        "operationId": "end_other_sessions_api_v1_auth_sessions_sign_out_others_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           }
         }
       }
@@ -5467,6 +5713,148 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/security/policy": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Policy",
+        "operationId": "get_policy_api_v1_system_security_policy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPolicyOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Set Policy",
+        "description": "Switch the sign-in protections on or off. Needs the password (and, with two-factor on,\na code). The admin address list must include the address saving it, so nobody locks\nthemselves out.",
+        "operationId": "set_policy_api_v1_system_security_policy_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInPolicyForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPolicyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/security/failed": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Failed Attempts",
+        "description": "Failed and refused sign-ins, new devices and locked accounts, for the Super Admin.",
+        "operationId": "failed_attempts_api_v1_system_security_failed_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 7,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/security/unlock/{user_id}": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Unlock User",
+        "description": "End a lock from wrong passwords or codes. A person who locked their own account from\na sign-in email is unlocked by a password reset (Users), so their password changes.",
+        "operationId": "unlock_user_api_v1_system_security_unlock__user_id__post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -34644,6 +35032,66 @@
         ],
         "title": "AssignedAccount"
       },
+      "Attempt": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "device": {
+            "type": "string",
+            "title": "Device"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "action",
+          "email",
+          "ip",
+          "country",
+          "device"
+        ],
+        "title": "Attempt"
+      },
       "Audience": {
         "properties": {
           "tenant_ids": {
@@ -34894,6 +35342,7 @@
             "type": "string",
             "enum": [
               "ok",
+              "device_check_required",
               "password_change_required",
               "mfa_enrollment_required",
               "mfa_required"
@@ -40545,6 +40994,24 @@
         },
         "type": "object",
         "title": "CampaignUpdate"
+      },
+      "CaptchaOut": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "image"
+        ],
+        "title": "CaptchaOut"
       },
       "CardCreate": {
         "properties": {
@@ -47187,6 +47654,24 @@
         ],
         "title": "CostOut"
       },
+      "Count": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "Count"
+      },
       "CountOut": {
         "properties": {
           "count": {
@@ -50943,6 +51428,39 @@
         ],
         "title": "DestinationSupplierInfo"
       },
+      "DeviceCodeSent": {
+        "properties": {
+          "sent_to": {
+            "type": "string",
+            "title": "Sent To"
+          },
+          "valid_minutes": {
+            "type": "integer",
+            "title": "Valid Minutes"
+          },
+          "resend_after": {
+            "type": "integer",
+            "title": "Resend After"
+          },
+          "device": {
+            "type": "string",
+            "title": "Device"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent_to",
+          "valid_minutes",
+          "resend_after",
+          "device",
+          "place"
+        ],
+        "title": "DeviceCodeSent"
+      },
       "DiagnosisOut": {
         "properties": {
           "kind": {
@@ -51910,6 +52428,56 @@
           "tone"
         ],
         "title": "FactOut"
+      },
+      "FailedView": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "top_emails": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "type": "array",
+            "title": "Top Emails"
+          },
+          "top_ips": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "type": "array",
+            "title": "Top Ips"
+          },
+          "locked": {
+            "items": {
+              "$ref": "#/components/schemas/LockedUser"
+            },
+            "type": "array",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "total",
+          "items",
+          "top_emails",
+          "top_ips",
+          "locked"
+        ],
+        "title": "FailedView"
       },
       "FeedbackIn": {
         "properties": {
@@ -58141,6 +58709,39 @@
         "title": "LocationOut",
         "description": "Where the shops' visitors' country comes from (set by the platform), and what it gives\nfor the person looking now."
       },
+      "LockForm": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "LockForm"
+      },
+      "LockState": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "locked"
+        ],
+        "title": "LockState"
+      },
       "LockWaitOut": {
         "properties": {
           "wait_age_secs": {
@@ -58233,6 +58834,47 @@
         ],
         "title": "LockWaitOut"
       },
+      "LockedUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "by_owner": {
+            "type": "boolean",
+            "title": "By Owner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "account",
+          "until",
+          "by_owner"
+        ],
+        "title": "LockedUser"
+      },
       "LogEntry": {
         "properties": {
           "created_at": {
@@ -58281,6 +58923,30 @@
       },
       "LoginCodeForm": {
         "properties": {
+          "captcha_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captcha Token"
+          },
+          "captcha_answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captcha Answer"
+          },
           "email": {
             "type": "string",
             "maxLength": 254,
@@ -58315,6 +58981,30 @@
       },
       "LoginCodeRequest": {
         "properties": {
+          "captcha_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captcha Token"
+          },
+          "captcha_answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captcha Answer"
+          },
           "email": {
             "type": "string",
             "maxLength": 254,
@@ -58461,6 +59151,30 @@
       },
       "LoginForm": {
         "properties": {
+          "captcha_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captcha Token"
+          },
+          "captcha_answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captcha Answer"
+          },
           "email": {
             "type": "string",
             "maxLength": 254,
@@ -58502,6 +59216,11 @@
           "code": {
             "type": "boolean",
             "title": "Code"
+          },
+          "captcha": {
+            "type": "boolean",
+            "title": "Captcha",
+            "default": false
           }
         },
         "type": "object",
@@ -58837,6 +59556,16 @@
             "type": "boolean",
             "title": "Two Factor On"
           },
+          "app_required": {
+            "type": "boolean",
+            "title": "App Required",
+            "default": false
+          },
+          "devices_page_on": {
+            "type": "boolean",
+            "title": "Devices Page On",
+            "default": true
+          },
           "language": {
             "type": "string",
             "title": "Language"
@@ -58882,6 +59611,7 @@
             "type": "string",
             "enum": [
               "ok",
+              "device_check_required",
               "password_change_required",
               "mfa_enrollment_required",
               "mfa_required"
@@ -59984,6 +60714,54 @@
         "type": "object",
         "title": "MyAppearance",
         "description": "None for any part: follow the account's appearance."
+      },
+      "MySession": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "device": {
+            "type": "string",
+            "title": "Device"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "signed_in_at": {
+            "title": "Signed In At"
+          },
+          "last_seen_at": {
+            "title": "Last Seen At"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "device",
+          "ip",
+          "place",
+          "signed_in_at",
+          "last_seen_at",
+          "current"
+        ],
+        "title": "MySession"
       },
       "NetworkForm": {
         "properties": {
@@ -75501,6 +76279,281 @@
           "created_at"
         ],
         "title": "SignInMail"
+      },
+      "SignInPolicy": {
+        "properties": {
+          "app_for_admins": {
+            "type": "boolean",
+            "title": "App For Admins",
+            "default": false
+          },
+          "limits": {
+            "type": "boolean",
+            "title": "Limits",
+            "default": true
+          },
+          "max_failures": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 3.0,
+            "title": "Max Failures",
+            "default": 5
+          },
+          "lockout_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Lockout Minutes",
+            "default": 15
+          },
+          "code_minutes": {
+            "type": "integer",
+            "maximum": 15.0,
+            "minimum": 2.0,
+            "title": "Code Minutes",
+            "default": 5
+          },
+          "codes_per_hour": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 3.0,
+            "title": "Codes Per Hour",
+            "default": 6
+          },
+          "captcha": {
+            "type": "boolean",
+            "title": "Captcha",
+            "default": false
+          },
+          "captcha_after": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Captcha After",
+            "default": 3
+          },
+          "new_device": {
+            "type": "boolean",
+            "title": "New Device",
+            "default": false
+          },
+          "new_country": {
+            "type": "boolean",
+            "title": "New Country",
+            "default": true
+          },
+          "alerts": {
+            "type": "boolean",
+            "title": "Alerts",
+            "default": false
+          },
+          "devices_page": {
+            "type": "boolean",
+            "title": "Devices Page",
+            "default": true
+          },
+          "ip_allowlist": {
+            "type": "boolean",
+            "title": "Ip Allowlist",
+            "default": false
+          },
+          "allowed_ips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Allowed Ips"
+          },
+          "admin_timeouts": {
+            "type": "boolean",
+            "title": "Admin Timeouts",
+            "default": false
+          },
+          "admin_idle_minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 5.0,
+            "title": "Admin Idle Minutes",
+            "default": 15
+          },
+          "admin_max_hours": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Admin Max Hours",
+            "default": 8
+          },
+          "hide_accounts": {
+            "type": "boolean",
+            "title": "Hide Accounts",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "SignInPolicy"
+      },
+      "SignInPolicyForm": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/SignInPolicy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "confirm",
+          "policy"
+        ],
+        "title": "SignInPolicyForm"
+      },
+      "SignInPolicyOut": {
+        "properties": {
+          "app_for_admins": {
+            "type": "boolean",
+            "title": "App For Admins",
+            "default": false
+          },
+          "limits": {
+            "type": "boolean",
+            "title": "Limits",
+            "default": true
+          },
+          "max_failures": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 3.0,
+            "title": "Max Failures",
+            "default": 5
+          },
+          "lockout_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Lockout Minutes",
+            "default": 15
+          },
+          "code_minutes": {
+            "type": "integer",
+            "maximum": 15.0,
+            "minimum": 2.0,
+            "title": "Code Minutes",
+            "default": 5
+          },
+          "codes_per_hour": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 3.0,
+            "title": "Codes Per Hour",
+            "default": 6
+          },
+          "captcha": {
+            "type": "boolean",
+            "title": "Captcha",
+            "default": false
+          },
+          "captcha_after": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Captcha After",
+            "default": 3
+          },
+          "new_device": {
+            "type": "boolean",
+            "title": "New Device",
+            "default": false
+          },
+          "new_country": {
+            "type": "boolean",
+            "title": "New Country",
+            "default": true
+          },
+          "alerts": {
+            "type": "boolean",
+            "title": "Alerts",
+            "default": false
+          },
+          "devices_page": {
+            "type": "boolean",
+            "title": "Devices Page",
+            "default": true
+          },
+          "ip_allowlist": {
+            "type": "boolean",
+            "title": "Ip Allowlist",
+            "default": false
+          },
+          "allowed_ips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Allowed Ips"
+          },
+          "admin_timeouts": {
+            "type": "boolean",
+            "title": "Admin Timeouts",
+            "default": false
+          },
+          "admin_idle_minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 5.0,
+            "title": "Admin Idle Minutes",
+            "default": 15
+          },
+          "admin_max_hours": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Admin Max Hours",
+            "default": 8
+          },
+          "hide_accounts": {
+            "type": "boolean",
+            "title": "Hide Accounts",
+            "default": false
+          },
+          "your_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Your Ip"
+          }
+        },
+        "type": "object",
+        "title": "SignInPolicyOut"
       },
       "SignInStatus": {
         "properties": {

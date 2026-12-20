@@ -105,6 +105,20 @@
         "subject": "{{withdrawn_by}} ha retirado {{quantity}} SIM de tu stock",
         "body": "# Stock de SIM retirado\n\nHola {{name}}, **{{withdrawn_by}}** ha retirado **{{quantity}}** SIM que seguían disponibles en el stock de {{partner_name}}.\n\n{{details}}\n\nObservaciones:\n\n> {{remarks}}\n\nFecha: {{date}}. Las SIM ya entregadas a clientes no se ven afectadas. ¿Preguntas? Escribe a {{support_email}}.\n\n{{button}}",
         "button_label": "Ver tu stock"
+      },
+      "new_device_code": {
+        "subject": "{{code}} confirma su inicio de sesión en {{platform_name}} desde un dispositivo nuevo",
+        "body": "# Confirme que es usted\n\nAlguien inició sesión en su cuenta desde un dispositivo o lugar nuevo: **{{device}}**, {{place}}.\n\nSi fue usted, introduzca este código para continuar\n\n{{code}}\n\nSolo funciona una vez y vence en {{minutes}} minutos.\n\nSi no fue usted, no comparta el código. Otra persona conoce su contraseña: cámbiela y comuníquese con {{support_email}}."
+      },
+      "new_device_sign_in": {
+        "subject": "Nuevo inicio de sesión en {{platform_name}} desde {{device}}",
+        "body": "# ¿Fue usted?\n\nHola {{name}}, se acaba de iniciar sesión en su cuenta desde un dispositivo o lugar nuevo.\n\n- **Dispositivo:** {{device}}\n- **Dónde:** {{place}} ({{ip}})\n- **Cuándo:** {{time}}\n\nSi fue usted, no tiene que hacer nada.\n\nSi no fue usted, bloquee su cuenta ahora. Se cerrarán todas las sesiones y nadie podrá entrar hasta que un administrador restablezca su contraseña.\n\n{{button}}",
+        "button_label": "Bloquear mi cuenta"
+      },
+      "sign_in_alert": {
+        "subject": "Inició sesión en {{platform_name}}",
+        "body": "# Nuevo inicio de sesión\n\nHola {{name}}, se acaba de iniciar sesión en su cuenta.\n\n- **Dispositivo:** {{device}}\n- **Dónde:** {{place}} ({{ip}})\n- **Cuándo:** {{time}}\n\nSi no fue usted, bloquee su cuenta ahora: se cerrarán todas las sesiones y nadie podrá entrar hasta que un administrador restablezca su contraseña.\n\n{{button}}",
+        "button_label": "Bloquear mi cuenta"
       }
     }
   },

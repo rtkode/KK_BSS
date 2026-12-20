@@ -43,6 +43,10 @@ def main(argv: list[str] | None = None) -> None:
         "two-factor", help="switch two-factor sign-in on or off for everyone"
     ).add_argument("state", choices=["on", "off"])
     sub.add_parser(
+        "security-reset",
+        help="switch off the admin IP list, admin app rule and admin timeouts (locked out)",
+    )
+    sub.add_parser(
         "geoip-update", help="download the IP to country database for shop location checks"
     )
     args = parser.parse_args(argv)
@@ -80,6 +84,24 @@ def main(argv: list[str] | None = None) -> None:
             db.commit()
             print(f"Two-factor sign-in is now {args.state} for everyone.")
             return
+        if args.cmd == "security-reset":
+            from app.services import signin_policy
+
+            policy = signin_policy.get(db)
+            policy.ip_allowlist = False
+            policy.app_for_admins = False
+            policy.admin_timeouts = False
+            signin_policy.save(db, policy)
+            audit.record(
+                db,
+                action="cli.security_reset",
+                meta=audit.RequestMeta(),
+                entity_type="setting",
+                entity_id=signin_policy.KEY,
+            )
+            db.commit()
+            print("Admin IP list, admin app rule and admin timeouts are now off.")
+            return
         user = db.scalar(
             select(User).where(
                 User.email == args.email.strip().lower(), User.login_user_id.is_(None)
@@ -93,6 +115,7 @@ def main(argv: list[str] | None = None) -> None:
             action = "cli.mfa_reset"
         else:
             user.locked_until = None
+            user.self_locked_at = None
             user.failed_login_count = 0
             action = "cli.unlocked"
         audit.record(

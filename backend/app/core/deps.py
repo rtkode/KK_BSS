@@ -15,7 +15,8 @@ from app.core import catalog
 from app.core.config import Settings
 from app.core.database import Database
 from app.models import AuthSession, Tenant, User
-from app.services import mail, security, sessions, view_as
+from app.models.base import utcnow
+from app.services import mail, security, sessions, signin_policy, view_as
 from app.services.audit import RequestMeta
 from app.services.tenancy import can_access
 
@@ -62,6 +63,9 @@ class SessionContext:
     permissions: set[str]
     roles: list[str]
     two_factor_on: bool = True  # platform switch (Settings > Security)
+    # An admin who must use an authenticator app (Settings > Security): a code by email
+    # doesn't count as their second step.
+    app_required: bool = False
     # Permissions that are inert in the caller's account (module off or view-only): see
     # sessions.inert_permissions. Used only when checking what the caller may grant.
     inert: frozenset[str] = frozenset()
@@ -84,6 +88,7 @@ class SessionContext:
             return False
         return (
             self.user.has_mfa
+            or self.app_required
             or self.user.require_two_step
             or (self.is_super_admin and settings.require_mfa_for_super_admin)
         )
@@ -100,10 +105,15 @@ class SessionContext:
         )
 
     def pending_step(self, settings: Settings) -> str | None:
-        """What the user must do before full access: change password, set up or pass 2FA."""
+        """What the user must do before full access: confirm a new device, change password,
+        set up or pass 2FA."""
+        if self.session.device_check:
+            return "device_check_required"
         if self.password_change_due:
             return "password_change_required"
         if self.mfa_required(settings) and not self.user.has_mfa:
+            return "mfa_enrollment_required"
+        if self.app_required and not self.user.totp_enabled:
             return "mfa_enrollment_required"
         if self.mfa_required(settings) and not self.session.mfa_passed:
             return "mfa_required"
@@ -121,6 +131,14 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
             raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf_failed")
     permissions = sessions.user_permissions(db, active.user)
     two_factor_on = security.two_factor_enabled(db)
+    roles = sessions.user_role_keys(db, active.user)
+    policy = signin_policy.get(db)
+    admin = signin_policy.is_admin(roles)
+    if admin and not _admin_session_ok(policy, active, client_ip(request)):
+        sessions.end_session(db, active.session)
+        db.commit()
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_authenticated")
+    app_required = policy.app_for_admins and admin and two_factor_on
     view = None
     if active.session.view_tenant_id is not None:
         view = view_as.current(db, active.session, active.user, permissions, get_meta(request))
@@ -129,8 +147,9 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
             session=active.session,
             user=active.user,
             permissions=permissions,
-            roles=sessions.user_role_keys(db, active.user),
+            roles=roles,
             two_factor_on=two_factor_on,
+            app_required=app_required,
             inert=frozenset(sessions.inert_permissions(db, active.user)),
         )
     # Viewing as an account below: read-only, scoped to that account.
@@ -148,10 +167,26 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
         permissions=view.permissions,
         roles=view.roles,
         two_factor_on=two_factor_on,
+        app_required=app_required,
         view=view,
         viewer=active.user,
         viewer_permissions=permissions,
     )
+
+
+def _admin_session_ok(
+    policy: signin_policy.SignInPolicy, active: sessions.ActiveSession, ip: str | None
+) -> bool:
+    """Admin sessions: only from allowed addresses, and shorter (Settings > Security)."""
+    if not signin_policy.ip_allowed(policy, ip):
+        return False
+    if policy.admin_timeouts:
+        if active.idle_seconds > policy.admin_idle_minutes * 60:
+            return False
+        age = (utcnow() - active.session.created_at).total_seconds()
+        if age > policy.admin_max_hours * 3600:
+            return False
+    return True
 
 
 SessionDep = Annotated[SessionContext, Depends(get_session_context)]

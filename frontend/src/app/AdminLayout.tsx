@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PartnerHeaderCrumb } from "@/modules/network/PartnerHeaderCrumb";
 import { partnerScopeOf } from "@/modules/network/scope";
-import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, MonitorSmartphone, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -759,6 +759,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
               })}
               <div className="my-1 h-px bg-slate-100" />
               {!hiddenScreens.includes("/me/appearance") && <Link to="/me/appearance" className={POP_ROW} {...plain}><Palette className="h-4 w-4 text-slate-400" />{t("layout.myAppearance")}</Link>}
+              {me?.devices_page_on && !me.view_as && <Link to="/me/devices" className={POP_ROW} {...plain}><MonitorSmartphone className="h-4 w-4 text-slate-400" />{t("layout.myDevices")}</Link>}
               {me?.roles.includes("super_admin") && !me.view_as && (
                 <button type="button" data-testid="open-license-manager" className={POP_ROW} {...plain}
                   onClick={() => { setOpen(false); window.open("/license-manager", "kk-license-manager", "popup,width=1440,height=920"); }}>

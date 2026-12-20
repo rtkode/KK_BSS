@@ -1,7 +1,8 @@
 """Codes by email, sent from the mail server set up in Settings > Mail:
 - "step": a 4-digit code as the second sign-in step, instead of an authenticator app;
 - "login": a 6-digit code to sign in without a password (for users allowed to);
-- "cleanup": a 6-digit code the Super Admin types to confirm a fresh start (data cleanup).
+- "cleanup": a 6-digit code the Super Admin types to confirm a fresh start (data cleanup);
+- "device": a 6-digit code to confirm a sign-in from a new browser (new device check).
 A code only works for the purpose it was sent for."""
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import secrets
 from datetime import timedelta
 from typing import Literal
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -22,10 +24,12 @@ from app.services import mail
 TEMPLATE = "sign_in_code"
 LOGIN_TEMPLATE = "login_code"
 CLEANUP_TEMPLATE = "data_cleanup_code"
+DEVICE_TEMPLATE = "new_device_code"
+CODE_TEMPLATES = (TEMPLATE, LOGIN_TEMPLATE, DEVICE_TEMPLATE)
 DIGITS = 4
 LOGIN_DIGITS = 6
-Purpose = Literal["step", "login", "cleanup"]
-VALID_MINUTES = 10
+Purpose = Literal["step", "login", "cleanup", "device"]
+VALID_MINUTES = 10  # without the sign-in limits; with them, Settings > Security decides
 RESEND_SECONDS = 30
 MAX_ATTEMPTS = 5  # wrong guesses before the code stops working
 
@@ -42,6 +46,8 @@ class CodeError(Exception):
 def _template(purpose: Purpose) -> str:
     if purpose == "cleanup":
         return CLEANUP_TEMPLATE
+    if purpose == "device":
+        return DEVICE_TEMPLATE
     return LOGIN_TEMPLATE if purpose == "login" else TEMPLATE
 
 
@@ -56,7 +62,9 @@ def available(db: Session, user: User, purpose: Purpose = "step") -> bool:
 
 def _digest(settings: Settings, user: User, code: str, purpose: Purpose) -> str:
     key = settings.app_secret_key.get_secret_value().encode()
-    label = {"login": "login-code", "cleanup": "cleanup-code"}.get(purpose, "sign-in-code")
+    label = {"login": "login-code", "cleanup": "cleanup-code", "device": "device-code"}.get(
+        purpose, "sign-in-code"
+    )
     return hmac.new(key, f"{label}:{user.id}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
@@ -73,14 +81,31 @@ def send(
     *,
     fallback_url: str,
     purpose: Purpose = "step",
+    minutes: int = VALID_MINUTES,
+    per_hour: int | None = None,
+    extra: dict[str, str] | None = None,
 ) -> None:
-    """Make a new code and email it now (the user is waiting for it)."""
+    """Make a new code and email it now (the user is waiting for it). per_hour: at most this
+    many sign-in codes to the person in an hour (None: no cap)."""
     now = utcnow()
     if user.email_code_sent_at is not None and user.email_code_hash is not None:
         # An unused code went out moments ago; don't flood the inbox.
         wait = RESEND_SECONDS - int((now - user.email_code_sent_at).total_seconds())
         if wait > 0:
             raise CodeError("code_recently_sent", retry_after=wait)
+    if per_hour is not None and purpose != "cleanup":
+        sent = db.scalars(
+            select(MailLog.created_at)
+            .where(
+                MailLog.to_email == user.email,
+                MailLog.template_key.in_(CODE_TEMPLATES),
+                MailLog.created_at > now - timedelta(hours=1),
+            )
+            .order_by(MailLog.created_at)
+        ).all()
+        if len(sent) >= per_hour:
+            wait = 3600 - int((now - sent[-per_hour]).total_seconds())
+            raise CodeError("too_many_codes", retry_after=max(wait, 60))
     digits = DIGITS if purpose == "step" else LOGIN_DIGITS
     code = f"{secrets.randbelow(10**digits):0{digits}d}"
     template = _template(purpose)
@@ -90,7 +115,12 @@ def send(
         tenant_id=user.tenant_id,
         key=template,
         to=user.email,
-        values={"name": user.full_name, "code": code, "minutes": str(VALID_MINUTES)},
+        values={
+            **(extra or {}),
+            "name": user.full_name,
+            "code": code,
+            "minutes": str(minutes),
+        },
         fallback_url=fallback_url,
     )
     if out.message is None or out.conn is None:
@@ -115,7 +145,7 @@ def send(
         db.commit()  # keep the log row even though the request fails
         raise CodeError("email_failed")
     user.email_code_hash = _digest(settings, user, code, purpose)
-    user.email_code_expires_at = now + timedelta(minutes=VALID_MINUTES)
+    user.email_code_expires_at = now + timedelta(minutes=minutes)
     user.email_code_sent_at = now
     user.email_code_attempts = 0
 

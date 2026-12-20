@@ -63,6 +63,7 @@ from app.models.platform import (
     TenantTree,
     TenantType,
     User,
+    UserDevice,
     UserRole,
     UserStatus,
 )
@@ -242,6 +243,7 @@ __all__ = [
     "UsageDaily",
     "UsageRecord",
     "User",
+    "UserDevice",
     "UserRole",
     "UserStatus",
     "Wallet",

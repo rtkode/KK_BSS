@@ -291,7 +291,8 @@ export interface paths {
          * Login Methods
          * @description The ways this email can sign in, so the page shows only those. An address with no
          *     usable account gets both, the same as someone who has both, so the answer doesn't tell
-         *     strangers which addresses have accounts with both ways on. Rate limited like sign-in.
+         *     strangers which addresses have accounts with both ways on. With "hide which accounts
+         *     exist" on (Settings > Security), everyone gets both. Rate limited like sign-in.
          */
         post: operations["login_methods_api_v1_auth_login_methods_post"];
         delete?: never;
@@ -337,6 +338,164 @@ export interface paths {
          *     uses an authenticator app is still asked for its code.
          */
         post: operations["login_with_code_api_v1_auth_login_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/device/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Device Code Send
+         * @description Email the code that confirms a sign-in from a new browser.
+         */
+        post: operations["device_code_send_api_v1_auth_device_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/device/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Device Code Verify
+         * @description The code from the email: this browser is now known, and sign-in carries on.
+         */
+        post: operations["device_code_verify_api_v1_auth_device_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/captcha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Captcha
+         * @description A new picture puzzle for the sign-in page (asked after repeated failures).
+         */
+        post: operations["captcha_api_v1_auth_captcha_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/lock/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock Check
+         * @description What the lock link from a sign-in email is for (the page asks before locking).
+         */
+        post: operations["lock_check_api_v1_auth_lock_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock Account
+         * @description Lock the account from the link in a sign-in email: everyone signed in is signed out,
+         *     known browsers are forgotten and nobody signs in until an admin resets the password.
+         */
+        post: operations["lock_account_api_v1_auth_lock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Sessions
+         * @description Where this person is signed in now.
+         */
+        get: operations["my_sessions_api_v1_auth_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End My Session
+         * @description Sign out one of this person's other sessions.
+         */
+        delete: operations["end_my_session_api_v1_auth_sessions__handle__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/sign-out-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Other Sessions */
+        post: operations["end_other_sessions_api_v1_auth_sessions_sign_out_others_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1998,6 +2157,70 @@ export interface paths {
          */
         put: operations["set_two_factor_api_v1_system_security_two_factor_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/security/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Policy */
+        get: operations["get_policy_api_v1_system_security_policy_get"];
+        /**
+         * Set Policy
+         * @description Switch the sign-in protections on or off. Needs the password (and, with two-factor on,
+         *     a code). The admin address list must include the address saving it, so nobody locks
+         *     themselves out.
+         */
+        put: operations["set_policy_api_v1_system_security_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/security/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Failed Attempts
+         * @description Failed and refused sign-ins, new devices and locked accounts, for the Super Admin.
+         */
+        get: operations["failed_attempts_api_v1_system_security_failed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/security/unlock/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock User
+         * @description End a lock from wrong passwords or codes. A person who locked their own account from
+         *     a sign-in email is unlocked by a password reset (Users), so their password changes.
+         */
+        post: operations["unlock_user_api_v1_system_security_unlock__user_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10656,6 +10879,24 @@ export interface components {
             /** Mode */
             mode: string;
         };
+        /** Attempt */
+        Attempt: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Action */
+            action: string;
+            /** Email */
+            email: string | null;
+            /** Ip */
+            ip: string | null;
+            /** Country */
+            country: string | null;
+            /** Device */
+            device: string;
+        };
         /**
          * Audience
          * @description Who a campaign goes to, among the sender's contacts and those of the accounts below.
@@ -10743,7 +10984,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ok" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
+            status: "ok" | "device_check_required" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
             /** Csrf Token */
             csrf_token: string;
         };
@@ -12532,6 +12773,13 @@ export interface components {
             track_opens?: boolean | null;
             /** Track Clicks */
             track_clicks?: boolean | null;
+        };
+        /** CaptchaOut */
+        CaptchaOut: {
+            /** Token */
+            token: string;
+            /** Image */
+            image: string;
         };
         /** CardCreate */
         CardCreate: {
@@ -14594,6 +14842,13 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** Count */
+        Count: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+        };
         /** CountOut */
         CountOut: {
             /** Count */
@@ -15782,6 +16037,19 @@ export interface components {
             /** Data Only */
             data_only: boolean;
         };
+        /** DeviceCodeSent */
+        DeviceCodeSent: {
+            /** Sent To */
+            sent_to: string;
+            /** Valid Minutes */
+            valid_minutes: number;
+            /** Resend After */
+            resend_after: number;
+            /** Device */
+            device: string;
+            /** Place */
+            place: string;
+        };
         /** DiagnosisOut */
         DiagnosisOut: {
             /** Kind */
@@ -16088,6 +16356,21 @@ export interface components {
             value: string;
             /** Tone */
             tone: string;
+        };
+        /** FailedView */
+        FailedView: {
+            /** Days */
+            days: number;
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["Attempt"][];
+            /** Top Emails */
+            top_emails: components["schemas"]["Count"][];
+            /** Top Ips */
+            top_ips: components["schemas"]["Count"][];
+            /** Locked */
+            locked: components["schemas"]["LockedUser"][];
         };
         /** FeedbackIn */
         FeedbackIn: {
@@ -18151,6 +18434,18 @@ export interface components {
             /** Can Edit */
             can_edit: boolean;
         };
+        /** LockForm */
+        LockForm: {
+            /** Token */
+            token: string;
+        };
+        /** LockState */
+        LockState: {
+            /** Email */
+            email: string;
+            /** Locked */
+            locked: boolean;
+        };
         /** LockWaitOut */
         LockWaitOut: {
             /** Wait Age Secs */
@@ -18167,6 +18462,19 @@ export interface components {
             blocking_pid: number | null;
             /** Blocking Query */
             blocking_query: string | null;
+        };
+        /** LockedUser */
+        LockedUser: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /** Account */
+            account: string;
+            /** Until */
+            until: string | null;
+            /** By Owner */
+            by_owner: boolean;
         };
         /** LogEntry */
         LogEntry: {
@@ -18188,6 +18496,10 @@ export interface components {
         };
         /** LoginCodeForm */
         LoginCodeForm: {
+            /** Captcha Token */
+            captcha_token?: string | null;
+            /** Captcha Answer */
+            captcha_answer?: string | null;
             /** Email */
             email: string;
             /** Code */
@@ -18197,6 +18509,10 @@ export interface components {
         };
         /** LoginCodeRequest */
         LoginCodeRequest: {
+            /** Captcha Token */
+            captcha_token?: string | null;
+            /** Captcha Answer */
+            captcha_answer?: string | null;
             /** Email */
             email: string;
             /** Portal */
@@ -18262,6 +18578,10 @@ export interface components {
         };
         /** LoginForm */
         LoginForm: {
+            /** Captcha Token */
+            captcha_token?: string | null;
+            /** Captcha Answer */
+            captcha_answer?: string | null;
             /** Email */
             email: string;
             /** Password */
@@ -18275,6 +18595,11 @@ export interface components {
             password: boolean;
             /** Code */
             code: boolean;
+            /**
+             * Captcha
+             * @default false
+             */
+            captcha: boolean;
         };
         /** LowStock */
         LowStock: {
@@ -18380,6 +18705,16 @@ export interface components {
             email_code_available: boolean;
             /** Two Factor On */
             two_factor_on: boolean;
+            /**
+             * App Required
+             * @default false
+             */
+            app_required: boolean;
+            /**
+             * Devices Page On
+             * @default true
+             */
+            devices_page_on: boolean;
             /** Language */
             language: string;
             /** Language Choice */
@@ -18404,7 +18739,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ok" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
+            status: "ok" | "device_check_required" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
             /** Csrf Token */
             csrf_token: string;
             view_as?: components["schemas"]["ViewAsState"] | null;
@@ -18688,6 +19023,23 @@ export interface components {
             dashboard_view?: ("key" | "full") | null;
             /** Dashboard Hidden */
             dashboard_hidden?: ("suppliers" | "inventory" | "partners" | "tickets" | "database" | "month" | "payments" | "log")[] | null;
+        };
+        /** MySession */
+        MySession: {
+            /** Id */
+            id: string;
+            /** Device */
+            device: string;
+            /** Ip */
+            ip: string | null;
+            /** Place */
+            place: string;
+            /** Signed In At */
+            signed_in_at: unknown;
+            /** Last Seen At */
+            last_seen_at: unknown;
+            /** Current */
+            current: boolean;
         };
         /** NetworkForm */
         NetworkForm: {
@@ -23465,6 +23817,201 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** SignInPolicy */
+        SignInPolicy: {
+            /**
+             * App For Admins
+             * @default false
+             */
+            app_for_admins: boolean;
+            /**
+             * Limits
+             * @default true
+             */
+            limits: boolean;
+            /**
+             * Max Failures
+             * @default 5
+             */
+            max_failures: number;
+            /**
+             * Lockout Minutes
+             * @default 15
+             */
+            lockout_minutes: number;
+            /**
+             * Code Minutes
+             * @default 5
+             */
+            code_minutes: number;
+            /**
+             * Codes Per Hour
+             * @default 6
+             */
+            codes_per_hour: number;
+            /**
+             * Captcha
+             * @default false
+             */
+            captcha: boolean;
+            /**
+             * Captcha After
+             * @default 3
+             */
+            captcha_after: number;
+            /**
+             * New Device
+             * @default false
+             */
+            new_device: boolean;
+            /**
+             * New Country
+             * @default true
+             */
+            new_country: boolean;
+            /**
+             * Alerts
+             * @default false
+             */
+            alerts: boolean;
+            /**
+             * Devices Page
+             * @default true
+             */
+            devices_page: boolean;
+            /**
+             * Ip Allowlist
+             * @default false
+             */
+            ip_allowlist: boolean;
+            /** Allowed Ips */
+            allowed_ips?: string[];
+            /**
+             * Admin Timeouts
+             * @default false
+             */
+            admin_timeouts: boolean;
+            /**
+             * Admin Idle Minutes
+             * @default 15
+             */
+            admin_idle_minutes: number;
+            /**
+             * Admin Max Hours
+             * @default 8
+             */
+            admin_max_hours: number;
+            /**
+             * Hide Accounts
+             * @default false
+             */
+            hide_accounts: boolean;
+        };
+        /** SignInPolicyForm */
+        SignInPolicyForm: {
+            /** Password */
+            password: string;
+            /** Code */
+            code?: string | null;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+            policy: components["schemas"]["SignInPolicy"];
+        };
+        /** SignInPolicyOut */
+        SignInPolicyOut: {
+            /**
+             * App For Admins
+             * @default false
+             */
+            app_for_admins: boolean;
+            /**
+             * Limits
+             * @default true
+             */
+            limits: boolean;
+            /**
+             * Max Failures
+             * @default 5
+             */
+            max_failures: number;
+            /**
+             * Lockout Minutes
+             * @default 15
+             */
+            lockout_minutes: number;
+            /**
+             * Code Minutes
+             * @default 5
+             */
+            code_minutes: number;
+            /**
+             * Codes Per Hour
+             * @default 6
+             */
+            codes_per_hour: number;
+            /**
+             * Captcha
+             * @default false
+             */
+            captcha: boolean;
+            /**
+             * Captcha After
+             * @default 3
+             */
+            captcha_after: number;
+            /**
+             * New Device
+             * @default false
+             */
+            new_device: boolean;
+            /**
+             * New Country
+             * @default true
+             */
+            new_country: boolean;
+            /**
+             * Alerts
+             * @default false
+             */
+            alerts: boolean;
+            /**
+             * Devices Page
+             * @default true
+             */
+            devices_page: boolean;
+            /**
+             * Ip Allowlist
+             * @default false
+             */
+            ip_allowlist: boolean;
+            /** Allowed Ips */
+            allowed_ips?: string[];
+            /**
+             * Admin Timeouts
+             * @default false
+             */
+            admin_timeouts: boolean;
+            /**
+             * Admin Idle Minutes
+             * @default 15
+             */
+            admin_idle_minutes: number;
+            /**
+             * Admin Max Hours
+             * @default 8
+             */
+            admin_max_hours: number;
+            /**
+             * Hide Accounts
+             * @default false
+             */
+            hide_accounts: boolean;
+            /** Your Ip */
+            your_ip?: string | null;
         };
         /** SignInStatus */
         SignInStatus: {
@@ -28324,6 +28871,212 @@ export interface operations {
             };
         };
     };
+    device_code_send_api_v1_auth_device_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCodeSent"];
+                };
+            };
+        };
+    };
+    device_code_verify_api_v1_auth_device_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    captcha_api_v1_auth_captcha_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptchaOut"];
+                };
+            };
+        };
+    };
+    lock_check_api_v1_auth_lock_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_account_api_v1_auth_lock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_sessions_api_v1_auth_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySession"][];
+                };
+            };
+        };
+    };
+    end_my_session_api_v1_auth_sessions__handle__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_other_sessions_api_v1_auth_sessions_sign_out_others_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     public_branding_api_v1_branding_public_get: {
         parameters: {
             query?: {
@@ -31545,6 +32298,119 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SecurityState"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_api_v1_system_security_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInPolicyOut"];
+                };
+            };
+        };
+    };
+    set_policy_api_v1_system_security_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInPolicyForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInPolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    failed_attempts_api_v1_system_security_failed_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlock_user_api_v1_system_security_unlock__user_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

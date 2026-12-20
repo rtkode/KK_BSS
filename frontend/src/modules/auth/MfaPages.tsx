@@ -83,9 +83,9 @@ export function MfaSetupPage() {
   const { data: me } = useMe();
   const [method, setMethod] = useState<"app" | "email" | null>(null);
   if (!me) return <AuthShell title={t("mfa.setupTitle")}><Spinner /></AuthShell>;
-  const chosen = method ?? (me.email_code_available ? null : "app");
+  const chosen = me.app_required ? "app" : method ?? (me.email_code_available ? null : "app");
 
-  if (chosen === "app") return <AppSetup onBack={me.email_code_available ? () => setMethod(null) : undefined} />;
+  if (chosen === "app") return <AppSetup onBack={me.email_code_available && !me.app_required ? () => setMethod(null) : undefined} note={me.app_required ? t("mfa.appRequired") : undefined} />;
   if (chosen === "email") return <EmailSetup onBack={() => setMethod(null)} />;
   return (
     <AuthShell title={t("mfa.setupTitle")} subtitle={t("mfa.chooseSubtitle")}>
@@ -107,7 +107,7 @@ function BackLink({ onBack }: { onBack?: () => void }) {
   );
 }
 
-function AppSetup({ onBack }: { onBack?: () => void }) {
+function AppSetup({ onBack, note }: { onBack?: () => void; note?: string }) {
   const t = useT();
   const [code, setCode] = useState("");
   const [qr, setQr] = useState<string | null>(null);
@@ -127,6 +127,7 @@ function AppSetup({ onBack }: { onBack?: () => void }) {
     <AuthShell title={t("mfa.setupTitle")} subtitle={t("mfa.scanSubtitle")}>
       {start.isPending && <Spinner />}
       {start.error && <Alert>{start.error.message}</Alert>}
+      {note && <div className="mb-4"><Alert tone="info">{note}</Alert></div>}
       {start.data && (
         <form className="space-y-4" onSubmit={submit}>
           <div className="flex justify-center rounded-lg border border-slate-200 bg-white p-4">
@@ -214,6 +215,54 @@ function EmailVerify() {
         <CodeField value={code} onChange={setCode} digits={4} />
         {verify.error && <Alert>{verify.error.message}</Alert>}
         <Button type="submit" className="w-full" busy={verify.isPending} disabled={code.length !== 4}>{t("mfa.verify")}</Button>
+      </form>
+    </AuthShell>
+  );
+}
+
+/** A sign-in from a new browser or country: the code we email proves it's the inbox's owner. */
+export function DeviceCheckPage() {
+  const t = useT();
+  const [code, setCode] = useState("");
+  const [wait, setWait] = useState(0);
+  const send = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/auth/device/send")),
+    onSuccess: (r) => setWait(r.resend_after),
+    onError: (e) => { if (recent(e)) setWait(30); },
+  });
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  const verify = useAuthStep(() => call(api.POST("/api/v1/auth/device/verify", { body: { code } })));
+  useOnce(send.mutate);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    verify.mutate(undefined);
+  };
+  return (
+    <AuthShell title={t("device.title")} subtitle={t("device.subtitle")}>
+      <form className="space-y-4" onSubmit={submit}>
+        {send.data && (
+          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {t("device.where", { device: send.data.device, place: send.data.place })}
+          </p>
+        )}
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm">
+          <span className="flex min-w-0 items-center gap-2 text-slate-600">
+            <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+            {send.isPending ? t("mfa.sendingCode") : send.data ? <span className="truncate">{t("device.sentTo", { email: send.data.sent_to })}</span> : t("mfa.noCodeYet")}
+          </span>
+          <button type="button" onClick={() => send.mutate()} disabled={send.isPending || wait > 0}
+            className="shrink-0 font-medium text-brand-ink underline-offset-2 hover:underline disabled:cursor-default disabled:text-slate-400 disabled:no-underline">
+            {wait > 0 ? t("mfa.sendAgainIn", { seconds: wait }) : send.data ? t("mfa.sendAgain") : t("mfa.sendCode")}
+          </button>
+        </div>
+        {send.error && !recent(send.error) && <Alert>{send.error.message}</Alert>}
+        <CodeField value={code} onChange={setCode} />
+        {verify.error && <Alert>{verify.error.message}</Alert>}
+        <Button type="submit" className="w-full" busy={verify.isPending} disabled={code.length !== 6}>{t("device.verify")}</Button>
       </form>
     </AuthShell>
   );

@@ -6,6 +6,7 @@ import { keys } from "@/app/queries";
 import { Alert, Badge, Button, Card, Check, Field, Spinner } from "@/ui";
 import { ConfirmCodeField } from "@/modules/auth/ConfirmCodeField";
 import { useT } from "@/i18n";
+import { FailedSignIns, SignInProtection } from "./SignInProtection";
 
 const KEY = ["system-security"] as const;
 
@@ -64,6 +65,10 @@ export function SecurityPage() {
           </div>
         </form>
       </Card>
+      <div className="mt-6 space-y-6">
+        <SignInProtection />
+        <FailedSignIns />
+      </div>
     </>
   );
 }

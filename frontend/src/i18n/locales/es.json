@@ -113,7 +113,18 @@
     "bad_plan": "Elige un plan.",
     "bad_dates": "La fecha de fin debe ser posterior al inicio.",
     "bad_limit": "Los límites no pueden ser negativos.",
-    "not_partner": "Solo los partners y subpartners necesitan licencia."
+    "not_partner": "Solo los partners y subpartners necesitan licencia.",
+    "account_locked_by_owner": "Esta cuenta se bloqueó desde un correo de inicio de sesión. Pida a su administrador que restablezca su contraseña para desbloquearla.",
+    "captcha_required": "Escriba las letras de la imagen para continuar.",
+    "captcha_wrong": "Esas letras no coinciden con la imagen. Pruebe con la nueva.",
+    "too_many_codes": "Se enviaron demasiados códigos a esta dirección en la última hora. Inténtelo más tarde.",
+    "ip_not_allowed": "Los administradores no pueden iniciar sesión desde esta red. Pida al Super Admin que añada su dirección.",
+    "app_required": "Los administradores deben usar una aplicación de autenticación.",
+    "own_ip_not_listed": "Su propia dirección no está en la lista, así que guardarla le dejaría fuera. Añada primero su dirección.",
+    "lock_link_invalid": "Este enlace ya no es válido. Los enlaces de los correos de inicio de sesión funcionan 14 días.",
+    "devices_page_off": "El Super Admin desactivó esta página.",
+    "no_device_check": "Este inicio de sesión no necesita un código de dispositivo.",
+    "locked_by_owner": "Esta persona bloqueó su propia cuenta. Restablezca su contraseña en Usuarios para desbloquearla."
   },
   "_meta": {
     "name": "Español"
@@ -190,7 +201,10 @@
     "wrongPageNamed": "Tu cuenta inicia sesión en la página de {name}.",
     "goToYourPage": "Ir a tu página de inicio de sesión",
     "unknownPortal": "Esta dirección de inicio de sesión no está en uso",
-    "unknownPortalHint": "Revisa el enlace que recibiste o pide la dirección correcta a la empresa que te dio la cuenta."
+    "unknownPortalHint": "Revisa el enlace que recibiste o pide la dirección correcta a la empresa que te dio la cuenta.",
+    "captchaLabel": "Escriba las letras que ve",
+    "captchaNew": "Mostrar otra imagen",
+    "captchaAlt": "Letras para escribir"
   },
   "password": {
     "title": "Elige una contraseña nueva",
@@ -238,7 +252,8 @@
     "verifyAppSubtitle": "Escribe el código de 6 dígitos de tu app de autenticación.",
     "checkEmailTitle": "Revisa tu correo",
     "checkEmailSubtitle": "Te hemos enviado un código de inicio de sesión de 4 dígitos. Solo sirve una vez y caduca en 10 minutos.",
-    "verify": "Verificar"
+    "verify": "Verificar",
+    "appRequired": "Las cuentas de administrador deben usar una aplicación de autenticación. Los códigos por correo no se aceptan para administradores."
   },
   "gate": {
     "serverDown": "El servidor no responde.",
@@ -306,7 +321,8 @@
       "partner": "Socio",
       "reseller": "Revendedor",
       "platform": "Plataforma"
-    }
+    },
+    "myDevices": "Dispositivos con sesión"
   },
   "customizer": {
     "title": "Personaliza la página de inicio de sesión",
@@ -9268,6 +9284,14 @@
           "twoFactor": {
             "title": "Verificación en dos pasos",
             "body": "Mantenla activada. Desactivarla es solo para desarrollo, y se muestra un aviso mientras esté desactivada."
+          },
+          "protection": {
+            "title": "Protección del inicio de sesión",
+            "body": "Active o desactive cada protección. Para guardar se pide su contraseña."
+          },
+          "failed": {
+            "title": "Inicios de sesión fallidos",
+            "body": "Quién no consigue entrar y desde dónde, y las cuentas bloqueadas."
           }
         }
       },
@@ -10184,6 +10208,20 @@
           "apart": {
             "title": "Consumo que nadie paga",
             "body": "Consumo que no se pudo asociar a un plan ni a un titular de SIM. Queda fuera de los totales."
+          }
+        }
+      },
+      "myDevices": {
+        "title": "Dispositivos con sesión",
+        "summary": "Dónde tiene la sesión iniciada.",
+        "steps": {
+          "intro": {
+            "title": "Dispositivos con sesión",
+            "body": "Cada navegador donde su cuenta tiene la sesión iniciada ahora."
+          },
+          "list": {
+            "title": "Cerrar otras sesiones",
+            "body": "Cierre la sesión en cualquier dispositivo que no reconozca, o en todos menos este."
           }
         }
       }
@@ -14500,5 +14538,99 @@
     "starting": "Empezando…",
     "done": "Publicado. La app en vivo ya usa el código de este equipo.",
     "failed": "La publicación no terminó. La ventana de dev.sh muestra los mensajes completos."
+  },
+  "device": {
+    "title": "Confirme que es usted",
+    "subtitle": "Está iniciando sesión desde un dispositivo o lugar nuevo, así que le enviamos un código por correo.",
+    "sentTo": "Código enviado a {email}",
+    "where": "{device} · {place}",
+    "verify": "Continuar"
+  },
+  "lockAccount": {
+    "title": "Bloquear su cuenta",
+    "intro": "¿Bloquear la cuenta {email}?",
+    "explain": "Se cerrarán al instante todas las sesiones abiertas y nadie podrá iniciar sesión, usted incluido, hasta que un administrador restablezca su contraseña.",
+    "button": "Bloquear mi cuenta",
+    "done": "Su cuenta está bloqueada",
+    "doneText": "Se cerraron todas las sesiones. Pida a su administrador que restablezca su contraseña para volver a entrar.",
+    "already": "Esta cuenta ya está bloqueada."
+  },
+  "devices": {
+    "title": "Dispositivos con sesión iniciada",
+    "subtitle": "Dónde tiene la sesión iniciada ahora. Cierre la sesión en lo que no reconozca.",
+    "thisDevice": "Este dispositivo",
+    "signOut": "Cerrar sesión",
+    "signOutOthers": "Cerrar sesión en los demás dispositivos",
+    "signedIn": "Inició sesión {when}",
+    "lastSeen": "Última actividad {when}",
+    "onlyThis": "Solo tiene la sesión iniciada aquí.",
+    "done": "Sesión cerrada."
+  },
+  "signinSec": {
+    "title": "Protección del inicio de sesión",
+    "subtitle": "Cada protección se puede activar o desactivar para toda la plataforma.",
+    "save": "Guardar cambios",
+    "saved": "Guardado.",
+    "confirmTitle": "Confirme con su contraseña",
+    "unsaved": "Tiene cambios sin guardar.",
+    "appForAdmins": "Aplicación de autenticación para administradores",
+    "appForAdminsText": "Los Super Admin y los administradores de socios y revendedores deben usar una aplicación de autenticación. Un código por correo ya no cuenta para ellos, porque quien lea su correo tendría los dos pasos.",
+    "limits": "Límites de intentos",
+    "limitsText": "Las contraseñas o códigos erróneos bloquean la cuenta un tiempo, los códigos por correo caducan pronto y sirven una vez, y solo se envían unos cuantos por hora.",
+    "maxFailures": "Intentos erróneos antes de bloquear",
+    "lockoutMinutes": "Bloquear durante (minutos)",
+    "codeMinutes": "Duración de los códigos (minutos)",
+    "codesPerHour": "Códigos por hora, por persona",
+    "captcha": "Comprobación con imagen (CAPTCHA)",
+    "captchaText": "Tras varios fallos desde la misma dirección o para el mismo correo, la página pide escribir las letras de una imagen.",
+    "captchaAfter": "Pedirla tras estos fallos",
+    "newDevice": "Comprobación de dispositivo nuevo",
+    "newDeviceText": "Iniciar sesión desde un navegador que la persona nunca usó pide antes un código por correo (salvo que ya se pida la aplicación de autenticación), y recibe un correo \"¿Fue usted?\" con el botón Bloquear mi cuenta.",
+    "newCountry": "Un navegador conocido en un país nuevo también cuenta como nuevo",
+    "alerts": "Avisos de inicio de sesión",
+    "alertsText": "Todos reciben un correo cada vez que inician sesión, con el botón Bloquear mi cuenta.",
+    "devicesPage": "Página de dispositivos con sesión",
+    "devicesPageText": "Cada persona ve dónde tiene la sesión iniciada (menú de la cuenta > Dispositivos con sesión) y puede cerrar las demás.",
+    "ipList": "Lista de direcciones de administradores",
+    "ipListText": "Los administradores solo pueden iniciar sesión desde estas direcciones o rangos. No afecta a los demás usuarios.",
+    "ipListField": "Direcciones o rangos, uno por línea",
+    "yourIp": "Su dirección ahora: {ip}",
+    "addMine": "Añadir mi dirección",
+    "timeouts": "Sesiones más cortas para administradores",
+    "timeoutsText": "Los administradores salen antes cuando están inactivos, y tras un tiempo fijo aunque estén activos.",
+    "idleMinutes": "Cierre por inactividad (minutos)",
+    "maxHours": "Cerrar tras (horas)",
+    "hide": "Ocultar qué cuentas existen",
+    "hideText": "La página que pide primero el correo ofrece contraseña y código para cualquier dirección, y una cuenta bloqueada responde como cualquier otra hasta que la contraseña es correcta.",
+    "lockedOut": "¿Se quedó fuera? En el servidor ejecute: python -m app.cli security-reset"
+  },
+  "failedSignIns": {
+    "title": "Inicios de sesión fallidos",
+    "subtitle": "Últimos {days} días: contraseñas y códigos erróneos, accesos rechazados y dispositivos nuevos.",
+    "total": "Eventos",
+    "topEmails": "Correos más intentados",
+    "topIps": "Direcciones más activas",
+    "locked": "Cuentas bloqueadas",
+    "noneLocked": "No hay cuentas bloqueadas.",
+    "byOwner": "Bloqueada por la persona",
+    "until": "hasta {when}",
+    "unlock": "Desbloquear",
+    "recent": "Últimos eventos",
+    "none": "Nada en este periodo.",
+    "when": "Cuándo",
+    "what": "Qué",
+    "email": "Correo",
+    "from": "Desde",
+    "actions": {
+      "auth_login_failed": "Contraseña o código erróneo",
+      "auth_login_locked": "Intento en una cuenta bloqueada",
+      "auth_mfa_failed": "Código de doble factor erróneo",
+      "auth_captcha_failed": "Letras de la imagen erróneas",
+      "auth_device_check_failed": "Código de dispositivo nuevo erróneo",
+      "auth_login_ip_refused": "Administrador desde una dirección fuera de la lista",
+      "auth_login_code_refused": "Código pedido, no enviado",
+      "auth_locked_by_owner": "Bloqueada por la persona",
+      "auth_new_device": "Dispositivo nuevo"
+    }
   }
 }

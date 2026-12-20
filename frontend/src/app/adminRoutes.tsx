@@ -52,6 +52,7 @@ import { MyRateCardPage } from "@/modules/network/MyRateCardPage";
 import { ResellersPage } from "@/modules/network/ResellersPage";
 import { DatabasePage } from "@/modules/system/database/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
+import { MyDevicesPage } from "@/modules/me/MyDevicesPage";
 import { SettingsHomePage } from "@/modules/system/SettingsHomePage";
 import { MenuPage } from "@/modules/system/MenuPage";
 import { ComingSoonPage } from "@/modules/system/ComingSoonPage";
@@ -87,6 +88,7 @@ export const adminRoutes = (
     <Route path="settings/appearance" element={<Need any={["branding.view"]}><AppearancePage /></Need>} />
     <Route path="settings/branding" element={<Need any={["branding.view"]}><BrandingPage /></Need>} />
     <Route path="me/appearance" element={<MyAppearancePage />} />
+    <Route path="me/devices" element={<MyDevicesPage />} />
     <Route path="view-as" element={<Need any={["tenants.view_as"]}><ViewAsPage /></Need>} />
     <Route path="audit" element={<Need any={["audit.view"]}><AuditPage /></Need>} />
     <Route path="network" element={<Need any={["tenants.view"]}><NetworkPage /></Need>} />

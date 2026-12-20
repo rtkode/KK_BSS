@@ -113,7 +113,18 @@
     "bad_plan": "Pick a plan.",
     "bad_dates": "The end date must come after the start.",
     "bad_limit": "Limits can't be negative.",
-    "not_partner": "Only partners and sub-partners need a license."
+    "not_partner": "Only partners and sub-partners need a license.",
+    "account_locked_by_owner": "This account was locked from a sign-in email. Ask your administrator to reset your password to unlock it.",
+    "captcha_required": "Type the letters in the picture to continue.",
+    "captcha_wrong": "Those letters don't match the picture. Try the new one.",
+    "too_many_codes": "Too many codes were sent to this address in the last hour. Try again later.",
+    "ip_not_allowed": "Admins can't sign in from this network. Ask the Super Admin to add its address.",
+    "app_required": "Admins must use an authenticator app.",
+    "own_ip_not_listed": "Your own address isn't in the list, so saving it would lock you out. Add your address first.",
+    "lock_link_invalid": "This link isn't valid any more. Links in sign-in emails work for 14 days.",
+    "devices_page_off": "The Super Admin switched this page off.",
+    "no_device_check": "This sign-in doesn't need a device code.",
+    "locked_by_owner": "This person locked their own account. Reset their password in Users to unlock it."
   },
   "_meta": {
     "name": "English"
@@ -190,7 +201,10 @@
     "wrongPageNamed": "Your account signs in on the {name} sign-in page.",
     "goToYourPage": "Go to your sign-in page",
     "unknownPortal": "This sign-in address isn't in use",
-    "unknownPortalHint": "Check the link you were given, or ask the company that gave you your account for the right address."
+    "unknownPortalHint": "Check the link you were given, or ask the company that gave you your account for the right address.",
+    "captchaLabel": "Type the letters you see",
+    "captchaNew": "Show another picture",
+    "captchaAlt": "Letters to type"
   },
   "password": {
     "title": "Choose a new password",
@@ -238,7 +252,8 @@
     "verifyAppSubtitle": "Enter the 6-digit code from your authenticator app.",
     "checkEmailTitle": "Check your email",
     "checkEmailSubtitle": "We've sent you a 4-digit sign-in code. It works once and expires in 10 minutes.",
-    "verify": "Verify"
+    "verify": "Verify",
+    "appRequired": "Admin accounts must use an authenticator app. Codes by email are not accepted for admins."
   },
   "gate": {
     "serverDown": "The server isn't responding.",
@@ -306,7 +321,8 @@
       "partner": "Partner",
       "reseller": "Reseller",
       "platform": "Platform"
-    }
+    },
+    "myDevices": "Signed-in devices"
   },
   "customizer": {
     "title": "Customize the sign-in page",
@@ -8990,6 +9006,14 @@
           "twoFactor": {
             "title": "Two-factor sign-in",
             "body": "Keep it on. Switching it off is meant only for development, and a reminder shows while it's off."
+          },
+          "protection": {
+            "title": "Sign-in protection",
+            "body": "Switch each protection on or off. Saving asks for your password."
+          },
+          "failed": {
+            "title": "Failed sign-ins",
+            "body": "Who is failing to sign in and from where, and the accounts that are locked."
           }
         }
       },
@@ -9906,6 +9930,20 @@
           "apart": {
             "title": "Usage nobody is billed for",
             "body": "Usage that could not be matched to a plan or SIM holder. It is kept out of the totals."
+          }
+        }
+      },
+      "myDevices": {
+        "title": "Signed-in devices",
+        "summary": "Where you're signed in.",
+        "steps": {
+          "intro": {
+            "title": "Signed-in devices",
+            "body": "Every browser where your account is signed in now."
+          },
+          "list": {
+            "title": "Sign out others",
+            "body": "Sign out any device you don't recognise, or all of them except this one."
           }
         }
       }
@@ -13921,5 +13959,99 @@
     "starting": "Starting…",
     "done": "Published. The live app now runs this computer's code.",
     "failed": "Publishing didn't finish. The dev.sh window shows the full messages."
+  },
+  "device": {
+    "title": "Confirm it's you",
+    "subtitle": "You're signing in from a new device or place, so we emailed you a code.",
+    "sentTo": "Code sent to {email}",
+    "where": "{device} · {place}",
+    "verify": "Continue"
+  },
+  "lockAccount": {
+    "title": "Lock your account",
+    "intro": "Lock the account {email}?",
+    "explain": "Everyone signed in to it is signed out at once, and nobody can sign in, you included, until an administrator resets your password.",
+    "button": "Lock my account",
+    "done": "Your account is locked",
+    "doneText": "Everyone was signed out. Contact your administrator to reset your password and get back in.",
+    "already": "This account is already locked."
+  },
+  "devices": {
+    "title": "Signed-in devices",
+    "subtitle": "Where your account is signed in right now. Sign out anything you don't recognise.",
+    "thisDevice": "This device",
+    "signOut": "Sign out",
+    "signOutOthers": "Sign out all other devices",
+    "signedIn": "Signed in {when}",
+    "lastSeen": "Last active {when}",
+    "onlyThis": "You're signed in only here.",
+    "done": "Signed out."
+  },
+  "signinSec": {
+    "title": "Sign-in protection",
+    "subtitle": "Each protection can be switched on or off for the whole platform.",
+    "save": "Save changes",
+    "saved": "Saved.",
+    "confirmTitle": "Confirm with your password",
+    "unsaved": "You have changes that aren't saved.",
+    "appForAdmins": "Authenticator app for admins",
+    "appForAdminsText": "Super Admins, partner admins and reseller admins must use an authenticator app. A code by email no longer counts for them, because whoever reads their mailbox would then hold both steps.",
+    "limits": "Attempt limits",
+    "limitsText": "Wrong passwords or codes lock the account for a while, emailed codes expire quickly and work once, and only so many codes go out an hour.",
+    "maxFailures": "Wrong tries before locking",
+    "lockoutMinutes": "Lock for (minutes)",
+    "codeMinutes": "Codes last (minutes)",
+    "codesPerHour": "Codes per hour, per person",
+    "captcha": "Picture check (CAPTCHA)",
+    "captchaText": "After a few failures from the same address or for the same email, the sign-in page asks to type letters from a picture.",
+    "captchaAfter": "Ask after this many failures",
+    "newDevice": "New device check",
+    "newDeviceText": "Signing in from a browser the person never used asks for a code by email first (unless an authenticator app is asked anyway), and they get a \"Was this you?\" email with a Lock my account button.",
+    "newCountry": "A known browser in a new country also counts as new",
+    "alerts": "Sign-in alerts",
+    "alertsText": "Everyone gets an email each time they sign in, with a Lock my account button.",
+    "devicesPage": "Signed-in devices page",
+    "devicesPageText": "People see where they're signed in (account menu > Signed-in devices) and can sign out the others.",
+    "ipList": "Admin address list",
+    "ipListText": "Admins can sign in only from these addresses or ranges. Other users aren't affected.",
+    "ipListField": "Addresses or ranges, one per line",
+    "yourIp": "Your address now: {ip}",
+    "addMine": "Add my address",
+    "timeouts": "Shorter admin sessions",
+    "timeoutsText": "Admins are signed out sooner when idle, and after a fixed time even when active.",
+    "idleMinutes": "Idle sign-out (minutes)",
+    "maxHours": "Sign out after (hours)",
+    "hide": "Hide which accounts exist",
+    "hideText": "The email-first page offers both password and code for every address, and a locked account answers like any other until the password is right. People then pick the way they use.",
+    "lockedOut": "Locked out? On the server, run: python -m app.cli security-reset"
+  },
+  "failedSignIns": {
+    "title": "Failed sign-ins",
+    "subtitle": "Last {days} days: wrong passwords and codes, refused sign-ins and new devices.",
+    "total": "Events",
+    "topEmails": "Most tried emails",
+    "topIps": "Most active addresses",
+    "locked": "Locked accounts",
+    "noneLocked": "No account is locked.",
+    "byOwner": "Locked by the person",
+    "until": "until {when}",
+    "unlock": "Unlock",
+    "recent": "Latest events",
+    "none": "Nothing in this period.",
+    "when": "When",
+    "what": "What",
+    "email": "Email",
+    "from": "From",
+    "actions": {
+      "auth_login_failed": "Wrong password or code",
+      "auth_login_locked": "Tried a locked account",
+      "auth_mfa_failed": "Wrong two-factor code",
+      "auth_captcha_failed": "Wrong picture letters",
+      "auth_device_check_failed": "Wrong new-device code",
+      "auth_login_ip_refused": "Admin from an address not on the list",
+      "auth_login_code_refused": "Code asked for, not sent",
+      "auth_locked_by_owner": "Locked by the person",
+      "auth_new_device": "New device"
+    }
   }
 }

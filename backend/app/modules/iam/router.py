@@ -185,7 +185,8 @@ def _user_out(db: DbDep, u: User) -> UserOut:
         password_login=u.password_login,
         email_login=u.email_login,
         require_two_step=u.require_two_step,
-        locked=u.locked_until is not None and u.locked_until > utcnow(),
+        locked=(u.locked_until is not None and u.locked_until > utcnow())
+        or u.self_locked_at is not None,
         last_login_at=u.last_login_at,
         created_at=u.created_at,
         roles=[RoleRef(id=r.id, key=r.key, name=r.name) for r in roles],
@@ -408,6 +409,7 @@ def reset_password(
     user.must_change_password = True
     user.failed_login_count = 0
     user.locked_until = None
+    user.self_locked_at = None  # locked from a sign-in email: the new password unlocks
     sessions.end_other_sessions(db, user.id, None)
     audit.record(
         db,

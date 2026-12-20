@@ -130,6 +130,9 @@ class User(TimestampMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     password_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Set when the person used "Lock my account" from a sign-in email. Nobody signs in until an
+    # admin resets the password (which unlocks).
+    self_locked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     # The language this person reads the app and their emails in (None: the account's default).
     language: Mapped[str | None] = mapped_column(String(10), nullable=True)
     # This person's own look: {"theme", "font_body", "font_heading"}; a missing or None value
@@ -297,12 +300,34 @@ class AuthSession(Base):
     user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # How this session signed in: "password" or "code" (emailed code). None = before 0087.
     login_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Signed in from a browser (or country) this person never used: a code by email is needed
+    # before anything else (Settings > Security > New device check).
+    device_check: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # "View as partner": while set, the session sees the app as this account (and, if set, as
     # this one user of it) does, read-only. See services/view_as.
     view_tenant_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
     view_user_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
     view_started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     view_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class UserDevice(Base):
+    """A browser someone signed in from, known by a long-lived cookie (only its hash here)."""
+
+    __tablename__ = "user_devices"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUIDBin, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    __table_args__ = (UniqueConstraint("user_id", "token_hash", name="uq_user_devices_token"),)
 
 
 class AuditLog(Base):
