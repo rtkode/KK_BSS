@@ -14588,7 +14588,27 @@
     "again": "Reintentar",
     "starting": "Empezando…",
     "done": "Publicado. La app en vivo ya usa el código de este equipo.",
-    "failed": "La publicación no terminó. La ventana de dev.sh muestra los mensajes completos."
+    "failed": "La publicación no terminó. La ventana de dev.sh muestra los mensajes completos.",
+    "staged": {
+      "menu": "Publicar",
+      "title": "Publicar en desarrollo",
+      "intro": "Copia el código de este ordenador al sitio de desarrollo ({target}) y lo reinicia allí. El sitio en vivo no cambia: revisa primero desarrollo y luego ponlo en vivo abajo.",
+      "live": "Desarrollo ahora:",
+      "what1": "Compila aquí la app de administración, hace una copia de seguridad de la base de datos de desarrollo, copia la API y la app, aplica los cambios de base de datos y reinicia la API de desarrollo. Tarda unos minutos.",
+      "what2": "Desarrollo tiene su propia copia de los datos; no se copia nada de tu base de datos local y el sitio en vivo no se toca.",
+      "what3": "Los correos, las campañas y las importaciones de archivos de proveedores están desactivados en desarrollo, así que las pruebas no llegan a clientes reales.",
+      "sure": "Sí, actualizar el sitio de desarrollo con el código de este ordenador",
+      "go": "Publicar en desarrollo",
+      "done": "Publicado en desarrollo. Revísalo allí y luego ponlo en vivo abajo."
+    },
+    "promote": {
+      "title": "Poner en vivo",
+      "intro": "Copia exactamente la versión que corre en desarrollo al sitio en vivo, tras una copia de seguridad de la base de datos en vivo. No se toma nada de este ordenador.",
+      "liveNow": "En vivo ahora:",
+      "sure": "He revisado esta versión en desarrollo y quiero ponerla en vivo",
+      "go": "Poner en vivo",
+      "done": "Hecho. El sitio en vivo ya ejecuta la versión que revisaste en desarrollo."
+    }
   },
   "device": {
     "title": "Confirme que es usted",

@@ -9,6 +9,9 @@ POST answers 404.
 "Publish to live" works the same way: when aws/live.conf exists on this computer, dev.sh
 writes publish.json, and a file "publish-request" makes it run deploy/live/publish.sh, which
 copies this computer's code to the live server and restarts it there (the live data stays).
+With a development site in aws/live.conf (DEV_DOMAIN) publish goes to development, and dev.sh
+also writes promote.json: "promote-request" makes it run deploy/live/promote.sh --yes, which
+copies the version checked on development to live.
 """
 
 import json
@@ -106,22 +109,24 @@ class PublishStatus(BaseModel):
     published_commit: str = ""
     published_at: int | None = None
     log: list[str] = []
+    # Publish goes to a development site first; promote makes its version live.
+    staged: bool = False
 
 
-def _publish_folder(settings: Settings) -> Path | None:
+def _publish_folder(settings: Settings, job: str = "publish") -> Path | None:
     d = settings.dev_tools_dir
     if not d:
         return None
     p = Path(d)
-    return p if (p / "publish.json").is_file() else None
+    return p if (p / f"{job}.json").is_file() else None
 
 
-def _read_publish(settings: Settings) -> PublishStatus:
-    folder = _publish_folder(settings)
+def _read_publish(settings: Settings, job: str = "publish") -> PublishStatus:
+    folder = _publish_folder(settings, job)
     if folder is None:
         return PublishStatus(enabled=False, state="off")
     try:
-        raw = json.loads((folder / "publish.json").read_text("utf-8"))
+        raw = json.loads((folder / f"{job}.json").read_text("utf-8"))
     except (OSError, ValueError):
         raw = {"state": "idle"}
     state = raw.get("state")
@@ -140,10 +145,11 @@ def _read_publish(settings: Settings) -> PublishStatus:
         at=num("at"),
         published_commit=str(raw.get("published_commit") or ""),
         published_at=num("published_at"),
+        staged=(folder / "promote.json").is_file(),
     )
     if out.state in ("publishing", "failed"):
         try:
-            lines = (folder / "publish.log").read_text("utf-8", errors="replace").splitlines()
+            lines = (folder / f"{job}.log").read_text("utf-8", errors="replace").splitlines()
             out.log = [ln[:300] for ln in lines[-30:]]
         except OSError:
             pass
@@ -161,7 +167,26 @@ def start_publish(ctx: AdminCtx, settings: SettingsDep) -> PublishStatus:
     if folder is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     now = _read_publish(settings)
-    if now.state == "publishing" or _read(settings).state in ("updating", "restarting"):
+    busy = now.state == "publishing" or _read_publish(settings, "promote").state == "publishing"
+    if busy or _read(settings).state in ("updating", "restarting"):
         raise HTTPException(status.HTTP_409_CONFLICT, "publish_running")
     (folder / "publish-request").write_text(str(int(time.time())), "utf-8")
+    return now
+
+
+@router.get("/promote", response_model=PublishStatus)
+def promote_status(ctx: AdminCtx, settings: SettingsDep) -> PublishStatus:
+    return _read_publish(settings, "promote")
+
+
+@router.post("/promote", response_model=PublishStatus, status_code=status.HTTP_202_ACCEPTED)
+def start_promote(ctx: AdminCtx, settings: SettingsDep) -> PublishStatus:
+    """Make the development site's version live (only with a development site)."""
+    folder = _publish_folder(settings, "promote")
+    if folder is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    now = _read_publish(settings, "promote")
+    if now.state == "publishing" or _read_publish(settings).state == "publishing":
+        raise HTTPException(status.HTTP_409_CONFLICT, "publish_running")
+    (folder / "promote-request").write_text(str(int(time.time())), "utf-8")
     return now

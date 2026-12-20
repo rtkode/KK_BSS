@@ -35,21 +35,26 @@ cd "$ROOT"
 # it (exec) when the pull changed it, so new buttons such as "Publish to live" appear.
 SELF_SUM="$(cksum < "$ROOT/dev.sh")"
 mkdir -p "$DEV"
-rm -f "$DEV/update-request" "$DEV/publish-request"
+rm -f "$DEV/update-request" "$DEV/publish-request" "$DEV/promote-request"
 LOG="$DEV/update.log"
 
 # "Publish to live" shows only when this computer knows the live server (aws/live.conf).
 # publish.json keeps the last publish; a publish cut off by Ctrl+C is shown as stopped.
-if [ -f aws/live.conf ]; then
-  if [ -f "$DEV/publish.json" ]; then
-    grep -q '"state":"publishing"' "$DEV/publish.json" && sed -i.bak 's/"state":"publishing"/"state":"failed"/; s/"error":""/"error":"Stopped before it finished."/' "$DEV/publish.json" \
-      && rm -f "$DEV/publish.json.bak"
+# With a development site (DEV_DOMAIN in aws/live.conf) publish goes there and promote.json
+# adds "Make live" (deploy/live/promote.sh).
+has_dev() { grep -q '^ *DEV_DOMAIN=[^ ]' aws/live.conf 2>/dev/null; }
+for job in publish promote; do
+  if [ -f aws/live.conf ] && { [ "$job" = publish ] || has_dev; }; then
+    if [ -f "$DEV/$job.json" ]; then
+      grep -q '"state":"publishing"' "$DEV/$job.json" && sed -i.bak 's/"state":"publishing"/"state":"failed"/; s/"error":""/"error":"Stopped before it finished."/' "$DEV/$job.json" \
+        && rm -f "$DEV/$job.json.bak"
+    else
+      echo '{"state":"idle"}' > "$DEV/$job.json"
+    fi
   else
-    echo '{"state":"idle"}' > "$DEV/publish.json"
+    rm -f "$DEV/$job.json"
   fi
-else
-  rm -f "$DEV/publish.json"
-fi
+done
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; echo "==> $*" >> "$LOG"; }
 
@@ -160,6 +165,17 @@ while true; do
     [ -f "$DEV/publish.json" ] || echo '{"state":"idle"}' > "$DEV/publish.json"
   else
     rm -f "$DEV/publish.json"
+  fi
+  if has_dev; then
+    [ -f "$DEV/promote.json" ] || echo '{"state":"idle"}' > "$DEV/promote.json"
+  else
+    rm -f "$DEV/promote.json"
+  fi
+  if [ -f "$DEV/promote-request" ]; then
+    rm -f "$DEV/promote-request"
+    if KK_PUBLISH_STATUS="$DEV/promote.json" ./deploy/live/promote.sh --yes 2>&1 | tee "$DEV/promote.log"; then :; fi
+    grep -q '"state":"publishing"' "$DEV/promote.json" 2>/dev/null \
+      && sed -i.bak 's/"state":"publishing"/"state":"failed"/' "$DEV/promote.json" && rm -f "$DEV/promote.json.bak"
   fi
   if [ -f "$DEV/publish-request" ]; then
     rm -f "$DEV/publish-request"

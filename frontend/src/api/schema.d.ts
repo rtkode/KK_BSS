@@ -1538,6 +1538,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Promote Status */
+        get: operations["promote_status_api_v1_dev_promote_get"];
+        put?: never;
+        /**
+         * Start Promote
+         * @description Make the development site's version live (only with a development site).
+         */
+        post: operations["start_promote_api_v1_dev_promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/license/check": {
         parameters: {
             query?: never;
@@ -21162,6 +21183,11 @@ export interface components {
              * @default []
              */
             log: string[];
+            /**
+             * Staged
+             * @default false
+             */
+            staged: boolean;
         };
         /** QueriesOut */
         QueriesOut: {
@@ -31324,6 +31350,46 @@ export interface operations {
         };
     };
     start_publish_api_v1_dev_publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishStatus"];
+                };
+            };
+        };
+    };
+    promote_status_api_v1_dev_promote_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishStatus"];
+                };
+            };
+        };
+    };
+    start_promote_api_v1_dev_promote_post: {
         parameters: {
             query?: never;
             header?: never;

@@ -3966,6 +3966,47 @@
         }
       }
     },
+    "/api/v1/dev/promote": {
+      "get": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Promote Status",
+        "operationId": "promote_status_api_v1_dev_promote_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Start Promote",
+        "description": "Make the development site's version live (only with a development site).",
+        "operationId": "start_promote_api_v1_dev_promote_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/license/check": {
       "post": {
         "tags": [
@@ -67510,6 +67551,11 @@
             "type": "array",
             "title": "Log",
             "default": []
+          },
+          "staged": {
+            "type": "boolean",
+            "title": "Staged",
+            "default": false
           }
         },
         "type": "object",
