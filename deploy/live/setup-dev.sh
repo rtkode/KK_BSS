@@ -39,7 +39,7 @@ free_mb=$(df -Pm ~ | awk 'NR==2{print $4}')
 
 set -a; . "$HOME/$LIVE_DIR/.env"; set +a
 LIVE_DB="$DB_NAME"; LIVE_USER_DB="$DB_USER"; LIVE_PW="$DB_PASSWORD"
-DEV_PW="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)"
+DEV_PW="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 28)-Kq7_"  # MySQL's password policy wants a symbol
 my() { MYSQL_PWD="$ROOTPW" mysql -uroot -h127.0.0.1 "$@"; }
 
 echo "--> Databases kkbss_dev and kkbss_dev_sandbox, user kkbss_dev"
