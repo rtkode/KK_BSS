@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Branding, Tenant
+from app.services import tenancy
 from app.services.tenancy import visible_tenant_ids
 
 FIELDS = ("logo_file", "logo_dark_file", "favicon_file", "login_bg_file")
@@ -60,7 +61,8 @@ def hand_down(
     shows the old one as a copy (never set its own) shows the new one."""
     if old == new or old is None:
         return
-    below = [t for t in visible_tenant_ids(db, tenant_id) if t != tenant_id]
+    with tenancy.unlimited(db):  # account-wide: not limited to the user's partners
+        below = [t for t in visible_tenant_ids(db, tenant_id) if t != tenant_id]
     if not below:
         return
     for b in db.scalars(select(Branding).where(Branding.tenant_id.in_(below))):

@@ -138,6 +138,9 @@ class User(TimestampMixin, Base):
     # This person's own look: {"theme", "font_body", "font_heading"}; a missing or None value
     # follows the account's appearance.
     appearance: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # Which partners below their account this person may work with (services/partner_access):
+    # None = all of them; a list of tenant ids = only those (and everything below each one).
+    partner_scope: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
     tenant: Mapped[Tenant] = relationship(lazy="joined")
 

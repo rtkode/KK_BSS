@@ -977,12 +977,14 @@ def _settings_out(
     s = svc.settings_for(db, tid)
     handler = db.get(Tenant, svc.handler_for(db, tid))
     from app.models import ChatBot, TenantTree
+    from app.services.tenancy import limit_clause
 
     below: list[AccountHandling] = []
     rows = db.execute(
         select(Tenant, TenantTree.depth)
         .join(TenantTree, TenantTree.descendant_id == Tenant.id)
         .where(TenantTree.ancestor_id == tid, TenantTree.depth > 0)
+        .where(limit_clause(db, tid, Tenant.id))
         .order_by(TenantTree.depth, Tenant.name)
     ).all()
     opens = dict(

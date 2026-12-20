@@ -171,7 +171,8 @@ def _tree(viewer: Tenant, tenants: dict[uuid.UUID, Tenant]) -> list[Tenant]:
     kids: dict[uuid.UUID | None, list[Tenant]] = {}
     for t in tenants.values():
         if t.id != viewer.id and t.type is not TenantType.PLATFORM:
-            kids.setdefault(t.parent_id, []).append(t)
+            # A partner picked further down (limited user) hangs straight under the viewer.
+            kids.setdefault(t.parent_id if t.parent_id in tenants else viewer.id, []).append(t)
     out = [viewer]
 
     def walk(pid: uuid.UUID) -> None:

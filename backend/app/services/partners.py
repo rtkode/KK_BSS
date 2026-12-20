@@ -60,10 +60,12 @@ class PartnerRuleError(ValueError):
 
 
 def descendants(db: Session, tenant_id: uuid.UUID, *, include_self: bool = True) -> list[uuid.UUID]:
+    from app.services.tenancy import limited
+
     stmt = select(TenantTree.descendant_id).where(TenantTree.ancestor_id == tenant_id)
     if not include_self:
         stmt = stmt.where(TenantTree.depth > 0)
-    return list(db.scalars(stmt))
+    return limited(db, tenant_id, db.scalars(stmt))
 
 
 def levels(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:

@@ -55,6 +55,7 @@ from app.services import (
     audit,
     branding_images,
     iam,
+    partner_access,
     partner_rates,
     partners,
     resellers,
@@ -67,7 +68,7 @@ from app.services import (
 from app.services import business_types as btypes
 from app.services import suppliers as supplier_svc
 from app.services.media import MediaError, media_url, save_image
-from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
+from app.services.tenancy import TenantRuleError, ancestor_ids, can_access, limit_clause
 
 router = APIRouter(prefix="/partners", tags=["partners"])
 
@@ -777,7 +778,11 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             code=db.scalar(select(TenantProfile.code).where(TenantProfile.tenant_id == c.id)),
             logo_url=media_url(c.logo_file),
         )
-        for c in db.scalars(select(Tenant).where(Tenant.parent_id == t.id).order_by(Tenant.name))
+        for c in db.scalars(
+            select(Tenant)
+            .where(Tenant.parent_id == t.id, limit_clause(db, ctx.user.tenant_id, Tenant.id))
+            .order_by(Tenant.name)
+        )
     ]
     platform = _is_platform(db, ctx)
     return PartnerDetail(
@@ -890,6 +895,7 @@ def options(db: DbDep, ctx: ViewCtx) -> PartnerOptions:
         select(Tenant, TenantTree.depth)
         .join(TenantTree, TenantTree.descendant_id == Tenant.id)
         .where(TenantTree.ancestor_id == ctx.user.tenant_id, Tenant.type != TenantType.RESELLER)
+        .where(limit_clause(db, ctx.user.tenant_id, Tenant.id))
         .order_by(TenantTree.depth, Tenant.name)
     ).all()
     parents = []
@@ -927,6 +933,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
         select(Tenant, TenantTree.depth)
         .join(TenantTree, TenantTree.descendant_id == Tenant.id)
         .where(TenantTree.ancestor_id == ctx.user.tenant_id)
+        .where(limit_clause(db, ctx.user.tenant_id, Tenant.id))
         .order_by(TenantTree.depth, Tenant.name)
     ).all()
     ids = [t.id for t, _ in rows]
@@ -1060,6 +1067,7 @@ def start_partner(form: BasicsIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> P
     except (TenantRuleError, tenants.ModuleRuleError) as exc:
         db.rollback()
         raise _bad(str(exc)) from None
+    partner_access.after_create(db, ctx.user, child)  # a limited user keeps their new partner
     child.status = TenantStatus.ONBOARDING
     pp = db.get(TenantProfile, parent.id)
     db.add(

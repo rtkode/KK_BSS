@@ -16,7 +16,7 @@ from app.core.config import Settings
 from app.core.database import Database
 from app.models import AuthSession, Tenant, User
 from app.models.base import utcnow
-from app.services import mail, security, sessions, signin_policy, view_as
+from app.services import mail, partner_access, security, sessions, signin_policy, view_as
 from app.services.audit import RequestMeta
 from app.services.tenancy import can_access
 
@@ -129,6 +129,8 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
         sent = request.headers.get("x-csrf-token", "")
         if not secrets.compare_digest(sent, active.session.csrf_token):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf_failed")
+    # Limit this request to the partners the user may work with (None: all below).
+    partner_access.apply(db, active.user)
     permissions = sessions.user_permissions(db, active.user)
     two_factor_on = security.two_factor_enabled(db)
     roles = sessions.user_role_keys(db, active.user)

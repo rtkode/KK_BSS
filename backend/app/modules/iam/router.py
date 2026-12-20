@@ -19,13 +19,14 @@ from app.models import (
     RolePermission,
     Tenant,
     TenantTree,
+    TenantType,
     User,
     UserRole,
     UserStatus,
 )
 from app.models.base import utcnow
-from app.services import audit, iam, screens, security, sessions
-from app.services.tenancy import can_access
+from app.services import audit, iam, partner_access, screens, security, sessions
+from app.services.tenancy import can_access, limit_clause, limit_for
 
 router = APIRouter(tags=["users and roles"])
 
@@ -57,6 +58,25 @@ class UserOut(BaseModel):
     last_login_at: datetime | None
     created_at: datetime
     roles: list[RoleRef]
+    # Partners below their account this user may work with; None = all of them.
+    partner_ids: list[uuid.UUID] | None = None
+    partner_names: list[str] = []
+
+
+class PartnerScopeIn(BaseModel):
+    """all=True: every partner below the user's account. Else only partner_ids (and everything
+    below each), plus the user's own account."""
+
+    all: bool = True
+    partner_ids: list[uuid.UUID] = []
+
+
+class PartnerChoiceOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    type: TenantType
+    parent_id: uuid.UUID | None
+    depth: int
 
 
 class UserCreate(BaseModel):
@@ -67,6 +87,7 @@ class UserCreate(BaseModel):
     password_login: bool = True
     email_login: bool = False
     require_two_step: bool = False
+    partner_scope: PartnerScopeIn | None = None  # left out: all partners
 
 
 class UserCreated(BaseModel):
@@ -82,6 +103,7 @@ class UserUpdate(BaseModel):
     password_login: bool | None = None
     email_login: bool | None = None
     require_two_step: bool | None = None
+    partner_scope: PartnerScopeIn | None = None
 
 
 class UserUpdated(UserOut):
@@ -190,7 +212,22 @@ def _user_out(db: DbDep, u: User) -> UserOut:
         last_login_at=u.last_login_at,
         created_at=u.created_at,
         roles=[RoleRef(id=r.id, key=r.key, name=r.name) for r in roles],
+        partner_ids=(picked := partner_access.chosen(u)),
+        partner_names=[t.name for t in db.scalars(select(Tenant).where(Tenant.id.in_(picked)))]
+        if picked
+        else [],
     )
+
+
+def _scope_in(
+    db: DbDep, ctx: SessionContext, tenant_id: uuid.UUID, form: PartnerScopeIn | None
+) -> list[str] | None:
+    """The partner choice checked and as stored (422 when it isn't allowed)."""
+    picked = None if form is None or form.all else form.partner_ids
+    try:
+        return partner_access.clean(db, tenant_id, picked, limit_for(db, ctx.user.tenant_id))
+    except partner_access.PartnerAccessError as exc:
+        raise _bad(exc) from None
 
 
 def _user_in_scope(db: DbDep, ctx: SessionContext, user_id: uuid.UUID) -> User:
@@ -203,6 +240,9 @@ def _user_in_scope(db: DbDep, ctx: SessionContext, user_id: uuid.UUID) -> User:
 def _guard_peer(db: DbDep, ctx: SessionContext, user: User) -> None:
     """You may manage a user only if you hold every permission they hold."""
     if sessions.user_permissions(db, user) - ctx.grantable:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "user_outranks_you")
+    # Nor someone who reaches partners you can't.
+    if not partner_access.within(db, user, limit_for(db, ctx.user.tenant_id)):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "user_outranks_you")
 
 
@@ -222,6 +262,7 @@ def list_users(
         stmt = stmt.join(TenantTree, TenantTree.descendant_id == User.tenant_id).where(
             TenantTree.ancestor_id == tenant.id
         )
+        stmt = stmt.where(limit_clause(db, tenant.id, User.tenant_id))
     else:
         stmt = stmt.where(User.tenant_id == tenant.id)
     return [_user_out(db, u) for u in db.scalars(stmt.order_by(User.email).limit(500))]
@@ -232,6 +273,7 @@ def create_user(
     form: UserCreate, db: DbDep, meta: MetaDep, ctx: UsersManage, mailer: MailerDep
 ) -> UserCreated:
     tenant = tenant_in_scope(db, ctx, form.tenant_id)
+    scope = _scope_in(db, ctx, tenant.id, form.partner_scope)
     try:
         user, password = iam.create_user(
             db,
@@ -246,6 +288,8 @@ def create_user(
         )
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
+    user.partner_scope = scope
+    db.flush()
     out = _user_out(db, user)
     audit.record(
         db,
@@ -260,6 +304,7 @@ def create_user(
             "email": user.email,
             "roles": [r.key for r in out.roles],
             "login": _login_summary(user),
+            "partners": out.partner_names if out.partner_ids is not None else "all",
         },
     )
     if password is None:
@@ -277,6 +322,18 @@ def create_user(
             {"temporary_password": password, "invited_by": ctx.user.email},
         )
     return UserCreated(user=out, temporary_password=password, emailed=emailed)
+
+
+@router.get("/partner-access/choices", response_model=list[PartnerChoiceOut])
+def partner_choices(
+    db: DbDep, ctx: UsersView, tenant_id: Annotated[uuid.UUID | None, Query()] = None
+) -> list[PartnerChoiceOut]:
+    """Partners below an account that its users can be limited to (what the caller reaches)."""
+    tenant = tenant_in_scope(db, ctx, tenant_id)
+    return [
+        PartnerChoiceOut(id=c.id, name=c.name, type=c.type, parent_id=c.parent_id, depth=c.depth)
+        for c in partner_access.choices(db, tenant.id)
+    ]
 
 
 @router.get("/users/{user_id}", response_model=UserOut)
@@ -307,13 +364,17 @@ def update_user(
 ) -> UserUpdated:
     user = _user_in_scope(db, ctx, user_id)
     is_self = user.id == ctx.user.id
-    if is_self and (form.status is not None or form.role_ids is not None):
+    if is_self and (
+        form.status is not None or form.role_ids is not None or form.partner_scope is not None
+    ):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "cannot_change_own_access")
     if not is_self:
         _guard_peer(db, ctx, user)
     before = _user_out(db, user)
     if form.full_name is not None:
         user.full_name = form.full_name.strip()
+    if form.partner_scope is not None:
+        user.partner_scope = _scope_in(db, ctx, user.tenant_id, form.partner_scope)
     if form.status is not None and form.status is not user.status:
         user.status = form.status
         if form.status is not UserStatus.ACTIVE:
@@ -352,6 +413,7 @@ def update_user(
             "full_name": before.full_name,
             "status": before.status.value,
             "roles": sorted(r.key for r in before.roles),
+            "partners": before.partner_names if before.partner_ids is not None else "all",
             "login": [
                 n
                 for n, on in (
@@ -366,6 +428,7 @@ def update_user(
             "full_name": after.full_name,
             "status": after.status.value,
             "roles": sorted(r.key for r in after.roles),
+            "partners": after.partner_names if after.partner_ids is not None else "all",
             "login": _login_summary(user),
         },
     )

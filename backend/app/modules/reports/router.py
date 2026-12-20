@@ -553,8 +553,10 @@ def meta(db: DbDep, ctx: ViewCtx) -> ReportsMeta:
     ]  # fmt: skip
     # Tree order: each account followed by the ones below it.
     kids: dict[uuid.UUID | None, list[ReportAccount]] = {}
+    shown = {a.id for a in accounts}
     for a in accounts:
-        kids.setdefault(a.parent_id, []).append(a)
+        # A user limited to a partner further down sees it straight under their own account.
+        kids.setdefault(a.parent_id if a.parent_id in shown else viewer.id, []).append(a)
     ordered: list[ReportAccount] = []
 
     def walk(pid: uuid.UUID | None) -> None:

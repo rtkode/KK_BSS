@@ -283,15 +283,22 @@ def scope_tenants(db: Session, viewer_id: uuid.UUID) -> tuple[dict[uuid.UUID, Te
                                                               dict[uuid.UUID, int]]:  # fmt: skip
     rows = db.execute(select(TenantTree.descendant_id, TenantTree.depth)
                       .where(TenantTree.ancestor_id == viewer_id)).tuples().all()  # fmt: skip
+    from app.services.tenancy import limit_for
+
     depth = dict(rows)
+    allowed = limit_for(db, viewer_id)
+    if allowed is not None:
+        depth = {k: v for k, v in depth.items() if k in allowed}
     tenants = {t.id: t for t in db.scalars(select(Tenant).where(
         Tenant.id.in_(list(depth) or [uuid.uuid4()])))}  # fmt: skip
     return tenants, depth
 
 
 def branch(db: Session, tenant_id: uuid.UUID) -> set[uuid.UUID]:
-    return set(db.scalars(select(TenantTree.descendant_id)
-                          .where(TenantTree.ancestor_id == tenant_id)))  # fmt: skip
+    from app.services.tenancy import limited
+
+    return set(limited(db, tenant_id, db.scalars(select(TenantTree.descendant_id)
+                       .where(TenantTree.ancestor_id == tenant_id))))  # fmt: skip
 
 
 @dataclass
