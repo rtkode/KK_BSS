@@ -233,6 +233,9 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert not q["ok"] and q["reason"] == "unknown_code" and q["final"] == 230.99
     pre = c.options(f"{STORE}/stores/{slug}", headers={"Origin": "null"})
     assert pre.status_code == 204 and pre.headers["access-control-allow-origin"] == "*"
+    # Signed-in customer calls send a Bearer token: the sandboxed page (origin null) must be
+    # allowed to send it, or the browser blocks the call ("Failed to fetch").
+    assert "authorization" in pre.headers["access-control-allow-headers"]
 
     # Its own domain, through the storefront server (picked by Host).
     page = c.get("/_storefront/", headers={"host": "shop.nova.example"})

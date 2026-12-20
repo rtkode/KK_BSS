@@ -414,7 +414,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response = await call_next(request)
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-        response.headers["Access-Control-Allow-Headers"] = "content-type"
+        response.headers["Access-Control-Allow-Headers"] = "authorization, content-type"
         response.headers["Access-Control-Max-Age"] = "600"
         response.headers.setdefault("Cache-Control", "no-store")
         return response
