@@ -14030,7 +14030,27 @@
     "again": "Try again",
     "starting": "Starting…",
     "done": "Published. The live app now runs this computer's code.",
-    "failed": "Publishing didn't finish. The dev.sh window shows the full messages."
+    "failed": "Publishing didn't finish. The dev.sh window shows the full messages.",
+    "staged": {
+      "menu": "Publish",
+      "title": "Publish to development",
+      "intro": "Copies the code on this computer to the development site ({target}) and restarts it there. Live doesn't change: check development first, then make it live below.",
+      "live": "Development now:",
+      "what1": "Builds the admin app here, backs up the development database, copies the API and admin app, applies database changes and restarts the development API. Takes a few minutes.",
+      "what2": "Development has its own copy of the data; nothing from your local database is copied, and live isn't touched.",
+      "what3": "Emails, campaigns and supplier file imports are off on development, so testing doesn't reach real customers.",
+      "sure": "Yes, update the development site with this computer's code",
+      "go": "Publish to development",
+      "done": "Published to development. Check it there, then make it live below."
+    },
+    "promote": {
+      "title": "Make live",
+      "intro": "Copies exactly the version running on development to the live site, after a live database backup. Nothing comes from this computer.",
+      "liveNow": "Live now:",
+      "sure": "I checked this version on development and want it live",
+      "go": "Make live",
+      "done": "Done. Live now runs the version you checked on development."
+    }
   },
   "device": {
     "title": "Confirm it's you",

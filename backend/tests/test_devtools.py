@@ -76,3 +76,35 @@ def test_publish_button_only_with_live_conf(
     (dev / "publish.json").write_text(json.dumps({"state": "idle"}))
     (dev / "status.json").write_text(json.dumps({"state": "updating"}))
     assert admin.post(PUBLISH).status_code == 409
+
+
+PROMOTE = "/api/v1/dev/promote"
+
+
+def test_promote_only_with_development_site(
+    admin: Session, settings: Settings, tmp_path: Path
+) -> None:
+    dev = tmp_path / ".dev"
+    dev.mkdir()
+    (dev / "status.json").write_text(json.dumps({"state": "idle"}))
+    (dev / "publish.json").write_text(json.dumps({"state": "idle"}))
+    settings.dev_tools_dir = str(dev)
+    # No development site in aws/live.conf (no promote.json): publish goes straight to live.
+    assert admin.get(PUBLISH).json()["staged"] is False
+    assert admin.get(PROMOTE).json()["enabled"] is False
+    assert admin.post(PROMOTE).status_code == 404
+
+    # With one, publish goes to development and "Make live" asks dev.sh to promote.
+    (dev / "promote.json").write_text(json.dumps({"state": "idle"}))
+    assert admin.get(PUBLISH).json()["staged"] is True
+    assert admin.post(PROMOTE).status_code == 202
+    assert (dev / "promote-request").is_file()
+
+    # Never while a publish or a promote runs.
+    (dev / "publish.json").write_text(json.dumps({"state": "publishing"}))
+    assert admin.post(PROMOTE).status_code == 409
+    assert admin.post(PUBLISH).status_code == 409
+    (dev / "publish.json").write_text(json.dumps({"state": "idle"}))
+    (dev / "promote.json").write_text(json.dumps({"state": "publishing", "step": "Copying"}))
+    assert admin.post(PUBLISH).status_code == 409
+    assert admin.get(PROMOTE).json()["step"] == "Copying"

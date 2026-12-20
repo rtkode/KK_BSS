@@ -1,17 +1,11 @@
 #!/usr/bin/env bash
-# Publish this computer's code to the live server: the admin app, the API and its database
-# changes (migrations). The live server's data, settings (.env), uploads and shops stay as
-# they are. Run it here (./deploy/live/publish.sh) or press "Publish to live" in the admin
-# app while ./dev.sh runs.
+# Publish this computer's code: the admin app, the API and its database changes (migrations).
+# With a development site in aws/live.conf (DEV_DOMAIN) it goes to development only; check it
+# there, then ./deploy/live/promote.sh copies exactly that to live. Without one it goes to live.
+# Each site's data, settings (.env), uploads and shops stay as they are. Run it here
+# (./deploy/live/publish.sh) or press "Publish" in the admin app while ./dev.sh runs.
 #
-# Settings: aws/live.conf (never committed), for example
-#   LIVE_HOST=3.25.118.87
-#   LIVE_USER=ec2-user
-#   LIVE_KEY=aws/kk_saas_new.pem           # path from the repo root, or absolute
-#   LIVE_BACKEND_DIR=kkbss/backend          # under the server user's home
-#   LIVE_WEB_DIR=/usr/share/nginx/kkbss     # where nginx serves the admin app from
-#   LIVE_SERVICE=kkbss-api                  # systemd service of the API
-#   LIVE_URL=http://3.25.118.87             # checked after the restart
+# Settings: aws/live.conf (never committed), described in deploy/live/env.sh.
 #
 # Options: --dry-run shows what would be copied and changes nothing on the server.
 # With KK_PUBLISH_STATUS=<file> it writes its progress there as JSON (dev.sh does that).
@@ -34,6 +28,7 @@ fi
 
 TARGET=""
 status() {  # state step error
+  local TARGET="${TARGET_LABEL:-$TARGET}"
   [ -n "$STATUS_FILE" ] || return 0
   local pc="$PREV_COMMIT" pa="${PREV_AT:-null}"
   if [ "$1" = done ]; then pc="$COMMIT"; pa="$(date +%s)"; fi
@@ -45,21 +40,22 @@ step() { printf '\n\033[1;35m==> %s\033[0m\n' "$1"; status publishing "$1"; }
 fail() { echo "Publish stopped: $1" >&2; status failed "" "$1"; exit 1; }
 
 [ -f "$CONF" ] || fail "No settings file aws/live.conf on this computer."
-# shellcheck disable=SC1090
-. "$CONF"
-: "${LIVE_HOST:?}" "${LIVE_USER:=ec2-user}" "${LIVE_KEY:?}"
-: "${LIVE_BACKEND_DIR:=kkbss/backend}" "${LIVE_WEB_DIR:=/usr/share/nginx/kkbss}"
-: "${LIVE_SERVICE:=kkbss-api}" "${LIVE_URL:=http://$LIVE_HOST}"
-case "$LIVE_KEY" in /*) ;; *) LIVE_KEY="$ROOT/$LIVE_KEY" ;; esac
+# shellcheck source=deploy/live/env.sh
+. "$ROOT/deploy/live/env.sh" || fail "aws/live.conf is incomplete."
 [ -f "$LIVE_KEY" ] || fail "The server key $LIVE_KEY isn't on this computer."
-chmod 600 "$LIVE_KEY" 2>/dev/null || true
-TARGET="$LIVE_USER@$LIVE_HOST"
 
-SSH_OPTS=(-i "$LIVE_KEY" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new)
-remote() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
-RSYNC_SSH="ssh ${SSH_OPTS[*]}"
+# With a development site (DEV_DOMAIN in aws/live.conf) every publish goes there first; live
+# changes only through promote.sh, which copies exactly what was checked on development.
+if [ -n "$DEV_DOMAIN" ]; then
+  SITE=development; B_DIR="$DEV_BACKEND_DIR"; W_DIR="$DEV_WEB_DIR"; SVC="$DEV_SERVICE"; API="$DEV_API"; URL="$DEV_URL"
+  BACKUPS="kkbss-dev/publish-backups"
+else
+  SITE=live; B_DIR="$LIVE_BACKEND_DIR"; W_DIR="$LIVE_WEB_DIR"; SVC="$LIVE_SERVICE"; API="$LIVE_API"; URL="$LIVE_URL"
+  BACKUPS="kkbss/publish-backups"
+fi
+TARGET_LABEL="$SITE ($URL)"
 
-step "Checking the live server ($TARGET)"
+step "Checking the server ($TARGET, $SITE site)"
 echo "Key: $LIVE_KEY"
 out="$(remote "echo connected" 2>&1)"
 if [ "$out" != connected ]; then
@@ -72,23 +68,18 @@ if [ "$out" != connected ]; then
     *) fail "Couldn't sign in to $TARGET: $(echo "$out" | tail -1 | tr -d '\"')" ;;
   esac
 fi
-remote "test -f ~/$LIVE_BACKEND_DIR/.env" \
-  || fail "Signed in to $LIVE_HOST, but the server has no ~/$LIVE_BACKEND_DIR/.env (the app folder on the server)."
+remote "test -f ~/$B_DIR/.env" \
+  || fail "Signed in to $LIVE_HOST, but the server has no ~/$B_DIR/.env (the $SITE app folder; for development run deploy/live/setup-dev.sh once)."
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "Note: this computer has uncommitted changes; they are published too."
 fi
-echo "Publishing: $COMMIT"
+echo "Publishing to the $SITE site: $COMMIT"
 
-# Only code: the server's .env, its Python packages, data folders and logs stay as they are.
-BACKEND_EXCLUDES=(--exclude .env --exclude '.env.*' --exclude .venv --exclude /instance/
-  --exclude /media/ --exclude /storefronts/ --exclude /backups/ --exclude __pycache__/
-  --exclude .pytest_cache/ --exclude .mypy_cache/ --exclude .ruff_cache/ --exclude node_modules/
-  --exclude '*.log' --exclude package-lock.json --exclude tests/ --exclude .DS_Store)
 
 if [ "$DRY" = 1 ]; then
   step "Dry run: backend files that would change"
-  rsync -azn --delete -i "${BACKEND_EXCLUDES[@]}" -e "$RSYNC_SSH" backend/ "$TARGET:$LIVE_BACKEND_DIR/" | head -50
+  rsync -azn --delete -i "${BACKEND_EXCLUDES[@]}" -e "$RSYNC_SSH" backend/ "$TARGET:$B_DIR/" | head -50
   echo "(dry run: nothing changed)"; status idle; exit 0
 fi
 
@@ -97,37 +88,42 @@ step "Building the admin app"
   || fail "Building the admin app failed (nothing was changed on the server)."
 [ -f frontend/dist/index.html ] || fail "The admin app build has no index.html."
 
-step "Backing up the live database"
-remote "cd ~/$LIVE_BACKEND_DIR && set -a && . ./.env && set +a && mkdir -p ~/kkbss/publish-backups \
+step "Backing up the $SITE database"
+remote "cd ~/$B_DIR && set -a && . ./.env && set +a && mkdir -p ~/$BACKUPS \
   && MYSQL_PWD=\"\$DB_PASSWORD\" mysqldump --single-transaction --no-tablespaces -h \"\${DB_HOST:-127.0.0.1}\" \
-     -P \"\${DB_PORT:-3306}\" -u \"\$DB_USER\" \"\$DB_NAME\" | gzip > ~/kkbss/publish-backups/before-\$(date +%Y%m%d-%H%M%S).sql.gz \
-  && ls -1t ~/kkbss/publish-backups/*.sql.gz | tail -n +6 | xargs -r rm -f" \
-  || fail "Backing up the live database failed (nothing was changed on the server)."
+     -P \"\${DB_PORT:-3306}\" -u \"\$DB_USER\" \"\$DB_NAME\" | gzip > ~/$BACKUPS/before-\$(date +%Y%m%d-%H%M%S).sql.gz \
+  && ls -1t ~/$BACKUPS/*.sql.gz | tail -n +6 | xargs -r rm -f" \
+  || fail "Backing up the $SITE database failed (nothing was changed on the server)."
 
 step "Copying the API code"
-rsync -az --delete "${BACKEND_EXCLUDES[@]}" -e "$RSYNC_SSH" backend/ "$TARGET:$LIVE_BACKEND_DIR/" \
+rsync -az --delete "${BACKEND_EXCLUDES[@]}" -e "$RSYNC_SSH" backend/ "$TARGET:$B_DIR/" \
   || fail "Copying the API code failed."
 
 step "Updating packages and the database"
-remote "cd ~/$LIVE_BACKEND_DIR && export PATH=\$HOME/.local/bin:\$HOME/.cargo/bin:\$PATH \
+remote "cd ~/$B_DIR && export PATH=\$HOME/.local/bin:\$HOME/.cargo/bin:\$PATH \
   && uv sync --no-dev --frozen && uv run python -m app.cli migrate" \
-  || fail "Updating packages or the database on the server failed. A backup from just before is in ~/kkbss/publish-backups."
+  || fail "Updating packages or the database on the server failed. A backup from just before is in ~/$BACKUPS."
 
 step "Restarting the API"
-remote "sudo systemctl restart $LIVE_SERVICE" || fail "Restarting $LIVE_SERVICE failed."
+remote "sudo systemctl restart $SVC" || fail "Restarting $SVC failed."
 
 step "Copying the admin app"
-rsync -az --delete --exclude .DS_Store --rsync-path="sudo rsync" -e "$RSYNC_SSH" frontend/dist/ "$TARGET:$LIVE_WEB_DIR/" \
+rsync -az --delete --exclude .DS_Store --rsync-path="sudo rsync" -e "$RSYNC_SSH" frontend/dist/ "$TARGET:$W_DIR/" \
   || fail "Copying the admin app failed."
 
-step "Checking the live app"
+step "Checking the $SITE app"
 ok=0
 for _ in $(seq 1 30); do
-  if remote "curl -fsS -m 5 http://127.0.0.1:8000/api/v1/health >/dev/null"; then ok=1; break; fi
+  if remote "curl -fsS -m 5 http://$API/api/v1/health >/dev/null"; then ok=1; break; fi
   sleep 2
 done
-[ "$ok" = 1 ] || fail "The API didn't come back after the restart. On the server: sudo journalctl -u $LIVE_SERVICE -n 80"
+[ "$ok" = 1 ] || fail "The API didn't come back after the restart. On the server: sudo journalctl -u $SVC -n 80"
 
 echo
-echo "Published $COMMIT to $LIVE_URL"
-status done "Published"
+# Which code this site runs, for promote.sh and the admin app's publish window.
+printf '%s\n%s\n' "$COMMIT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | remote "cat > ~/$B_DIR/.release" || true
+
+echo
+echo "Published $COMMIT to the $SITE site: $URL"
+[ "$SITE" = development ] && echo "Check it there, then make it live with: ./deploy/live/promote.sh"
+status done "Published to $SITE"
