@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from typing import Any
 
-from sqlalchemy import insert, literal, select
+from sqlalchemy import insert, literal, select, true
 from sqlalchemy.orm import Session
 
 from app.models import Tenant, TenantStatus, TenantTree, TenantType
@@ -74,10 +77,61 @@ def create_tenant(
     return tenant
 
 
+# ---------------------------------------------------------------- partner access limit
+#
+# A user may be limited to some partners below their account (users.partner_scope, see
+# services/partner_access). For the request's database session the limit is kept in db.info:
+# (the user's tenant id, the tenant ids they may reach). Every "my account and below" helper
+# (visible_tenant_ids, can_access, partners.descendants, finance.scope_tenants) asked about that
+# tenant returns only the allowed ones. Questions about any other tenant are not touched.
+
+_LIMIT_KEY = "kk_partner_limit"
+
+
+def set_limit(db: Session, viewer_id: uuid.UUID, allowed: Iterable[uuid.UUID] | None) -> None:
+    if allowed is None:
+        db.info.pop(_LIMIT_KEY, None)
+    else:
+        db.info[_LIMIT_KEY] = (viewer_id, frozenset(allowed))
+
+
+def limit_for(db: Session, tenant_id: uuid.UUID) -> frozenset[uuid.UUID] | None:
+    """The tenants the signed-in user may reach when `tenant_id` is their own account and they
+    are limited to some partners; None means no limit."""
+    held = db.info.get(_LIMIT_KEY)
+    if held is None or held[0] != tenant_id:
+        return None
+    return held[1]  # type: ignore[no-any-return]
+
+
+@contextmanager
+def unlimited(db: Session) -> Iterator[None]:
+    """Run account-wide bookkeeping (not what the user is shown) without the user's limit."""
+    held = db.info.pop(_LIMIT_KEY, None)
+    try:
+        yield
+    finally:
+        if held is not None:
+            db.info[_LIMIT_KEY] = held
+
+
+def limited(db: Session, tenant_id: uuid.UUID, ids: Iterable[uuid.UUID]) -> list[uuid.UUID]:
+    allowed = limit_for(db, tenant_id)
+    return list(ids) if allowed is None else [i for i in ids if i in allowed]
+
+
+def limit_clause(db: Session, tenant_id: uuid.UUID, column: Any) -> Any:
+    """A WHERE condition keeping rows whose tenant column the user may reach."""
+    allowed = limit_for(db, tenant_id)
+    return true() if allowed is None else column.in_(list(allowed) or [uuid.uuid4()])
+
+
 def visible_tenant_ids(db: Session, tenant_id: uuid.UUID) -> list[uuid.UUID]:
     """The tenant itself and all of its descendants, at any depth."""
-    return list(
-        db.scalars(select(TenantTree.descendant_id).where(TenantTree.ancestor_id == tenant_id))
+    return limited(
+        db,
+        tenant_id,
+        db.scalars(select(TenantTree.descendant_id).where(TenantTree.ancestor_id == tenant_id)),
     )
 
 
@@ -92,6 +146,9 @@ def ancestor_ids(db: Session, tenant_id: uuid.UUID) -> list[uuid.UUID]:
 
 
 def can_access(db: Session, viewer_tenant_id: uuid.UUID, target_tenant_id: uuid.UUID) -> bool:
+    allowed = limit_for(db, viewer_tenant_id)
+    if allowed is not None:
+        return target_tenant_id in allowed
     return (
         db.scalar(
             select(TenantTree.depth).where(

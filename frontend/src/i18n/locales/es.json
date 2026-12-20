@@ -1262,6 +1262,27 @@
       "codeOnlyCreated": "{name} inicia sesión con un código de un solo uso enviado a {email}. No se creó ninguna contraseña.",
       "welcomeSent": "Se envió un correo de bienvenida que explica cómo iniciar sesión.",
       "welcomeNotSent": "No hay servidor de correo configurado; dígale que elija \"Enviarme un código\" en la página de acceso."
+    },
+    "partners": {
+      "title": "Acceso a partners",
+      "hint": "Con qué partners puede ver y trabajar esta persona. Su propia cuenta siempre está incluida.",
+      "all": "Todos los partners",
+      "allHint": "Todos los partners de abajo, también los que se añadan después.",
+      "some": "Solo partners elegidos",
+      "someHint": "Elige partners. Un partner incluye todo lo que está debajo.",
+      "search": "Buscar partners",
+      "included": "Incluido con {name}",
+      "noneChosen": "Ningún partner elegido: solo verá su propia cuenta.",
+      "noMatch": "Ningún partner coincide.",
+      "save": "Guardar acceso a partners",
+      "saved": "Acceso a partners guardado.",
+      "allShort": "Todos los partners",
+      "ownOnly": "Solo su cuenta",
+      "reseller": "Revendedor",
+      "selectAll": "Elegir todos los mostrados",
+      "clear": "Quitar",
+      "picked_one": "{count} partner elegido",
+      "picked_other": "{count} partners elegidos"
     }
   },
   "roles": {

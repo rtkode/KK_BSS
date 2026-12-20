@@ -1262,6 +1262,27 @@
       "codeOnlyCreated": "{name} signs in with a one-time code sent to {email}. No password was created.",
       "welcomeSent": "A welcome email explaining how to sign in was sent.",
       "welcomeNotSent": "No mail server is set up, so tell them to choose \"Email me a code\" on the sign-in page."
+    },
+    "partners": {
+      "title": "Partner access",
+      "hint": "Which partners this person can see and work with. Their own account is always included.",
+      "all": "All partners",
+      "allHint": "Every partner below, including ones added later.",
+      "some": "Only chosen partners",
+      "someHint": "Pick partners. A partner includes everything below it.",
+      "search": "Search partners",
+      "included": "Included with {name}",
+      "noneChosen": "No partner chosen: they will see only their own account.",
+      "noMatch": "No partner matches.",
+      "save": "Save partner access",
+      "saved": "Partner access saved.",
+      "allShort": "All partners",
+      "ownOnly": "Own account only",
+      "reseller": "Reseller",
+      "selectAll": "Choose all shown",
+      "clear": "Clear",
+      "picked_one": "{count} partner chosen",
+      "picked_other": "{count} partners chosen"
     }
   },
   "roles": {

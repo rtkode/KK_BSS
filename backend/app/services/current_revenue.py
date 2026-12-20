@@ -29,6 +29,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, aliased
 
 from app.models import RatedCharge, StoreOrder, Tenant, TenantType
+from app.services import tenancy
 from app.services.media import media_url
 
 SOURCES = ("usage", "adjustment")
@@ -173,6 +174,10 @@ def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
     currency = max(by_cur, key=lambda c: by_cur[c]) if by_cur else "USD"
 
     kinds = {t.id: t.type for t in db.scalars(select(Tenant).where(Tenant.parent_id == me.id))}
+    # A user limited to some partners sees only those partners' figures.
+    allowed = tenancy.limit_for(db, me.id)
+    if allowed is not None:
+        rows = [r for r in rows if r[0] is None or r[0] in allowed]
     children: dict[uuid.UUID, Bucket] = {}
     own, unmatched, total = Bucket(), Bucket(), Bucket()
     for child, no_seller, iso2, d, unit, cur, qty, rev, cost, n, miss_cost, miss_rev in rows:
@@ -200,7 +205,8 @@ def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
 
     # Every account straight below is shown, also those with no usage yet this month.
     below = {t.id: t for t in db.scalars(select(Tenant).where(
-        Tenant.parent_id == me.id, Tenant.type != TenantType.RESELLER))}  # fmt: skip
+        Tenant.parent_id == me.id, Tenant.type != TenantType.RESELLER,
+        tenancy.limit_clause(db, me.id, Tenant.id)))}  # fmt: skip
     for cid in children:
         if cid not in below and (t := db.get(Tenant, cid)) is not None:
             below[cid] = t

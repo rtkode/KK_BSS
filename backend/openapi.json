@@ -2318,6 +2318,61 @@
         }
       }
     },
+    "/api/v1/partner-access/choices": {
+      "get": {
+        "tags": [
+          "users and roles"
+        ],
+        "summary": "Partner Choices",
+        "description": "Partners below an account that its users can be limited to (what the caller reaches).",
+        "operationId": "partner_choices_api_v1_partner_access_choices_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerChoiceOut"
+                  },
+                  "title": "Response Partner Choices Api V1 Partner Access Choices Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}": {
       "get": {
         "tags": [
@@ -60446,6 +60501,11 @@
             "title": "Hidden Screens",
             "default": []
           },
+          "partner_limited": {
+            "type": "boolean",
+            "title": "Partner Limited",
+            "default": false
+          },
           "accounts": {
             "items": {
               "$ref": "#/components/schemas/MyAccount"
@@ -63521,6 +63581,47 @@
         ],
         "title": "PartOut"
       },
+      "PartnerChoiceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TenantType"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "parent_id",
+          "depth"
+        ],
+        "title": "PartnerChoiceOut"
+      },
       "PartnerContact": {
         "properties": {
           "role": {
@@ -64803,6 +64904,27 @@
           "created_at"
         ],
         "title": "PartnerRow"
+      },
+      "PartnerScopeIn": {
+        "properties": {
+          "all": {
+            "type": "boolean",
+            "title": "All",
+            "default": true
+          },
+          "partner_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Partner Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "PartnerScopeIn",
+        "description": "all=True: every partner below the user's account. Else only partner_ids (and everything\nbelow each), plus the user's own account."
       },
       "PartnerStock": {
         "properties": {
@@ -87888,6 +88010,16 @@
             "type": "boolean",
             "title": "Require Two Step",
             "default": false
+          },
+          "partner_scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerScopeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -88015,6 +88147,29 @@
             },
             "type": "array",
             "title": "Roles"
+          },
+          "partner_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Ids"
+          },
+          "partner_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Partner Names",
+            "default": []
           }
         },
         "type": "object",
@@ -88118,6 +88273,16 @@
               }
             ],
             "title": "Require Two Step"
+          },
+          "partner_scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerScopeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -88212,6 +88377,29 @@
             },
             "type": "array",
             "title": "Roles"
+          },
+          "partner_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Ids"
+          },
+          "partner_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Partner Names",
+            "default": []
           },
           "temporary_password": {
             "anyOf": [

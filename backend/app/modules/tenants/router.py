@@ -22,9 +22,9 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.services import audit, iam, mail, resellers, tenants
+from app.services import audit, iam, mail, partner_access, resellers, tenants
 from app.services.media import media_url
-from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
+from app.services.tenancy import TenantRuleError, ancestor_ids, can_access, limit_clause
 
 router = APIRouter(prefix="/tenants", tags=["tenants"])
 
@@ -173,6 +173,7 @@ def list_tenants(db: DbDep, ctx: ViewCtx) -> list[TenantOut]:
         select(Tenant, TenantTree.depth)
         .join(TenantTree, TenantTree.descendant_id == Tenant.id)
         .where(TenantTree.ancestor_id == ctx.user.tenant_id)
+        .where(limit_clause(db, ctx.user.tenant_id, Tenant.id))
         .order_by(TenantTree.depth, Tenant.name)
     )
     return [_out(t, d) for t, d in rows]
@@ -200,6 +201,7 @@ def create_tenant(
             slug=slug,
             modules=set(form.modules),
         )
+        partner_access.after_create(db, ctx.user, child)  # a limited user keeps their new partner
         admin_email = admin_password = None
         admin_name = ""
         if form.admin_email:

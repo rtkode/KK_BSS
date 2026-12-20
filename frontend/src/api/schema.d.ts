@@ -926,6 +926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partner-access/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partner Choices
+         * @description Partners below an account that its users can be limited to (what the caller reaches).
+         */
+        get: operations["partner_choices_api_v1_partner_access_choices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}": {
         parameters: {
             query?: never;
@@ -18994,6 +19014,11 @@ export interface components {
              */
             hidden_screens: string[];
             /**
+             * Partner Limited
+             * @default false
+             */
+            partner_limited: boolean;
+            /**
              * Accounts
              * @default []
              */
@@ -19924,6 +19949,21 @@ export interface components {
             /** Outside Coverage */
             outside_coverage: string[];
         };
+        /** PartnerChoiceOut */
+        PartnerChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["TenantType"];
+            /** Parent Id */
+            parent_id: string | null;
+            /** Depth */
+            depth: number;
+        };
         /** PartnerContact */
         PartnerContact: {
             /**
@@ -20316,6 +20356,23 @@ export interface components {
             /** Stages */
             stages?: components["schemas"]["StageOut"][];
             figures?: components["schemas"]["PartnerFigures"];
+        };
+        /**
+         * PartnerScopeIn
+         * @description all=True: every partner below the user's account. Else only partner_ids (and everything
+         *     below each), plus the user's own account.
+         */
+        PartnerScopeIn: {
+            /**
+             * All
+             * @default true
+             */
+            all: boolean;
+            /**
+             * Partner Ids
+             * @default []
+             */
+            partner_ids: string[];
         };
         /** PartnerStock */
         PartnerStock: {
@@ -27530,6 +27587,7 @@ export interface components {
              * @default false
              */
             require_two_step: boolean;
+            partner_scope?: components["schemas"]["PartnerScopeIn"] | null;
         };
         /** UserCreated */
         UserCreated: {
@@ -27584,6 +27642,13 @@ export interface components {
             created_at: string;
             /** Roles */
             roles: components["schemas"]["RoleRef"][];
+            /** Partner Ids */
+            partner_ids?: string[] | null;
+            /**
+             * Partner Names
+             * @default []
+             */
+            partner_names: string[];
         };
         /**
          * UserStatus
@@ -27603,6 +27668,7 @@ export interface components {
             email_login?: boolean | null;
             /** Require Two Step */
             require_two_step?: boolean | null;
+            partner_scope?: components["schemas"]["PartnerScopeIn"] | null;
         };
         /** UserUpdated */
         UserUpdated: {
@@ -27646,6 +27712,13 @@ export interface components {
             created_at: string;
             /** Roles */
             roles: components["schemas"]["RoleRef"][];
+            /** Partner Ids */
+            partner_ids?: string[] | null;
+            /**
+             * Partner Names
+             * @default []
+             */
+            partner_names: string[];
             /** Temporary Password */
             temporary_password?: string | null;
             /**
@@ -30353,6 +30426,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_choices_api_v1_partner_access_choices_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerChoiceOut"][];
                 };
             };
             /** @description Validation Error */

@@ -25,8 +25,8 @@ from sqlalchemy.orm import Session
 from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require, tenant_in_scope
 from app.models import SimCard, Tenant, TenantProfile, TenantStatus, TenantTree, TenantType, User
 from app.models.base import utcnow
-from app.services import audit, iam, resellers, tenants
-from app.services.tenancy import TenantRuleError
+from app.services import audit, iam, partner_access, resellers, tenants
+from app.services.tenancy import TenantRuleError, limit_clause
 
 router = APIRouter(prefix="/resellers", tags=["resellers"])
 
@@ -115,6 +115,7 @@ def _rows(db: Session, me: uuid.UUID, only: uuid.UUID | None = None) -> list[Res
         .where(
             TenantTree.ancestor_id == me, TenantTree.depth > 0, Tenant.type == TenantType.RESELLER
         )
+        .where(limit_clause(db, me, Tenant.id))
         .order_by(Tenant.name)
     )
     if only is not None:
@@ -203,6 +204,7 @@ def _parents(db: Session, me: Tenant) -> list[ResellerParentOption]:
             Tenant.type.in_([TenantType.PARTNER, TenantType.RESELLER]),
             Tenant.status == TenantStatus.ACTIVE,
         )
+        .where(limit_clause(db, me.id, Tenant.id))
         .order_by(Tenant.type, Tenant.name)
     ):
         if tenants.module_enabled(db, t.id, "tenants"):
@@ -283,6 +285,7 @@ def create_reseller(
     except (TenantRuleError, tenants.ModuleRuleError) as exc:
         db.rollback()
         raise _bad(str(exc)) from None
+    partner_access.after_create(db, ctx.user, child)  # a limited user keeps their new partner
     pp = db.get(TenantProfile, parent.id)
     p = TenantProfile(
         tenant_id=child.id,

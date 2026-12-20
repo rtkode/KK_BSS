@@ -125,6 +125,9 @@ class Me(BaseModel):
     view_only_permissions: list[str] = []
     # Screens (by address) this person can't open: switched off by their roles or an account above.
     hidden_screens: list[str] = []
+    # Limited to some partners below their account (users.partner_scope): they can't give
+    # anyone "all partners".
+    partner_limited: bool = False
     # Every account this person reaches with this sign-in (more than one: they can switch).
     accounts: list[MyAccount] = []
 
@@ -634,6 +637,7 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         view_as=state_of(ctx, db),
         view_only_permissions=sorted(sessions.view_only_permissions(db, u.tenant_id)),
         hidden_screens=sorted(screens.hidden_for_user(db, u)),
+        partner_limited=getattr(u, "partner_scope", None) is not None,
         accounts=_accounts(db, real),
     )
 

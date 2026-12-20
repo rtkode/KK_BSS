@@ -5,6 +5,7 @@ import { keys, useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { Alert, Badge, Button, Check, EmptyRow, Field, Modal, SecretOnce, Spinner, fmtDate } from "@/ui";
+import { PartnerAccess, PartnerScopeBadge, sameScope, scopeOf, usePartnerChoices, type PartnerScope } from "./PartnerAccess";
 
 /** Users of one account (the caller's own when tenantId is undefined). */
 export function UsersPanel({ tenantId }: { tenantId?: string }) {
@@ -21,6 +22,10 @@ export function UsersPanel({ tenantId }: { tenantId?: string }) {
     queryKey: keys.roles(tenantId),
     queryFn: () => call(api.GET("/api/v1/roles", { params: { query } })),
   });
+  const choices = usePartnerChoices(tenantId);
+  const hasPartners = (choices.data?.length ?? 0) > 0;
+  // Someone limited to some partners can't give users of their own account "all partners".
+  const limitedHere = !!me?.partner_limited && (!tenantId || tenantId === me.tenant_id);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
 
@@ -36,7 +41,7 @@ export function UsersPanel({ tenantId }: { tenantId?: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-slate-500">
-              <tr><th className="py-2 pr-4">{t("users.user")}</th><th className="py-2 pr-4">{t("users.roles")}</th><th className="py-2 pr-4">{t("users.status")}</th><th className="py-2 pr-4">{t("users.lastSignIn")}</th><th className="py-2" /></tr>
+              <tr><th className="py-2 pr-4">{t("users.user")}</th><th className="py-2 pr-4">{t("users.roles")}</th>{hasPartners && <th className="py-2 pr-4">{t("users.partners.title")}</th>}<th className="py-2 pr-4">{t("users.status")}</th><th className="py-2 pr-4">{t("users.lastSignIn")}</th><th className="py-2" /></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {users.data.map((u) => (
@@ -46,6 +51,7 @@ export function UsersPanel({ tenantId }: { tenantId?: string }) {
                     <p className="text-xs text-slate-500">{u.email}</p>
                   </td>
                   <td className="py-2 pr-4 text-xs">{u.roles.map((r) => cat.role(r.key, r.name)).join(", ") || <span className="text-slate-400">{t("users.noRole")}</span>}</td>
+                  {hasPartners && <td className="py-2 pr-4"><PartnerScopeBadge ids={u.partner_ids} names={u.partner_names ?? []} /></td>}
                   <td className="space-x-1 py-2 pr-4">
                     <Badge tone={u.status === "active" ? "green" : "red"}>{t(`users.statuses.${u.status}`)}</Badge>
                     {u.locked && <Badge tone="amber">{t("users.locked")}</Badge>}
@@ -59,13 +65,15 @@ export function UsersPanel({ tenantId }: { tenantId?: string }) {
                   </td>
                 </tr>
               ))}
-              {users.data.length === 0 && <EmptyRow cols={5}>{t("users.none")}</EmptyRow>}
+              {users.data.length === 0 && <EmptyRow cols={hasPartners ? 6 : 5}>{t("users.none")}</EmptyRow>}
             </tbody>
           </table>
         </div>
       )}
-      {adding && <AddUser tenantId={tenantId} roles={roles.data ?? []} onClose={() => setAdding(false)} />}
-      {editing && <ManageUser user={editing} roles={roles.data ?? []} onClose={() => setEditing(null)} />}
+      {adding && <AddUser tenantId={tenantId} roles={roles.data ?? []} partners={hasPartners ? choices.data ?? [] : []}
+        allowAll={!limitedHere} onClose={() => setAdding(false)} />}
+      {editing && <ManageUser user={editing} roles={roles.data ?? []} partners={hasPartners ? choices.data ?? [] : []}
+        allowAll={!limitedHere} onClose={() => setEditing(null)} />}
     </>
   );
 }
@@ -122,15 +130,21 @@ function RolePicker({ roles, value, onChange }: { roles: Role[]; value: string[]
   );
 }
 
-function AddUser({ tenantId, roles, onClose }: { tenantId?: string; roles: Role[]; onClose: () => void }) {
+type Choices = Parameters<typeof PartnerAccess>[0]["choices"];
+
+function AddUser({ tenantId, roles, partners, allowAll, onClose }: { tenantId?: string; roles: Role[]; partners: Choices; allowAll: boolean; onClose: () => void }) {
   const t = useT();
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const [opts, setOpts] = useState<LoginOpts>({ password_login: true, email_login: false, require_two_step: false });
+  const [scope, setScope] = useState<PartnerScope>({ all: allowAll, partner_ids: [] });
   const create = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/users", { body: { tenant_id: tenantId, email, full_name: name, role_ids: roleIds, ...opts } })),
+    mutationFn: () => call(api.POST("/api/v1/users", { body: {
+      tenant_id: tenantId, email, full_name: name, role_ids: roleIds, ...opts,
+      ...(partners.length || !allowAll ? { partner_scope: scope } : {}),
+    } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
   });
   const submit = (e: FormEvent) => { e.preventDefault(); create.mutate(); };
@@ -160,6 +174,7 @@ function AddUser({ tenantId, roles, onClose }: { tenantId?: string; roles: Role[
           <Field label={t("login.email")} name="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <Field label={t("users.fullName")} name="full_name" required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
           <RolePicker roles={roles} value={roleIds} onChange={setRoleIds} />
+          {partners.length > 0 && <div className="border-t border-slate-100 pt-4"><PartnerAccess choices={partners} value={scope} onChange={setScope} allowAll={allowAll} /></div>}
           <div className="border-t border-slate-100 pt-4"><LoginOptions value={opts} onChange={setOpts} /></div>
           {create.error && <Alert>{create.error.message}</Alert>}
           <div className="flex justify-end gap-2">
@@ -172,7 +187,7 @@ function AddUser({ tenantId, roles, onClose }: { tenantId?: string; roles: Role[
   );
 }
 
-function ManageUser({ user, roles, onClose }: { user: User; roles: Role[]; onClose: () => void }) {
+function ManageUser({ user, roles, partners, allowAll, onClose }: { user: User; roles: Role[]; partners: Choices; allowAll: boolean; onClose: () => void }) {
   const t = useT();
   const qc = useQueryClient();
   const [roleIds, setRoleIds] = useState(user.roles.map((r) => r.id));
@@ -189,6 +204,12 @@ function ManageUser({ user, roles, onClose }: { user: User; roles: Role[]; onClo
   });
   const current = saveLogin.data ?? user;
   const loginDirty = opts.password_login !== current.password_login || opts.email_login !== current.email_login || opts.require_two_step !== current.require_two_step;
+  const [scope, setScope] = useState<PartnerScope>(scopeOf(user.partner_ids));
+  const saveScope = useMutation({
+    mutationFn: () => call(api.PATCH("/api/v1/users/{user_id}", { params: { path: { user_id: user.id } }, body: { partner_scope: scope } })),
+    onSuccess: (u) => { setScope(scopeOf(u.partner_ids)); return done(); },
+  });
+  const scopeDirty = !sameScope(scope, scopeOf((saveScope.data ?? user).partner_ids));
   const reset = useMutation({
     mutationFn: () => call(api.POST("/api/v1/users/{user_id}/reset-password", { params: { path: { user_id: user.id } } })),
     onSuccess: done,
@@ -197,7 +218,7 @@ function ManageUser({ user, roles, onClose }: { user: User; roles: Role[]; onClo
     mutationFn: () => call(api.POST("/api/v1/users/{user_id}/reset-mfa", { params: { path: { user_id: user.id } } })),
     onSuccess: done,
   });
-  const error = save.error ?? reset.error ?? resetMfa.error ?? saveLogin.error;
+  const error = save.error ?? reset.error ?? resetMfa.error ?? saveLogin.error ?? saveScope.error;
   const status = save.data?.status ?? user.status;
   return (
     <Modal title={t("users.manageTitle", { name: user.full_name })} onClose={onClose}>
@@ -207,6 +228,13 @@ function ManageUser({ user, roles, onClose }: { user: User; roles: Role[]; onClo
           <Button variant="secondary" busy={save.isPending} onClick={() => save.mutate({ role_ids: roleIds })}>{t("users.saveRoles")}</Button>
           {save.isSuccess && <Alert tone="success">{t("common.saved")}</Alert>}
         </div>
+        {(partners.length > 0 || user.partner_ids != null) && (
+          <div className="space-y-3 border-t border-slate-100 pt-4">
+            <PartnerAccess choices={partners} value={scope} onChange={setScope} allowAll={allowAll} />
+            <Button variant="secondary" busy={saveScope.isPending} disabled={!scopeDirty} onClick={() => saveScope.mutate()}>{t("users.partners.save")}</Button>
+            {saveScope.isSuccess && !scopeDirty && <Alert tone="success">{t("users.partners.saved")}</Alert>}
+          </div>
+        )}
         <div className="space-y-3 border-t border-slate-100 pt-4">
           <LoginOptions value={opts} onChange={setOpts} />
           <Button variant="secondary" busy={saveLogin.isPending} disabled={!loginDirty || (!opts.password_login && !opts.email_login)}
