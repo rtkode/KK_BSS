@@ -87,7 +87,7 @@ export function SignInProtection() {
         </Row>
         {draft.limits && (
           <Row icon={Puzzle} title={t("signinSec.captcha")} text={t("signinSec.captchaText")} on={draft.captcha} onChange={(v) => set({ captcha: v })}>
-            <Num label={t("signinSec.captchaAfter")} value={draft.captcha_after} min={1} max={10} onChange={(v) => set({ captcha_after: v })} />
+            <Num label={t("signinSec.captchaAfter")} value={draft.captcha_after} min={1} max={Math.min(10, draft.max_failures - 1)} onChange={(v) => set({ captcha_after: v })} />
           </Row>
         )}
         <Row icon={Fingerprint} title={t("signinSec.newDevice")} text={t("signinSec.newDeviceText")} on={draft.new_device} onChange={(v) => set({ new_device: v })}>
