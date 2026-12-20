@@ -341,11 +341,17 @@ def _locked_detail(user: User, now: Any) -> str | None:
     return None
 
 
-def _failed(user: User, policy: pol.SignInPolicy, now: Any) -> None:
-    """Count a wrong password or code; enough of them lock the account for a while."""
+def _failed(db: Session, user: User, policy: pol.SignInPolicy, now: Any) -> None:
+    """Count a wrong password or code; enough of them lock the account for a while.
+    Only failures that are both recent (within the lock time) and since the counter was
+    last reset (good sign-in, lock, unlock) count, so mistakes from earlier in the day
+    never lock someone on a fresh try."""
     if not policy.limits:
         return
-    user.failed_login_count += 1
+    recent = guard.login_failures_since(
+        db, user.email, now - timedelta(minutes=policy.lockout_minutes)
+    )
+    user.failed_login_count = min(user.failed_login_count, recent) + 1
     if user.failed_login_count >= policy.max_failures:
         user.locked_until = now + timedelta(minutes=policy.lockout_minutes)
         user.failed_login_count = 0
@@ -522,7 +528,7 @@ def login(
     if user is None or not valid or user.status is not UserStatus.ACTIVE:
         if user is not None:
             if not locked:
-                _failed(user, policy, now)
+                _failed(db, user, policy, now)
             audit.record(
                 db,
                 action="auth.login_failed",
@@ -1161,7 +1167,7 @@ def login_with_code(
     ):
         if user is not None:
             if not locked:
-                _failed(user, policy, now)
+                _failed(db, user, policy, now)
             audit.record(
                 db,
                 action="auth.login_failed",

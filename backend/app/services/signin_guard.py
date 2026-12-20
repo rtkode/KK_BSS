@@ -18,7 +18,7 @@ import time
 import uuid
 from base64 import b64encode
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from cryptography.fernet import InvalidToken
@@ -116,6 +116,22 @@ def recent_failures(db: Session, *, ip: str | None, email: str | None) -> int:
                 AuditLog.action.in_(FAILURE_ACTIONS),
                 AuditLog.created_at > utcnow() - FAILURE_WINDOW,
                 or_(*conds),
+            )
+        )
+        or 0
+    )
+
+
+def login_failures_since(db: Session, email: str, since: datetime) -> int:
+    """Wrong passwords or codes for this email since a moment (for the lockout)."""
+    return int(
+        db.scalar(
+            select(func.count())
+            .select_from(AuditLog)
+            .where(
+                AuditLog.action == "auth.login_failed",
+                AuditLog.actor_email == email[:254],
+                AuditLog.created_at > since,
             )
         )
         or 0

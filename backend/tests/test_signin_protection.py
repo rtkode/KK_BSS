@@ -287,3 +287,22 @@ def test_shorter_admin_sessions(admin: Session) -> None:
     )
     assert acme.get(f"{API}/auth/me").status_code == 401  # admin: signed out
     assert kim.get(f"{API}/auth/me").status_code == 200  # not an admin: unchanged
+
+
+def test_old_failures_never_lock_and_the_picture_comes_first(admin: Session) -> None:
+    user_with_password(admin, "lee@example.com")
+    # Mistakes from earlier in the day (counter high, no recent failures) don't lock.
+    _sql("UPDATE users SET failed_login_count = 4 WHERE email = 'lee@example.com'")
+    c = TestClient(admin.client.app)
+    assert login(c, "lee@example.com", "nope").status_code == 401
+    assert login(c, "lee@example.com", NEW_PASSWORD).json()["status"] == "ok"
+
+    # The picture must be asked for before the lock can happen.
+    current = admin.get(POLICY).json()
+    current.pop("your_ip")
+    r = admin.put(
+        POLICY,
+        json={"policy": {**current, "captcha": True, "captcha_after": 5, "max_failures": 5},
+              **_confirm(admin)},
+    )  # fmt: skip
+    assert r.status_code == 422, r.text
