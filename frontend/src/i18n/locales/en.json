@@ -7047,7 +7047,8 @@
       "pnl": "Profit and loss",
       "consolidated": "Consolidated",
       "products": "Products",
-      "partners": "Partners"
+      "partners": "Partners",
+      "wallet": "Token wallets"
     },
     "f": {
       "period": "Period",
@@ -7231,6 +7232,43 @@
       "net": "Net profit",
       "margin": "{pct} net margin",
       "open": "Transactions"
+    },
+    "wallet": {
+      "strip": "{name} wallets",
+      "topUps": "Top-ups",
+      "spent": "Spent on plans",
+      "unspent": "Unspent",
+      "open": "Token purchases",
+      "paidTokens": "Paid from the token wallet",
+      "paidSplit": "Wallet {amount} + card",
+      "offTitle": "{name} has no subscriber tokens",
+      "offHint": "Once tokens are switched on for the shop, customers can buy them into a wallet and pay for plans with them. Their purchases show here.",
+      "setUp": "Set up tokens",
+      "forShop": "Token wallets of {name}'s shop.",
+      "kTopUps": "Token purchases",
+      "kTopUpsSub_one": "{count} top-up · {tokens}",
+      "kTopUpsSub_other": "{count} top-ups · {tokens}",
+      "kSpent": "Spent on plans",
+      "kSpentSub_one": "{count} plan · {tokens}",
+      "kSpentSub_other": "{count} plans · {tokens}",
+      "kUnspent": "Unspent now",
+      "kUnspentSub_one": "{tokens} in {count} wallet",
+      "kUnspentSub_other": "{tokens} in {count} wallets",
+      "kBonus": "Bonus tokens given",
+      "kBonusSub": "{tokens} refunded to wallets",
+      "how": "Money paid for {name} is owed to customers until they spend it: a plan paid from a wallet counts as a sale when it is bought (in Sales and Profit and loss), at the part of its price the tokens covered. Unspent is what customers still hold today.",
+      "chart": "Money in and spent",
+      "chartHint": "Top-ups bought and tokens spent on plans, per period",
+      "list": "Token purchases",
+      "listHint_one": "{count} top-up paid in the period",
+      "listHint_other": "{count} top-ups paid in the period",
+      "search": "Top-up number or email",
+      "none": "No token purchases in this period.",
+      "colTopUp": "Top-up",
+      "colCustomer": "Customer",
+      "colTokens": "Tokens",
+      "colBonus": "Bonus",
+      "colPaid": "Paid"
     }
   },
   "accounts": {
@@ -12725,7 +12763,8 @@
       "off": "Not set up",
       "setUp": "Set up",
       "need": "Subscribers can't buy tokens yet"
-    }
+    },
+    "paidSplit": "Tokens + card"
   },
   "builder": {
     "addHint": "Drag a block onto the page, or click it to add it under the selected block.",
@@ -13928,6 +13967,14 @@
     "mode": {
       "live": "Live",
       "test": "Test"
+    },
+    "wallet": {
+      "title": "{name} wallets",
+      "topUps": "{n} top-ups bought this month",
+      "bought": "Bought by subscribers",
+      "spent": "Spent on plans",
+      "unspent": "Unspent now",
+      "hint": "Owed to subscribers until spent; not in the totals"
     }
   },
   "devUpdate": {

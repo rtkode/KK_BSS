@@ -7,6 +7,7 @@ import CheckoutPage, { OrderPage, type CheckoutStep } from "./CheckoutPage";
 import { OffersLookPreview } from "@kit/offers";
 import "@kit/offers.css";
 import { formatPrice, offersLook } from "./plans";
+import { WalletChip } from "@kit/account";
 
 /** Back from the payment page with ?order=&key= (and &cancelled=1): open the order page. */
 (() => {
@@ -26,7 +27,7 @@ import { formatPrice, offersLook } from "./plans";
 })();
 import HeroVisual from "./HeroVisual";
 import { ShopLogo } from "./Brand";
-import { live, setting, store } from "./store";
+import { accountClient, live, setting, store } from "./store";
 
 const A = "assets/";
 
@@ -88,9 +89,12 @@ function Header() {
         <ShopLogo />
       </a>
       {accountsOpen() ? (
-        <a className="login-button" href="#/account">
-          {accountLabel}
-        </a>
+        <span className="topbar-end">
+          <WalletChip client={accountClient} />
+          <a className="login-button" href="#/account">
+            {accountLabel}
+          </a>
+        </span>
       ) : (
         <a className="login-button" href="#/destinations">
           {setting("header_button", "See plans")}

@@ -330,10 +330,15 @@ def start_checkout(
     db: Session, settings: Settings, tenant: Tenant, tg: TenantPaymentGateway, sale: Sale,
     email: str, shop_name: str, return_url: str,
     before_payment: Callable[[StoreOrder], None] | None = None,
+    wallet: tuple[Any, Any] | None = None,
 ) -> StoreOrder:  # fmt: skip
     """Make the order and its payment page at the provider. `before_payment` runs once the
     order exists, before the provider is asked for the payment page (wallets hold the sale's
-    cost there)."""
+    cost there).
+
+    `wallet` (the signed-in customer and the shop's token settings): pay with the customer's
+    free tokens first and the rest by card. The tokens are held now (tokens.TokenError when the
+    wallet can't; the caller rolls back) and leave the wallet when the card payment succeeds."""
     p = provider_of(tg)
     keys = read_secrets(settings, tg)
     q = sale.promo if sale.promo and sale.promo.ok else None
@@ -358,17 +363,21 @@ def start_checkout(
         log.exception("Could not cost order %s", order.number)
     if before_payment is not None:
         before_payment(order)
+    part = tokens.hold_part(db, wallet[0], wallet[1], order) if wallet is not None else None
+    charge = part.card if part is not None else sale.total
     sep = "&" if "?" in return_url else "?"
     back = f"{return_url}{sep}order={order.id}&key={order.access_key}"
+    paid_part = (f"{tokens.num(part.tokens)} {wallet[1].symbol} from your wallet"
+                 if part is not None and wallet is not None else None)  # fmt: skip
     desc = " · ".join(x for x in (sale.data_label, f"{sale.validity_days} days"
-                                  if sale.validity_days else None) if x)  # fmt: skip
+                                  if sale.validity_days else None, paid_part) if x)  # fmt: skip
     params: dict[str, Any] = {
         "mode": "payment",
         "line_items": [{
             "quantity": 1,
             "price_data": {
                 "currency": sale.currency.lower(),
-                "unit_amount": providers.minor_units(p, sale.currency, float(sale.total)),
+                "unit_amount": providers.minor_units(p, sale.currency, float(charge)),
                 "product_data": {"name": f"{sale.plan_name} eSIM"[:250],
                                  **({"description": desc} if desc else {})},
             },
@@ -393,6 +402,7 @@ def start_checkout(
         order.status = "failed"
         order.failure_message = e.message[:500]
         wallets.release(db, order)
+        tokens.release_part(db, order)
         db.flush()
         raise PaymentError(e.message) from None
     order.provider_session_id = s.get("id")
@@ -445,6 +455,7 @@ def mark_paid(db: Session, order: StoreOrder, payment_id: str | None) -> bool:
     order.fulfilment = "waiting"
     order.failure_message = None
     wallets.capture(db, order)  # the sale's cost leaves the prepaid wallets, if any
+    tokens.capture_part(db, order)  # wallet + card: the held tokens leave the token wallet
     if order.promotion_id:
         p = db.get(Promotion, order.promotion_id)
         code = db.get(PromoCode, order.promo_code_id) if order.promo_code_id else None
@@ -464,6 +475,7 @@ def apply_session(db: Session, order: StoreOrder, s: dict[str, Any]) -> None:
     elif s.get("status") == "expired" and order.status == "pending":
         order.status = "expired"
         wallets.release(db, order)
+        tokens.release_part(db, order)
         db.flush()
 
 
@@ -501,6 +513,7 @@ def handle_event(db: Session, tg: TenantPaymentGateway, event: dict[str, Any]) -
                 order.status = "failed"
                 order.failure_message = "The payment did not go through."
                 wallets.release(db, order)
+                tokens.release_part(db, order)
                 db.flush()
             return "failed"
         apply_session(db, order, obj)
@@ -513,6 +526,10 @@ def handle_event(db: Session, tg: TenantPaymentGateway, event: dict[str, Any]) -
         if order is not None and obj.get("refunded"):
             if order.status != "refunded":
                 wallets.refund(db, order)
+                if order.token_hold == "captured" and order.tokens:
+                    # The card part went back at the provider; the wallet's part comes back too.
+                    tokens.refund_order(db, order, by="payment provider",
+                                        reason="The card payment was refunded.")  # fmt: skip
             order.status = "refunded"
             db.flush()
             return "refunded"

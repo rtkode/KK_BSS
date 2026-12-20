@@ -7325,7 +7325,8 @@
       "pnl": "Pérdidas y ganancias",
       "consolidated": "Consolidado",
       "products": "Productos",
-      "partners": "Socios"
+      "partners": "Socios",
+      "wallet": "Monederos de tokens"
     },
     "f": {
       "period": "Periodo",
@@ -7509,6 +7510,43 @@
       "net": "Beneficio neto",
       "margin": "{pct} de margen neto",
       "open": "Movimientos"
+    },
+    "wallet": {
+      "strip": "Monederos de {name}",
+      "topUps": "Recargas",
+      "spent": "Gastado en planes",
+      "unspent": "Sin gastar",
+      "open": "Compras de tokens",
+      "paidTokens": "Pagado con el monedero de tokens",
+      "paidSplit": "Monedero {amount} + tarjeta",
+      "offTitle": "{name} no tiene tokens para suscriptores",
+      "offHint": "Cuando se activen los tokens en la tienda, los clientes podrán comprarlos para su monedero y pagar planes con ellos. Sus compras aparecerán aquí.",
+      "setUp": "Configurar tokens",
+      "forShop": "Monederos de tokens de la tienda de {name}.",
+      "kTopUps": "Compras de tokens",
+      "kTopUpsSub_one": "{count} recarga · {tokens}",
+      "kTopUpsSub_other": "{count} recargas · {tokens}",
+      "kSpent": "Gastado en planes",
+      "kSpentSub_one": "{count} plan · {tokens}",
+      "kSpentSub_other": "{count} planes · {tokens}",
+      "kUnspent": "Sin gastar ahora",
+      "kUnspentSub_one": "{tokens} en {count} monedero",
+      "kUnspentSub_other": "{tokens} en {count} monederos",
+      "kBonus": "Tokens de regalo",
+      "kBonusSub": "{tokens} devueltos a monederos",
+      "how": "El dinero pagado por {name} se debe a los clientes hasta que lo gasten: un plan pagado con el monedero cuenta como venta al comprarse (en Ventas y Pérdidas y ganancias), por la parte del precio que cubrieron los tokens. Sin gastar es lo que los clientes tienen hoy.",
+      "chart": "Dinero que entra y se gasta",
+      "chartHint": "Recargas compradas y tokens gastados en planes, por periodo",
+      "list": "Compras de tokens",
+      "listHint_one": "{count} recarga pagada en el periodo",
+      "listHint_other": "{count} recargas pagadas en el periodo",
+      "search": "Número de recarga o email",
+      "none": "No hay compras de tokens en este periodo.",
+      "colTopUp": "Recarga",
+      "colCustomer": "Cliente",
+      "colTokens": "Tokens",
+      "colBonus": "Regalo",
+      "colPaid": "Pagado"
     }
   },
   "accounts": {
@@ -13003,7 +13041,8 @@
       "off": "Sin configurar",
       "setUp": "Configurar",
       "need": "Los suscriptores aún no pueden comprar tokens"
-    }
+    },
+    "paidSplit": "Tokens + tarjeta"
   },
   "builder": {
     "addHint": "Arrastra un bloque a la página, o haz clic para añadirlo bajo el bloque seleccionado.",
@@ -14507,6 +14546,14 @@
     "mode": {
       "live": "Real",
       "test": "Prueba"
+    },
+    "wallet": {
+      "title": "Monederos de {name}",
+      "topUps": "{n} recargas compradas este mes",
+      "bought": "Comprado por suscriptores",
+      "spent": "Gastado en planes",
+      "unspent": "Sin gastar ahora",
+      "hint": "Se debe a los suscriptores hasta que lo gasten; fuera de los totales"
     }
   },
   "devUpdate": {

@@ -17,7 +17,8 @@ Store API (`/store-api/v1/stores/<short name>/...`), public:
                                              eSIM?" when there are any)
 - `POST /stores/{slug}/checkout`              an order and its payment page at the provider
                                              (Stripe Checkout); the browser goes there
-  `pay_with: "tokens"` (signed in) pays from the customer's token wallet at once instead
+  `pay_with: "tokens"` (signed in) pays from the customer's token wallet at once instead;
+  `pay_with: "split"` (signed in) uses the wallet's free tokens and the card pays the rest
 - `GET  /stores/{slug}/orders/{id}?key=`     an order's state when the customer is back, and
                                              once issued the eSIM (ICCID) with its plans
 - `GET  /domain-check?domain=`               200 when the domain is a shop's (for automatic
@@ -91,6 +92,9 @@ class StoreQuoteIn(BaseModel):
     no_offer: bool = False
 
 
+NO_TOKENS = "Paying with tokens isn't available in this shop."
+
+
 class StoreCheckoutIn(BaseModel):
     plan_id: str = Field(max_length=80)
     email: EmailStr
@@ -108,7 +112,9 @@ class StoreCheckoutIn(BaseModel):
     accept_terms: bool = False
     marketing: bool = False
     # "tokens": pay from the signed-in customer's token wallet (Bearer session), no payment page.
-    pay_with: Literal["card", "tokens"] = "card"
+    # card, tokens (all from the wallet, signed in) or split (the wallet's free tokens first,
+    # the rest by card, signed in).
+    pay_with: Literal["card", "tokens", "split"] = "card"
     # Which eSIM the plan goes on: "new" (one from stock) or the id of an eSIM the customer
     # already has from the plan's supplier (POST esim-choice lists them). Left out: a new one.
     esim: str | None = Field(default=None, max_length=36)
@@ -353,8 +359,10 @@ def _order_out(o: StoreOrder, db: Session | None = None) -> dict[str, Any]:
         "price": svc.money(o.price), "discount": svc.money(o.discount),
         "total": svc.money(o.total), "currency": o.currency, "promo_code": o.promo_code,
         "mode": o.mode, "paid_at": o.paid_at.isoformat() if o.paid_at else None,
-        "paid_with": "tokens" if o.provider == "tokens" else "card",
+        "paid_with": tokens.paid_with(o),
         "tokens": float(o.tokens) if o.tokens is not None else None,
+        "wallet_amount": svc.money(o.wallet_amount) if o.wallet_amount is not None else None,
+        "card_amount": svc.money(tokens.card_part(o)),
         "created_at": o.created_at.isoformat(), "checkout_url": o.checkout_url
         if o.status == "pending" else None,
     }  # fmt: skip
@@ -418,7 +426,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         if (ts is None or not ts.pay_with_tokens or not shelf.currency
                 or not module_enabled(db, shop.tenant.id, "support")):  # fmt: skip
             raise HTTPException(status.HTTP_409_CONFLICT,
-                                ["Paying with tokens isn't available in this shop."])  # fmt: skip
+                                [NO_TOKENS])  # fmt: skip
         me = customer_auth.current(db, shop.tenant.id, _bearer(request))
         if me is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
@@ -432,6 +440,14 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         raise HTTPException(status.HTTP_409_CONFLICT, "checkout_closed")
     else:
         mode = tg.mode
+        if body.pay_with == "split":
+            # Wallet + card: the same needs as paying with tokens, and the card page open.
+            accounts = module_enabled(db, shop.tenant.id, "support")
+            if ts is None or not ts.pay_with_tokens or not accounts:
+                raise HTTPException(status.HTTP_409_CONFLICT, [NO_TOKENS])
+            me = customer_auth.current(db, shop.tenant.id, _bearer(request))
+            if me is None:
+                raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
     o = shelf.offer(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -522,7 +538,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
             log.info("Sale in shop %s turned away by a wallet: %s", tenant_id, refused.reason)
             # Returned, not raised, so the warning emails queued above still go out.
             return JSONResponse({"detail": [wallets.UNAVAILABLE]}, status.HTTP_409_CONFLICT)
-    if me is not None and ts is not None:
+    if body.pay_with == "tokens" and me is not None and ts is not None:
         try:
             order = payments.pay_with_tokens(db, shop.tenant, sale, me, ts, mode,
                                              before_payment=before_payment)  # fmt: skip
@@ -537,18 +553,24 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         return {"order_id": order.id, "key": order.access_key, "number": order.number,
                 "checkout_url": None, "paid": True, "tokens": float(order.tokens or 0)}  # fmt: skip
     assert tg is not None
+    split = (me, ts) if body.pay_with == "split" and me is not None and ts is not None else None
     try:
         order = payments.start_checkout(
             db, settings, shop.tenant, tg, sale, email, name, back,
-            before_payment=before_payment,
+            before_payment=before_payment, wallet=split,
         )  # fmt: skip
+    except tokens.TokenError as e:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, [str(e)]) from None
     except payments.PaymentError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, [f"The payment page couldn't be "
                                                           f"opened: {e}"]) from None  # fmt: skip
     db.commit()  # the order (and what it holds) exists before the customer can pay
     wallets.send_alerts(db, mailer.send)  # this sale took a wallet below its alert level
     return {"order_id": order.id, "key": order.access_key, "number": order.number,
-            "checkout_url": order.checkout_url}  # fmt: skip
+            "checkout_url": order.checkout_url,
+            "tokens": float(order.tokens) if split and order.tokens else None,
+            "card": float(tokens.card_part(order))}  # fmt: skip
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/orders/{{order_id}}")

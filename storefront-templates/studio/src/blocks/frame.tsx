@@ -1,7 +1,7 @@
 /** Header and footer blocks: the announcement bar, the header with its menu, the footer. */
 import { useEffect, useState } from "react";
-import { logoUrl, store } from "@kit/store";
-import { useSignedIn } from "@kit/account";
+import { accountClient, logoUrl, store } from "@kit/store";
+import { WalletChip, useSignedIn } from "@kit/account";
 import { inBuilder } from "../builder";
 import { Icon } from "../icons";
 import { tr } from "../i18n";
@@ -44,7 +44,7 @@ export function Logo({ height = 36, showName = false }: { height?: number; showN
 
 function AccountLink() {
   const signedIn = useSignedIn(store.slug);
-  return <a className="nav-account" href="#/account"><Icon name="user" size={18} />{signedIn ? tr("My account") : tr("Sign in")}</a>;
+  return <><WalletChip client={accountClient} /><a className="nav-account" href="#/account"><Icon name="user" size={18} />{signedIn ? tr("My account") : tr("Sign in")}</a></>;
 }
 
 export function Header({ b }: { b: Block }) {

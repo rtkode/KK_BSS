@@ -9,7 +9,8 @@ import { formatPrice, offersLook } from "./plans";
 
 import HeroVisual from "./HeroVisual";
 import { ShopLogo } from "./Brand";
-import { ASSETS, go, href, live, setting, store } from "./store";
+import { ASSETS, accountClient, go, href, live, setting, store } from "./store";
+import { WalletChip } from "@kit/account";
 
 const A = `${ASSETS}assets/`;
 
@@ -72,9 +73,12 @@ function Header({ mounted }: { mounted: boolean }) {
         <ShopLogo />
       </a>
       {accountsOpen() ? (
-        <a className="login-button" href={href("#/account")}>
-          {accountLabel}
-        </a>
+        <span className="topbar-end">
+          {mounted && <WalletChip client={accountClient} href={href("#/account/wallet")} />}
+          <a className="login-button" href={href("#/account")}>
+            {accountLabel}
+          </a>
+        </span>
       ) : (
         <a className="login-button" href={href("#/destinations")}>
           {setting("header_button", "See plans")}

@@ -1,6 +1,6 @@
 import { CountText } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownRight, ArrowUpRight, Building2, Database, Globe2, Info, Store, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Building2, Coins, Database, Globe2, Info, Store, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
@@ -16,6 +16,7 @@ type Figures = Schemas["RevFigures"];
 type Own = Schemas["RevOwn"];
 type Country = Schemas["RevCountry"];
 type Day = Schemas["RevDay"];
+type RevWallet = Schemas["RevWallet"];
 
 const REVENUE = "#4f46e5";
 const COST = "#f59e0b";
@@ -103,6 +104,9 @@ export function CurrentRevenuePage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {(!d.is_platform || d.own.records > 0 || d.own.orders > 0) && (
                 <OwnCard f={d.own} fmt={fmt} test={d.sales_mode === "test"} platform={d.is_platform} onOpen={() => setOpenOwn(true)} />
+              )}
+              {d.wallet && (d.wallet.enabled || d.wallet.top_ups > 0 || d.wallet.outstanding_tokens > 0) && (
+                <WalletCard w={d.wallet} fmt={fmt} test={d.sales_mode === "test"} />
               )}
               {d.accounts.map((a) => <PartnerCard key={a.tenant_id} a={a} fmt={fmt} onOpen={() => setOpen(a)} />)}
             </div>
@@ -355,6 +359,37 @@ function OwnCard({ f, fmt, test, platform, onOpen }: { f: Own; fmt: Fmt; test: b
         </>
       )}
     </button>
+  );
+}
+
+/** The account's subscriber token wallets this month: money taken for top-ups (cash in, owed to
+ *  customers until they spend it), plans paid from wallets, and what is still unspent. */
+function WalletCard({ w, fmt, test }: { w: RevWallet; fmt: Fmt; test: boolean }) {
+  const t = useT();
+  const { lang } = useI18n();
+  const money = (v: number) => v.toLocaleString(lang, { style: "currency", currency: w.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tok = (v: number) => `${fmt.num(v, 2)} ${w.symbol}`;
+  return (
+    <Link to={`/reports?tab=wallet&start=${new Date().toISOString().slice(0, 7)}-01${test ? "&mode=test" : ""}`}
+      className="shadow-card group flex min-w-0 flex-col rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-white p-5 text-left transition hover:-translate-y-0.5 hover:border-amber-300">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-amber-200"><Coins className="size-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-slate-900">{t("currentRevenue.wallet.title", { name: w.name })}</p>
+          <p className="truncate text-xs text-slate-500">{t("currentRevenue.wallet.topUps", { n: fmt.num(w.top_ups) })}{test && <span className="text-amber-700"> · {t("currentRevenue.mode.test")}</span>}</p>
+        </div>
+      </div>
+      <p className="mt-5 text-[0.68rem] font-medium uppercase tracking-wide text-slate-500">{t("currentRevenue.wallet.bought")}</p>
+      <p className="font-display text-[1.7rem] leading-tight tabular-nums text-slate-900"><CountText text={money(w.top_up_money)} /></p>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+        <div><p className="text-[0.68rem] uppercase tracking-wide text-slate-500">{t("currentRevenue.wallet.spent")}</p><p className="tabular-nums text-slate-800">{money(w.spent_money)}</p></div>
+        <div><p className="text-[0.68rem] uppercase tracking-wide text-slate-500">{t("currentRevenue.wallet.unspent")}</p><p className="font-semibold tabular-nums text-amber-800">{money(w.outstanding_money)}</p></div>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-amber-100 pt-3 text-xs text-slate-500">
+        <span className="truncate">{t("currentRevenue.wallet.hint")}</span>
+        <span className="shrink-0 tabular-nums">{tok(w.outstanding_tokens)}</span>
+      </div>
+    </Link>
   );
 }
 

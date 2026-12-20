@@ -104,7 +104,29 @@ export function Coin({ size = 12 }: { size?: number }) {
 
 /* ------------------------------------------------------------------ paying with tokens */
 
-export type PayMethod = "card" | "tokens";
+/** card, tokens (all from the wallet) or split (the wallet's free tokens first, the rest by card). */
+export type PayMethod = "card" | "tokens" | "split";
+
+/** What the wallet covers when it can't cover all of it (worked out like the server does). */
+export type WalletPart = { tokens: number; money: number; card: number };
+
+/** The card pays at least this (the payment providers' smallest charge). */
+export const MIN_CARD = 0.5;
+
+export function walletPart(available: number | null, total: number | null, info: Pick<TokenInfo, "value" | "decimals"> | null | undefined): WalletPart | null {
+  if (available == null || total == null || !info || info.value <= 0 || available <= 0) return null;
+  const step = info.decimals === 0 ? 1 : 100;
+  const floorTok = (n: number) => Math.floor(n * step + 1e-9) / step;
+  const floorCents = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
+  let tokens = floorTok(available);
+  let money = floorCents(tokens * info.value);
+  if (total - money < MIN_CARD) {
+    tokens = floorTok((total - MIN_CARD) / info.value);
+    money = floorCents(tokens * info.value);
+  }
+  if (tokens <= 0 || money <= 0) return null;
+  return { tokens, money, card: Math.round((total - money) * 100) / 100 };
+}
 
 export type PayChoiceState = {
   /** The shop takes tokens for plans. */
@@ -112,43 +134,69 @@ export type PayChoiceState = {
   signedIn: boolean;
   /** The wallet balance, once loaded (null: not signed in or not loaded). */
   balance: number | null;
+  /** What can be spent now: the balance less tokens held for a card payment being made. */
+  available: number | null;
   frozen: boolean;
   needed: number | null;
   enough: boolean;
+  /** Wallet + card, when the wallet has some tokens but not enough. */
+  part: WalletPart | null;
   method: PayMethod;
   setMethod: (m: PayMethod) => void;
-  /** The customer's sign-in, sent with a token payment. */
+  /** The customer's sign-in, sent with a payment from the wallet. */
   token: string | null;
   info: TokenInfo | null;
 };
 
-/** Whether this checkout can be paid with tokens, and the customer's choice. */
+/** Whether this checkout can be paid from the token wallet, and the customer's choice. Like
+ *  mature wallet shops, the wallet is used by default once it has tokens (all of the price, or
+ *  a part with the card paying the rest); the customer can switch to the card alone. */
 export function usePayChoice(client: AccountClient, info: TokenInfo | null | undefined, total: number | null): PayChoiceState {
   const offered = !!info?.pay && info.wallets !== false;
   const token = client.live ? accountToken(client.slug) : offered ? "demo" : null;
-  const [wallet, setWallet] = useState<{ balance: number; frozen: boolean } | null>(null);
-  const [method, setMethod] = useState<PayMethod>("card");
+  const [wallet, setWallet] = useState<{ balance: number; available: number; frozen: boolean } | null>(null);
+  const [chosen, setMethod] = useState<PayMethod | null>(null);
   useEffect(() => {
     if (!offered || !token) return;
     if (!client.live) {
-      setWallet({ balance: 40, frozen: false });
+      setWallet({ balance: 8, available: 8, frozen: false });
       return;
     }
     let on = true;
-    client.call<{ balance: number; frozen: boolean }>("/account/wallet", { token })
-      .then((w) => on && setWallet({ balance: w.balance, frozen: w.frozen }))
+    client.call<{ balance: number; available?: number; frozen: boolean }>("/account/wallet", { token })
+      .then((w) => on && setWallet({ balance: w.balance, available: w.available ?? w.balance, frozen: w.frozen }))
       .catch(() => on && setWallet(null));
     return () => { on = false; };
   }, [client, offered, token]);
   const needed = offered ? toTokens(total, info) : null;
-  const enough = wallet != null && needed != null && !wallet.frozen && wallet.balance + 1e-9 >= needed;
+  const free = wallet && !wallet.frozen ? wallet.available : null;
+  const enough = free != null && needed != null && free + 1e-9 >= needed;
+  const part = !enough && info?.pay ? walletPart(free, total, info) : null;
+  const best: PayMethod = enough ? "tokens" : part ? "split" : "card";
+  const method: PayMethod = chosen === "card" ? "card" : chosen === "tokens" && enough ? "tokens" : chosen === "split" && part ? "split" : best;
   return {
-    offered, signedIn: !!token, balance: wallet?.balance ?? null, frozen: !!wallet?.frozen, needed, enough,
-    method: enough ? method : "card", setMethod, token, info: info ?? null,
+    offered, signedIn: !!token, balance: wallet?.balance ?? null, available: free, frozen: !!wallet?.frozen,
+    needed, enough, part, method, setMethod, token, info: info ?? null,
   };
 }
 
-/** Card or tokens, at checkout. Renders nothing when the shop doesn't take tokens. */
+/** What the card is charged: the total, or what is left after the wallet's part. */
+export function cardDue(state: PayChoiceState, total: number): number {
+  return state.method === "split" && state.part ? state.part.card : total;
+}
+
+/** How an order was paid, in a few words ("Paid with 12 CR", "Paid 8 CR + $4.00 by card"). */
+export function paidWithText(order: { paid_with?: string | null; tokens?: number | null; card_amount?: number | null; currency: string },
+  info: Pick<TokenInfo, "symbol"> | null | undefined, money: (amount: number, currency?: string | null) => string): string | null {
+  const sym = info?.symbol ?? "tokens";
+  if (order.paid_with === "tokens") return `Paid with ${fmtTokens(order.tokens, sym)} from your wallet`;
+  if (order.paid_with === "split") {
+    return `Paid ${fmtTokens(order.tokens, sym)} from your wallet${order.card_amount != null ? ` + ${money(order.card_amount, order.currency)} by card` : " + card"}`;
+  }
+  return null;
+}
+
+/** Wallet or card, at checkout. Renders nothing when the shop doesn't take tokens. */
 export function PayChoice({ state, money, accountHref = "#/account" }: {
   state: PayChoiceState;
   /** The template's money formatter. */
@@ -156,40 +204,62 @@ export function PayChoice({ state, money, accountHref = "#/account" }: {
   /** The template's customer area (where the Wallet tab is). */
   accountHref?: string;
 }) {
-  const { info } = state;
+  const { info, part } = state;
   if (!state.offered || !info) return null;
   if (!state.signedIn) {
     return (
       <p className="kk-pay-hint">
-        <TokenIcon info={info} size={14} /> Have {info.name}? <a href={accountHref}>Sign in</a> to pay with them.
+        <TokenIcon info={info} size={14} /><span>Have {info.name}? <a href={accountHref}>Sign in</a> to pay with your wallet.</span>
       </p>
     );
   }
-  const short = state.balance != null && state.needed != null && state.balance < state.needed;
+  const topUp = <a href={`${accountHref}/wallet`} onClick={(e) => e.stopPropagation()}>Top up</a>;
+  const bal = state.balance == null ? "Checking your wallet…"
+    : state.frozen ? "Your wallet is on hold."
+    : `Balance ${fmtTokens(state.balance, info.symbol)} (${money(state.balance * info.value, info.currency)})`;
+  const held = state.balance != null && state.available != null && state.balance - state.available > 1e-9
+    ? ` · ${fmtTokens(state.balance - state.available, info.symbol)} held for a payment in progress` : "";
+  const walletOpt = state.enough ? "tokens" : part ? "split" : null;
   return (
     <div className="kk-pay" role="radiogroup" aria-label="How to pay">
+      <p className="kk-pay-wallet">
+        <TokenIcon info={info} size={14} /><span>{bal}{held}</span>
+        {!state.frozen && state.balance != null && !state.enough && <> · {topUp}</>}
+      </p>
+      {walletOpt === "tokens" && (
+        <button type="button" role="radio" aria-checked={state.method === "tokens"} className={state.method === "tokens" ? "on" : ""}
+          onClick={() => state.setMethod("tokens")}>
+          <span className="kk-pay-dot" />
+          <span className="kk-pay-body">
+            <strong>{info.name} wallet · {fmtTokens(state.needed, info.symbol)}</strong>
+            <small>Paid at once, no card needed</small>
+          </span>
+        </button>
+      )}
+      {walletOpt === "split" && part && (
+        <button type="button" role="radio" aria-checked={state.method === "split"} className={state.method === "split" ? "on" : ""}
+          onClick={() => state.setMethod("split")}>
+          <span className="kk-pay-dot" />
+          <span className="kk-pay-body">
+            <strong>{info.name} wallet + card</strong>
+            <small>{fmtTokens(part.tokens, info.symbol)} ({money(part.money, info.currency)}) from your wallet, {money(part.card, info.currency)} by card</small>
+          </span>
+        </button>
+      )}
       <button type="button" role="radio" aria-checked={state.method === "card"} className={state.method === "card" ? "on" : ""}
         onClick={() => state.setMethod("card")}>
         <span className="kk-pay-dot" />
-        <span className="kk-pay-body"><strong>Card</strong><small>Pay on a secure page</small></span>
-      </button>
-      <button type="button" role="radio" aria-checked={state.method === "tokens"} className={state.method === "tokens" ? "on" : ""}
-        disabled={!state.enough} onClick={() => state.setMethod("tokens")}>
-        <span className="kk-pay-dot" />
-        <span className="kk-pay-body">
-          <strong>{info.name}{state.needed != null ? ` · ${fmtTokens(state.needed, info.symbol)}` : ""}</strong>
-          <small>
-            {state.balance == null ? "Checking your wallet…"
-              : state.frozen ? "Your wallet is on hold."
-              : `You have ${fmtTokens(state.balance, info.symbol)}`}
-            {short && <> · <a href={`${accountHref}/wallet`} onClick={(e) => e.stopPropagation()}>Top up</a></>}
-          </small>
-        </span>
+        <span className="kk-pay-body"><strong>{walletOpt ? "Card only" : "Card"}</strong><small>Pay on a secure page</small></span>
       </button>
       {state.method === "tokens" && state.needed != null && (
         <p className="kk-pay-note">
           {fmtTokens(state.needed, info.symbol)} ({money(state.needed * info.value, info.currency)}) come out of your wallet right away.
-          {state.balance != null && ` ${fmtTokens(state.balance - state.needed, info.symbol)} left after.`}
+          {state.available != null && ` ${fmtTokens(state.available - state.needed, info.symbol)} left after.`}
+        </p>
+      )}
+      {state.method === "split" && part && (
+        <p className="kk-pay-note">
+          Your {fmtTokens(part.tokens, info.symbol)} are kept aside while you pay {money(part.card, info.currency)} by card, and leave your wallet once the card payment goes through.
         </p>
       )}
     </div>

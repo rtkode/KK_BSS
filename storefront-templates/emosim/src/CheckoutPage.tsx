@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { signedInEmail } from "@kit/account";
-import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
+import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { CheckoutOffers, useCheckoutOffers, type CheckoutOffersState } from "@kit/offers";
 import "@kit/offers.css";
@@ -298,7 +298,7 @@ function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOf
       <button className="checkout-button" type="submit" disabled={status === "paying" || blocked}>
         {blocked ? "Not available here"
           : payChoice.method === "tokens" ? (status === "paying" ? "Paying…" : `Pay ${fmtTokens(payChoice.needed, tokenInfo()?.symbol)}`)
-          : status === "paying" ? "Opening secure payment…" : `Pay ${formatPrice(total, plan.currency)}`}
+          : status === "paying" ? "Opening secure payment…" : `Pay ${formatPrice(cardDue(payChoice, total), plan.currency)}${payChoice.method === "split" ? " by card" : ""}`}
       </button>
     </form>
   );
@@ -406,7 +406,7 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
           {order.discount > 0 && <p className="summary-meta">Saved {formatPrice(order.discount, order.currency)}{order.promo_code ? ` with ${order.promo_code}` : ""}</p>}
           <p className="summary-price">{formatPrice(order.total, order.currency)}</p>
           <p className="summary-note">
-            <span>{paid ? (order.paid_with === "tokens" ? `Paid with ${fmtTokens(order.tokens, tokenInfo()?.symbol ?? "tokens")}` : "Paid") : "Not paid yet"}</span>
+            <span>{paid ? (paidWithText(order, tokenInfo(), formatPrice) ?? "Paid") : "Not paid yet"}</span>
             <span>{order.mode === "test" ? "Test payment: no real money charged." : "One-time purchase"}</span>
           </p>
         </aside>

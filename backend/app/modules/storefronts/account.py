@@ -118,7 +118,8 @@ def _order(o: StoreOrder) -> dict[str, Any]:
         "validity_days": o.validity_days, "total": _num(o.total), "currency": o.currency,
         "promo_code": o.promo_code, "mode": o.mode, "created_at": _iso(o.created_at),
         "paid_at": _iso(o.paid_at),
-        "paid_with": "tokens" if o.provider == "tokens" else "card", "tokens": _num(o.tokens),
+        "paid_with": tokens.paid_with(o), "tokens": _num(o.tokens),
+        "card_amount": float(tokens.card_part(o)),
     }  # fmt: skip
 
 
@@ -171,8 +172,12 @@ def _wallet(db: Any, shop: svc.Shop, c: Customer, *, entries: int = 25,
         q = q.where(CustomerWalletEntry.id < before)
     rows = list(db.scalars(q.order_by(CustomerWalletEntry.id.desc()).limit(entries + 1)))
     balance = tokens.q2(w.balance) if w else tokens.ZERO
+    free = tokens.available(db, w)
     return {
         "balance": float(balance), "value": float(tokens.to_money(ts, balance)),
+        # Held for a card payment the customer is making now (wallet + card), and what is
+        # free to spend.
+        "held": float(balance - free), "available": float(free),
         "currency": ts.currency, "topped_up": float(w.topped_up) if w else 0.0,
         "spent": float(w.spent) if w else 0.0, "frozen": bool(w and w.frozen),
         "entries": [_entry(e) for e in rows[:entries]], "more": len(rows) > entries,

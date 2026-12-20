@@ -5229,6 +5229,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wallet
+         * @description Token purchases (top-ups) in the shop's subscriber wallets: totals for the period, money
+         *     in and tokens spent per period, and every top-up paid or refunded, newest first.
+         */
+        get: operations["wallet_api_v1_reports_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/meta": {
         parameters: {
             query?: never;
@@ -15291,6 +15312,7 @@ export interface components {
             sales_mode: "live" | "test";
             sales_modes: components["schemas"]["SalesModes"];
             unmatched: components["schemas"]["RevFigures"];
+            wallet?: components["schemas"]["RevWallet"] | null;
         };
         /** CustomArea */
         CustomArea: {
@@ -19466,6 +19488,15 @@ export interface components {
             created_at: string;
             /** Paid At */
             paid_at: string | null;
+            /**
+             * Paid With
+             * @default card
+             */
+            paid_with: string;
+            /** Tokens */
+            tokens?: string | null;
+            /** Wallet Amount */
+            wallet_amount?: string | null;
         };
         /**
          * OverviewCard
@@ -21886,6 +21917,7 @@ export interface components {
             /** Top Accounts */
             top_accounts: components["schemas"]["ReportAccountRow"][];
             booked?: components["schemas"]["ReportBooked"] | null;
+            wallet?: components["schemas"]["ReportWalletTotals"] | null;
         };
         /** ReportPeriod */
         ReportPeriod: {
@@ -21999,6 +22031,15 @@ export interface components {
             missing: boolean;
             /** Problem */
             problem: string | null;
+            /**
+             * Paid With
+             * @default card
+             */
+            paid_with: string;
+            /** Tokens */
+            tokens?: number | null;
+            /** Wallet Amount */
+            wallet_amount?: number | null;
         };
         /** ReportSales */
         ReportSales: {
@@ -22033,6 +22074,36 @@ export interface components {
             revenues: (number | null)[];
             /** Profits */
             profits: (number | null)[];
+        };
+        /** ReportTopUpRow */
+        ReportTopUpRow: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Mode */
+            mode: string;
+            /** Email */
+            email: string | null;
+            /** Customer Id */
+            customer_id: string;
+            /** Tokens */
+            tokens: number;
+            /** Bonus */
+            bonus: number;
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at: string | null;
         };
         /** ReportTotals */
         ReportTotals: {
@@ -22076,6 +22147,69 @@ export interface components {
             under_cost: number;
             /** Under Cost Loss */
             under_cost_loss: number | null;
+        };
+        /** ReportWallet */
+        ReportWallet: {
+            head: components["schemas"]["ReportHead"];
+            /** Account Name */
+            account_name: string;
+            wallet: components["schemas"]["ReportWalletTotals"] | null;
+            /** Series */
+            series: components["schemas"]["ReportWalletPeriod"][];
+            /** Rows */
+            rows: components["schemas"]["ReportTopUpRow"][];
+            /** Total Rows */
+            total_rows: number;
+        };
+        /** ReportWalletPeriod */
+        ReportWalletPeriod: {
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Top Ups */
+            top_ups: number;
+            /** Top Up Money */
+            top_up_money: number;
+            /** Spent Money */
+            spent_money: number;
+        };
+        /**
+         * ReportWalletTotals
+         * @description A shop's subscriber token wallets in the period (Partners > Tokens).
+         */
+        ReportWalletTotals: {
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Currency */
+            currency: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Top Ups */
+            top_ups: number;
+            /** Top Up Money */
+            top_up_money: number;
+            /** Top Up Tokens */
+            top_up_tokens: number;
+            /** Bonus Tokens */
+            bonus_tokens: number;
+            /** Purchases */
+            purchases: number;
+            /** Spent Tokens */
+            spent_tokens: number;
+            /** Spent Money */
+            spent_money: number;
+            /** Refunded Tokens */
+            refunded_tokens: number;
+            /** Outstanding Tokens */
+            outstanding_tokens: number;
+            /** Outstanding Money */
+            outstanding_money: number;
+            /** Wallets */
+            wallets: number;
         };
         /** ReportsMeta */
         ReportsMeta: {
@@ -22670,6 +22804,40 @@ export interface components {
             projected_revenue: number | null;
             /** Projected Profit */
             projected_profit: number | null;
+        };
+        /**
+         * RevWallet
+         * @description Subscriber token wallets this month (Partners > Tokens).
+         */
+        RevWallet: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Currency */
+            currency: string;
+            /** Top Ups */
+            top_ups: number;
+            /** Top Up Money */
+            top_up_money: number;
+            /** Top Up Tokens */
+            top_up_tokens: number;
+            /** Bonus Tokens */
+            bonus_tokens: number;
+            /** Purchases */
+            purchases: number;
+            /** Spent Tokens */
+            spent_tokens: number;
+            /** Spent Money */
+            spent_money: number;
+            /** Outstanding Tokens */
+            outstanding_tokens: number;
+            /** Outstanding Money */
+            outstanding_money: number;
+            /** Wallets */
+            wallets: number;
         };
         /** RevealedSecret */
         RevealedSecret: {
@@ -24780,7 +24948,7 @@ export interface components {
              * @default card
              * @enum {string}
              */
-            pay_with: "card" | "tokens";
+            pay_with: "card" | "tokens" | "split";
             /** Esim */
             esim?: string | null;
         };
@@ -38296,6 +38464,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportAccounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wallet_api_v1_reports_wallet_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                start?: string | null;
+                end?: string | null;
+                mode?: "live" | "test" | "all";
+                currency?: string | null;
+                account?: string | null;
+                interval?: ("day" | "week" | "month") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportWallet"];
                 };
             };
             /** @description Validation Error */

@@ -107,9 +107,11 @@ export type Order = {
   mode: "test" | "live";
   paid_at: string | null;
   checkout_url: string | null;
-  /** "tokens" when paid from the customer's token wallet (`tokens` says how many). */
-  paid_with?: "card" | "tokens";
+  /** "tokens" when paid from the customer's token wallet (`tokens` says how many), "split" when
+   *  the wallet paid part (`tokens`) and the card the rest (`card_amount`). */
+  paid_with?: "card" | "tokens" | "split";
   tokens?: number | null;
+  card_amount?: number | null;
   /** Once issued: the eSIM's ICCID and every plan on it (missing on older servers). */
   esim?: OrderEsim | null;
 };
@@ -133,12 +135,13 @@ export const planTokens = (p: Pick<Plan, "price" | "token_price">): number | nul
  *  comes back to this page with ?order=<id>&key=<key>, which opens the order page. */
 export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string | null;
   service?: Service; answers?: Answers; offer?: OfferChoice;
-  /** Pay from the signed-in customer's token wallet (`token`: their sign-in) instead of by card. */
-  payWith?: "card" | "tokens"; token?: string | null;
+  /** Pay from the signed-in customer's token wallet (`token`: their sign-in) instead of by card,
+   *  or "split": the wallet's free tokens first and the rest by card. */
+  payWith?: "card" | "tokens" | "split"; token?: string | null;
   /** Which eSIM: "new" or one the customer has (see _kit/esim.tsx); null when not asked. */
   esim?: string | null }) {
   if (!live) {
-    window.location.hash = o.payWith === "tokens" ? "#/order/demo/demo-tokens" : "#/order/demo/demo";
+    window.location.hash = o.payWith === "tokens" ? "#/order/demo/demo-tokens" : o.payWith === "split" ? "#/order/demo/demo-split" : "#/order/demo/demo";
     return;
   }
   const back = new URL(window.location.href);
@@ -161,16 +164,21 @@ export async function startCheckout(o: { planId: string; email: string; code: st
     return;
   }
   try {
+    const split = o.payWith === "split";
     const r = await api<{ checkout_url: string }>("/checkout", {
-      method: "POST",
+      method: "POST", token: split ? o.token : undefined,
       body: {
         plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
         no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(), esim: o.esim ?? null,
+        ...(split ? { pay_with: "split" } : {}),
         ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
       },
     });
     window.location.assign(r.checkout_url);
   } catch (e) {
+    if (o.payWith === "split" && e instanceof ApiError && (e.status === 401 || (e.status === 409 && e.detail))) {
+      throw new Error(tokenPayError(e.status, e.detail));
+    }
     if (e instanceof ApiError && e.status === 422 && !e.detail) throw new Error("Check your email address.");
     if (e instanceof ApiError && e.status === 409) throw new Error("Online payment isn't open right now.");
     if (e instanceof ApiError && e.status === 429) throw new Error("Too many tries. Wait a minute and try again.");
@@ -185,7 +193,7 @@ const DEMO_ORDER: Order = {
 };
 
 export async function getOrder(id: string, key: string): Promise<Order> {
-  if (!live || id === "demo") return key === "demo-tokens" ? { ...DEMO_ORDER, paid_with: "tokens", tokens: 12 } : DEMO_ORDER;
+  if (!live || id === "demo") return key === "demo-tokens" ? { ...DEMO_ORDER, paid_with: "tokens", tokens: 12 } : key === "demo-split" ? { ...DEMO_ORDER, paid_with: "split", tokens: 8, card_amount: 4 } : DEMO_ORDER;
   return api<Order>(`/orders/${encodeURIComponent(id)}?key=${encodeURIComponent(key)}`);
 }
 

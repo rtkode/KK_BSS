@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { accountClient, offersClient, offersLook, store, text } from "@kit/store";
 import { CheckoutOffers, useCheckoutOffers } from "@kit/offers";
 import { CustomerArea, signedInEmail } from "@kit/account";
-import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
+import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
 import "@kit/esim.css";
@@ -106,7 +106,7 @@ export function Checkout({ code, planId }: { code: string; planId: string }) {
           <button className="btn block" disabled={!open || paying || !/^\S+@\S+\.\S+$/.test(email)} onClick={pay}>
             {blocked ? tr("Not available here") : !open ? tr("Payment coming soon")
               : payChoice.method === "tokens" ? (paying ? tr("Paying…") : `${tr("Pay")} ${fmtTokens(payChoice.needed, tokenInfo()?.symbol)}`)
-              : paying ? tr("Opening secure payment…") : `${tr("Pay")} ${money(total, plan.currency)}`}
+              : paying ? tr("Opening secure payment…") : `${tr("Pay")} ${money(cardDue(payChoice, total), plan.currency)}${payChoice.method === "split" ? ` ${tr("by card")}` : ""}`}
           </button>
           {error && <p className="warn" role="alert">{error}</p>}
           <p className="fine center-text">{tr("Secure payment page · eSIM by email")}</p>
@@ -148,7 +148,7 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
           <Line k={tr("Price")} v={money(order.price, order.currency)} />
           {order.discount > 0 && <Line k={`${tr("Discount")}${order.promo_code ? ` (${order.promo_code})` : ""}`} v={`− ${money(order.discount, order.currency)}`} />}
           <div className="total"><span>{paid ? tr("Paid") : tr("Total")}</span><b>{money(order.total, order.currency)}</b></div>
-          {order.paid_with === "tokens" && <p className="fine center-text">{tr("Paid with")} {fmtTokens(order.tokens, tokenInfo()?.symbol ?? "tokens")} {tr("from your wallet")}</p>}
+          {paid && paidWithText(order, tokenInfo(), money) && <p className="fine center-text">{paidWithText(order, tokenInfo(), money)}</p>}
           {order.mode === "test" && <p className="fine center-text">{tr("Test payment · no real money charged")}</p>}
         </aside>
       </div>
