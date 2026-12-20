@@ -9876,6 +9876,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-api/v1/stores/{slug}/account/wallet/top-ups/{top_up_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Top Up Receipt
+         * @description A paid top-up's receipt: a page to print or save as PDF. Opened with the key from the
+         *     wallet history (no sign-in: the link is the customer's own).
+         */
+        get: operations["top_up_receipt_store_api_v1_stores__slug__account_wallet_top_ups__top_up_id__receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-api/v1/stores/{slug}/account/wallet/top-ups/{top_up_id}": {
         parameters: {
             query?: never;
@@ -48096,6 +48117,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_up_receipt_store_api_v1_stores__slug__account_wallet_top_ups__top_up_id__receipt_get: {
+        parameters: {
+            query: {
+                key: string;
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                top_up_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */

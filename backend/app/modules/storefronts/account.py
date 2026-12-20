@@ -7,14 +7,19 @@ The session token is sent as `Authorization: Bearer <token>`; see services/custo
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import html
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import or_, select
 
+from app.core.config import Settings
 from app.core.deps import DbDep, MailerDep, SettingsDep, client_ip
 from app.models import (
     Branding,
@@ -123,7 +128,7 @@ def _order(o: StoreOrder) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def _account(db: Any, shop: svc.Shop, c: Customer) -> dict[str, Any]:
+def _account(db: Any, shop: svc.Shop, c: Customer, settings: Settings) -> dict[str, Any]:
     orders = list(db.scalars(
         select(StoreOrder).where(
             StoreOrder.tenant_id == shop.tenant.id,
@@ -143,7 +148,7 @@ def _account(db: Any, shop: svc.Shop, c: Customer) -> dict[str, Any]:
             "support_email": br.support_email if br else None,
         },
         # The customer's token wallet, when the shop has tokens (else null).
-        "wallet": _wallet(db, shop, c, entries=5),
+        "wallet": _wallet(db, shop, c, settings, entries=5),
     }
 
 
@@ -152,16 +157,31 @@ def _tokens(db: Any, shop: svc.Shop) -> TokenSettings | None:
     return tokens.active(db, shop.tenant.id, card.currency if card else None)
 
 
-def _entry(e: CustomerWalletEntry) -> dict[str, Any]:
+def _receipt_key(settings: Settings, top_up_id: str) -> str:
+    """Opens a top-up's receipt without a sign-in (a link the customer can print or keep)."""
+    secret = settings.app_secret_key.get_secret_value().encode()
+    msg = f"top-up-receipt:{top_up_id}".encode()
+    return hmac.new(secret, msg, hashlib.sha256).hexdigest()[:32]
+
+
+def _receipt_url(shop: svc.Shop, settings: Settings, top_up_id: str) -> str:
+    slug = shop.tenant.slug
+    key = _receipt_key(settings, top_up_id)
+    return f"{STORE_API}/stores/{slug}/account/wallet/top-ups/{top_up_id}/receipt?key={key}"
+
+
+def _entry(e: CustomerWalletEntry, shop: svc.Shop, settings: Settings) -> dict[str, Any]:
+    receipt = (_receipt_url(shop, settings, e.top_up_id)
+               if e.kind == "top_up" and e.top_up_id else None)  # fmt: skip
     return {
         "id": e.id, "kind": e.kind, "tokens": float(e.tokens),
         "balance_after": float(e.balance_after), "amount": _num(e.amount),
         "currency": e.currency, "reference": e.reference, "description": e.description,
-        "mode": e.mode, "created_at": _iso(e.created_at),
+        "mode": e.mode, "created_at": _iso(e.created_at), "receipt_url": receipt,
     }  # fmt: skip
 
 
-def _wallet(db: Any, shop: svc.Shop, c: Customer, *, entries: int = 25,
+def _wallet(db: Any, shop: svc.Shop, c: Customer, settings: Settings, *, entries: int = 25,
             before: int | None = None) -> dict[str, Any] | None:  # fmt: skip
     ts = _tokens(db, shop)
     if ts is None:
@@ -180,7 +200,7 @@ def _wallet(db: Any, shop: svc.Shop, c: Customer, *, entries: int = 25,
         "held": float(balance - free), "available": float(free),
         "currency": ts.currency, "topped_up": float(w.topped_up) if w else 0.0,
         "spent": float(w.spent) if w else 0.0, "frozen": bool(w and w.frozen),
-        "entries": [_entry(e) for e in rows[:entries]], "more": len(rows) > entries,
+        "entries": [_entry(e, shop, settings) for e in rows[:entries]], "more": len(rows) > entries,
         "token": tokens.shop_info(ts, f"{STORE_API}/stores/{shop.tenant.slug}"),
     }  # fmt: skip
 
@@ -219,7 +239,7 @@ def verify(slug: str, body: VerifyIn, request: Request, db: DbDep, settings: Set
         db.commit()  # keep the counted wrong try
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
     db.commit()
-    return {"token": r.token, "created": r.created, **_account(db, shop, r.customer)}
+    return {"token": r.token, "created": r.created, **_account(db, shop, r.customer, settings)}
 
 
 class ResumeIn(BaseModel):
@@ -238,7 +258,7 @@ def resume(slug: str, body: ResumeIn, request: Request, db: DbDep, settings: Set
     db.commit()
     if r is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
-    return {"token": r.token, "created": False, **_account(db, shop, r.customer)}
+    return {"token": r.token, "created": False, **_account(db, shop, r.customer, settings)}
 
 
 @router.get(BASE)
@@ -249,7 +269,7 @@ def account(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     _accounts_on(db, shop)
     c = _me(request, db, shop)
     fulfilment.refresh_expired(db, [shop.tenant.id])
-    out = _account(db, shop, c)
+    out = _account(db, shop, c, settings)
     db.commit()
     return out
 
@@ -267,7 +287,7 @@ def update_profile(slug: str, body: ProfileIn, request: Request, db: DbDep, sett
     for k, v in data.items():
         setattr(c, k, (v.strip() or None) if isinstance(v, str) else v)
     db.commit()
-    return _account(db, shop, c)
+    return _account(db, shop, c, settings)
 
 
 @router.post(f"{BASE}/services/{{service_id}}/resend")
@@ -335,7 +355,7 @@ def wallet(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     _accounts_on(db, shop)
     c = _me(request, db, shop)
     _tokens_or_404(db, shop)
-    out = _wallet(db, shop, c, entries=25, before=before)
+    out = _wallet(db, shop, c, settings, entries=25, before=before)
     db.commit()
     assert out is not None
     return out
@@ -371,6 +391,82 @@ def top_up(slug: str, body: WalletTopUpIn, request: Request, db: DbDep, settings
     return _top_up(t)
 
 
+RECEIPT_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+               "img-src data: https: http:")  # fmt: skip
+
+
+@router.get(f"{BASE}/wallet/top-ups/{{top_up_id}}/receipt", response_class=HTMLResponse)
+def top_up_receipt(
+    slug: str, top_up_id: str, key: str, request: Request, db: DbDep, settings: SettingsDep,
+    preview: str | None = Preview,
+) -> HTMLResponse:
+    """A paid top-up's receipt: a page to print or save as PDF. Opened with the key from the
+    wallet history (no sign-in: the link is the customer's own)."""
+    shop = _shop(request, db, settings, slug, preview)
+    t = db.get(TokenTopUp, top_up_id[:36])
+    good = hmac.compare_digest(key.encode(), _receipt_key(settings, top_up_id[:36]).encode())
+    if (t is None or not good or t.tenant_id != shop.tenant.id
+            or t.status not in ("paid", "refunded")):  # fmt: skip
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    c = db.get(Customer, t.customer_id)
+    ts = _tokens(db, shop)
+    name, symbol = (ts.name, ts.symbol) if ts else ("Tokens", "")
+    shop_name = shop.storefront.display_name or shop.tenant.name
+    e = html.escape
+
+    def amt(v: Decimal | float) -> str:
+        return f"{t.currency} {Decimal(str(v)):,.2f}"
+
+    paid = t.paid_at or t.created_at
+    when = paid.strftime("%d %b %Y, %H:%M UTC") if paid else ""
+    who = (c.full_name or "") if c else ""
+    rows = [(f"{tokens.num(t.tokens)} {symbol} {name}", amt(t.amount))]
+    if t.bonus > 0:
+        rows.append((f"Bonus: {tokens.num(t.bonus)} {symbol} free", amt(0)))
+    lines = "".join(f"<tr><td>{e(a)}</td><td class=r>{e(b)}</td></tr>" for a, b in rows)
+    status_note = ("<p class=note>This top-up was refunded.</p>" if t.status == "refunded"
+                   else "")  # fmt: skip
+    test = "<span class=tag>Test payment</span>" if t.mode == "test" else ""
+    page = f"""<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Receipt {e(t.number)} · {e(shop_name)}</title><style>
+body{{margin:0;background:#f4f5f7;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,
+Roboto,sans-serif;color:#1d1d1f}}
+.w{{max-width:560px;margin:40px auto;background:#fff;border-radius:16px;padding:36px 40px;
+box-shadow:0 10px 30px rgba(0,0,0,.06)}}
+h1{{font-size:26px;margin:0 0 2px}} .m{{color:#6e6e73;margin:0}}
+.top{{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+border-bottom:1px solid #e5e5ea;padding-bottom:20px;margin-bottom:20px}}
+.shop{{font-weight:700;font-size:17px}} .ok{{display:inline-block;background:#e7f6ec;color:#1b7f3b;
+border-radius:99px;padding:3px 12px;font-weight:600;font-size:13px;margin-top:6px}}
+.tag{{display:inline-block;background:#fff4d6;color:#8a5a00;border-radius:99px;padding:3px 10px;
+font-size:12px;margin-left:6px}}
+dl{{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0 0 22px}}
+dt{{color:#6e6e73}} dd{{margin:0}}
+table{{width:100%;border-collapse:collapse}} td{{padding:10px 0;border-bottom:1px solid #f0f0f3}}
+.r{{text-align:right}} .tot td{{border:0;font-weight:700;font-size:18px;padding-top:16px}}
+.note{{background:#fff3e0;color:#8a4b00;border-radius:10px;padding:10px 14px}}
+.f{{color:#6e6e73;font-size:13px;margin-top:26px}}
+button{{margin-top:22px;background:#1d1d1f;color:#fff;border:0;border-radius:10px;
+padding:11px 20px;font:inherit;font-weight:600;cursor:pointer}}
+@media print{{body{{background:#fff}} .w{{box-shadow:none;margin:0 auto}} button{{display:none}}}}
+</style></head><body><div class=w>
+<div class=top><div><h1>Receipt</h1><p class=m>Top-up {e(t.number)}</p>
+<span class=ok>{"Refunded" if t.status == "refunded" else "Paid"}</span>{test}</div>
+<div class=r><div class=shop>{e(shop_name)}</div><p class=m>{e(when)}</p></div></div>
+<dl><dt>Billed to</dt><dd>{e(who)}{"<br>" if who else ""}{e(c.email if c else "")}</dd>
+<dt>Paid with</dt><dd>Card</dd>
+<dt>Added to wallet</dt><dd>{e(tokens.num(t.tokens + t.bonus))} {e(symbol)}</dd></dl>
+<table>{lines}<tr class=tot><td>Total paid</td><td class=r>{e(amt(t.amount))}</td></tr></table>
+{status_note}
+<p class=f>{e(name)} are kept in your {e(shop_name)} wallet and can be used to pay for plans.
+Keep this receipt for your records.</p>
+<button type=button onclick="window.print()">Print or save as PDF</button>
+</div></body></html>"""
+    return HTMLResponse(page, headers={"Content-Security-Policy": RECEIPT_CSP,
+                                       "Cache-Control": "no-store"})  # fmt: skip
+
+
 @router.get(f"{BASE}/wallet/top-ups/{{top_up_id}}")
 def top_up_status(
     slug: str,
@@ -392,4 +488,6 @@ def top_up_status(
     out = _top_up(t)
     w = tokens.wallet_of(db, c.id)
     out["balance"] = float(w.balance) if w else 0.0
+    out["receipt_url"] = (_receipt_url(shop, settings, t.id)
+                          if t.status in ("paid", "refunded") else None)  # fmt: skip
     return out

@@ -31911,6 +31911,84 @@
         }
       }
     },
+    "/store-api/v1/stores/{slug}/account/wallet/top-ups/{top_up_id}/receipt": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Top Up Receipt",
+        "description": "A paid top-up's receipt: a page to print or save as PDF. Opened with the key from the\nwallet history (no sign-in: the link is the customer's own).",
+        "operationId": "top_up_receipt_store_api_v1_stores__slug__account_wallet_top_ups__top_up_id__receipt_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "top_up_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Top Up Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/stores/{slug}/account/wallet/top-ups/{top_up_id}": {
       "get": {
         "tags": [

@@ -70,6 +70,8 @@ export type WalletEntry = {
   balance_after: number;
   amount: number | null;
   currency: string | null;
+  /** A paid top-up's receipt (a page to print or save as PDF). */
+  receipt_url?: string | null;
   reference: string | null;
   description: string | null;
   mode: "test" | "live";
@@ -96,6 +98,7 @@ export type TopUp = {
   id: string; number: string; status: "pending" | "paid" | "failed" | "expired" | "cancelled" | "refunded";
   tokens: number; bonus: number; amount: number; currency: string; mode: "test" | "live";
   created_at: string | null; paid_at: string | null; checkout_url: string | null; balance?: number;
+  receipt_url?: string | null;
 };
 
 export type Account = {
@@ -637,6 +640,7 @@ function TopUpArrival({ client, token, account, onChange, classes }: {
             <p className="kk-arrive-balance">{fmtTokens(Math.round(shown * 100) / 100, info.symbol)}</p>
             <p className="kk-acc-muted kk-acc-small">Your new balance</p>
             <button type="button" className={classes.ghost} onClick={close}>{phase === "done" ? "Go to my account" : "Skip"}</button>
+            {t.receipt_url && <p className="kk-acc-small kk-arrive-receipt"><a className="kk-acc-link" href={t.receipt_url} target="_blank" rel="noopener">View receipt</a></p>}
           </>
         )}
       </div>
@@ -958,7 +962,9 @@ function WalletView({ wallet, account, client, token, classes, onChange }: {
               <li key={e.id}>
                 <div>
                   <strong>{e.description || KIND[e.kind]}</strong>
-                  <div className="kk-acc-muted kk-acc-small">{KIND[e.kind]} · {day(e.created_at)}{e.reference ? ` · ${e.reference}` : ""}{e.mode === "test" ? " · test" : ""}</div>
+                  <div className="kk-acc-muted kk-acc-small">{KIND[e.kind]} · {day(e.created_at)}{e.reference ? ` · ${e.reference}` : ""}{e.mode === "test" ? " · test" : ""}
+                    {e.receipt_url && client.live && <> · <a className="kk-acc-link" href={e.receipt_url} target="_blank" rel="noopener">Receipt</a></>}
+                  </div>
                 </div>
                 <div className="kk-acc-right">
                   <strong className={e.tokens >= 0 ? "kk-wal-in" : ""}>{e.tokens > 0 ? "+" : ""}{fmtTokens(e.tokens, info.symbol)}</strong>

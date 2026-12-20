@@ -64,6 +64,13 @@ def test_wallet_and_card(admin: Session, stripe: FakeStripe, monkeypatch: Any) -
 
     # 20 tokens (10.00) in the wallet: they pay 10.00, the card the rest.
     _top_up(c, admin, shop, acc, me, 20)
+    # Each paid top-up has a receipt to print (opened by its link, no sign-in).
+    top = c.get(f"{acc}/wallet", headers=me).json()["entries"][0]
+    assert top["kind"] == "top_up" and top["receipt_url"]
+    page = c.get(top["receipt_url"])
+    assert page.status_code == 200 and "Receipt" in page.text and "Total paid" in page.text
+    assert top["reference"] in page.text and "asha@example.com" in page.text
+    assert c.get(top["receipt_url"][:-4] + "0000").status_code == 404
     r = c.post(f"{STORE}/stores/{slug}/checkout", json=body, headers=me)
     assert r.status_code == 200, r.text
     o = r.json()

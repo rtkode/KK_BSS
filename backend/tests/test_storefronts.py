@@ -349,10 +349,10 @@ def test_builtin_templates_install_once(client: Any) -> None:
     settings = client.app.state.settings
     with db.session() as s:
         assert tpl.install_builtin(s, settings) == [
-            "emosim 1.9.2",
-            "lumen 1.9.2",
-            "signal 1.9.2",
-            "studio 1.2.2",
+            "emosim 1.9.3",
+            "lumen 1.9.3",
+            "signal 1.9.3",
+            "studio 1.2.3",
         ]
         s.commit()
         assert tpl.install_builtin(s, settings) == []
