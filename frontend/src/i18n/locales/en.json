@@ -10364,6 +10364,10 @@
     },
     "prop": {
       "use_logo": "Use the account logo",
+      "logo_theme": "Logo version",
+      "logo_auto": "Match the background",
+      "logo_light": "Light-theme logo",
+      "logo_dark": "Dark-theme logo",
       "image_url": "Picture",
       "width": "Width",
       "text": "Text",

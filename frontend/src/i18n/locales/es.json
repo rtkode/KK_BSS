@@ -10642,6 +10642,10 @@
     },
     "prop": {
       "use_logo": "Usar el logo de la cuenta",
+      "logo_theme": "Versión del logo",
+      "logo_auto": "Según el fondo",
+      "logo_light": "Logo para tema claro",
+      "logo_dark": "Logo para tema oscuro",
       "image_url": "Imagen",
       "width": "Ancho",
       "text": "Texto",

@@ -12447,6 +12447,16 @@ export interface components {
             can_approve: boolean;
             /** Tags Used */
             tags_used: string[];
+            /**
+             * Logo Url
+             * @description The account's logo, for light templates.
+             */
+            logo_url?: string | null;
+            /**
+             * Logo Dark Url
+             * @description The account's logo for dark templates.
+             */
+            logo_dark_url?: string | null;
         };
         /** CampaignTestIn */
         CampaignTestIn: {

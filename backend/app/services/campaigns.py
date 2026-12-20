@@ -351,6 +351,17 @@ def brand(db: Session, tenant_id: uuid.UUID) -> tuple[str, str | None, str]:
     return name, logo, (b.support_email if b else None) or ""
 
 
+def brand_logos(db: Session, tenant_id: uuid.UUID, base: str = "") -> tuple[str | None, str | None]:
+    """(light-theme logo, dark-theme logo) addresses of an account, each None when not set."""
+    b = db.get(Branding, tenant_id)
+    base = base.rstrip("/")
+
+    def url(f: str | None) -> str | None:
+        return f"{base}/api/v1/media/{f}" if f else None
+
+    return (url(b.logo_file), url(b.logo_dark_file)) if b else (None, None)
+
+
 def preview_html(
     db: Session,
     tenant_id: uuid.UUID,
@@ -360,7 +371,8 @@ def preview_html(
     values: dict[str, str] | None = None,
     base: str = "",
 ) -> str:
-    name, logo, support = brand(db, tenant_id)
+    name, _, support = brand(db, tenant_id)
+    logo, logo_dark = brand_logos(db, tenant_id, base)
     lang = account_language(db, tenant_id)
     tx = texts(lang)
     page = cr.render(
@@ -368,7 +380,8 @@ def preview_html(
         subject=subject,
         preheader=preheader,
         brand_name=name,
-        logo_url=f"{base.rstrip('/')}{logo}" if logo else None,
+        logo_url=logo,
+        logo_dark_url=logo_dark,
         unsubscribe_text=tx["unsubscribe"],
         view_text=tx["view"],
         reason_text=tx["reason"].format(sender=name),
@@ -501,7 +514,8 @@ def recipient_page(
     """(subject, html, text) for one recipient."""
     snap = (c.design or {}).get("design") or {}
     design = cr.Design.model_validate(snap)
-    name, logo, support = brand(db, c.tenant_id)
+    name, _, support = brand(db, c.tenant_id)
+    logo, logo_dark = brand_logos(db, c.tenant_id, base)
     lang = account_language(db, c.tenant_id)
     tx = texts(lang)
     rendered = cr.render(
@@ -509,7 +523,8 @@ def recipient_page(
         subject=c.subject,
         preheader=c.preheader,
         brand_name=name,
-        logo_url=f"{base}{logo}" if logo else None,
+        logo_url=logo,
+        logo_dark_url=logo_dark,
         track_links=c.track_clicks and tracking,
         open_pixel=c.track_opens and tracking,
         unsubscribe_text=tx["unsubscribe"],

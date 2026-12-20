@@ -123,7 +123,18 @@ function lum(c: string) {
 const muted = (bg: string) => (lum(bg) > 140 ? "#64748B" : "#CBD5E1");
 export const onColor = (bg: string) => (lum(bg) > 160 ? "#0F172A" : "#FFFFFF");
 
-type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; assetBase: string };
+type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; logoDarkUrl: string | null; assetBase: string };
+
+export const LOGO_THEMES = ["auto", "light", "dark"] as const;
+
+/** The account's logo for a header: the dark-theme logo on a dark background, the light-theme one
+ *  on a light background (logo_theme auto), or the one picked. Mirrors header_logo() on the server. */
+function headerLogo(p: Props, ctx: Ctx): string {
+  const light = ctx.logoUrl ?? "", dark = ctx.logoDarkUrl ?? "";
+  let want = LOGO_THEMES.includes(p.logo_theme as never) ? String(p.logo_theme) : "auto";
+  if (want === "auto") want = lum(col(p, "background") ?? ctx.st.content_background) < 128 ? "dark" : "light";
+  return want === "dark" ? dark || light : light || dark;
+}
 
 /* ── Moving words (CSS): Apple Mail and iOS play them; Gmail and Outlook show them standing still. ── */
 
@@ -221,7 +232,7 @@ function wrap(inner: string, p: Props, ctx: Ctx, pad: [number, number] = [12, 12
 const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
   header(p, ctx) {
     const a = align(p, "center");
-    const img = str(p, "image_url") || (p.use_logo !== false ? ctx.logoUrl ?? "" : "");
+    const img = str(p, "image_url") || (p.use_logo !== false ? headerLogo(p, ctx) : "");
     const width = num(p, "width", 150, 40, 400);
     const title = str(p, "text", "", 150);
     const c = col(p, "color") ?? ctx.st.heading_color;
@@ -423,14 +434,14 @@ function placeholder(kind: string) {
   return `<div style="height:110px;border:2px dashed #CBD5E1;border-radius:12px;background:#F8FAFC;display:flex;align-items:center;justify-content:center;font-size:28px;color:#94A3B8">${label}</div>`;
 }
 
-export type RenderOpts = { brandName?: string; logoUrl?: string | null; values?: Record<string, string>; assetBase?: string; still?: boolean };
+export type RenderOpts = { brandName?: string; logoUrl?: string | null; logoDarkUrl?: string | null; values?: Record<string, string>; assetBase?: string; still?: boolean };
 
 const SYSTEM_FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 function ctxFor(st: DesignSettings, o: RenderOpts): Ctx {
   const font = fontStack(st.font) ?? SYSTEM_FONT;
   const assetBase = o.assetBase ?? (typeof window !== "undefined" ? window.location.origin : "");
-  return { st, font, headingFont: fontStack(st.heading_font ?? st.font) ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, assetBase };
+  return { st, font, headingFont: fontStack(st.heading_font ?? st.font) ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, logoDarkUrl: o.logoDarkUrl ?? null, assetBase };
 }
 
 /** One block as table rows (for the designer canvas). */

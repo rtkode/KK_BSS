@@ -40221,6 +40221,30 @@
             },
             "type": "array",
             "title": "Tags Used"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url",
+            "description": "The account's logo, for light templates."
+          },
+          "logo_dark_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Dark Url",
+            "description": "The account's logo for dark templates."
           }
         },
         "type": "object",

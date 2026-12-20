@@ -1228,6 +1228,8 @@ class CampaignTemplateOut(TemplateRow):
     problems: list[str]
     can_approve: bool
     tags_used: list[str]
+    logo_url: str | None = Field(None, description="The account's logo, for light templates.")
+    logo_dark_url: str | None = Field(None, description="The account's logo for dark templates.")
 
 
 class TemplateList(BaseModel):
@@ -1367,6 +1369,7 @@ def _tpl_out(db: Session, ctx: SessionContext, t: CampaignTemplate) -> CampaignT
     names = _names(db, {t.tenant_id})
     row = _tpl_row(db, ctx, t, names, _used(db, [t.id]))
     design = cr.Design.model_validate(t.design or {})
+    logos = svc.brand_logos(db, t.tenant_id)
     return CampaignTemplateOut(
         **row.model_dump(exclude={"thumb"}),
         preheader=t.preheader,
@@ -1375,6 +1378,8 @@ def _tpl_out(db: Session, ctx: SessionContext, t: CampaignTemplate) -> CampaignT
         problems=cr.problems(design) + ([] if t.subject.strip() else ["The subject is empty."]),
         can_approve="campaigns.approve" in ctx.permissions and partners_can(db, ctx, t.tenant_id),
         tags_used=sorted(cr.used_tags(design, t.subject)),
+        logo_url=logos[0],
+        logo_dark_url=logos[1],
     )
 
 

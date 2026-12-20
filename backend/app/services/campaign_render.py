@@ -261,6 +261,11 @@ def _muted(background: str) -> str:
     return "#64748B" if (0.299 * r + 0.587 * g + 0.114 * b) > 140 else "#CBD5E1"
 
 
+def _is_dark(color: str) -> bool:
+    r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 128
+
+
 def _on(color: str) -> str:
     """Readable text colour on a background."""
     r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
@@ -277,6 +282,21 @@ class Ctx:
     logo_url: str | None
     asset_base: str = ""
     links: list[str] = field(default_factory=list)
+    logo_dark_url: str | None = None  # the account's logo for dark themes
+
+
+LOGO_THEMES = ("auto", "light", "dark")
+
+
+def header_logo(p: dict[str, Any], ctx: Ctx) -> str:
+    """The account's logo for a header: the dark-theme logo on a dark background, the
+    light-theme one on a light background (logo_theme auto), or the one picked."""
+    light, dark = ctx.logo_url or "", ctx.logo_dark_url or ""
+    want = p.get("logo_theme") if p.get("logo_theme") in LOGO_THEMES else "auto"
+    if want == "auto":
+        bg = _c(p, "background", None) or ctx.st.content_background
+        want = "dark" if _is_dark(bg) else "light"
+    return (dark or light) if want == "dark" else (light or dark)
 
 
 def _href(ctx: Ctx, url: str) -> str | None:
@@ -382,7 +402,7 @@ def _wrap(
 
 def _header(p: dict[str, Any], ctx: Ctx) -> str:
     align = _align(p, "center")
-    img = _s(p, "image_url") or (ctx.logo_url if p.get("use_logo", True) else "")
+    img = _s(p, "image_url") or (header_logo(p, ctx) if p.get("use_logo", True) else "")
     width = _n(p, "width", 150, 40, 400)
     title = _s(p, "text", "", 150)
     color = _c(p, "color", None) or ctx.st.heading_color
@@ -1037,6 +1057,7 @@ def render(
     preheader: str | None = None,
     brand_name: str = "",
     logo_url: str | None = None,
+    logo_dark_url: str | None = None,
     track_links: bool = False,
     open_pixel: bool = False,
     unsubscribe_text: str = "Unsubscribe",
@@ -1065,6 +1086,7 @@ def render(
         brand_name=brand_name,
         logo_url=logo_url,
         asset_base=asset_base,
+        logo_dark_url=logo_dark_url,
     )
     rows = "".join(RENDERERS[b.type](b.props, ctx) for b in design.blocks)
     muted = _muted(st.background)

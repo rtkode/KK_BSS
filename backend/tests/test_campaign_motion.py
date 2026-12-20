@@ -242,3 +242,25 @@ def test_summary_rows_link_buttons_and_soft_codes() -> None:
     assert "letter-spacing:3px" in page.html
     assert "Europe 10 GB: €19.00" in page.text and "Total: €15.20" in page.text
     assert cr.summary_rows("a|b\nc") == [("a", "b"), ("c", "")]
+
+
+def test_header_logo_follows_the_background() -> None:
+    """Header logo: the dark-theme logo on dark rows, the light-theme logo on light ones."""
+    from app.services import campaign_render as cr
+
+    def page(
+        settings: dict[str, object], props: dict[str, object], dark: str | None = "https://x/d.png"
+    ) -> str:
+        d = cr.Design.model_validate(
+            {"settings": settings, "blocks": [{"id": "h", "type": "header", "props": props}]}
+        )
+        return cr.render(d, subject="s", logo_url="https://x/l.png", logo_dark_url=dark).html
+
+    assert "https://x/l.png" in page({}, {}) and "https://x/d.png" not in page({}, {})
+    night = {"background": "#000000", "content_background": "#000000"}
+    assert "https://x/d.png" in page(night, {}) and "https://x/l.png" not in page(night, {})
+    assert "https://x/d.png" in page({}, {"background": "#111111"})
+    assert "https://x/l.png" in page(night, {"logo_theme": "light"})
+    assert "https://x/d.png" in page({}, {"logo_theme": "dark"})
+    assert "https://x/l.png" in page(night, {}, dark=None)  # no dark-theme logo: the usual one
+    assert "https://x/l.png" not in page({}, {"use_logo": False})

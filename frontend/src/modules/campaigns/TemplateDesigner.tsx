@@ -18,7 +18,7 @@ import {
   BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
 } from "./campaigns";
 import {
-  ANIM_CSS, DEFAULT_SETTINGS, FONTS, WEB_FONTS, fontStack, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
+  ANIM_CSS, DEFAULT_SETTINGS, FONTS, WEB_FONTS, fontStack, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, LOGO_THEMES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
@@ -252,7 +252,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
         {/* Canvas */}
         <Canvas design={design} device={device} selected={selected} onSelect={setSelected} canEdit={canEdit}
           onDropNew={(type, i) => insert(block(type), i)} onMove={move} onRemove={remove} onDup={dup}
-          brandName={tpl.tenant_name} />
+          brandName={tpl.tenant_name} logoUrl={tpl.logo_url ? absolute(tpl.logo_url) : null} logoDarkUrl={tpl.logo_dark_url ? absolute(tpl.logo_dark_url) : null} />
 
         {/* Right: the selected block's settings */}
         <aside className="h-fit rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 lg:sticky lg:top-4" data-tour="designer-inspector">
@@ -460,10 +460,10 @@ const absolute = (url: string) => (url.startsWith("/") ? `${window.location.orig
 
 /* ── Canvas ── */
 
-function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove, onRemove, onDup, brandName }: {
+function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove, onRemove, onDup, brandName, logoUrl, logoDarkUrl }: {
   design: Design; device: Device; selected: string | null; onSelect: (id: string | null) => void; canEdit: boolean;
   onDropNew: (t: BlockType, index: number) => void; onMove: (id: string, to: number) => void; onRemove: (id: string) => void; onDup: (id: string) => void;
-  brandName: string;
+  brandName: string; logoUrl: string | null; logoDarkUrl: string | null;
 }) {
   const t = useT();
   const [drop, setDrop] = useState<Drop>(null);
@@ -511,7 +511,7 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove
                   className={cx("group relative cursor-pointer outline-offset-[-2px] transition", selected === b.id ? "outline outline-2 outline-brand" : "hover:outline hover:outline-2 hover:outline-brand/40", hidden && "opacity-35")}>
                   {b.type === "html" ? <HtmlFrame html={String(b.props.html ?? "")} /> : b.type === "motion" ? <MotionRow b={b} st={st} /> : (
                     <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
-                      <tbody dangerouslySetInnerHTML={{ __html: blockHtml(b, st, { brandName, values }) }} />
+                      <tbody dangerouslySetInnerHTML={{ __html: blockHtml(b, st, { brandName, values, logoUrl, logoDarkUrl }) }} />
                     </table>
                   )}
                   <span className={cx("absolute left-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-medium text-white", selected === b.id ? "block" : "hidden group-hover:block")}>
@@ -610,7 +610,7 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
       : <input value={p[k] ?? ""} maxLength={max} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />}</label>));
 
   switch (b.type) {
-    case "header": toggle("use_logo", true); image(); range("width", 150, 40, 400); text("text"); alignF("center"); color("color"); break;
+    case "header": toggle("use_logo", true); if (p.use_logo !== false) select("logo_theme", LOGO_THEMES.map((k) => [k, L(`logo_${k}`)]), "auto"); image(); range("width", 150, 40, 400); text("text"); alignF("center"); color("color"); break;
     case "hero":
       text("eyebrow"); text("title", true); text("subtitle", true); range("title_size", 34, 18, 64);
       select("animate", anims(["none", "rise", "pop", "glow"]), "none");
