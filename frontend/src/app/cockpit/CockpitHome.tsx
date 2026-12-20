@@ -1,4 +1,5 @@
 import { CountText } from "@/app/CountUp";
+import { EsimAlarms } from "@/modules/dashboard/EsimAlarms";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Coins, LayoutDashboard, Palette, Receipt, Search, ShoppingBag, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
@@ -80,6 +81,7 @@ export function CockpitHome() {
         <Link to={DASHBOARD_IN_SIMPLE} className="cockpit-ghost"><LayoutDashboard className="h-4 w-4" />{t("cockpit.fullDashboard")}</Link>
       </header>
 
+      {me?.permissions.includes("customers.view") && <EsimAlarms onlyWhenOpen className="shrink-0" />}
       {sales && <Numbers s={sales} />}
 
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">

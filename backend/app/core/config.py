@@ -112,6 +112,8 @@ class Settings(BaseSettings):
     db_monitor: bool = True
     # Send scheduled marketing campaigns in the background (Campaigns module; off in tests).
     campaign_worker: bool = True
+    # Raises alarms for paid orders that got no eSIM and runs their timers (esim_rescue.py).
+    esim_rescue_worker: bool = True
     # Customer Service: the monitoring agent and idle-chat closing run once a minute (off in
     # tests), and the AI key bots use when their account has none of its own (optional).
     service_worker: bool = True

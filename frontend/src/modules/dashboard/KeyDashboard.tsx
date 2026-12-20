@@ -12,6 +12,7 @@ import { getLanguage, useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
 import { delta, fmtMoney, fmtPct } from "@/modules/reports/reports";
 import { CountUp } from "@/app/CountUp";
+import { EsimAlarms } from "./EsimAlarms";
 import { Dot, KpiCard, TONE, useFmt, type KpiHue, type Tone } from "./widgets";
 
 type D = Schemas["DashboardOut"];
@@ -79,6 +80,8 @@ export function KeyDashboard({ me }: { me: Me }) {
           <RefreshButton />
         </div>
       </header>
+
+      {can("customers.view") && <EsimAlarms onlyWhenOpen className="shrink-0" />}
 
       {tiles.length > 0 && (
         <div className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-3" style={{ gridTemplateColumns: box.fit ? `repeat(${tiles.length}, minmax(0, 1fr))` : undefined }}>

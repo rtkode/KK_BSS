@@ -120,7 +120,24 @@ def fulfil(db: Session, settings: Settings, send: Send, order_id: str, fallback_
                 "We're preparing your eSIM and will email the QR code shortly.")  # fmt: skip
     if sim is not None:
         send_esim(db, settings, send, service, customer, order)
+    else:
+        _rescue(db, settings, send, order, fallback_url)
     return 1
+
+
+def _rescue(db: Session, settings: Settings, send: Send, order: StoreOrder | None,
+            fallback_url: str | None = None) -> None:  # fmt: skip
+    """A paid new-eSIM order got no eSIM: raise its alarm and tell the customer (see
+    services/esim_rescue.py)."""
+    if order is None:
+        return
+    from app.services import esim_rescue
+
+    try:
+        with db.begin_nested():
+            esim_rescue.raise_alarm(db, settings, send, order, fallback_url)
+    except Exception:  # the worker raises it on its next round
+        log.exception("Could not raise the eSIM alarm for order %s", order.number)
 
 
 def _refunded(db: Session, *, tenant_id: uuid.UUID | None, order_id: str | None) -> None:
@@ -460,15 +477,20 @@ def _send(send: Send, customer: Customer, key: str, values: dict[str, str]) -> b
         return False
 
 
+def order_url(db: Session, settings: Settings, order: StoreOrder, fallback_url: str) -> str:
+    """The customer's own page for the order, on the shop's address ("" without a shop)."""
+    _, shop = _shop(db, order.tenant_id)
+    if shop is None:
+        return ""
+    base = shops.addresses(settings, shop, fallback_url)[0]
+    return f"{base}?order={order.id}&key={order.access_key}"
+
+
 def _send_order(db: Session, settings: Settings, send: Send, order: StoreOrder,
                 customer: Customer, fallback_url: str, next_step: str) -> None:  # fmt: skip
     if order.confirmation_sent_at is not None:
         return
-    _, shop = _shop(db, order.tenant_id)
-    url = ""
-    if shop is not None:
-        base = shops.addresses(settings, shop, fallback_url)[0]
-        url = f"{base}?order={order.id}&key={order.access_key}"
+    url = order_url(db, settings, order, fallback_url)
     values = {
         **_base_values(db, order, None, customer),
         "total": f"{Decimal(order.total):.2f} {order.currency}",
@@ -570,6 +592,8 @@ def review_kyc(db: Session, settings: Settings, send: Send, customer: Customer, 
                 add_to(db, s, target, order, customer)
             elif issue(db, settings, s, order, customer) is not None:
                 send_esim(db, settings, send, s, customer, order)
+            else:
+                _rescue(db, settings, send, order)
         else:
             s.status = "cancelled"
             s.status_note = "Identity check not passed."

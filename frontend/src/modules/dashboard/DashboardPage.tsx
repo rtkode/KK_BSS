@@ -11,6 +11,7 @@ import { cx } from "@/ui";
 import { AutomationPanel } from "@/modules/automation/AutomationPanel";
 import { CommerceSection } from "./CommerceSection";
 import { DestinationRatesCard } from "./DestinationRatesCard";
+import { EsimAlarms } from "./EsimAlarms";
 import { KeyDashboard } from "./KeyDashboard";
 import { OpsDashboard } from "./OpsDashboard";
 import { ResellerHome } from "./ResellerHome";
@@ -45,6 +46,7 @@ export function DashboardPage() {
         </div>
       )}
       {me && !ops && <div className="mb-8 flex items-start gap-3"><div className="min-w-0 max-w-xl flex-1"><WelcomeCard me={me} /></div><RefreshButton className="ml-auto" /></div>}
+      {me?.permissions.includes("customers.view") && <EsimAlarms className="mb-6" />}
       {me && !ops && me.tenant_type !== "reseller" && <CommerceSection />}
       {me?.tenant_type === "reseller" && <ResellerHome tenantId={me.tenant_id} />}
       {me && ops && <OpsDashboard me={me} />}

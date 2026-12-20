@@ -9329,6 +9329,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/esim-alarms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Alarms
+         * @description Open alarms (oldest first) and the ones closed in the last 7 days, for the dashboard.
+         *     Reading also closes alarms whose order was dealt with in the meantime.
+         */
+        get: operations["list_alarms_api_v1_esim_alarms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/esim-alarms/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_esim_alarms_settings_get"];
+        /**
+         * Put Settings
+         * @description The caller's account: automatic or manual, the timer, the customer email. Accounts below
+         *     without their own settings follow it.
+         */
+        put: operations["put_settings_api_v1_esim_alarms_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/esim-alarms/{alarm_id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Mode
+         * @description Switch one alarm between automatic (the timer issues the eSIM) and manual.
+         */
+        put: operations["put_mode_api_v1_esim_alarms__alarm_id__mode_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/esim-alarms/{alarm_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Now
+         * @description Try to issue the order's eSIM now, whatever the timer says.
+         */
+        post: operations["issue_now_api_v1_esim_alarms__alarm_id__issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service/flows": {
         parameters: {
             query?: never;
@@ -10533,6 +10616,92 @@ export interface components {
             reply: string | null;
             /** Error */
             error: string | null;
+        };
+        /** AlarmOut */
+        AlarmOut: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "manual";
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Own Account */
+            own_account: boolean;
+            /** Order Id */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /** Order Mode */
+            order_mode: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Email */
+            customer_email: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Total */
+            total: string;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Raised At
+             * Format: date-time
+             */
+            raised_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Attempts */
+            attempts: number;
+            /** Last Try At */
+            last_try_at: string | null;
+            /** Last Result */
+            last_result: string | null;
+            /** Customer Mailed At */
+            customer_mailed_at: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved How */
+            resolved_how: string | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /** Iccid */
+            iccid: string | null;
+        };
+        /** AlarmsOut */
+        AlarmsOut: {
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            settings: components["schemas"]["RescueSettingsOut"];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Open */
+            open: components["schemas"]["AlarmOut"][];
+            /** Recent */
+            recent: components["schemas"]["AlarmOut"][];
+            /** Resolved 7D */
+            resolved_7d: number;
+            /** Auto Resolved 7D */
+            auto_resolved_7d: number;
         };
         /** Alert */
         Alert: {
@@ -17781,6 +17950,14 @@ export interface components {
              */
             basis: string;
         };
+        /** IssueOut */
+        IssueOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            alarm: components["schemas"]["AlarmOut"];
+        };
         /** Issued */
         Issued: {
             detail: components["schemas"]["LicensePartnerDetail"];
@@ -18997,6 +19174,14 @@ export interface components {
             suppliers: components["schemas"]["SupplierGap"][];
             /** Partners */
             partners: components["schemas"]["PartnerGap"][];
+        };
+        /** ModeIn */
+        ModeIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "manual";
         };
         /** ModuleAccess */
         ModuleAccess: {
@@ -22292,6 +22477,37 @@ export interface components {
             ip: string | null;
             /** Error */
             error: string | null;
+        };
+        /** RescueSettingsIn */
+        RescueSettingsIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "manual";
+            /** Minutes */
+            minutes: number;
+            /**
+             * Mail Customer
+             * @default true
+             */
+            mail_customer: boolean;
+        };
+        /** RescueSettingsOut */
+        RescueSettingsOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "manual";
+            /** Minutes */
+            minutes: number;
+            /** Mail Customer */
+            mail_customer: boolean;
+            /** Own */
+            own: boolean;
+            /** From Account */
+            from_account?: string | null;
         };
         /** ResellerAssignIn */
         ResellerAssignIn: {
@@ -47032,6 +47248,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_alarms_api_v1_esim_alarms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlarmsOut"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_esim_alarms_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescueSettingsOut"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_esim_alarms_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescueSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescueSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_mode_api_v1_esim_alarms__alarm_id__mode_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alarm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlarmOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_now_api_v1_esim_alarms__alarm_id__issue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alarm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueOut"];
                 };
             };
             /** @description Validation Error */

@@ -30023,6 +30023,185 @@
         }
       }
     },
+    "/api/v1/esim-alarms": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "List Alarms",
+        "description": "Open alarms (oldest first) and the ones closed in the last 7 days, for the dashboard.\nReading also closes alarms whose order was dealt with in the meantime.",
+        "operationId": "list_alarms_api_v1_esim_alarms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/esim-alarms/settings": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Get Settings",
+        "operationId": "get_settings_api_v1_esim_alarms_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescueSettingsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Put Settings",
+        "description": "The caller's account: automatic or manual, the timer, the customer email. Accounts below\nwithout their own settings follow it.",
+        "operationId": "put_settings_api_v1_esim_alarms_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescueSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescueSettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/esim-alarms/{alarm_id}/mode": {
+      "put": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Put Mode",
+        "description": "Switch one alarm between automatic (the timer issues the eSIM) and manual.",
+        "operationId": "put_mode_api_v1_esim_alarms__alarm_id__mode_put",
+        "parameters": [
+          {
+            "name": "alarm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alarm Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/esim-alarms/{alarm_id}/issue": {
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Issue Now",
+        "description": "Try to issue the order's eSIM now, whatever the timer says.",
+        "operationId": "issue_now_api_v1_esim_alarms__alarm_id__issue_post",
+        "parameters": [
+          {
+            "name": "alarm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alarm Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/service/flows": {
       "get": {
         "tags": [
@@ -34007,6 +34186,274 @@
           "error"
         ],
         "title": "AiTestOut"
+      },
+      "AlarmOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Mode"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "own_account": {
+            "type": "boolean",
+            "title": "Own Account"
+          },
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "order_mode": {
+            "type": "string",
+            "title": "Order Mode"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "raised_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Raised At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "last_try_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Try At"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Result"
+          },
+          "customer_mailed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Mailed At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_how": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved How"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "reason",
+          "mode",
+          "tenant_id",
+          "account_name",
+          "own_account",
+          "order_id",
+          "order_number",
+          "order_mode",
+          "customer_id",
+          "customer_email",
+          "plan_name",
+          "supplier_name",
+          "total",
+          "paid_at",
+          "raised_at",
+          "due_at",
+          "attempts",
+          "last_try_at",
+          "last_result",
+          "customer_mailed_at",
+          "resolved_at",
+          "resolved_how",
+          "resolved_by",
+          "iccid"
+        ],
+        "title": "AlarmOut"
+      },
+      "AlarmsOut": {
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/RescueSettingsOut"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/AlarmOut"
+            },
+            "type": "array",
+            "title": "Open"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/AlarmOut"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "resolved_7d": {
+            "type": "integer",
+            "title": "Resolved 7D"
+          },
+          "auto_resolved_7d": {
+            "type": "integer",
+            "title": "Auto Resolved 7D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "now",
+          "settings",
+          "can_manage",
+          "open",
+          "recent",
+          "resolved_7d",
+          "auto_resolved_7d"
+        ],
+        "title": "AlarmsOut"
       },
       "Alert": {
         "properties": {
@@ -56951,6 +57398,28 @@
         ],
         "title": "InvoicesOut"
       },
+      "IssueOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "alarm": {
+            "$ref": "#/components/schemas/AlarmOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message",
+          "alarm"
+        ],
+        "title": "IssueOut"
+      },
       "Issued": {
         "properties": {
           "detail": {
@@ -60595,6 +61064,23 @@
           "partners"
         ],
         "title": "MissingRates"
+      },
+      "ModeIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "ModeIn"
       },
       "ModuleAccess": {
         "properties": {
@@ -71384,6 +71870,78 @@
           "error"
         ],
         "title": "RequestLogOut"
+      },
+      "RescueSettingsIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Mode"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes"
+          },
+          "mail_customer": {
+            "type": "boolean",
+            "title": "Mail Customer",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "minutes"
+        ],
+        "title": "RescueSettingsIn"
+      },
+      "RescueSettingsOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Mode"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "mail_customer": {
+            "type": "boolean",
+            "title": "Mail Customer"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "from_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "minutes",
+          "mail_customer",
+          "own"
+        ],
+        "title": "RescueSettingsOut"
       },
       "ResellerAssignIn": {
         "properties": {

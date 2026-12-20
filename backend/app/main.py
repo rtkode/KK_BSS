@@ -32,6 +32,7 @@ from app.modules.branding.router import router as branding_router
 from app.modules.campaigns.public import router as campaign_public_router
 from app.modules.campaigns.router import router as campaigns_router
 from app.modules.catalogues.router import router as catalogues_router
+from app.modules.customers.alarms import router as esim_alarms_router
 from app.modules.customers.router import router as customers_router
 from app.modules.dashboard.commerce import router as commerce_router
 from app.modules.dashboard.router import router as dashboard_router
@@ -98,6 +99,7 @@ from app.services import (
     cdr_import,
     db_monitor,
     db_worker,
+    esim_rescue,
     geoip,
     licensing,
     service_monitor,
@@ -226,11 +228,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.automation_worker and settings.app_env != "test" and app.state.db_config:
             agents = automation.Worker(app.state, settings)
             agents.start()
+        rescue = None
+        if settings.esim_rescue_worker and settings.app_env != "test" and app.state.db_config:
+            rescue = esim_rescue.Worker(app.state, settings)
+            rescue.start()
         cdr = None
         if settings.cdr_worker and settings.app_env != "test" and app.state.db_config:
             cdr = cdr_import.Worker(app.state, settings)
             cdr.start()
         yield
+        if rescue is not None:
+            rescue.shutdown()
         if cdr is not None:
             cdr.shutdown()
         if agents is not None:
@@ -388,6 +396,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         support_router,
         view_as_router,
         customers_router,
+        esim_alarms_router,
         service_flows_router,
     )
     for router in admin_routers:

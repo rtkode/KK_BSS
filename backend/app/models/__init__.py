@@ -33,6 +33,7 @@ from app.models.customer import (
     CustomerSim,
 )
 from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
+from app.models.esim_rescue import EsimAlarm, EsimRescueSettings
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.license import LicenseEvent, PartnerLicense
 from app.models.partner import TenantProfile, TenantSupplier
@@ -161,6 +162,8 @@ __all__ = [
     "DbAlert",
     "DbBackup",
     "DbMetricSample",
+    "EsimAlarm",
+    "EsimRescueSettings",
     "GeoCountry",
     "GeoNetwork",
     "GeoRegion",

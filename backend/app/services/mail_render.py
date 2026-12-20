@@ -425,6 +425,22 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         ),
     ),
     TemplateDef(
+        "customer_esim_delayed",
+        "Customer: we're working on your eSIM",
+        "Sent to a shop's customer when they paid for a new eSIM and it couldn't be issued at"
+        " once (for example none was in stock): we're on it and they'll get it shortly.",
+        "We're getting your eSIM ready (order {{order_number}})",
+        "# We're working on your eSIM\n\nHello {{name}}, thank you for your order. Your payment"
+        " for **{{plan_name}}** went through and your plan is safe.\n\nWe're getting your eSIM"
+        " ready and you'll receive it by email shortly, usually within {{wait}}. There's nothing"
+        " you need to do in the meantime.\n\n- Order: **{{order_number}}**\n- Plan:"
+        " {{plan_name}}\n\n{{button}}\n\nQuestions? Reply to this email or write to"
+        " {{support_email}}.",
+        "View your order",
+        "order_url",
+        (*_CUSTOMER, "wait", "order_url"),
+    ),
+    TemplateDef(
         "customer_how_to",
         "Customer: how to use your eSIM",
         "Sent after the eSIM email (when switched on in Customers > Data settings): how to"
