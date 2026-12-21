@@ -274,3 +274,40 @@ class CampaignAsset(Base):
     size: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+class MarketingMailSettings(TimestampMixin, Base):
+    """Marketing's own mail settings for one account (services/marketing_mail).
+
+    Every value is optional: what is left empty comes from the account's main settings (Settings
+    > Email for the sending server, Branding for the name, logos and support address). The own
+    server is used only while `server_on` is set and it has a host and From address.
+    """
+
+    __tablename__ = "marketing_mail_settings"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Sending server (same fields as mail_settings)
+    server_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    provider: Mapped[str] = mapped_column(String(20), nullable=False, default="smtp")
+    host: Mapped[str | None] = mapped_column(String(253), nullable=True)
+    port: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    security: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    username: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    password_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    from_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    last_test_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Sender and brand shown in marketing emails
+    from_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    reply_to: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    brand_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    logo_file: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    logo_dark_file: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    support_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    address: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)

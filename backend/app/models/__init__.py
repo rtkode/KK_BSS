@@ -15,6 +15,7 @@ from app.models.campaign import (
     CampaignRecipient,
     CampaignTemplate,
     CampaignUnsubscribe,
+    MarketingMailSettings,
 )
 from app.models.catalogue import (
     CatalogueBundle,
@@ -142,6 +143,7 @@ __all__ = [
     "CampaignRecipient",
     "CampaignTemplate",
     "CampaignUnsubscribe",
+    "MarketingMailSettings",
     "CannedAnswer",
     "CatalogueBundle",
     "CatalogueCountryDefault",

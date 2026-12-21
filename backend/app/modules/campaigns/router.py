@@ -57,7 +57,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.campaign import TEMPLATE_CATEGORIES
-from app.services import audit, mail, partners
+from app.services import audit, mail, marketing_mail, partners
 from app.services import campaign_render as cr
 from app.services import campaigns as svc
 from app.services.media import MediaError, media_path, save_image
@@ -1643,25 +1643,24 @@ def send_test(
 ) -> CampaignTestOut:
     """Send the template to a few addresses (sample values for the merge tags)."""
     t = _template(db, ctx, template_id, library=True)
-    sender = mail.sender_for(db, ctx.user.tenant_id)
+    sender = marketing_mail.sender(db, ctx.user.tenant_id)
     if sender is None:
-        raise _bad("No mail server is set up for your account (Settings > Email).")
+        raise _bad(svc.NO_SERVER)
     base = str(request.base_url).rstrip("/")
     design = cr.Design.model_validate(t.design or {})
     page = svc.preview_html(db, ctx.user.tenant_id, design, t.subject, t.preheader, base=base)
     name, _, support = svc.brand(db, ctx.user.tenant_id)
-    text = cr.fill(
-        cr.render(design, subject=t.subject).text, cr.sample_values(name, support), escape=False
-    )
-    conn = mail.connection(settings, sender)
+    sample = {**cr.sample_values(name, support), **svc.brand_values(db, ctx.user.tenant_id)}
+    text = cr.fill(cr.render(design, subject=t.subject).text, sample, escape=False)
+    conn = sender.connection(settings)
     sent, failed = [], []
     for to in body.emails:
         msg = EmailMessage()
-        msg["Subject"] = "[TEST] " + cr.fill(
-            t.subject, cr.sample_values(name, support), escape=False
-        )
+        msg["Subject"] = "[TEST] " + cr.fill(t.subject, sample, escape=False)
         msg["From"] = formataddr((sender.from_name or name, sender.from_email))
         msg["To"] = str(to)
+        if sender.reply_to:
+            msg["Reply-To"] = sender.reply_to
         msg.set_content(text)
         msg.add_alternative(page, subtype="html")
         try:
@@ -1891,7 +1890,7 @@ def _campaign_out(db: Session, ctx: SessionContext, c: Campaign) -> CampaignOut:
         track_clicks=c.track_clicks,
         template_status=tpl.status if tpl else None,
         can_manage="campaigns.manage" in ctx.permissions,
-        mail_server=mail.sender_for(db, c.tenant_id) is not None,
+        mail_server=marketing_mail.sender(db, c.tenant_id) is not None,
         estimate=est,
     )
 
@@ -2035,8 +2034,8 @@ def schedule(
         raise _bad("The template must be approved before the campaign can be sent.")
     if not (c.subject or tpl.subject).strip():
         raise _bad("The subject is empty.")
-    if mail.sender_for(db, c.tenant_id) is None:
-        raise _bad("No mail server is set up for this account (Settings > Email).")
+    if marketing_mail.sender(db, c.tenant_id) is None:
+        raise _bad(svc.NO_SERVER)
     c.base_url = str(request.base_url).rstrip("/")
     c.timezone = body.timezone
     c.status_note = None

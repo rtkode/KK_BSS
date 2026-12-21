@@ -7549,6 +7549,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/mail-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Marketing Mail */
+        get: operations["get_marketing_mail_api_v1_campaigns_mail_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/mail-settings/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Server
+         * @description Marketing's own server. `enabled` off keeps the details but sends through the main one.
+         */
+        put: operations["save_server_api_v1_campaigns_mail_settings_server_put"];
+        post?: never;
+        /**
+         * Remove Server
+         * @description Forget marketing's own server: campaigns go through the main mail settings again.
+         */
+        delete: operations["remove_server_api_v1_campaigns_mail_settings_server_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/mail-settings/server/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Server
+         * @description Connect and sign in with these settings (saved password used if none is entered).
+         */
+        post: operations["test_server_api_v1_campaigns_mail_settings_server_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/mail-settings/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Details */
+        put: operations["save_details_api_v1_campaigns_mail_settings_details_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/mail-settings/logo/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Logo
+         * @description The logo campaign emails show on light (`light`) or dark (`dark`) backgrounds.
+         */
+        post: operations["upload_logo_api_v1_campaigns_mail_settings_logo__kind__post"];
+        /**
+         * Remove Logo
+         * @description Back to the Branding logo (the file stays: sent emails may still show it).
+         */
+        delete: operations["remove_logo_api_v1_campaigns_mail_settings_logo__kind__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/mail-settings/test-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Send
+         * @description A short email through campaign mail settings: server, sender, both logos and footer.
+         */
+        post: operations["test_send_api_v1_campaigns_mail_settings_test_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/accounts": {
         parameters: {
             query?: never;
@@ -11933,6 +12055,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_logo_api_v1_campaigns_mail_settings_logo__kind__post */
+        Body_upload_logo_api_v1_campaigns_mail_settings_logo__kind__post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_logo_api_v1_partners__tenant_id__logo_post */
         Body_upload_logo_api_v1_partners__tenant_id__logo_post: {
             /** File */
@@ -16310,6 +16437,24 @@ export interface components {
             /** Data Only */
             data_only: boolean;
         };
+        /**
+         * DetailsForm
+         * @description Empty values fall back to the main settings.
+         */
+        DetailsForm: {
+            /** From Name */
+            from_name?: string | null;
+            /** Reply To */
+            reply_to?: string | null;
+            /** Brand Name */
+            brand_name?: string | null;
+            /** Support Email */
+            support_email?: string | null;
+            /** Address */
+            address?: string | null;
+            /** Website */
+            website?: string | null;
+        };
         /** DeviceCodeSent */
         DeviceCodeSent: {
             /** Sent To */
@@ -17650,6 +17795,37 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * InUse
+         * @description What campaign emails use now, and where each value comes from (marketing | main).
+         */
+        InUse: {
+            /**
+             * Server
+             * @enum {string}
+             */
+            server: "marketing" | "main" | "none";
+            /** From Email */
+            from_email: string | null;
+            /** From Name */
+            from_name: string;
+            /** Reply To */
+            reply_to: string | null;
+            /** Brand Name */
+            brand_name: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url: string | null;
+            /** Support Email */
+            support_email: string | null;
+            /** Address */
+            address: string | null;
+            /** Website */
+            website: string | null;
+            /** Own */
+            own: string[];
+        };
         /** InstallLine */
         InstallLine: {
             /** Iccid */
@@ -18906,6 +19082,28 @@ export interface components {
             /** Last Test At */
             last_test_at: string | null;
         };
+        /**
+         * MainValues
+         * @description What applies when marketing leaves a value empty.
+         */
+        MainValues: {
+            /** From Email */
+            from_email: string | null;
+            /** Server Owner */
+            server_owner: string | null;
+            /** From Name */
+            from_name: string | null;
+            /** Reply To */
+            reply_to: string | null;
+            /** Brand Name */
+            brand_name: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url: string | null;
+            /** Support Email */
+            support_email: string | null;
+        };
         /** MakeIn */
         MakeIn: {
             /** Month */
@@ -18957,6 +19155,49 @@ export interface components {
             timezone?: string | null;
             /** Language */
             language?: string | null;
+        };
+        /** MarketingMailOut */
+        MarketingMailOut: {
+            /** Server On */
+            server_on: boolean;
+            /** Provider */
+            provider: string;
+            /** Host */
+            host: string | null;
+            /** Port */
+            port: number | null;
+            /** Security */
+            security: string | null;
+            /** Username */
+            username: string | null;
+            /** Password Set */
+            password_set: boolean;
+            /** From Email */
+            from_email: string | null;
+            /** Last Test At */
+            last_test_at: string | null;
+            /** Last Test Ok */
+            last_test_ok: boolean | null;
+            /** Last Error */
+            last_error: string | null;
+            /** From Name */
+            from_name: string | null;
+            /** Reply To */
+            reply_to: string | null;
+            /** Brand Name */
+            brand_name: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url: string | null;
+            /** Support Email */
+            support_email: string | null;
+            /** Address */
+            address: string | null;
+            /** Website */
+            website: string | null;
+            main: components["schemas"]["MainValues"];
+            in_use: components["schemas"]["InUse"];
         };
         /** Me */
         Me: {
@@ -26459,6 +26700,11 @@ export interface components {
             key: string;
             /** Language */
             language?: string | null;
+        };
+        /** TestSendIn */
+        TestSendIn: {
+            /** To */
+            to?: string | null;
         };
         /** TicketEventOut */
         TicketEventOut: {
@@ -43323,6 +43569,244 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommerceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_marketing_mail_api_v1_campaigns_mail_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMailOut"];
+                };
+            };
+        };
+    };
+    save_server_api_v1_campaigns_mail_settings_server_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_server_api_v1_campaigns_mail_settings_server_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMailOut"];
+                };
+            };
+        };
+    };
+    test_server_api_v1_campaigns_mail_settings_server_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_details_api_v1_campaigns_mail_settings_details_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetailsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_logo_api_v1_campaigns_mail_settings_logo__kind__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "light" | "dark";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_logo_api_v1_campaigns_mail_settings_logo__kind__post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_logo_api_v1_campaigns_mail_settings_logo__kind__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "light" | "dark";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_send_api_v1_campaigns_mail_settings_test_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
                 };
             };
             /** @description Validation Error */

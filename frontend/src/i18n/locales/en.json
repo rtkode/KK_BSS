@@ -10009,6 +10009,36 @@
             "body": "Sign out any device you don't recognise, or all of them except this one."
           }
         }
+      },
+      "marketingMail": {
+        "title": "Marketing mail settings",
+        "summary": "Give campaigns their own server, sender, logos and footer details.",
+        "steps": {
+          "intro": {
+            "title": "Marketing mail settings",
+            "body": "Campaign emails can have their own settings. Whatever you leave empty comes from your main email settings and Branding."
+          },
+          "inUse": {
+            "title": "What's in use now",
+            "body": "The server, sender and logos campaigns use right now, and whether each comes from marketing or from the main settings."
+          },
+          "logos": {
+            "title": "Light and dark logos",
+            "body": "Upload a logo for light headers and one for dark headers. Templates pick the right one for their background."
+          },
+          "details": {
+            "title": "Sender and footer",
+            "body": "Brand name, From name, reply-to, support email, website and postal address. Use {{company_address}} and {{website}} in footers."
+          },
+          "tabs": {
+            "title": "Sending server",
+            "body": "Switch on a separate server, such as a bulk mail service, for campaigns only."
+          },
+          "test": {
+            "title": "Test it",
+            "body": "Send yourself a short email through these settings."
+          }
+        }
       }
     }
   },
@@ -10042,7 +10072,7 @@
     "noUpcoming": "Nothing scheduled. Schedule a campaign and it shows here.",
     "templatesPending_one": "{count} template is waiting for approval",
     "templatesPending_other": "{count} templates are waiting for approval",
-    "noMailServer": "No mail server is set up for this account yet. Set it up in Settings > Email before sending.",
+    "noMailServer": "No mail server is set up for this account yet. Set one up in Marketing > Mail settings or Settings > Email before sending.",
     "scheduledFor": "Scheduled for {at}.",
     "sendingNow": "Sending has started. Results appear as mails go out.",
     "unscheduled": "The campaign is back to draft.",
@@ -10792,6 +10822,61 @@
       "holiday": "Holidays",
       "customer": "Customer moments",
       "basic": "Basics"
+    },
+    "mm": {
+      "title": "Mail settings",
+      "subtitle": "How campaign emails are sent and the brand they carry. Anything you leave empty comes from Settings > Email and Branding.",
+      "tabs": {
+        "brand": "Sender and brand",
+        "server": "Sending server"
+      },
+      "inUse": "What campaign emails use now",
+      "server": "Server",
+      "noServer": "Not set up yet",
+      "ownServer": "Marketing's own server",
+      "mainServer": "Main mail settings",
+      "sendsAs": "Sends as",
+      "repliesTo": "Replies go to {email}",
+      "noReplyTo": "No reply-to address",
+      "logos": "Logos (light · dark)",
+      "fromMarketing": "Marketing",
+      "fromMain": "Main settings",
+      "details": "Sender and footer details",
+      "detailsHint": "Leave a box empty to use the main settings (shown greyed in it).",
+      "brandName": "Brand name",
+      "brandNameHint": "The name in campaign emails and the {{account_name}} tag.",
+      "fromNameHint": "The name people see in their inbox.",
+      "replyToHint": "Where replies to campaigns go.",
+      "supportEmail": "Support email",
+      "website": "Website",
+      "tagHint": "Use it in templates as {tag}.",
+      "address": "Postal address",
+      "addressPlaceholder": "Company name, street, city, country",
+      "addressHint": "Many countries' anti-spam laws ask marketing email to show one. Put {tag} in your footer.",
+      "saved": "Saved. New campaigns and test emails use it straight away.",
+      "logo": {
+        "light": "Logo on light backgrounds",
+        "dark": "Logo on dark backgrounds",
+        "lightHint": "Shown in headers with a light background.",
+        "darkHint": "Shown in headers with a dark background (for example a white logo).",
+        "own": "Marketing's own logo",
+        "usingMain": "Using the Branding logo",
+        "noneAnywhere": "No logo in Branding either",
+        "replace": "Replace"
+      },
+      "serverTitle": "Sending server for campaigns",
+      "useOwn": "Use a separate server for marketing",
+      "useOwnHint": "For example a bulk mail service (SendGrid, Amazon SES, Brevo) so campaigns don't affect your everyday mail. Off: campaigns go through the main mail settings.",
+      "usingMain": "Campaigns go through the main mail settings: {from} ({owner}).",
+      "noMain": "No mail server is set up yet. Turn this on to give marketing its own, or set up Settings > Email.",
+      "removeServer": "Remove marketing server",
+      "testTitle": "Send a test email",
+      "testHint": "A short email through the server campaigns use, with both logos and your footer details.",
+      "howTitle": "How it works",
+      "howText": "Each value here is used for campaigns only. Empty values, and the server while the switch is off, come from your main settings, so you only fill in what marketing does differently.",
+      "mainLinks": "Main settings:",
+      "mainMail": "Email",
+      "mainBranding": "Branding"
     }
   },
   "service": {

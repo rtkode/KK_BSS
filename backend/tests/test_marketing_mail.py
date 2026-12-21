@@ -1,0 +1,110 @@
+"""Marketing > Mail settings: campaigns' own server, sender and brand, each falling back to the
+account's main mail settings and Branding when not set."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from tests.conftest import Session
+from tests.test_campaigns import API, _approved, _customer, _enable, _run
+from tests.test_mail import Inbox, html_part, server_form, setup_platform_mail, smtp  # noqa: F401
+from tests.test_network import partner_with_admin
+
+MM = f"{API}/mail-settings"
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+def _send(s: Session, admin: Session, template: dict[str, Any], name: str) -> None:
+    camp = s.post(API, json={"name": name, "template_id": template["id"]}).json()
+    r = s.post(f"{API}/{camp['id']}/schedule", json={})
+    assert r.status_code == 200, r.text
+    _run(admin)
+
+
+def test_marketing_falls_back_to_main_settings(admin: Session, smtp: tuple[int, Inbox]) -> None:  # noqa: F811
+    port, inbox = smtp
+    m = admin.get(MM).json()
+    assert m["in_use"]["server"] == "none" and m["in_use"]["own"] == []
+    # Main mail settings only: campaigns use them and the Branding name.
+    setup_platform_mail(admin, port)
+    m = admin.get(MM).json()
+    assert m["in_use"]["server"] == "main"
+    assert m["in_use"]["from_email"] == "noreply@kkbss.example.com"
+    assert m["in_use"]["brand_name"] == m["main"]["brand_name"]
+
+    _customer(admin, admin.get("/api/v1/auth/me").json()["tenant_id"], "ana@example.com", True)
+    tpl = _approved(admin)
+    _send(admin, admin, tpl, "Main settings")
+    msg = inbox.to("ana@example.com")[-1]
+    assert "noreply@kkbss.example.com" in msg["From"]
+
+    # Marketing's own sender, brand and logos.
+    r = admin.put(
+        f"{MM}/details",
+        json={
+            "from_name": "Deals Team",
+            "reply_to": "deals@kkbss.example.com",
+            "brand_name": "KK Deals",
+            "support_email": "help@deals.example.com",
+            "address": "1 Market Street, Sydney",
+            "website": "deals.example.com",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["website"] == "https://deals.example.com"
+    r = admin.post(f"{MM}/logo/light", files={"file": ("l.png", PNG, "image/png")})
+    assert r.status_code == 200 and r.json()["logo_url"], r.text
+    r = admin.post(f"{MM}/logo/dark", files={"file": ("d.png", PNG, "image/png")})
+    m = r.json()
+    assert m["in_use"]["logo_url"] == m["logo_url"]
+    assert m["in_use"]["logo_dark_url"] == m["logo_dark_url"]
+    assert set(m["in_use"]["own"]) >= {"from_name", "brand_name", "logo_file", "address"}
+    assert m["in_use"]["server"] == "main"  # no own server yet
+
+    _send(admin, admin, tpl, "Marketing brand")
+    msg = inbox.to("ana@example.com")[-1]
+    assert msg["From"].startswith("Deals Team") and "noreply@kkbss.example.com" in msg["From"]
+    assert msg["Reply-To"] == "deals@kkbss.example.com"
+    assert m["logo_url"].rsplit("/", 1)[-1] in html_part(msg)
+
+    # Marketing's own server: mail goes out From its address; switched off, the main one again.
+    r = admin.put(
+        f"{MM}/server",
+        json=server_form(port, from_email="news@kkbss.example.com", enabled=True),
+    )
+    assert r.status_code == 200 and r.json()["in_use"]["server"] == "marketing", r.text
+    assert admin.post(f"{MM}/server/test", json=server_form(port)).json()["ok"]
+    _send(admin, admin, tpl, "Own server")
+    assert "news@kkbss.example.com" in inbox.to("ana@example.com")[-1]["From"]
+
+    r = admin.post(f"{MM}/test-send", json={"to": "me@example.com"})
+    assert r.json() == {"ok": True, "error": None}
+    test = inbox.to("me@example.com")[-1]
+    body = html_part(test)
+    assert "1 Market Street, Sydney" in body and m["logo_dark_url"].rsplit("/", 1)[-1] in body
+
+    r = admin.put(f"{MM}/server", json=server_form(port, from_email="news@kkbss.example.com",
+                                                   enabled=False))  # fmt: skip
+    assert r.json()["in_use"]["server"] == "main" and r.json()["host"] == "127.0.0.1"
+    r = admin.delete(f"{MM}/server")
+    assert r.json()["host"] is None and r.json()["from_name"] == "Deals Team"
+
+    # Clearing a value or a logo falls back to Branding again.
+    r = admin.delete(f"{MM}/logo/light")
+    assert r.json()["logo_url"] is None
+    assert r.json()["in_use"]["logo_url"] == r.json()["main"]["logo_url"]
+    r = admin.put(f"{MM}/details", json={})
+    assert r.json()["in_use"]["brand_name"] == r.json()["main"]["brand_name"]
+    assert r.json()["in_use"]["own"] == ["logo_dark_file"]
+
+
+def test_partner_never_uses_the_marketing_brand_above(admin: Session) -> None:
+    admin.put(f"{MM}/details", json={"brand_name": "KK Deals", "address": "Sydney"})
+    pid, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, pid)
+    m = acme.get(MM).json()
+    assert m["in_use"]["brand_name"] != "KK Deals" and m["in_use"]["address"] is None
+    # Only managers change it.
+    r = acme.put(f"{MM}/details", json={"brand_name": "Acme Offers"})
+    assert r.status_code == 200 and r.json()["in_use"]["brand_name"] == "Acme Offers"
+    assert admin.get(MM).json()["in_use"]["brand_name"] == "KK Deals"

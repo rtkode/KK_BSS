@@ -32,7 +32,6 @@ from app.core.config import Settings
 from app.core.database import Database
 from app.core.i18n import DEFAULT_LANGUAGE, account_language, section
 from app.models import (
-    Branding,
     Campaign,
     CampaignContact,
     CampaignEvent,
@@ -41,12 +40,11 @@ from app.models import (
     CampaignUnsubscribe,
     Customer,
     CustomerService,
-    Tenant,
 )
 from app.models.base import utcnow
 from app.models.campaign import CUSTOMER_STATES
 from app.services import campaign_render as cr
-from app.services import mail
+from app.services import mail, marketing_mail
 from app.services.tenancy import visible_tenant_ids
 
 log = logging.getLogger(__name__)
@@ -343,23 +341,29 @@ def template_design(t: CampaignTemplate) -> cr.Design:
 
 
 def brand(db: Session, tenant_id: uuid.UUID) -> tuple[str, str | None, str]:
-    """(name, logo path under /api/v1/media or None, support email) of an account."""
-    b = db.get(Branding, tenant_id)
-    tenant = db.get(Tenant, tenant_id)
-    name = (b.platform_name if b else None) or (tenant.name if tenant else "")
-    logo = f"/api/v1/media/{b.logo_file}" if b and b.logo_file else None
-    return name, logo, (b.support_email if b else None) or ""
+    """(name, logo path under /api/v1/media or None, support email) campaign emails of an
+    account carry: Marketing > Mail settings, else the account's Branding."""
+    b = marketing_mail.brand(db, tenant_id)
+    logo = f"/api/v1/media/{b.logo_file}" if b.logo_file else None
+    return b.name, logo, b.support_email
 
 
 def brand_logos(db: Session, tenant_id: uuid.UUID, base: str = "") -> tuple[str | None, str | None]:
-    """(light-theme logo, dark-theme logo) addresses of an account, each None when not set."""
-    b = db.get(Branding, tenant_id)
+    """(light-theme logo, dark-theme logo) addresses campaign emails use, each None when not
+    set (marketing's own, else the account's Branding)."""
+    b = marketing_mail.brand(db, tenant_id)
     base = base.rstrip("/")
 
     def url(f: str | None) -> str | None:
         return f"{base}/api/v1/media/{f}" if f else None
 
-    return (url(b.logo_file), url(b.logo_dark_file)) if b else (None, None)
+    return url(b.logo_file), url(b.logo_dark_file)
+
+
+def brand_values(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
+    """Merge tag values from the marketing brand beyond name and support email."""
+    b = marketing_mail.brand(db, tenant_id)
+    return {"company_address": b.address, "website": b.website}
 
 
 def preview_html(
@@ -388,7 +392,8 @@ def preview_html(
         lang=lang,
         asset_base=base,
     )
-    return cr.fill(page.html, {**cr.sample_values(name, support), **(values or {})})
+    sample = {**cr.sample_values(name, support), **brand_values(db, tenant_id)}
+    return cr.fill(page.html, {**sample, **(values or {})})
 
 
 # ---------------------------------------------------------------- campaigns
@@ -396,6 +401,11 @@ def preview_html(
 
 class CampaignError(ValueError):
     pass
+
+
+NO_SERVER = (
+    "No mail server is set up for this account (Marketing > Mail settings, or Settings > Email)."
+)
 
 
 def new_token() -> str:
@@ -409,8 +419,8 @@ def start(db: Session, campaign: Campaign) -> int:
         raise CampaignError("The campaign's template no longer exists.")
     if tpl.status != "approved":
         raise CampaignError("The template must be approved before the campaign can be sent.")
-    if mail.sender_for(db, campaign.tenant_id) is None:
-        raise CampaignError("No mail server is set up for this account (Settings > Email).")
+    if marketing_mail.sender(db, campaign.tenant_id) is None:
+        raise CampaignError(NO_SERVER)
     design = template_design(tpl)
     aud = Audience.model_validate(campaign.audience or {})
     sync_customers(db, audience_scope(db, campaign.tenant_id, aud))
@@ -495,6 +505,7 @@ def _values(
         "account_name": sender_name,
         "platform_name": sender_name,
         "support_email": support,
+        **brand_values(db, c.tenant_id),
         "year": str(utcnow().year),
         "unsubscribe_url": f"{base}/api/v1/c/u/{r.token}",
         "view_url": f"{base}/api/v1/c/v/{r.token}",
@@ -564,7 +575,7 @@ def send_batch(
     )
     if not queued:
         return 0
-    sender = mail.sender_for(db, c.tenant_id)
+    sender = marketing_mail.sender(db, c.tenant_id)
     now = utcnow()
     if sender is None:
         for r in queued:
@@ -582,10 +593,8 @@ def send_batch(
     )
     base = campaign_base(db, settings, c)
     name, _, _ = brand(db, c.tenant_id)
-    from_name = (
-        c.from_name or (sender.from_name if sender.tenant_id == c.tenant_id else None) or name
-    )
-    conn = mail.connection(settings, sender)
+    from_name = c.from_name or sender.from_name or name
+    conn = sender.connection(settings)
     smtp: Any = None
     try:
         smtp = (smtp_factory or mail.open_smtp)(conn)

@@ -1,4 +1,4 @@
-import { Brush, Send, Users } from "lucide-react";
+import { Brush, Mail, Send, Users } from "lucide-react";
 import { ACTIONS, BODY, pageTour } from "./kit";
 
 const at = (name: string) => `[data-tour="${name}"]`;
@@ -53,5 +53,17 @@ export const designer = pageTour({
     { id: "subject", target: at("designer-subject") },
     { id: "device", target: at("designer-device") },
     { id: "submit", target: [at("designer-submit"), at("designer-bar")], optional: true },
+  ],
+});
+
+export const marketingMail = pageTour({
+  id: "marketingMail", module: "marketing", icon: Mail, pages: ["/campaigns/mail-settings"], need: ["campaigns.view"],
+  at: { path: "/campaigns/mail-settings" },
+  steps: [
+    { id: "inUse", target: at("mm-in-use") },
+    { id: "logos", target: at("mm-logos"), optional: true },
+    { id: "details", target: at("mm-details"), optional: true },
+    { id: "tabs", target: at("mm-tabs") },
+    { id: "test", target: at("mm-test"), optional: true },
   ],
 });

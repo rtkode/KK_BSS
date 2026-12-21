@@ -54,6 +54,8 @@ MERGE_TAGS = (
     "account_name",
     "platform_name",
     "support_email",
+    "company_address",
+    "website",
     "year",
     "unsubscribe_url",
     "view_url",

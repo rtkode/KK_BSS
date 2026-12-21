@@ -15,6 +15,7 @@ import { CustomersPage } from "@/modules/customers/CustomersPage";
 import { CampaignEditor } from "@/modules/campaigns/CampaignEditor";
 import { CampaignsPage } from "@/modules/campaigns/CampaignsPage";
 import { ContactsPage } from "@/modules/campaigns/ContactsPage";
+import { MailSettingsPage } from "@/modules/campaigns/MailSettingsPage";
 import { TemplateDesigner } from "@/modules/campaigns/TemplateDesigner";
 import { TemplatesPage } from "@/modules/campaigns/TemplatesPage";
 import { AlertsPage } from "@/modules/service/AlertsPage";
@@ -114,6 +115,7 @@ export const adminRoutes = (
     <Route path="promotions/:promotionId" element={<Need any={["promo.view"]}><PromotionEditor /></Need>} />
     <Route path="campaigns" element={<Need any={["campaigns.view"]}><CampaignsPage /></Need>} />
     <Route path="campaigns/contacts" element={<Need any={["campaigns.view"]}><ContactsPage /></Need>} />
+    <Route path="campaigns/mail-settings" element={<Need any={["campaigns.view"]}><MailSettingsPage /></Need>} />
     <Route path="campaigns/templates" element={<Need any={["campaigns.view"]}><TemplatesPage /></Need>} />
     <Route path="campaigns/templates/:templateId" element={<Need any={["campaigns.view"]}><TemplateDesigner /></Need>} />
     <Route path="campaigns/new" element={<Need any={["campaigns.manage"]}><CampaignEditor /></Need>} />

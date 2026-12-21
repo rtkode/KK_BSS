@@ -23,6 +23,7 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/campaigns", label: "Campaigns" },
   { path: "/campaigns/contacts", label: "Contacts" },
   { path: "/campaigns/templates", label: "Email templates" },
+  { path: "/campaigns/mail-settings", label: "Marketing mail settings" },
   { path: "/service", label: "Customer Service overview" },
   { path: "/service/tickets", label: "Support tickets" },
   { path: "/service/tickets/reports", label: "Support reports" },

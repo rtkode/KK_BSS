@@ -1882,7 +1882,9 @@
     "Invoices to the partners below you, from their rate cards and fixed charges, and the invoices you received": "Facturas a tus socios, según sus tarifas y cargos fijos, y las facturas que recibiste",
     "CDR files": "Archivos CDR",
     "Usage files fetched from suppliers' sFTP servers": "Archivos de uso traídos de los servidores sFTP de los proveedores",
-    "Resellers": "Revendedores"
+    "Resellers": "Revendedores",
+    "Mail settings": "Ajustes de correo",
+    "Marketing's own sending server, sender, logos and footer details": "El servidor, remitente, logotipos y pie propios de marketing"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -10287,6 +10289,36 @@
             "body": "Cierre la sesión en cualquier dispositivo que no reconozca, o en todos menos este."
           }
         }
+      },
+      "marketingMail": {
+        "title": "Ajustes de correo de marketing",
+        "summary": "Da a las campañas su propio servidor, remitente, logotipos y pie.",
+        "steps": {
+          "intro": {
+            "title": "Ajustes de correo de marketing",
+            "body": "Los correos de campaña pueden tener sus propios ajustes. Lo que dejes vacío se toma de tus ajustes de correo principales y de Marca."
+          },
+          "inUse": {
+            "title": "Lo que se usa ahora",
+            "body": "El servidor, remitente y logotipos que usan ahora las campañas, y si cada uno viene de marketing o de los ajustes principales."
+          },
+          "logos": {
+            "title": "Logotipos claro y oscuro",
+            "body": "Sube un logotipo para cabeceras claras y otro para oscuras. Las plantillas eligen el adecuado según el fondo."
+          },
+          "details": {
+            "title": "Remitente y pie",
+            "body": "Nombre de marca, nombre del remitente, respuesta, correo de soporte, web y dirección postal. Usa {{company_address}} y {{website}} en los pies."
+          },
+          "tabs": {
+            "title": "Servidor de envío",
+            "body": "Activa un servidor aparte, como un servicio de envío masivo, solo para campañas."
+          },
+          "test": {
+            "title": "Pruébalo",
+            "body": "Envíate un correo corto con estos ajustes."
+          }
+        }
       }
     }
   },
@@ -10320,7 +10352,7 @@
     "noUpcoming": "No hay nada programado. Programa una campaña y aparecerá aquí.",
     "templatesPending_one": "{count} plantilla espera aprobación",
     "templatesPending_other": "{count} plantillas esperan aprobación",
-    "noMailServer": "Esta cuenta aún no tiene servidor de correo. Configúralo en Ajustes > Correo antes de enviar.",
+    "noMailServer": "Esta cuenta aún no tiene servidor de correo. Configúralo en Marketing > Ajustes de correo o en Ajustes > Correo antes de enviar.",
     "scheduledFor": "Programada para el {at}.",
     "sendingNow": "El envío ha empezado. Los resultados aparecen a medida que salen los correos.",
     "unscheduled": "La campaña ha vuelto a borrador.",
@@ -11070,6 +11102,61 @@
       "holiday": "Festivos",
       "customer": "Momentos del cliente",
       "basic": "Básicas"
+    },
+    "mm": {
+      "title": "Ajustes de correo",
+      "subtitle": "Cómo se envían los correos de campaña y la marca que llevan. Lo que dejes vacío se toma de Ajustes > Correo y de Marca.",
+      "tabs": {
+        "brand": "Remitente y marca",
+        "server": "Servidor de envío"
+      },
+      "inUse": "Lo que usan ahora los correos de campaña",
+      "server": "Servidor",
+      "noServer": "Aún sin configurar",
+      "ownServer": "Servidor propio de marketing",
+      "mainServer": "Ajustes de correo principales",
+      "sendsAs": "Envía como",
+      "repliesTo": "Las respuestas van a {email}",
+      "noReplyTo": "Sin dirección de respuesta",
+      "logos": "Logotipos (claro · oscuro)",
+      "fromMarketing": "Marketing",
+      "fromMain": "Ajustes principales",
+      "details": "Datos del remitente y del pie",
+      "detailsHint": "Deja un campo vacío para usar los ajustes principales (se muestran en gris).",
+      "brandName": "Nombre de marca",
+      "brandNameHint": "El nombre en los correos de campaña y la etiqueta {{account_name}}.",
+      "fromNameHint": "El nombre que la gente ve en su bandeja.",
+      "replyToHint": "A dónde van las respuestas a las campañas.",
+      "supportEmail": "Correo de soporte",
+      "website": "Sitio web",
+      "tagHint": "Úsalo en las plantillas como {tag}.",
+      "address": "Dirección postal",
+      "addressPlaceholder": "Empresa, calle, ciudad, país",
+      "addressHint": "Las leyes antispam de muchos países piden que el correo de marketing la muestre. Pon {tag} en tu pie.",
+      "saved": "Guardado. Las nuevas campañas y los correos de prueba lo usan enseguida.",
+      "logo": {
+        "light": "Logotipo sobre fondo claro",
+        "dark": "Logotipo sobre fondo oscuro",
+        "lightHint": "Se muestra en cabeceras con fondo claro.",
+        "darkHint": "Se muestra en cabeceras con fondo oscuro (por ejemplo, un logotipo blanco).",
+        "own": "Logotipo propio de marketing",
+        "usingMain": "Se usa el logotipo de Marca",
+        "noneAnywhere": "Tampoco hay logotipo en Marca",
+        "replace": "Cambiar"
+      },
+      "serverTitle": "Servidor de envío para campañas",
+      "useOwn": "Usar un servidor aparte para marketing",
+      "useOwnHint": "Por ejemplo un servicio de envío masivo (SendGrid, Amazon SES, Brevo) para que las campañas no afecten a tu correo diario. Apagado: las campañas salen por los ajustes de correo principales.",
+      "usingMain": "Las campañas salen por los ajustes de correo principales: {from} ({owner}).",
+      "noMain": "Aún no hay servidor de correo. Activa esto para dar a marketing el suyo, o configura Ajustes > Correo.",
+      "removeServer": "Quitar servidor de marketing",
+      "testTitle": "Enviar un correo de prueba",
+      "testHint": "Un correo corto por el servidor que usan las campañas, con los dos logotipos y los datos del pie.",
+      "howTitle": "Cómo funciona",
+      "howText": "Cada valor de aquí se usa solo en campañas. Los vacíos, y el servidor mientras el interruptor está apagado, vienen de tus ajustes principales, así que solo rellenas lo que marketing hace distinto.",
+      "mainLinks": "Ajustes principales:",
+      "mainMail": "Correo",
+      "mainBranding": "Marca"
     }
   },
   "service": {

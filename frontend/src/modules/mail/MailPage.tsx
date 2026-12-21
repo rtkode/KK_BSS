@@ -61,9 +61,9 @@ const PRESETS: Preset[] = [
   { key: "brevo", label: "Brevo", host: "smtp-relay.brevo.com", port: 587, security: "starttls", hint: "Use your Brevo login and the SMTP key." },
 ];
 
-type SForm = { enabled: boolean; provider: "smtp" | "gmail"; host: string; port: string; security: "starttls" | "ssl" | "none"; username: string; password: string; from_email: string; from_name: string; reply_to: string };
+export type SForm = { enabled: boolean; provider: "smtp" | "gmail"; host: string; port: string; security: "starttls" | "ssl" | "none"; username: string; password: string; from_email: string; from_name: string; reply_to: string };
 
-const toSForm = (s: Settings): SForm => ({
+export const toSForm = (s: Settings): SForm => ({
   enabled: s.own ? s.enabled : true,
   provider: (s.provider as SForm["provider"]) ?? "smtp",
   host: s.host ?? "",
@@ -76,7 +76,7 @@ const toSForm = (s: Settings): SForm => ({
   reply_to: s.reply_to ?? "",
 });
 
-const toBody = (f: SForm): SettingsForm => ({
+export const toBody = (f: SForm): SettingsForm => ({
   enabled: f.enabled,
   provider: f.provider,
   host: f.provider === "gmail" ? null : f.host,
@@ -118,11 +118,6 @@ function SendingTab() {
   const s = q.data;
   const set = <K extends keyof SForm>(k: K, v: SForm[K]) => { setF({ ...f, [k]: v }); save.reset(); };
   const input = (k: keyof SForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => set(k, e.target.value as never);
-  const applyPreset = (key: string) => {
-    const p = PRESETS.find((x) => x.key === key);
-    if (p) setF({ ...f, provider: "smtp", host: p.host, port: String(p.port), security: p.security, username: p.username ?? f.username });
-  };
-  const preset = PRESETS.find((p) => p.host === f.host);
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(toBody(f)); };
   const runTest = () => { if (formEl.current?.reportValidity()) test.mutate(toBody(f)); };
   const needsPassword = !s.password_set || (s.own && (f.host !== (s.host ?? "") || f.username !== (s.username ?? "")));
@@ -138,51 +133,7 @@ function SendingTab() {
                 : <>{t("mail.noServer")}</>}
             </Alert>
           )}
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium text-slate-700">{t("mail.how")}</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ProviderCard selected={f.provider === "gmail"} onClick={() => set("provider", "gmail")} title={t("mail.gmail")}
-                text={t("mail.gmailText")} />
-              <ProviderCard selected={f.provider === "smtp"} onClick={() => set("provider", "smtp")} title={t("mail.smtp")}
-                text={t("mail.smtpText")} />
-            </div>
-          </fieldset>
-
-          {f.provider === "gmail" ? (
-            <div className="space-y-4">
-              <ol className="list-decimal space-y-1 rounded-lg bg-slate-50 px-8 py-3 text-sm text-slate-700">
-                <li>{t("mail.gmailStep1")}</li>
-                <li>{t("mail.gmailStep2a")} <a className="text-brand underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">{t("mail.gmailAppPasswords")}</a>{t("mail.gmailStep2b", { name: location.hostname })}</li>
-                <li>{t("mail.gmailStep3")}</li>
-              </ol>
-              <Field label={t("mail.googleAccount")} name="from_email" type="email" required value={f.from_email} onChange={input("from_email")} placeholder="noreply@yourcompany.com" autoComplete="off" />
-              <Field label={t("mail.appPassword")} name="password" type="password" required={needsPassword} value={f.password} onChange={input("password")}
-                placeholder={s.password_set && !needsPassword ? t("mail.passwordSaved") : "abcd efgh ijkl mnop"} autoComplete="new-password" />
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <Select label={t("mail.quickSetup")} name="preset" value={preset?.key ?? ""} onChange={(e) => applyPreset(e.target.value)}
-                options={[{ value: "", label: t("mail.knownProvider") }, ...PRESETS.map((p) => ({ value: p.key, label: p.label }))]} />
-              {preset?.hint && <p className="-mt-2 text-xs text-slate-500">{t(`mail.presetHints.${preset.key}`)}</p>}
-              <div className="grid gap-4 sm:grid-cols-[1fr_110px_160px]">
-                <Field label={t("mail.host")} name="host" required value={f.host} onChange={input("host")} placeholder="smtp.example.com" autoComplete="off" />
-                <Field label={t("setup.port")} name="port" type="number" min={1} max={65535} required value={f.port} onChange={input("port")} />
-                <Select label={t("mail.security")} name="security" value={f.security} onChange={(e) => {
-                  const security = e.target.value as SForm["security"];
-                  const port = { starttls: "587", ssl: "465", none: "25" }[security];
-                  setF({ ...f, security, port: ["587", "465", "25", ""].includes(f.port) ? port : f.port });
-                }} options={[{ value: "starttls", label: "STARTTLS (587)" }, { value: "ssl", label: "SSL/TLS (465)" }, { value: "none", label: t("mail.securityNone") }]} />
-              </div>
-              {f.security === "none" && <Alert>{t("mail.noEncryption")}</Alert>}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("mail.username")} name="username" value={f.username} onChange={input("username")} autoComplete="off" hint={t("mail.usernameHint")} />
-                <Field label={t("setup.password")} name="password" type="password" value={f.password} onChange={input("password")}
-                  placeholder={s.password_set && !needsPassword ? t("mail.passwordSaved") : ""} autoComplete="new-password" />
-              </div>
-              <Field label={t("mail.fromAddress")} name="from_email" type="email" required value={f.from_email} onChange={input("from_email")} placeholder="noreply@yourcompany.com"
-                hint={t("mail.fromHint")} />
-            </div>
-          )}
+          <ServerFields f={f} setF={(x) => { setF(x); save.reset(); }} needsPassword={needsPassword} passwordSaved={s.password_set} />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("mail.fromName")} name="from_name" maxLength={100} value={f.from_name} onChange={input("from_name")} placeholder={t("mail.fromNamePlaceholder")} hint={t("mail.fromNameHint")} />
@@ -210,6 +161,71 @@ function SendingTab() {
         <TestSendCard disabled={!s.effective_from} />
       </div>
     </div>
+  );
+}
+
+/** The server part of a mail settings form (Gmail or SMTP), shared by Settings > Email and
+ *  Marketing > Mail settings. */
+export function ServerFields({ f, setF, needsPassword, passwordSaved }: {
+  f: SForm; setF: (f: SForm) => void; needsPassword: boolean; passwordSaved: boolean;
+}) {
+  const t = useT();
+  const set = <K extends keyof SForm>(k: K, v: SForm[K]) => setF({ ...f, [k]: v });
+  const input = (k: keyof SForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => set(k, e.target.value as never);
+  const applyPreset = (key: string) => {
+    const p = PRESETS.find((x) => x.key === key);
+    if (p) setF({ ...f, provider: "smtp", host: p.host, port: String(p.port), security: p.security, username: p.username ?? f.username });
+  };
+  const preset = PRESETS.find((p) => p.host === f.host);
+  const s = { password_set: passwordSaved };
+  return (
+    <>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium text-slate-700">{t("mail.how")}</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ProviderCard selected={f.provider === "gmail"} onClick={() => set("provider", "gmail")} title={t("mail.gmail")}
+            text={t("mail.gmailText")} />
+          <ProviderCard selected={f.provider === "smtp"} onClick={() => set("provider", "smtp")} title={t("mail.smtp")}
+            text={t("mail.smtpText")} />
+        </div>
+      </fieldset>
+
+      {f.provider === "gmail" ? (
+        <div className="space-y-4">
+          <ol className="list-decimal space-y-1 rounded-lg bg-slate-50 px-8 py-3 text-sm text-slate-700">
+            <li>{t("mail.gmailStep1")}</li>
+            <li>{t("mail.gmailStep2a")} <a className="text-brand underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">{t("mail.gmailAppPasswords")}</a>{t("mail.gmailStep2b", { name: location.hostname })}</li>
+            <li>{t("mail.gmailStep3")}</li>
+          </ol>
+          <Field label={t("mail.googleAccount")} name="from_email" type="email" required value={f.from_email} onChange={input("from_email")} placeholder="noreply@yourcompany.com" autoComplete="off" />
+          <Field label={t("mail.appPassword")} name="password" type="password" required={needsPassword} value={f.password} onChange={input("password")}
+            placeholder={s.password_set && !needsPassword ? t("mail.passwordSaved") : "abcd efgh ijkl mnop"} autoComplete="new-password" />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <Select label={t("mail.quickSetup")} name="preset" value={preset?.key ?? ""} onChange={(e) => applyPreset(e.target.value)}
+            options={[{ value: "", label: t("mail.knownProvider") }, ...PRESETS.map((p) => ({ value: p.key, label: p.label }))]} />
+          {preset?.hint && <p className="-mt-2 text-xs text-slate-500">{t(`mail.presetHints.${preset.key}`)}</p>}
+          <div className="grid gap-4 sm:grid-cols-[1fr_110px_160px]">
+            <Field label={t("mail.host")} name="host" required value={f.host} onChange={input("host")} placeholder="smtp.example.com" autoComplete="off" />
+            <Field label={t("setup.port")} name="port" type="number" min={1} max={65535} required value={f.port} onChange={input("port")} />
+            <Select label={t("mail.security")} name="security" value={f.security} onChange={(e) => {
+              const security = e.target.value as SForm["security"];
+              const port = { starttls: "587", ssl: "465", none: "25" }[security];
+              setF({ ...f, security, port: ["587", "465", "25", ""].includes(f.port) ? port : f.port });
+            }} options={[{ value: "starttls", label: "STARTTLS (587)" }, { value: "ssl", label: "SSL/TLS (465)" }, { value: "none", label: t("mail.securityNone") }]} />
+          </div>
+          {f.security === "none" && <Alert>{t("mail.noEncryption")}</Alert>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("mail.username")} name="username" value={f.username} onChange={input("username")} autoComplete="off" hint={t("mail.usernameHint")} />
+            <Field label={t("setup.password")} name="password" type="password" value={f.password} onChange={input("password")}
+              placeholder={s.password_set && !needsPassword ? t("mail.passwordSaved") : ""} autoComplete="new-password" />
+          </div>
+          <Field label={t("mail.fromAddress")} name="from_email" type="email" required value={f.from_email} onChange={input("from_email")} placeholder="noreply@yourcompany.com"
+            hint={t("mail.fromHint")} />
+        </div>
+      )}
+    </>
   );
 }
 
