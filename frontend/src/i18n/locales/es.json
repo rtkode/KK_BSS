@@ -10627,7 +10627,22 @@
       "launch": "Lanzamiento",
       "newsletter": "El Diario",
       "announcement": "Aviso",
-      "banner": "Gran banner"
+      "banner": "Gran banner",
+      "tele_green_light": "Tele.com · Bienvenida (verde)",
+      "tele_green_dark": "Tele.com · Lanzamiento plan World (verde)",
+      "tele_pink_light": "Tele.com · Invita a un amigo (rosa)",
+      "tele_pink_dark": "Tele.com · Black Friday (rosa)",
+      "tele_brown_light": "Tele.com · Verano (marrón)",
+      "tele_brown_dark": "Tele.com · Miembros (marrón)",
+      "tele_blue_light": "Tele.com · Datos bajos (azul)",
+      "tele_blue_dark": "Tele.com · Año nuevo (azul)",
+      "tele_red_light": "Tele.com · Oferta flash (rojo)",
+      "tele_red_dark": "Tele.com · Última oportunidad (rojo)",
+      "tele_messages": "Tele.com · Burbujas de chat",
+      "tele_deck": "Tele.com · Propuesta a socios",
+      "tele_compare": "Tele.com · Comparación",
+      "tele_steps": "Tele.com · Cómo funciona",
+      "tele_stack": "Tele.com · Bandas de color"
     },
     "starterHint": {
       "black_friday": "Noche: banner con destellos, tarjetas y código extra",
@@ -10661,7 +10676,22 @@
       "launch": "Noche: lanzamiento estilo presentación",
       "newsletter": "Papel: boletín editorial",
       "announcement": "Ledger: aviso de servicio con resumen",
-      "banner": "Studio: un banner de color suave"
+      "banner": "Studio: un banner de color suave",
+      "tele_green_light": "Verde claro: panel de color, globo de puntos, tres pasos, código de bienvenida",
+      "tele_green_dark": "Verde oscuro: globo de puntos, gran titular, tarjetas de ventajas",
+      "tele_pink_light": "Rosa claro: corazón de puntos, panel da 5 GB y recibe 5 GB",
+      "tele_pink_dark": "Rosa oscuro: porcentaje de puntos, planes, código extra",
+      "tele_brown_light": "Marrón claro: panel de color, palmera de puntos, destinos",
+      "tele_brown_dark": "Marrón oscuro: destello de puntos, ventajas, código de miembro",
+      "tele_blue_light": "Azul claro: señal de puntos, resumen de uso, recargas",
+      "tele_blue_dark": "Azul oscuro: globo de puntos, saludo centrado, código",
+      "tele_red_light": "Rojo claro: panel de color, porcentaje de puntos, código, planes",
+      "tele_red_dark": "Rojo oscuro: regalo de puntos, recordatorio, código",
+      "tele_messages": "De la marca: burbujas de chat como en la valla",
+      "tele_deck": "Del deck de ventas: portada negra, globo de puntos, datos clave",
+      "tele_compare": "Del deck de ventas: dos tarjetas de color comparadas",
+      "tele_steps": "Del deck de ventas: pasos 01-02-03 y ventajas",
+      "tele_stack": "De la marca: bandas de color apiladas, buscador"
     },
     "theme": {
       "studio": "Studio",
@@ -10722,7 +10752,8 @@
       },
       "group": {
         "layout": "Estructura",
-        "content": "Contenido"
+        "content": "Contenido",
+        "brand": "Marca"
       },
       "dragHint": "Arrastra un bloque al correo o haz clic para añadirlo debajo del bloque seleccionado.",
       "empty": "Aún no hay bloques.",
@@ -10757,7 +10788,8 @@
       "emptyUrl": "Añade la dirección web que debe abrir el enlace.",
       "motionHint": "Una imagen en movimiento creada con estos ajustes. Se reproduce en todas las apps de correo, incluidas Gmail y Outlook (Outlook en Windows muestra la imagen final).",
       "untilHint": "Déjalo vacío para no mostrar cuenta atrás. El reloj muestra el tiempo que queda al abrir el correo.",
-      "summaryHint": "Una línea por fila, etiqueta y valor separados por una barra: Europa 10 GB | 19,00 €"
+      "summaryHint": "Una línea por fila, etiqueta y valor separados por una barra: Europa 10 GB | 19,00 €",
+      "chatHint": "Un mensaje por línea. Empieza con > para la respuesta del lector (a la derecha). Una línea con solo ... muestra que alguien escribe."
     },
     "block": {
       "header": "Logo",
@@ -10775,7 +10807,9 @@
       "html": "HTML",
       "footer": "Pie",
       "motion": "Banner animado",
-      "summary": "Resumen del pedido"
+      "summary": "Resumen del pedido",
+      "dots": "Dibujo de puntos",
+      "chat": "Burbujas de chat"
     },
     "prop": {
       "use_logo": "Usar el logo de la cuenta",
@@ -10868,7 +10902,15 @@
       "line_color": "Color de las líneas",
       "background_style": "Fondo",
       "bg_linear": "Degradado",
-      "bg_mesh": "Malla de color suave"
+      "bg_mesh": "Malla de color suave",
+      "shape": "Forma",
+      "palette": "Colores",
+      "variation": "Variación",
+      "messages": "Mensajes",
+      "left_color": "Sus burbujas",
+      "left_text_color": "Su texto",
+      "right_color": "Burbujas del lector",
+      "right_text_color": "Texto del lector"
     },
     "style": {
       "background": "Fondo de la página",
@@ -10892,7 +10934,8 @@
       "fontsSerif": "Serif (Mi apariencia)",
       "fontsSans": "Sans serif (Mi apariencia)",
       "fontsSafe": "Seguras para email",
-      "webFontHint": "Gmail, Apple Mail e iOS muestran esta fuente. Outlook en Windows muestra una parecida."
+      "webFontHint": "Gmail, Apple Mail e iOS muestran esta fuente. Outlook en Windows muestra una parecida.",
+      "fontsBrand": "Fuentes de marca"
     },
     "check": {
       "title": "Antes de enviarla a aprobación",
@@ -11104,6 +11147,7 @@
       "wiggle": "Sacudida"
     },
     "starterGroup": {
+      "tele": "Tele.com",
       "sale": "Ofertas",
       "holiday": "Festivos",
       "customer": "Momentos del cliente",
@@ -11393,6 +11437,31 @@
         "d60_120": "61–120 días",
         "d120": "Más de 120 días",
         "any": "Cualquier momento"
+      }
+    },
+    "dots": {
+      "shape": {
+        "globe": "Globo",
+        "pin": "Pin",
+        "heart": "Corazón",
+        "palm": "Palmera",
+        "signal": "Señal",
+        "sim": "Tarjeta SIM",
+        "chat": "Chat",
+        "gift": "Regalo",
+        "sparkle": "Destello",
+        "percent": "Porcentaje"
+      },
+      "palette": {
+        "mixed": "Azul y verde",
+        "rainbow": "Todos los colores",
+        "green": "Verde",
+        "pink": "Rosa",
+        "brown": "Marrón",
+        "blue": "Azul",
+        "red": "Rojo",
+        "black": "Negro",
+        "white": "Blanco"
       }
     }
   },

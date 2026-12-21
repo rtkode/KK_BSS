@@ -10347,7 +10347,22 @@
       "launch": "Product launch",
       "newsletter": "The Journal",
       "announcement": "Announcement",
-      "banner": "Big banner"
+      "banner": "Big banner",
+      "tele_green_light": "Tele.com · Welcome (green)",
+      "tele_green_dark": "Tele.com · World plan launch (green)",
+      "tele_pink_light": "Tele.com · Refer a friend (pink)",
+      "tele_pink_dark": "Tele.com · Black Friday (pink)",
+      "tele_brown_light": "Tele.com · Summer (brown)",
+      "tele_brown_dark": "Tele.com · Members (brown)",
+      "tele_blue_light": "Tele.com · Low data alert (blue)",
+      "tele_blue_dark": "Tele.com · New year (blue)",
+      "tele_red_light": "Tele.com · Flash sale (red)",
+      "tele_red_dark": "Tele.com · Last chance (red)",
+      "tele_messages": "Tele.com · Message bubbles",
+      "tele_deck": "Tele.com · Partner pitch",
+      "tele_compare": "Tele.com · Side-by-side",
+      "tele_steps": "Tele.com · How it works",
+      "tele_stack": "Tele.com · Colour stack"
     },
     "starterHint": {
       "black_friday": "Night: sparkling banner, plan cards, extra code",
@@ -10381,7 +10396,22 @@
       "launch": "Night: keynote-style launch",
       "newsletter": "Paper: editorial journal",
       "announcement": "Ledger: service notice with summary",
-      "banner": "Studio: one soft colour banner"
+      "banner": "Studio: one soft colour banner",
+      "tele_green_light": "Green light: colour panel, dot globe, three steps, welcome code",
+      "tele_green_dark": "Green dark: dot globe, big launch headline, feature cards",
+      "tele_pink_light": "Pink light: dot heart, give 5 GB get 5 GB panel",
+      "tele_pink_dark": "Pink dark: dot percent, plan cards, extra code",
+      "tele_brown_light": "Brown light: colour panel, dot palm, destination cards",
+      "tele_brown_dark": "Brown dark: dot sparkle, member benefits, member code",
+      "tele_blue_light": "Blue light: dot signal, usage summary, top-up cards",
+      "tele_blue_dark": "Blue dark: dot globe, centred greeting, code",
+      "tele_red_light": "Red light: colour panel, dot percent, code, plans",
+      "tele_red_dark": "Red dark: dot gift, reminder, code",
+      "tele_messages": "From the brand: chat bubbles like the billboard",
+      "tele_deck": "From the sales deck: black cover, dot globe, key facts",
+      "tele_compare": "From the sales deck: two coloured cards compared",
+      "tele_steps": "From the sales deck: step 01-02-03 cards, capabilities",
+      "tele_stack": "From the brand: stacked colour bands, search pill"
     },
     "theme": {
       "studio": "Studio",
@@ -10442,7 +10472,8 @@
       },
       "group": {
         "layout": "Layout",
-        "content": "Content"
+        "content": "Content",
+        "brand": "Brand"
       },
       "dragHint": "Drag a block onto the email, or click to add it below the selected block.",
       "empty": "No blocks yet.",
@@ -10477,7 +10508,8 @@
       "emptyUrl": "Add the web address the link should open.",
       "motionHint": "A moving picture made from these settings. It plays in every mail app, Gmail and Outlook included (Outlook on Windows shows the finished picture).",
       "untilHint": "Leave empty for no countdown. The clock shows the time left when the email is opened.",
-      "summaryHint": "One line each, label and value split by a bar: Europe 10 GB | €19.00"
+      "summaryHint": "One line each, label and value split by a bar: Europe 10 GB | €19.00",
+      "chatHint": "One message per line. Start a line with > for the reader's own reply (right side). A line with only ... shows someone typing."
     },
     "block": {
       "header": "Logo",
@@ -10495,7 +10527,9 @@
       "html": "HTML",
       "footer": "Footer",
       "motion": "Animated banner",
-      "summary": "Order summary"
+      "summary": "Order summary",
+      "dots": "Dot picture",
+      "chat": "Chat bubbles"
     },
     "prop": {
       "use_logo": "Use the account logo",
@@ -10588,7 +10622,15 @@
       "line_color": "Line colour",
       "background_style": "Background",
       "bg_linear": "Gradient",
-      "bg_mesh": "Soft colour mesh"
+      "bg_mesh": "Soft colour mesh",
+      "shape": "Shape",
+      "palette": "Colours",
+      "variation": "Variation",
+      "messages": "Messages",
+      "left_color": "Their bubbles",
+      "left_text_color": "Their text",
+      "right_color": "Reader's bubbles",
+      "right_text_color": "Reader's text"
     },
     "style": {
       "background": "Page background",
@@ -10612,7 +10654,8 @@
       "fontsSerif": "Serif (My appearance)",
       "fontsSans": "Sans serif (My appearance)",
       "fontsSafe": "Email-safe",
-      "webFontHint": "Gmail, Apple Mail and iOS show this font. Outlook on Windows shows a close match."
+      "webFontHint": "Gmail, Apple Mail and iOS show this font. Outlook on Windows shows a close match.",
+      "fontsBrand": "Brand fonts"
     },
     "check": {
       "title": "Before you send it for approval",
@@ -10824,6 +10867,7 @@
       "wiggle": "Wiggle"
     },
     "starterGroup": {
+      "tele": "Tele.com",
       "sale": "Sales",
       "holiday": "Holidays",
       "customer": "Customer moments",
@@ -11113,6 +11157,31 @@
         "d60_120": "61–120 days",
         "d120": "Over 120 days",
         "any": "Any time"
+      }
+    },
+    "dots": {
+      "shape": {
+        "globe": "Globe",
+        "pin": "Pin",
+        "heart": "Heart",
+        "palm": "Palm",
+        "signal": "Signal",
+        "sim": "SIM card",
+        "chat": "Chat",
+        "gift": "Gift",
+        "sparkle": "Sparkle",
+        "percent": "Percent"
+      },
+      "palette": {
+        "mixed": "Blue and green",
+        "rainbow": "All brand colours",
+        "green": "Green",
+        "pink": "Pink",
+        "brown": "Brown",
+        "blue": "Blue",
+        "red": "Red",
+        "black": "Black",
+        "white": "White"
       }
     }
   },

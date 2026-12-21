@@ -6,7 +6,7 @@
 
 export type BlockType =
   | "header" | "hero" | "heading" | "text" | "image" | "button" | "columns" | "offer"
-  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion" | "summary";
+  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion" | "summary" | "dots" | "chat";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Props = Record<string, any>;
@@ -70,21 +70,70 @@ export const WEB_FONTS: Record<string, [string, string, string]> = {
   fraunces: ["Fraunces", "400;500;600;700;800", SERIF], "cormorant-garamond": ["Cormorant Garamond", "400;500;600;700", SERIF],
   "eb-garamond": ["EB Garamond", "400;500;600;700;800", SERIF], "libre-baskerville": ["Libre Baskerville", "400;700", SERIF],
   lora: ["Lora", "400;500;600;700", SERIF], merriweather: ["Merriweather", "400;700;900", SERIF],
+  "funnel-sans": ["Funnel Sans", "400;500;600;700", SANS],
+};
+
+/** Brand fonts served by this app (campaign_render.BRAND_FONTS): name, [weight, file], fallback. */
+export const BRAND_FONTS: Record<string, [string, [number, string][], string]> = {
+  "tele-display": ["Tele Display", [[500, "TeleDisplay-500"], [600, "TeleDisplay-600"]], `'Funnel Sans',${SANS}`],
 };
 
 export function fontStack(key: string | null | undefined): string | null {
   if (!key) return null;
+  const b = BRAND_FONTS[key];
+  if (b) return `'${b[0]}',${b[2]}`;
   const w = WEB_FONTS[key];
   if (w) return `'${w[0]}',${w[2]}`;
   return FONTS[key]?.[1] ?? null;
 }
 
 /** <link> tags for the web fonts a design uses (the same the server puts in the email). */
-export function fontLinks(...keys: (string | null | undefined)[]): string {
-  return [...new Set(keys.filter((k): k is string => !!k && k in WEB_FONTS))].map((k) => {
+export function fontLinks(keys: (string | null | undefined)[], assetBase = ""): string {
+  const brand = [...new Set(keys.filter((k): k is string => !!k && k in BRAND_FONTS))];
+  const all = brand.length ? [...keys, "funnel-sans"] : keys;
+  const links = [...new Set(all.filter((k): k is string => !!k && k in WEB_FONTS))].map((k) => {
     const [name, weights] = WEB_FONTS[k]!;
     return `<link href="https://fonts.googleapis.com/css2?family=${name.replace(/ /g, "+")}:wght@${weights}&amp;display=swap" rel="stylesheet">`;
   }).join("");
+  return links + (brand.length ? `<style>${brandFontFaces(brand, assetBase)}</style>` : "");
+}
+
+/** @font-face rules for brand fonts (also put in the app page by loadBrandFont). */
+export function brandFontFaces(keys: string[], assetBase = ""): string {
+  const base = assetBase.replace(/\/$/, "");
+  return keys.flatMap((k) => {
+    const f = BRAND_FONTS[k];
+    if (!f) return [];
+    return f[1].map(([w, file]) => `@font-face{font-family:'${f[0]}';font-style:normal;font-weight:${w};font-display:swap;src:url('${base}/api/v1/c/f/${file}.woff2') format('woff2'),url('${base}/api/v1/c/f/${file}.ttf') format('truetype')}`);
+  }).join("");
+}
+
+/** Puts a brand font in the app's own page (the designer canvas draws blocks there). */
+export function loadBrandFont(key: string | null | undefined) {
+  if (typeof document === "undefined" || !key || !BRAND_FONTS[key]) return;
+  const id = `kk-brand-font-${key}`;
+  if (document.getElementById(id)) return;
+  const el = document.createElement("style");
+  el.id = id;
+  el.textContent = brandFontFaces([key], window.location.origin);
+  document.head.appendChild(el);
+}
+
+export const DOT_SHAPES = ["globe", "pin", "heart", "palm", "signal", "sim", "chat", "gift", "sparkle", "percent"] as const;
+export const DOT_PALETTES = ["mixed", "rainbow", "green", "pink", "brown", "blue", "red", "black", "white"] as const;
+
+/** The dot picture's address settings (campaign_render.dots_query on the server). */
+export function dotsQuery(p: Props): string {
+  const shape = (DOT_SHAPES as readonly string[]).includes(p.shape) ? p.shape : "globe";
+  const palette = (DOT_PALETTES as readonly string[]).includes(p.palette) ? p.palette : "mixed";
+  const v = num(p, "variation", 1, 1, 99);
+  return `s=${shape}&p=${palette}${v !== 1 ? `&v=${v}` : ""}`;
+}
+
+/** Chat bubbles, one per line: [sent by the reader, words]. ">" starts the reader's own. */
+export function chatLines(v: unknown, limit = 12): [boolean, string][] {
+  return String(v ?? "").split("\n").map((l) => l.trim()).filter(Boolean)
+    .map((l): [boolean, string] => (l.startsWith(">") ? [true, l.slice(1).trim()] : [false, l])).slice(0, limit);
 }
 
 export const SOCIAL_NETWORKS = ["facebook", "instagram", "x", "linkedin", "youtube", "tiktok", "whatsapp", "telegram", "website"] as const;
@@ -327,13 +376,16 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
       const src = safeUrl(str(it, "image_url"));
       if (src && !src.startsWith("{{")) parts.push(`<img src="${esc(src)}" width="100%" alt="${esc(str(it, "title", "", 120))}" style="display:block;width:100%;height:auto;border:0;border-radius:${radius}px ${radius}px ${cardBg ? 0 : radius}px ${cardBg ? 0 : radius}px">`);
       let inner = "";
-      if (it.badge) inner += `<div style="display:inline-block;font-family:${ctx.font};font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:${radius ? 99 : 2}px;background:${ctx.st.button_color};color:${ctx.st.button_text_color};margin-bottom:8px">${esc(str(it, "badge", "", 30))}</div>`;
+      const itemBg = col(it, "background") ?? cardBg;
+      const badgeBg = col(it, "badge_color") ?? ctx.st.button_color;
+      const badgeInk = col(it, "badge_color") ? onColor(badgeBg) : ctx.st.button_text_color;
+      if (it.badge) inner += `<div style="display:inline-block;font-family:${ctx.font};font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:${radius ? 99 : 2}px;background:${badgeBg};color:${badgeInk};margin-bottom:8px">${esc(str(it, "badge", "", 30))}</div>`;
       if (it.title) inner += `<div style="font-family:${ctx.headingFont};font-size:17px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${ctx.st.heading_color};margin:0 0 6px 0">${inline(str(it, "title", "", 120), ctx)}</div>`;
       if (it.price) inner += `<div style="font-family:${ctx.font};font-size:20px;font-weight:800;color:${ctx.st.button_color};margin:0 0 6px 0">${esc(str(it, "price", "", 40))}${it.old_price ? ` <span style="font-size:13px;color:${m};text-decoration:line-through;font-weight:400">${esc(str(it, "old_price", "", 40))}</span>` : ""}</div>`;
       if (it.text) inner += `<div style="font-family:${ctx.font};font-size:14px;line-height:1.5;color:${ctx.st.text_color};margin:0 0 12px 0">${inline(str(it, "text", "", 600), ctx)}</div>`;
       if (it.button_label && it.button_url) inner += button(ctx, str(it, "button_label", "", 40), str(it, "button_url"), { color: ctx.st.button_color, text: ctx.st.button_text_color, radius: btnRadius, align: "left", size: "sm" });
-      if (inner) parts.push(`<div style="padding:${cardBg || border ? "14px 14px 16px 14px" : "12px 0 0 0"}">${inner}</div>`);
-      const bg = (cardBg ? `background:${cardBg};border-radius:${radius}px;` : "") + (border ? `border:1px solid ${border};border-radius:${radius}px;` : "");
+      if (inner) parts.push(`<div style="padding:${itemBg || border ? "14px 14px 16px 14px" : "12px 0 0 0"}">${inner}</div>`);
+      const bg = (itemBg ? `background:${itemBg};border-radius:${radius}px;` : "") + (border ? `border:1px solid ${border};border-radius:${radius}px;` : "");
       return `<td class="kk-col" width="${width}%" valign="top" style="padding:0 7px"><div style="${bg}overflow:hidden">${parts.join("")}</div></td>`;
     });
     return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -7px;width:calc(100% + 14px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [10, 10]);
@@ -396,6 +448,34 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const h = p.link ? href(str(p, "link")) : null;
     if (h) img = `<a href="${h}" style="text-decoration:none;display:block">${img}</a>`;
     return wrap(`<div style="line-height:0">${img}</div>`, p, ctx, [0, 0], num(p, "inset", 0, 0, 40));
+  },
+  dots(p, ctx) {
+    const src = `${ctx.assetBase.replace(/\/$/, "")}/api/v1/c/d.png?${dotsQuery(p)}`;
+    const width = num(p, "width", 160, 40, 560);
+    let img = `<img src="${esc(src)}" width="${width}" alt="${esc(str(p, "alt", "", 200))}" style="display:inline-block;width:${width}px;max-width:100%;height:auto;border:0">`;
+    const h = p.link ? href(str(p, "link")) : null;
+    if (h) img = `<a href="${h}" style="text-decoration:none">${img}</a>`;
+    return wrap(`<div style="text-align:${align(p, "center")};line-height:0">${img}</div>`, p, ctx, [16, 16]);
+  },
+  chat(p, ctx) {
+    const left = col(p, "left_color") ?? "#FF6661", right = col(p, "right_color") ?? "#FF99F7";
+    const leftInk = col(p, "left_text_color") ?? "#000000", rightInk = col(p, "right_text_color") ?? "#000000";
+    const size = num(p, "size", 22, 14, 36), r = num(p, "radius", 22, 0, 40);
+    const rows = chatLines(p.messages).map(([mine, words]) => {
+      const [bg, ink] = mine ? [right, rightInk] : [left, leftInk];
+      const corners = mine ? `${r}px ${r}px ${Math.min(r, 6)}px ${r}px` : `${r}px ${r}px ${r}px ${Math.min(r, 6)}px`;
+      let body: string, pad: string;
+      if (words === "...") {
+        body = `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${ink};margin:0 3px"></span>`.repeat(3);
+        pad = "16px 18px";
+      } else {
+        body = inline(words.slice(0, 300), ctx, ink);
+        pad = `${Math.round(size * 0.55)}px ${Math.round(size * 0.85)}px`;
+      }
+      return `<div style="text-align:${mine ? "right" : "left"};margin:0 0 10px 0"><div style="display:inline-block;max-width:82%;text-align:left;background:${bg};color:${ink};border-radius:${corners};padding:${pad};font-family:${ctx.headingFont};font-size:${size}px;line-height:1.2;font-weight:${ctx.st.heading_weight ?? 800}">${body}</div></div>`;
+    });
+    if (!rows.length) return wrap(placeholder("chat"), p, ctx, [16, 12]);
+    return wrap(rows.join(""), p, ctx, [16, 12]);
   },
   summary(p, ctx) {
     const rows = summaryRows(p.rows), total = summaryRows(p.total, 1);
@@ -467,7 +547,7 @@ export function pageHtml(d: Design, o: RenderOpts = {}): string {
   const ctx = ctxFor(st, o);
   const rows = d.blocks.map((b) => (R[b.type] ?? (() => ""))(b.props ?? {}, ctx)).join("");
   const m = muted(st.background);
-  return fill(`<!doctype html><html><head><meta charset="utf-8">${fontLinks(st.font, st.heading_font)}<style>body{margin:0;background:${st.background}}a{color:${st.link_color}}${o.still ? "" : ANIM_CSS}</style></head><body>`
+  return fill(`<!doctype html><html><head><meta charset="utf-8">${fontLinks([st.font, st.heading_font], ctx.assetBase)}<style>body{margin:0;background:${st.background}}a{color:${st.link_color}}${o.still ? "" : ANIM_CSS}</style></head><body>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${st.background}"><tr><td align="center" style="padding:24px 10px">`
     + `<table role="presentation" width="${st.content_width}" cellpadding="0" cellspacing="0" style="width:${st.content_width}px;max-width:100%;background:${st.content_background};border-radius:${st.radius}px;overflow:hidden">${rows}</table>`
     + `<div style="font-family:${ctx.font};font-size:12px;color:${m};padding:16px">Unsubscribe</div></td></tr></table></body></html>`, o.values ?? {});

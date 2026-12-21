@@ -15,8 +15,9 @@
  */
 import { block, type CATEGORIES } from "./campaigns";
 import { DEFAULT_SETTINGS, type Block, type Design, type DesignSettings, type Props } from "./render";
+import { TELE_STARTERS } from "./teleStarters";
 
-export type StarterGroup = "sale" | "holiday" | "customer" | "basic";
+export type StarterGroup = "tele" | "sale" | "holiday" | "customer" | "basic";
 
 export type Starter = {
   key: string;
@@ -631,7 +632,7 @@ export const READY_MADE: Starter[] = [
   }),
 ];
 
-export const STARTER_GROUPS: StarterGroup[] = ["sale", "holiday", "customer", "basic"];
+export const STARTER_GROUPS: StarterGroup[] = ["tele", "sale", "holiday", "customer", "basic"];
 
-/** Every ready-made design, grouped: sales, holidays, customer moments, then the basics. */
-export const ALL_STARTERS: Starter[] = READY_MADE;
+/** Every ready-made design, grouped: Tele.com brand, sales, holidays, customer moments, then the basics. */
+export const ALL_STARTERS: Starter[] = [...TELE_STARTERS, ...READY_MADE];

@@ -1,0 +1,88 @@
+"""Dot pictures, chat bubbles and brand fonts in campaign emails (Tele.com templates)."""
+
+from __future__ import annotations
+
+import io
+
+from PIL import Image
+
+from app.services import campaign_dots as dots
+from app.services import campaign_render as cr
+from app.services.campaign_motion import FONT_DIR
+
+
+def _design(blocks: list[dict], **settings: object) -> cr.Design:
+    return cr.Design.model_validate(
+        {"settings": settings, "blocks": [{"id": f"b{i}", **b} for i, b in enumerate(blocks)]}
+    )
+
+
+def test_every_dot_shape_is_a_clean_grid_and_draws():
+    for name, grid in dots.SHAPES.items():
+        assert len({len(r) for r in grid}) == 1, name
+        assert set("".join(grid)) <= set(".ab"), name
+    png = dots.render(dots.DotsSpec(s="globe", p="mixed"))
+    img = Image.open(io.BytesIO(png))
+    assert img.mode == "RGBA" and img.size == dots.size("globe")
+    assert png == dots.render(dots.DotsSpec(s="globe", p="mixed"))  # same address, same picture
+
+
+def test_dots_block_points_at_the_picture_on_this_server():
+    d = _design([{"type": "dots", "props": {"shape": "heart", "palette": "pink", "width": 120}}])
+    page = cr.render(d, subject="Hi", asset_base="https://app.example.com/")
+    assert 'src="https://app.example.com/api/v1/c/d.png?s=heart&amp;p=pink"' in page.html
+    bad = _design([{"type": "dots", "props": {"shape": "<x>", "palette": "nope"}}])
+    assert "s=globe&amp;p=mixed" in cr.render(bad, subject="Hi").html
+
+
+def test_chat_bubbles_sides_typing_and_plain_text():
+    d = _design(
+        [{"type": "chat", "props": {"messages": "Hey, where are you?\n> Lisbon!\n...\n\n"}}],
+        heading_font="tele-display",
+        font="funnel-sans",
+    )
+    page = cr.render(d, subject="Hi", asset_base="https://app.example.com")
+    assert page.html.count("display:inline-block;max-width:82%") == 3
+    assert "text-align:right" in page.html and "Lisbon!" in page.html
+    text = cr.plain_text(d, "Unsubscribe", "View")
+    assert "Hey, where are you?" in text and "> Lisbon!" in text
+
+
+def test_brand_font_is_served_from_the_app_with_its_fallback():
+    d = _design(
+        [{"type": "heading", "props": {"text": "Made for your world"}}],
+        heading_font="tele-display",
+        font="funnel-sans",
+    )
+    html = cr.render(d, subject="Hi", asset_base="https://app.example.com").html
+    assert "@font-face{font-family:'Tele Display';font-style:normal;font-weight:600" in html
+    assert "https://app.example.com/api/v1/c/f/TeleDisplay-600.woff2" in html
+    assert "family=Funnel+Sans" in html
+    assert "'Tele Display','Funnel Sans'" in html
+    for f in cr.BRAND_FONT_FILES:
+        for ext in ("woff2", "ttf"):
+            assert (FONT_DIR / f"{f}.{ext}").is_file()
+
+
+def test_columns_take_a_colour_per_card_and_badge():
+    d = _design(
+        [
+            {
+                "type": "columns",
+                "props": {
+                    "items": [
+                        {
+                            "title": "A",
+                            "background": "#A2F2EE",
+                            "badge": "01",
+                            "badge_color": "#55E0E0",
+                        },
+                        {"title": "B"},
+                    ]
+                },
+            }
+        ]
+    )
+    html = cr.render(d, subject="Hi").html
+    assert "background:#A2F2EE;border-radius" in html
+    assert "background:#55E0E0;color:#0F172A" in html

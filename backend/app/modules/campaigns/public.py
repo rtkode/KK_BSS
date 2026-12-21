@@ -9,6 +9,8 @@
                                "Unsubscribe" button (RFC 8058 one-click)
 - POST /c/u/{token}/again      subscribe again
 - GET  /c/m.gif?fx=...         an animated banner (campaign_motion), addressed by its settings
+- GET  /c/d.png?s=...          a dot illustration (campaign_dots), addressed by its settings
+- GET  /c/f/{file}             a brand font file (Tele Display), for emails and the web view
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ from app.models import (
     CampaignUnsubscribe,
 )
 from app.models.base import utcnow
+from app.services import campaign_dots as dots
 from app.services import campaign_motion as motion
 from app.services import campaign_render as cr
 from app.services import campaigns as svc
@@ -73,6 +76,45 @@ def motion_banner(request: Request, settings: SettingsDep) -> Response:
         else {"Cache-Control": "public, max-age=31536000, immutable"}
     )
     return FileResponse(path, media_type="image/gif", headers=headers)
+
+
+@router.get("/d.png")
+def dot_picture(request: Request, settings: SettingsDep) -> Response:
+    try:
+        spec = dots.DotsSpec.model_validate(dict(request.query_params))
+    except ValidationError:
+        return Response(GIF, media_type="image/gif", status_code=422)
+    cache = settings.instance_dir / "dots"
+    path = cache / f"{spec.key()}.png"
+    if not path.is_file():
+        if not (_MAKE_PER_IP.allow(client_ip(request) or "-") and _MAKE_ALL.allow("all")):
+            return Response(GIF, media_type="image/gif", status_code=429, headers=NO_CACHE)
+        path = dots.make(cache, spec)
+    return FileResponse(
+        path,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
+
+_FONT_TYPES = {"woff2": "font/woff2", "ttf": "font/ttf"}
+
+
+@router.get("/f/{file}")
+def brand_font(file: str) -> Response:
+    """A brand font for emails. Mail apps and the browser view fetch it from another origin,
+    so it allows any (fonts need CORS)."""
+    stem, _, ext = file.rpartition(".")
+    if stem not in cr.BRAND_FONT_FILES or ext not in _FONT_TYPES:
+        return Response(status_code=404)
+    path = motion.FONT_DIR / file
+    if not path.is_file():
+        return Response(status_code=404)
+    return FileResponse(
+        path,
+        media_type=_FONT_TYPES[ext],
+        headers={"Cache-Control": "public, max-age=31536000", "Access-Control-Allow-Origin": "*"},
+    )
 
 
 @router.get("/c/{token}/{n}")

@@ -1,0 +1,404 @@
+/**
+ * Ready-made Tele.com email templates, following the Tele.com brand identity (Figma "Tele"):
+ *
+ * - Type: Tele Display (500 / 600) for headlines and short intros, Funnel Sans for longer text.
+ * - Colour: black and white always, plus one brand colour (green, pink, brown, blue, red), each
+ *   with a light, base and dark tone. Text stays black or white; colours are for backgrounds
+ *   and elements.
+ * - Visual language: dot space illustrations (a "dots" block) and the message interface (a
+ *   "chat" block), soft rounded panels, pill buttons.
+ *
+ * Ten templates are one per brand colour in light and dark; five more follow the marketing
+ * references in the Figma file (chat bubbles, sales deck cover, side-by-side comparison,
+ * ecosystem steps and the stacked colour billboard).
+ */
+import { block } from "./campaigns";
+import { DEFAULT_SETTINGS, type Block, type DesignSettings, type Props } from "./render";
+import type { Starter } from "./starters";
+
+/* ── Brand ── */
+
+export const TELE = {
+  green: { light: "#9FFC8E", base: "#02C473", dark: "#02A881" },
+  pink: { light: "#FEBFFF", base: "#FF99F7", dark: "#CD67CD" },
+  brown: { light: "#FFA78A", base: "#CE9067", dark: "#A8724C" },
+  blue: { light: "#A2F2EE", base: "#55E0E0", dark: "#189FCC" },
+  red: { light: "#FF8C96", base: "#FF6661", dark: "#D95677" },
+} as const;
+export type TeleColour = keyof typeof TELE;
+
+/** Black, white and the beach greys of the interface palette. */
+const B = { white: "#FFFFFF", beach1: "#F5F5F3", beach2: "#EAEBE6", beach3: "#E0E0DA", beach4: "#C4C4BC", beach6: "#65655E", beach7: "#32322E", beach9: "#191A17", beach10: "#141413", black: "#000000" };
+
+type Mode = "light" | "dark";
+
+/** Everything a template needs to know about its colour and mode. */
+type Kit = {
+  c: (typeof TELE)[TeleColour];
+  name: TeleColour;
+  mode: Mode;
+  ink: string; // headings
+  body: string; // paragraphs
+  muted: string;
+  panel: string; // soft panels and cards
+  line: string;
+  btn: string;
+  btnInk: string;
+  eyebrow: string;
+};
+
+const kit = (name: TeleColour, mode: Mode): Kit => {
+  const c = TELE[name];
+  return mode === "light"
+    ? { c, name, mode, ink: B.black, body: B.beach7, muted: B.beach6, panel: B.beach1, line: B.beach3, btn: B.black, btnInk: B.white, eyebrow: B.black }
+    : { c, name, mode, ink: B.white, body: B.beach4, muted: "#8B8B84", panel: B.beach9, line: B.beach7, btn: c.base, btnInk: B.black, eyebrow: c.base };
+};
+
+const settings = (k: Kit, s: Partial<DesignSettings> = {}): DesignSettings => ({
+  ...DEFAULT_SETTINGS,
+  background: k.mode === "light" ? B.beach1 : B.black,
+  content_background: k.mode === "light" ? B.white : B.black,
+  content_width: 600, radius: k.mode === "light" ? 24 : 0, padding: 40,
+  font: "funnel-sans", heading_font: "tele-display", heading_weight: 600, heading_spacing: -0.6,
+  font_size: 16, line_height: 1.6,
+  heading_color: k.ink, text_color: k.body, link_color: k.mode === "light" ? B.black : k.c.base,
+  button_color: k.btn, button_text_color: k.btnInk, button_caps: false,
+  ...s,
+});
+
+/* ── Blocks ── */
+
+const header = (k: Kit, p: Props = {}) => block("header", { align: "left", color: k.ink, padding_top: 30, padding_bottom: 8, ...p });
+
+const dots = (shape: string, palette: string, p: Props = {}) => block("dots", { shape, palette, width: 170, align: "center", alt: "", padding_top: 28, padding_bottom: 8, ...p });
+
+/** A big colour panel: words on a brand colour, black text and a black pill (or white on dark tones). */
+const panel = (k: Kit, p: Props) =>
+  block("hero", {
+    background: k.c.base, gradient: null, text_color: B.black, button_color: B.black, button_text_color: B.white, button_radius: 999,
+    button_url: "https://", min_height: 300, title_size: 52, align: "left", radius: 28, inset: 20, padding_top: 8, padding_bottom: 8, ...p,
+  });
+
+const headline = (k: Kit, text: string, eyebrow = "", p: Props = {}) =>
+  block("heading", { text, eyebrow, eyebrow_color: k.eyebrow, align: "left", level: 1, size: 40, color: k.ink, padding_top: 34, padding_bottom: 6, ...p });
+
+const sub = (k: Kit, text: string, p: Props = {}) => headline(k, text, "", { level: 2, size: 26, padding_top: 26, padding_bottom: 2, ...p });
+
+const lead = (k: Kit, t: string, p: Props = {}) => block("text", { text: t, size: 18, color: k.body, padding_top: 4, padding_bottom: 8, ...p });
+
+const text = (k: Kit, t: string, p: Props = {}) => block("text", { text: t, color: k.body, padding_top: 6, padding_bottom: 8, ...p });
+
+const actions = (k: Kit, primary: string, secondary = "", p: Props = {}): Block[] => [
+  block("button", { label: primary, url: "https://", radius: 999, size: "lg", align: "left", color: k.btn, text_color: k.btnInk, padding_top: 16, padding_bottom: secondary ? 2 : 30, ...p }),
+  ...(secondary ? [block("button", { label: secondary, url: "https://", style: "link", align: "left", color: k.ink, padding_top: 6, padding_bottom: 30 })] : []),
+];
+
+const cards = (k: Kit, items: Props[], p: Props = {}) =>
+  block("columns", { card_background: k.mode === "light" ? k.c.light : B.beach9, radius: 20, button_radius: 999, items, padding_top: 12, padding_bottom: 16, ...p });
+
+const code = (k: Kit, p: Props) =>
+  block("offer", {
+    background: k.mode === "light" ? k.c.light : B.beach9, accent: k.mode === "light" ? B.black : k.c.base, code_style: "soft", radius: 24, button_radius: 999,
+    title: "", text: "", expires: "", button_label: "", button_url: "https://", padding_top: 14, padding_bottom: 14, ...p,
+  });
+
+const receipt = (k: Kit, title: string, rows: string, total = "", p: Props = {}) =>
+  block("summary", { title, rows, total, line_color: k.line, box_background: k.panel, radius: 20, padding_top: 14, padding_bottom: 14, ...p });
+
+const footer = (k: Kit, p: Props = {}) =>
+  block("footer", { color: k.muted, align: "left", text: "{{account_name}} · Made for your world\nYou're receiving this because you're a Tele.com customer. Questions? Just reply.", padding_top: 30, padding_bottom: 34, ...p });
+
+const PLANS = (cta = "Buy"): Props[] => [
+  { title: "Europe", text: "20 GB · 30 days · 40 countries", price: "€14", old_price: "€28", button_label: cta, button_url: "https://" },
+  { title: "World", text: "10 GB · 30 days · 120 countries", price: "€27", old_price: "€45", button_label: cta, button_url: "https://" },
+  { title: "USA", text: "Unlimited · 15 days", price: "€21", old_price: "€30", button_label: cta, button_url: "https://" },
+];
+
+type Def = Omit<Starter, "design" | "group"> & { colour: TeleColour; mode: Mode; s?: Partial<DesignSettings>; blocks: (k: Kit) => Block[] };
+
+const make = (d: Def): Starter => {
+  const { colour, mode, s, blocks, ...rest } = d;
+  const k = kit(colour, mode);
+  return { ...rest, group: "tele", design: () => ({ settings: settings(k, s), blocks: blocks(k) }) };
+};
+
+/* ── The templates ── */
+
+export const TELE_STARTERS: Starter[] = [
+  /* Green */
+  make({
+    key: "tele_green_light", colour: "green", mode: "light", category: "offer", animated: false,
+    subject: "Welcome to Tele.com, {{first_name|traveller}}",
+    preheader: "Instant eSIMs, zero roaming stress. And 15% off your first plan.",
+    blocks: (k) => [
+      header(k),
+      panel(k, { eyebrow: "Welcome", title: "Made for\nyour world.", subtitle: "Stay connected wherever life takes you. Instant eSIMs, zero roaming stress.", button_label: "Choose my first plan" }),
+      dots("globe", "mixed", { width: 190, padding_top: 30 }),
+      headline(k, "Your first trip, in three steps", "Getting started", { padding_top: 10 }),
+      cards(k, [
+        { badge: "01", badge_color: TELE.green.base, title: "Pick a plan", text: "Where are you going? Choose a country, region or the world." },
+        { badge: "02", badge_color: TELE.green.base, title: "Scan the code", text: "Install your eSIM in a minute, before you fly." },
+        { badge: "03", badge_color: TELE.green.base, title: "Land online", text: "Your data starts the moment you arrive." },
+      ]),
+      code(k, { eyebrow: "A welcome gift", code: "WELCOME15", expires: "15% off your first plan", button_label: "Use my code", accent: B.black, background: TELE.green.light }),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_green_dark", colour: "green", mode: "dark", category: "launch", animated: false,
+    subject: "One eSIM. Every country.",
+    preheader: "Meet the World plan: 120 countries, no SIM swaps, no roaming bills.",
+    blocks: (k) => [
+      header(k),
+      dots("globe", "green", { width: 230, padding_top: 36 }),
+      headline(k, "One eSIM.\nEvery country.", "New · The World plan", { size: 48, padding_top: 18 }),
+      lead(k, "Data in 120 countries from the moment you land. No SIM swaps. No roaming bills. Just you and the world."),
+      ...actions(k, "Get the World plan", "See every country"),
+      cards(k, [
+        { title: "120 countries", text: "One plan for every stop on the map." },
+        { title: "Instant setup", text: "Install by QR code in a minute." },
+        { title: "One price", text: "No surprise bills when you're home." },
+      ]),
+      footer(k),
+    ],
+  }),
+
+  /* Pink */
+  make({
+    key: "tele_pink_light", colour: "pink", mode: "light", category: "offer", animated: false,
+    subject: "Give 5 GB, get 5 GB",
+    preheader: "Share your link: you and your friends both get free data.",
+    blocks: (k) => [
+      header(k),
+      dots("heart", "pink", { width: 170, padding_top: 30, padding_bottom: 0 }),
+      panel(k, { eyebrow: "Invite friends", title: "Give 5 GB.\nGet 5 GB.", subtitle: "Every friend who joins with your link gets 5 GB, and so do you.", button_label: "Share my link", align: "center", padding_top: 20 }),
+      sub(k, "How it works", { align: "center" }),
+      cards(k, [
+        { title: "Share", text: "Send your personal link to a friend." },
+        { title: "They join", text: "Your friend buys any Tele.com plan." },
+        { title: "You both gain", text: "5 GB lands in both accounts." },
+      ]),
+      text(k, "No limit. Invite ten friends, travel with 50 GB.", { align: "center", color: k.muted, size: 14 }),
+      footer(k, { align: "center" }),
+    ],
+  }),
+  make({
+    key: "tele_pink_dark", colour: "pink", mode: "dark", category: "offer", animated: false,
+    subject: "Black Friday. Up to 50% off every plan.",
+    preheader: "Our best prices of the year, this weekend only.",
+    blocks: (k) => [
+      header(k),
+      dots("percent", "pink", { width: 200, padding_top: 36 }),
+      headline(k, "Black Friday.\nUp to 50% off.", "This weekend only", { size: 50, padding_top: 18 }),
+      lead(k, "For three days, every plan in every country is at its best price of the year."),
+      ...actions(k, "Shop the sale", "See all plans"),
+      cards(k, PLANS()),
+      code(k, { eyebrow: "Extra 10% with code", code: "FRIDAY10", expires: "Ends Monday at midnight." }),
+      footer(k),
+    ],
+  }),
+
+  /* Brown */
+  make({
+    key: "tele_brown_light", colour: "brown", mode: "light", category: "offer", animated: false,
+    subject: "Summer, sorted. 30% off coastal plans.",
+    preheader: "Sun, sea and fast data along every coast.",
+    blocks: (k) => [
+      header(k),
+      panel(k, { eyebrow: "Summer", title: "Summer,\nsorted.", subtitle: "30% off every coastal plan, from the Riviera to the Aegean.", button_label: "Shop summer plans" }),
+      dots("palm", "rainbow", { width: 170 }),
+      headline(k, "Where's the sun taking you?", "", { padding_top: 8, size: 34 }),
+      cards(k, [
+        { title: "France", text: "10 GB · 30 days", price: "€11", old_price: "€16", button_label: "Buy", button_url: "https://" },
+        { title: "Italy", text: "10 GB · 30 days", price: "€11", old_price: "€16", button_label: "Buy", button_url: "https://" },
+        { title: "Greece", text: "10 GB · 30 days", price: "€12", old_price: "€17", button_label: "Buy", button_url: "https://" },
+      ]),
+      ...actions(k, "Find your destination"),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_brown_dark", colour: "brown", mode: "dark", category: "offer", animated: false,
+    subject: "Welcome to Members, {{first_name|traveller}}",
+    preheader: "30% off every plan, priority support, early access.",
+    blocks: (k) => [
+      header(k),
+      dots("sparkle", "brown", { width: 150, padding_top: 36 }),
+      headline(k, "You're in.", "Tele.com Members", { size: 54, padding_top: 18 }),
+      lead(k, "Thank you for travelling with us. From today, every plan is 30% off, every month."),
+      receipt(k, "Your member benefits", "Every plan | 30% off\nSupport | Priority, 24/7\nNew destinations | Early access\nData rollover | Up to 5 GB"),
+      code(k, { eyebrow: "Member code", code: "MEMBER30", expires: "Renews every month" }),
+      ...actions(k, "Use my benefits"),
+      footer(k),
+    ],
+  }),
+
+  /* Blue */
+  make({
+    key: "tele_blue_light", colour: "blue", mode: "light", category: "announcement", animated: false,
+    subject: "You've used 90% of your data",
+    preheader: "Top up in a moment and stay connected.",
+    blocks: (k) => [
+      header(k),
+      dots("signal", "blue", { width: 140, align: "left", padding_top: 30 }),
+      headline(k, "Your data is running low", "Usage alert", { padding_top: 14 }),
+      text(k, "Hi {{first_name|there}}, you've used **90%** of your plan. Top up now so your connection carries on without a pause."),
+      receipt(k, "Current plan", "Plan | Europe 10 GB\nUsed | 9.0 GB of 10 GB\nRenews | in 6 days", "Left | 1.0 GB", { box_background: TELE.blue.light }),
+      cards(k, [
+        { title: "1 GB", price: "€5", button_label: "Add", button_url: "https://" },
+        { title: "3 GB", price: "€12", button_label: "Add", button_url: "https://" },
+        { badge: "Best value", badge_color: TELE.blue.base, title: "10 GB", price: "€29", button_label: "Add", button_url: "https://" },
+      ], { card_background: B.beach1 }),
+      ...actions(k, "Top up now", "Turn on auto top-up"),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_blue_dark", colour: "blue", mode: "dark", category: "offer", animated: false,
+    subject: "Hello, new year.",
+    preheader: "New places to go, and 25% off to begin.",
+    blocks: (k) => [
+      header(k),
+      dots("globe", "blue", { width: 220, padding_top: 36 }),
+      headline(k, "Hello,\nnew year.", "", { size: 56, padding_top: 18, align: "center" }),
+      lead(k, "New places to go. To welcome the year, every plan is 25% off until 7 January.", { align: "center" }),
+      code(k, { eyebrow: "Your code", code: "NEWYEAR25", expires: "Valid until 7 January", button_label: "Plan my first trip" }),
+      footer(k, { align: "center" }),
+    ],
+  }),
+
+  /* Red */
+  make({
+    key: "tele_red_light", colour: "red", mode: "light", category: "offer", animated: false,
+    subject: "Flash sale: 25% off for 48 hours",
+    preheader: "Two days only. Ends Sunday at midnight.",
+    blocks: (k) => [
+      header(k),
+      panel(k, { eyebrow: "48 hours only", title: "Quick.\nIt's 25% off.", subtitle: "Every plan, every country, until Sunday at midnight.", button_label: "Shop the flash sale" }),
+      dots("percent", "red", { width: 150 }),
+      code(k, { eyebrow: "Your code", code: "FLASH25", expires: "Ends Sunday, 23:59", button_label: "Use my code" }),
+      sub(k, "Popular this week"),
+      cards(k, PLANS().slice(0, 2), { card_background: B.beach1 }),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_red_dark", colour: "red", mode: "dark", category: "offer", animated: false,
+    subject: "Last chance: your gift ends tonight",
+    preheader: "A quick reminder before your 30% off expires.",
+    blocks: (k) => [
+      header(k),
+      dots("gift", "red", { width: 160, padding_top: 36 }),
+      headline(k, "Your gift ends tonight.", "Last chance", { size: 46, padding_top: 18 }),
+      lead(k, "There's still time to save 30% on any plan. At midnight, prices go back to normal."),
+      code(k, { eyebrow: "Your code", code: "LAST30", expires: "Valid until midnight tonight" }),
+      ...actions(k, "Use my 30% off", "Browse plans"),
+      footer(k),
+    ],
+  }),
+
+  /* From the marketing references */
+  make({
+    key: "tele_messages", colour: "red", mode: "light", category: "newsletter", animated: false,
+    subject: "Hey, where you at now?",
+    preheader: "Wherever it is, you're online. Instant eSIMs in 200+ destinations.",
+    s: { background: B.beach2, content_background: B.beach1 },
+    blocks: (k) => [
+      header(k),
+      block("chat", {
+        messages: "Hey, where you at now?\n> Kyoto 🌸 Just landed\nWhat time are you back?\n> Maybe never 😎\n...",
+        left_color: TELE.red.base, right_color: TELE.pink.base, size: 26, padding_top: 30, padding_bottom: 18,
+      }),
+      headline(k, "Stay connected wherever life takes you.", "", { size: 34, padding_top: 18 }),
+      lead(k, "Instant eSIMs in 200+ destinations. Install before you fly, land online, and keep the conversation going."),
+      ...actions(k, "Find my destination", "How eSIM works"),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_deck", colour: "blue", mode: "dark", category: "announcement", animated: false,
+    subject: "The next revenue layer for your customers",
+    preheader: "Connectivity as a benefit: white-label eSIM, powered by Tele.com.",
+    blocks: (k) => [
+      header(k, { align: "right" }),
+      dots("globe", "mixed", { width: 210, align: "right", padding_top: 20, padding_bottom: 0 }),
+      headline(k, "The next\nrevenue layer\nfor your brand.", "Partnerships", { size: 52, padding_top: 8 }),
+      lead(k, "A global connectivity platform built to power cardholder and member benefits: affluent, premium and mass, across every market you serve."),
+      receipt(k, "At a glance", "Destinations | 200+\nTime to market | Weeks, not months\nRevenue share | On top-ups and repeats\nBranding | Co-branded or fully white label"),
+      ...actions(k, "Book a call", "Download the deck"),
+      footer(k, { text: "{{account_name}} · Partnerships\nYou're receiving this because you asked to hear about Tele.com partnerships." }),
+    ],
+  }),
+  make({
+    key: "tele_compare", colour: "blue", mode: "light", category: "offer", animated: false,
+    subject: "Side by side: which plan fits your trip?",
+    preheader: "Regional or World. Here's the difference, in one look.",
+    s: { background: B.beach1, content_background: B.beach1 },
+    blocks: (k) => [
+      header(k),
+      headline(k, "Side-by-side comparison", "", { size: 40, padding_top: 26 }),
+      lead(k, "Two ways to travel connected. Pick the one that fits your trip, or mix them."),
+      block("columns", {
+        radius: 22, button_radius: 999, padding_top: 14, padding_bottom: 14,
+        items: [
+          { badge: "01", badge_color: TELE.blue.base, background: "#DDF3F2", title: "Regional plan", text: "**Coverage:** one region, up to 40 countries\n\n**Best for:** a trip through Europe or Asia\n\n**From:** €9 for 5 GB", button_label: "Choose regional", button_url: "https://" },
+          { badge: "02", badge_color: TELE.brown.light, background: "#F7E7E1", title: "World plan", text: "**Coverage:** 120 countries, one eSIM\n\n**Best for:** long journeys and many stops\n\n**From:** €27 for 10 GB", button_label: "Choose World", button_url: "https://" },
+        ],
+      }),
+      text(k, "Not sure? Start regional. You can add the World plan any time from the app.", { color: k.muted, size: 14 }),
+      ...actions(k, "Compare all plans"),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_steps", colour: "blue", mode: "light", category: "announcement", animated: false,
+    subject: "How Tele.com works, in three steps",
+    preheader: "From choosing a plan to landing online.",
+    blocks: (k) => [
+      header(k),
+      headline(k, "Global connectivity,", "", { size: 40, padding_top: 26, padding_bottom: 0 }),
+      headline(k, "powered by Tele.com", "", { size: 40, color: TELE.blue.dark, padding_top: 0 }),
+      lead(k, "Travelling to one country or twenty, it works the same simple way."),
+      block("columns", {
+        radius: 20, button_radius: 999, padding_top: 14, padding_bottom: 8,
+        items: [
+          { badge: "Step 01", badge_color: B.beach3, background: B.beach2, title: "Choose", text: "Country, regional or global plans, every tier." },
+          { badge: "Step 02", badge_color: B.white, background: TELE.blue.base, title: "Install", text: "Scan the QR code. Your eSIM is ready in a minute." },
+          { badge: "Step 03", badge_color: B.beach3, background: B.beach2, title: "Top up", text: "Add data any time in the app, wherever you are." },
+        ],
+      }),
+      sub(k, "What you get"),
+      block("columns", {
+        card_border: B.beach3, radius: 20, padding_top: 10, padding_bottom: 10,
+        items: [
+          { title: "Universal eSIM", text: "One eSIM for the world. No reinstall per country." },
+          { title: "One-click activation", text: "Instant onboarding, no paperwork." },
+          { title: "24/7 support", text: "Real people, in your language." },
+        ],
+      }),
+      ...actions(k, "Get started"),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_stack", colour: "green", mode: "light", category: "banner", animated: false,
+    subject: "Made for your world",
+    preheader: "Instant eSIMs, zero roaming stress. Where do you need one?",
+    s: { background: B.white, content_background: B.white },
+    blocks: (k) => {
+      const band = (title: string, bg: string, last = false) =>
+        panel(k, { title, title_size: 58, min_height: 120, background: bg, eyebrow: "", subtitle: "", button_label: "", padding_top: 0, padding_bottom: last ? 10 : 0 });
+      return [
+        header(k, { align: "center" }),
+        band("Made", TELE.red.base),
+        band("for", TELE.pink.base),
+        band("your", TELE.brown.base),
+        band("world.", TELE.blue.base),
+        band("Tele.com", TELE.green.base, true),
+        lead(k, "Stay connected wherever life takes you. Instant eSIMs, zero roaming stress.", { align: "center", padding_top: 22 }),
+        block("button", { label: "🔍  Where do you need an eSIM?", url: "https://", style: "outline", radius: 999, size: "lg", align: "center", full_width: true, color: B.black, padding_top: 12, padding_bottom: 34 }),
+        footer(k, { align: "center" }),
+      ];
+    },
+  }),
+];

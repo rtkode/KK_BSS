@@ -23,6 +23,7 @@ from urllib.parse import urlencode
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.services import campaign_dots as dots
 from app.services.mail_render import FONTS
 
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -113,10 +114,26 @@ WEB_FONTS: dict[str, tuple[str, str, str]] = {  # id -> (name, Google Fonts weig
     "libre-baskerville": ("Libre Baskerville", "400;700", _SERIF),
     "lora": ("Lora", "400;500;600;700", _SERIF),
     "merriweather": ("Merriweather", "400;700;900", _SERIF),
+    "funnel-sans": ("Funnel Sans", "400;500;600;700", _SANS),
 }
+
+# Brand fonts that aren't on Google Fonts: the files ship with the app (app/data/fonts) and are
+# served from /api/v1/c/f/<file>, so emails load them from the sending server.
+# id -> (name, ((weight, file name without extension), ...), fallback)
+BRAND_FONTS: dict[str, tuple[str, tuple[tuple[int, str], ...], str]] = {
+    "tele-display": (
+        "Tele Display",
+        ((500, "TeleDisplay-500"), (600, "TeleDisplay-600")),
+        "'Funnel Sans'," + _SANS,
+    ),
+}
+BRAND_FONT_FILES = {f for _, files, _ in BRAND_FONTS.values() for _, f in files}
 
 
 def font_stack(key: str | None) -> str | None:
+    if key in BRAND_FONTS:
+        name, _, fallback = BRAND_FONTS[key]
+        return f"'{name}',{fallback}"
     if key in WEB_FONTS:
         name, _, fallback = WEB_FONTS[key]
         return f"'{name}',{fallback}"
@@ -125,10 +142,23 @@ def font_stack(key: str | None) -> str | None:
     return None
 
 
-def font_links(*keys: str | None) -> str:
+def font_links(*keys: str | None, asset_base: str = "") -> str:
     """<link> tags for the web fonts a design uses (one per font, so one failing can't hide the
-    others)."""
+    others), and @font-face rules for brand fonts served by this app. A brand font's fallback
+    Google font (Funnel Sans for Tele Display) is linked too."""
     out = []
+    base = asset_base.rstrip("/")
+    faces = []
+    for key in dict.fromkeys(k for k in keys if k in BRAND_FONTS):
+        name, files, _ = BRAND_FONTS[key]
+        for weight, f in files:
+            faces.append(
+                f"@font-face{{font-family:'{name}';font-style:normal;font-weight:{weight};"
+                f"font-display:swap;src:url('{base}/api/v1/c/f/{f}.woff2') format('woff2'),"
+                f"url('{base}/api/v1/c/f/{f}.ttf') format('truetype')}}"
+            )
+        if "funnel-sans" not in keys:
+            keys = (*keys, "funnel-sans")
     for key in dict.fromkeys(k for k in keys if k in WEB_FONTS):
         name, weights, _ = WEB_FONTS[key]
         fam = name.replace(" ", "+")
@@ -136,6 +166,8 @@ def font_links(*keys: str | None) -> str:
             f'<link href="https://fonts.googleapis.com/css2?family={fam}:wght@{weights}'
             '&amp;display=swap" rel="stylesheet">'
         )
+    if faces:
+        out.append(f"<style>{''.join(faces)}</style>")
     return "".join(out)
 
 
@@ -176,7 +208,7 @@ class DesignSettings(BaseModel):
     @field_validator("font", "heading_font")
     @classmethod
     def _font(cls, v: str | None) -> str | None:
-        if v is not None and v not in FONTS and v not in WEB_FONTS:
+        if v is not None and v not in FONTS and v not in WEB_FONTS and v not in BRAND_FONTS:
             raise ValueError("Unknown font.")
         return v
 
@@ -200,6 +232,8 @@ class Block(BaseModel):
         "footer",
         "motion",
         "summary",
+        "dots",
+        "chat",
     ]
     props: dict[str, Any] = Field(default_factory=dict)
 
@@ -629,12 +663,15 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
                 f' {0 if card_bg else radius}px {0 if card_bg else radius}px">'
             )
         inner = ""
+        item_bg = _c(it, "background", None) or card_bg
+        badge_bg = _c(it, "badge_color", None) or ctx.st.button_color
+        badge_ink = _on(badge_bg) if it.get("badge_color") else ctx.st.button_text_color
         if it.get("badge"):
             inner += (
                 f'<div style="display:inline-block;font-family:{ctx.font};font-size:11px;'
                 f"font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;"
-                f"border-radius:{99 if radius else 2}px;background:{ctx.st.button_color};"
-                f"color:{ctx.st.button_text_color};"
+                f"border-radius:{99 if radius else 2}px;background:{badge_bg};"
+                f"color:{badge_ink};"
                 f'margin-bottom:8px">{html.escape(_s(it, "badge", "", 30))}</div>'
             )
         if it.get("title"):
@@ -673,9 +710,9 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
                 size="sm",
             )
         if inner:
-            pad = "14px 14px 16px 14px" if card_bg or border else "12px 0 0 0"
+            pad = "14px 14px 16px 14px" if item_bg or border else "12px 0 0 0"
             parts.append(f'<div style="padding:{pad}">{inner}</div>')
-        bg = f"background:{card_bg};border-radius:{radius}px;" if card_bg else ""
+        bg = f"background:{item_bg};border-radius:{radius}px;" if item_bg else ""
         if border:
             bg += f"border:1px solid {border};border-radius:{radius}px;"
         cells.append(
@@ -1022,6 +1059,75 @@ def _motion(p: dict[str, Any], ctx: Ctx) -> str:
     return _wrap(f'<div style="line-height:0">{img}</div>', p, ctx, pad=(0, 0), side=inset)
 
 
+def dots_query(p: dict[str, Any]) -> str:
+    shape = p.get("shape") if p.get("shape") in dots.SHAPES else "globe"
+    palette = p.get("palette") if p.get("palette") in dots.PALETTES else "mixed"
+    return dots.query(shape, palette, _n(p, "variation", 1, 1, 99))
+
+
+def _dots(p: dict[str, Any], ctx: Ctx) -> str:
+    """A dot illustration (campaign_dots), a transparent PNG made by this app."""
+    src = f"{ctx.asset_base.rstrip('/')}/api/v1/c/d.png?{dots_query(p)}"
+    width = _n(p, "width", 160, 40, 560)
+    alt = html.escape(_s(p, "alt", "", 200), quote=True)
+    img = (
+        f'<img src="{html.escape(src, quote=True)}" width="{width}" alt="{alt}" '
+        f'style="display:inline-block;width:{width}px;max-width:100%;height:auto;border:0">'
+    )
+    href = _href(ctx, _s(p, "link")) if p.get("link") else None
+    if href:
+        img = f'<a href="{href}" style="text-decoration:none">{img}</a>'
+    return _wrap(
+        f'<div style="text-align:{_align(p, "center")};line-height:0">{img}</div>',
+        p,
+        ctx,
+        pad=(16, 16),
+    )
+
+
+def chat_lines(value: object, limit: int = 12) -> list[tuple[bool, str]]:
+    """Chat bubbles, one per line: (sent by the reader, words). A line starting with ">" is the
+    reader's own (right side); "..." alone is someone typing."""
+    out: list[tuple[bool, str]] = []
+    for line in str(value or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        mine = line.startswith(">")
+        out.append((mine, line[1:].strip() if mine else line))
+    return out[:limit]
+
+
+def _chat(p: dict[str, Any], ctx: Ctx) -> str:
+    """Message bubbles, like a phone chat (the Tele.com message interface)."""
+    left = _c(p, "left_color", None) or "#FF6661"
+    right = _c(p, "right_color", None) or "#FF99F7"
+    left_ink = _c(p, "left_text_color", None) or "#000000"
+    right_ink = _c(p, "right_text_color", None) or "#000000"
+    size = _n(p, "size", 22, 14, 36)
+    r = _n(p, "radius", 22, 0, 40)
+    rows = []
+    for mine, words in chat_lines(p.get("messages")):
+        bg, ink = (right, right_ink) if mine else (left, left_ink)
+        corners = f"{r}px {r}px {min(r, 6)}px {r}px" if mine else f"{r}px {r}px {r}px {min(r, 6)}px"
+        if words == "...":
+            dot = f'<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{ink};margin:0 3px"></span>'
+            body = dot * 3
+            pad = "16px 18px"
+        else:
+            body = inline(words[:300], ctx, ink)
+            pad = f"{round(size * 0.55)}px {round(size * 0.85)}px"
+        rows.append(
+            f'<div style="text-align:{"right" if mine else "left"};margin:0 0 10px 0">'
+            f'<div style="display:inline-block;max-width:82%;text-align:left;background:{bg};'
+            f"color:{ink};border-radius:{corners};padding:{pad};font-family:{ctx.heading_font};"
+            f'font-size:{size}px;line-height:1.2;font-weight:{ctx.st.heading_weight}">{body}</div></div>'
+        )
+    if not rows:
+        return ""
+    return _wrap("".join(rows), p, ctx, pad=(16, 12))
+
+
 RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
     "header": _header,
     "hero": _hero,
@@ -1039,6 +1145,8 @@ RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
     "footer": _footer,
     "motion": _motion,
     "summary": _summary,
+    "dots": _dots,
+    "chat": _chat,
 }
 
 
@@ -1119,7 +1227,7 @@ def render(
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light">
 <title>{html.escape(subject)}</title>
-{font_links(st.font, st.heading_font)}
+{font_links(st.font, st.heading_font, asset_base=asset_base)}
 <style>
 body{{margin:0;padding:0;-webkit-text-size-adjust:100%}} img{{-ms-interpolation-mode:bicubic}}
 a{{color:{st.link_color}}}
@@ -1192,6 +1300,8 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
                 out.append(_s(p, "title"))
             for label, val in summary_rows(p.get("rows")) + summary_rows(p.get("total"), 1):
                 out.append(f"{strip(label)}: {strip(val)}" if val else strip(label))
+        elif b.type == "chat":
+            out += [("> " if mine else "") + strip(w) for mine, w in chat_lines(p.get("messages"))]
         elif b.type == "video" and p.get("url"):
             out.append(f"Video: {p['url']}")
         elif b.type == "image" and p.get("link"):

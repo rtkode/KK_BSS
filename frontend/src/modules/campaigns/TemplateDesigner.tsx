@@ -4,7 +4,7 @@ import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowUp, Braces, CheckCircle2, ChevronDown, Code2, Columns3, Copy, Eye, EyeOff,
   GalleryHorizontalEnd, GripVertical, Heading, History, Image as ImageIcon, Images, Layers, LayoutTemplate, Minus, MonitorSmartphone, MoveVertical,
   Palette, PanelTop, PanelBottom, Plus, Redo2, Save, Send, Share2, Smartphone, Monitor, Sparkles, Tag, Trash2, Type, Undo2, Upload, Users2,
-  Video, XCircle, MousePointerClick, Clapperboard, ReceiptText, type LucideIcon,
+  Video, XCircle, MousePointerClick, Clapperboard, ReceiptText, Grip, MessagesSquare, type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -18,7 +18,7 @@ import {
   BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
 } from "./campaigns";
 import {
-  ANIM_CSS, DEFAULT_SETTINGS, FONTS, WEB_FONTS, fontStack, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, LOGO_THEMES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
+  ANIM_CSS, BRAND_FONTS, DEFAULT_SETTINGS, DOT_PALETTES, DOT_SHAPES, FONTS, WEB_FONTS, fontStack, loadBrandFont, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, LOGO_THEMES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
@@ -26,6 +26,7 @@ import {
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   header: PanelTop, hero: Sparkles, heading: Heading, text: Type, image: ImageIcon, button: MousePointerClick, columns: Columns3,
   offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom, motion: Clapperboard, summary: ReceiptText,
+  dots: Grip, chat: MessagesSquare,
 };
 
 type Panel = "blocks" | "layers" | "style" | "images";
@@ -407,8 +408,9 @@ function FontF({ label, value, onChange, same }: { label: string; value: string;
     [t("campaigns.style.fontsSerif"), APP_FONTS.filter((f) => f.category === "serif").map((f) => [f.id, f.name])],
     [t("campaigns.style.fontsSans"), APP_FONTS.filter((f) => f.category === "sans").map((f) => [f.id, f.name])],
     [t("campaigns.style.fontsSafe"), Object.entries(FONTS).map(([k, [n]]) => [k, n])],
+    [t("campaigns.style.fontsBrand"), [...Object.entries(BRAND_FONTS).map(([k, [n]]) => [k, n] as [string, string]), ["funnel-sans", "Funnel Sans"]]],
   ];
-  useEffect(() => { void loadFont(value); }, [value]);
+  useEffect(() => { void loadFont(value); loadBrandFont(value); }, [value]);
   return (
     <label className="block">
       <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
@@ -470,7 +472,7 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove
   const st = design.settings;
   const width = device === "mobile" ? 375 : st.content_width;
   const values = useMemo(() => ({ ...SAMPLE_VALUES, account_name: brandName, platform_name: brandName }), [brandName]);
-  useEffect(() => { void loadFont(st.font); void loadFont(st.heading_font); }, [st.font, st.heading_font]);
+  useEffect(() => { void loadFont(st.font); void loadFont(st.heading_font); loadBrandFont(st.font); loadBrandFont(st.heading_font); }, [st.font, st.heading_font]);
   const over = (e: DragEvent, i: number) => {
     if (!canEdit) return;
     e.preventDefault();
@@ -606,7 +608,7 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
   const anims = (keys: string[]): [string, string][] => keys.map((k) => [k, t(`campaigns.anim.${k}`)]);
   const plain = (k: string, max: number, multiline = false) => fields.push(f(k, <label className="block"><span className="mb-1 block text-xs font-medium text-slate-500">{L(k)}</span>
     {multiline
-      ? <textarea value={p[k] ?? ""} maxLength={max} rows={k === "rows" ? 5 : 2} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />
+      ? <textarea value={p[k] ?? ""} maxLength={max} rows={k === "rows" || k === "messages" ? 5 : 2} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />
       : <input value={p[k] ?? ""} maxLength={max} onChange={(e) => onChange({ [k]: e.target.value })} className={inputCls} />}</label>));
 
   switch (b.type) {
@@ -643,6 +645,13 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
         <input type="datetime-local" value={p.until ?? ""} onChange={(e) => onChange({ until: e.target.value.slice(0, 16) })} className={inputCls} />
         <span className="mt-1 block text-xs text-slate-500">{t("campaigns.designer.untilHint")}</span></label>));
       url("link"); plain("alt", 200); range("radius", 0, 0, 40); range("inset", 0, 0, 40); break;
+    case "dots":
+      select("shape", DOT_SHAPES.map((k) => [k, t(`campaigns.dots.shape.${k}`)]), "globe");
+      select("palette", DOT_PALETTES.map((k) => [k, t(`campaigns.dots.palette.${k}`)]), "mixed");
+      range("variation", 1, 1, 20, ""); range("width", 160, 40, 560); plain("alt", 200); url("link"); color("background"); alignF("center"); break;
+    case "chat": plain("messages", 2000, true);
+      fields.push(f("chatHint", <p className="text-xs text-slate-500">{t("campaigns.designer.chatHint")}</p>));
+      color("left_color"); color("left_text_color"); color("right_color"); color("right_text_color"); range("size", 22, 14, 36); range("radius", 22, 0, 40); color("background"); break;
     case "divider": color("color"); range("thickness", 1, 1, 8); range("width", 100, 10, 100, "%"); select("style", [["solid", L("style_solid")], ["dashed", L("style_dashed")], ["dotted", L("style_dotted")]], "solid"); break;
     case "spacer": range("height", 24, 4, 160); break;
     case "social": fields.push(f("links", <SocialF links={p.links ?? []} onChange={set("links")} />)); select("style", [["color", L("social_color")], ["mono", L("social_mono")]], "color"); alignF("center"); break;
