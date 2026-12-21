@@ -223,6 +223,18 @@ def audience_query(db: Session, sender: uuid.UUID, aud: Audience) -> Select[Any]
     return stmt
 
 
+def refresh_tags(
+    db: Session, sender: uuid.UUID, aud: Audience, older_than: timedelta | None = None
+) -> None:
+    """Build again the live campaign-data tags the audience uses, so people who took the
+    action since (bought, installed, ...) drop out before counting or sending."""
+    from app.services import campaign_segments
+
+    campaign_segments.refresh_live(
+        db, sender, [*aud.tags, *aud.exclude_tags], older_than=older_than
+    )
+
+
 def suppressed(sender: uuid.UUID) -> Any:
     return exists().where(
         CampaignUnsubscribe.tenant_id == sender, CampaignUnsubscribe.email == CampaignContact.email
@@ -240,6 +252,7 @@ class Estimate:
 
 def estimate(db: Session, sender: uuid.UUID, aud: Audience) -> Estimate:
     sync_customers(db, audience_scope(db, sender, aud))
+    refresh_tags(db, sender, aud, older_than=timedelta(minutes=2))
     sub = audience_query(db, sender, aud).subquery()
     supp = exists().where(
         CampaignUnsubscribe.tenant_id == sender, CampaignUnsubscribe.email == sub.c.email
@@ -424,6 +437,7 @@ def start(db: Session, campaign: Campaign) -> int:
     design = template_design(tpl)
     aud = Audience.model_validate(campaign.audience or {})
     sync_customers(db, audience_scope(db, campaign.tenant_id, aud))
+    refresh_tags(db, campaign.tenant_id, aud)
     rendered = cr.render(
         design, subject=campaign.subject or tpl.subject, track_links=campaign.track_clicks
     )

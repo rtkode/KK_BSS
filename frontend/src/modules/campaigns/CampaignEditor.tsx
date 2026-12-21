@@ -12,7 +12,7 @@ import { Columns, Panel, Split, useFmt } from "@/modules/dashboard/widgets";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { STATE_STYLE } from "./StatusPills";
 import {
-  CUSTOMER_STATES, ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCampaignsChanged, useReport, useTags, useTemplates,
+  CUSTOMER_STATES, ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCampaignsChanged, useReport, useSegments, useTags, useTemplates,
   type Audience, type CampaignAccount, type CampaignOut,
 } from "./campaigns";
 import { PreviewModal } from "./TemplateDesigner";
@@ -273,6 +273,7 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
   const t = useT();
   const fmt = useFmt();
   const tags = useTags();
+  const segments = useSegments();
   const a = f.audience;
   const setA = (p: Partial<Audience>) => set({ audience: { ...a, ...p } });
   // The sender and every account below it.
@@ -313,6 +314,26 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
                 </li>
               ))}
             </ul>
+          </Box>
+        )}
+        {(segments.data?.length ?? 0) > 0 && (
+          <Box title={t("campaigns.aud.data")} aside={<Link to="/campaigns/contacts?tab=data" className="text-xs font-medium text-brand hover:underline">{t("campaigns.aud.dataManage")}</Link>}>
+            <p className="mb-3 text-sm text-slate-500">{t("campaigns.aud.dataHint")}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {segments.data!.map((s) => {
+                const on = a.tags.includes(s.tag);
+                return (
+                  <button key={s.id} type="button" aria-pressed={on} onClick={() => setA({ tags: toggle(a.tags, s.tag) })}
+                    className={cx("flex items-center gap-3 rounded-xl p-2.5 text-left ring-1 transition", on ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200 hover:ring-slate-300")}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{s.name}</span>
+                      <span className={cx("block truncate text-xs", on ? "text-slate-300" : "text-slate-500")}>{s.tag}{s.offer ? ` · ${s.offer}` : ""}{s.live ? ` · ${t("campaigns.data.live")}` : ""}</span>
+                    </span>
+                    <b className="font-display text-xl tabular-nums">{fmt.num(s.contacts)}</b>
+                  </button>
+                );
+              })}
+            </div>
           </Box>
         )}
         <Box title={t("campaigns.aud.filters")}>

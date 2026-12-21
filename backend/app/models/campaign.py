@@ -311,3 +311,40 @@ class MarketingMailSettings(TimestampMixin, Base):
     address: Mapped[str | None] = mapped_column(String(300), nullable=True)
     website: Mapped[str | None] = mapped_column(String(300), nullable=True)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+
+
+class CampaignSegment(TimestampMixin, Base):
+    """Campaign data: a tag built from rules (services/campaign_segments).
+
+    The rules pick contacts by where they stand as customers (registered, eSIM not installed,
+    installed, used once, bought again), how long ago they joined or last bought, and the usual
+    contact details. Building puts `tag` on every contact that matches and takes it off those
+    that no longer do, so campaigns pick the data by its tag. A `live` tag is built again right
+    before a campaign counts or sends to it: someone who took the action drops out by itself.
+    `offer_code` / `offer` are written into the matching contacts' attributes (offer_code,
+    offer), for templates as {{attr_offer_code}} and {{attr_offer}}.
+    """
+
+    __tablename__ = "campaign_segments"
+    __table_args__ = (UniqueConstraint("tenant_id", "tag"),)
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tag: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # services/campaign_segments.Rules
+    rules: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    live: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    offer_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    offer: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # Suggested message for campaigns planned from this tag: subject, message, cta, wave, day.
+    plan: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    # Which scenario it came from (campaign_segments.SCENARIOS key), if any.
+    scenario: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    contacts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    built_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)

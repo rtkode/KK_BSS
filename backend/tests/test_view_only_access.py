@@ -22,6 +22,7 @@ WRITES = {"POST", "PUT", "PATCH", "DELETE"}
 # POSTs that only read: a preview, a quote or a test search, sent as POST for their body.
 READ_ONLY_POSTS = {
     f"{API}/campaigns/estimate",
+    f"{API}/campaigns/segments/preview",
     f"{API}/campaigns/templates/preview",
     f"{API}/partners/{{tenant_id}}/invoices/preview",
     f"{API}/promotions/preview",

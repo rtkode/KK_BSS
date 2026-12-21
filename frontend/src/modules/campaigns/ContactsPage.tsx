@@ -9,6 +9,7 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { CampaignData } from "./CampaignData";
 import { CustomerPill, EmailPill, STATE_STYLE } from "./StatusPills";
 import {
   CUSTOMER_STATES, IMPORT_CHUNK, IMPORT_FIELDS, IMPORT_MAX, attrKey, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
@@ -24,7 +25,8 @@ export function ContactsPage() {
   const accounts = useCampaignAccounts();
   const tags = useTags();
   const changed = useCampaignsChanged();
-  const [tab, setTab] = useState<"contacts" | "unsubscribes">("contacts");
+  const canPlan = !!me?.permissions.includes("campaigns.manage");
+  const [tab, setTab] = useState<"contacts" | "data" | "unsubscribes">(() => (new URLSearchParams(window.location.search).get("tab") === "data" ? "data" : "contacts"));
   const [tenant, setTenant] = useState("");
   const [q, setQ] = useState("");
   const [subscribed, setSubscribed] = useState("");
@@ -96,7 +98,7 @@ export function ContactsPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Segmented value={tab} onChange={setTab} options={[["contacts", t("campaigns.contacts.tab.contacts")], ["unsubscribes", t("campaigns.contacts.tab.unsubscribes")]]} />
+        <Segmented value={tab} onChange={setTab} options={[["contacts", t("campaigns.contacts.tab.contacts")], ["data", t("campaigns.contacts.tab.data")], ["unsubscribes", t("campaigns.contacts.tab.unsubscribes")]]} />
         {(accounts.data?.length ?? 0) > 1 && (
           <select value={tenant} onChange={(e) => reset(() => setTenant(e.target.value))} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" data-tour="contacts-account">
             <option value="">{t("campaigns.allAccounts")}</option>
@@ -107,7 +109,8 @@ export function ContactsPage() {
 
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
 
-      {tab === "unsubscribes" ? <Unsubscribes tenant={tenant} /> : (
+      {tab === "data" ? <CampaignData tenant={tenant} canEdit={canEdit} canPlan={canPlan} onShowTag={(x) => { reset(() => setTag(x)); setTab("contacts"); }} />
+        : tab === "unsubscribes" ? <Unsubscribes tenant={tenant} /> : (
         <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3" data-tour="contacts-filters">
             <div className="relative">

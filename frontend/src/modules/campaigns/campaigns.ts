@@ -12,6 +12,10 @@ export type CampaignOut = Schemas["CampaignOut"];
 export type Audience = Required<Schemas["Audience"]>;
 export type Report = Schemas["CampaignReport"];
 export type Overview = Schemas["CampaignOverview"];
+export type Segment = Schemas["SegmentOut"];
+export type Rules = Schemas["SegmentRules"];
+export type SegmentPreview = Schemas["SegmentPreviewOut"];
+export type Scenarios = Schemas["ScenariosOut"];
 
 export const TEMPLATE_STATUSES = ["draft", "pending", "approved", "rejected", "archived"] as const;
 export const CAMPAIGN_STATUSES = ["draft", "scheduled", "sending", "paused", "sent", "cancelled"] as const;
@@ -24,6 +28,8 @@ export const ckeys = {
   contacts: (f: Record<string, string | number>) => ["campaigns", "contacts", f] as const,
   contact: (id: string) => ["campaigns", "contact", id] as const,
   tags: ["campaigns", "tags"] as const,
+  segments: ["campaigns", "segments"] as const,
+  scenarios: (tenant: string) => ["campaigns", "scenarios", tenant] as const,
   unsubscribes: (tenant: string) => ["campaigns", "unsubscribes", tenant] as const,
   templates: (tenant: string, status: string, q: string) => ["campaigns", "templates", tenant, status, q] as const,
   template: (id: string) => ["campaigns", "template", id] as const,
@@ -41,6 +47,14 @@ export const useCampaignAccounts = () =>
 
 export const useOverview = (tenant: string) =>
   useQuery({ queryKey: ckeys.overview(tenant), queryFn: () => call(api.GET("/api/v1/campaigns/overview", { params: { query: tp(tenant) } })) });
+
+export const useSegments = () =>
+  useQuery({ queryKey: ckeys.segments, queryFn: () => call(api.GET("/api/v1/campaigns/segments")) });
+export const useScenarios = (tenant: string) =>
+  useQuery({ queryKey: ckeys.scenarios(tenant), queryFn: () => call(api.GET("/api/v1/campaigns/segments/scenarios", { params: { query: tp(tenant) } })) });
+
+/** Customer stages a data tag can pick, in journey order. */
+export const STAGES = ["lead", "registered", "not_installed", "installed", "used_once", "repeat"] as const;
 
 export const useTags = () => useQuery({ queryKey: ckeys.tags, queryFn: () => call(api.GET("/api/v1/campaigns/tags")) });
 

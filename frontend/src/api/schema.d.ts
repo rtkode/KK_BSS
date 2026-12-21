@@ -7671,6 +7671,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Segments */
+        get: operations["list_segments_api_v1_campaigns_segments_get"];
+        put?: never;
+        /** Create Segment */
+        post: operations["create_segment_api_v1_campaigns_segments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/segments/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scenarios */
+        get: operations["scenarios_api_v1_campaigns_segments_scenarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/segments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_campaigns_segments_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/segments/from-scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** From Scenarios */
+        post: operations["from_scenarios_api_v1_campaigns_segments_from_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/segments/{segment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Segment */
+        put: operations["update_segment_api_v1_campaigns_segments__segment_id__put"];
+        post?: never;
+        /** Delete Segment */
+        delete: operations["delete_segment_api_v1_campaigns_segments__segment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/segments/{segment_id}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Build Segment */
+        post: operations["build_segment_api_v1_campaigns_segments__segment_id__build_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/segments/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan Campaigns
+         * @description Draft campaigns from data tags: one per tag on its wave's day, then the chosen follow-ups
+         *     to everyone still in those tags. Drafts carry subject, preview text, audience and a
+         *     suggested send time; a template is picked in each before it can be scheduled.
+         */
+        post: operations["plan_campaigns_api_v1_campaigns_segments_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/accounts": {
         parameters: {
             query?: never;
@@ -12886,6 +13012,29 @@ export interface components {
             /** Upcoming */
             upcoming: components["schemas"]["CampaignRow"][];
         };
+        /** CampaignPlanIn */
+        CampaignPlanIn: {
+            /** Segment Ids */
+            segment_ids: string[];
+            /** Follow Ups */
+            follow_ups?: string[];
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** End At */
+            end_at?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /**
+             * Name
+             * @default End-of-year reactivation
+             */
+            name: string;
+            /** Tenant Id */
+            tenant_id?: string | null;
+        };
         /** CampaignPreviewIn */
         CampaignPreviewIn: {
             /** Design */
@@ -16311,6 +16460,16 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /**
+         * DayRange
+         * @description Days ago, both ends included; None = open.
+         */
+        DayRange: {
+            /** Min */
+            min?: number | null;
+            /** Max */
+            max?: number | null;
+        };
         /** DayStat */
         DayStat: {
             /** Day */
@@ -17187,12 +17346,36 @@ export interface components {
             /** Default */
             default: boolean;
         };
+        /** FollowUpOut */
+        FollowUpOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Subject */
+            subject: string;
+            /** Message */
+            message: string;
+            /** Cta */
+            cta: string;
+            /** Wave */
+            wave: number;
+            /** Day */
+            day: number;
+        };
         /** FontOption */
         FontOption: {
             /** Key */
             key: string;
             /** Label */
             label: string;
+        };
+        /** FromScenariosIn */
+        FromScenariosIn: {
+            /** Keys */
+            keys: string[];
+            /** Tenant Id */
+            tenant_id?: string | null;
         };
         /** GatewayIn */
         GatewayIn: {
@@ -20956,6 +21139,21 @@ export interface components {
             /** Last Used At */
             last_used_at: string | null;
         };
+        /** PlannedCampaignOut */
+        PlannedCampaignOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Wave */
+            wave: number;
+            /** Subject */
+            subject: string;
+            /** Tags */
+            tags: string[];
+            /** Scheduled At */
+            scheduled_at: string | null;
+        };
         /** PlansIn */
         PlansIn: {
             /** Changes */
@@ -23757,6 +23955,50 @@ export interface components {
                 };
             } | null;
         };
+        /** ScenarioGroup */
+        ScenarioGroup: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /** Key */
+            key: string;
+            /** Group */
+            group: string;
+            /** Name */
+            name: string;
+            /** Tag */
+            tag: string;
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            };
+            /** Offer */
+            offer: string;
+            /** Offer Code */
+            offer_code: string;
+            plan: components["schemas"]["SegmentPlan"];
+            /** Saved Id */
+            saved_id: string | null;
+            /** Contacts */
+            contacts: number | null;
+        };
+        /** ScenariosOut */
+        ScenariosOut: {
+            /** Title */
+            title: string;
+            /** Goal */
+            goal: string;
+            /** Groups */
+            groups: components["schemas"]["ScenarioGroup"][];
+            /** Scenarios */
+            scenarios: components["schemas"]["ScenarioOut"][];
+            /** Follow Ups */
+            follow_ups: components["schemas"]["FollowUpOut"][];
+        };
         /** ScheduleIO */
         ScheduleIO: {
             /** Enabled */
@@ -23823,6 +24065,163 @@ export interface components {
         SecurityState: {
             /** Two Factor On */
             two_factor_on: boolean;
+        };
+        /** SegmentBuildOut */
+        SegmentBuildOut: {
+            segment: components["schemas"]["SegmentOut"];
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+        };
+        /** SegmentIn */
+        SegmentIn: {
+            /** Name */
+            name: string;
+            /** Tag */
+            tag: string;
+            /** Description */
+            description?: string | null;
+            rules?: components["schemas"]["SegmentRules"];
+            /**
+             * Live
+             * @default true
+             */
+            live: boolean;
+            /** Offer Code */
+            offer_code?: string | null;
+            /** Offer */
+            offer?: string | null;
+            plan?: components["schemas"]["SegmentPlan"];
+            /** Scenario */
+            scenario?: string | null;
+        };
+        /** SegmentOut */
+        SegmentOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Tag */
+            tag: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            };
+            /** Live */
+            live: boolean;
+            /** Offer Code */
+            offer_code: string | null;
+            /** Offer */
+            offer: string | null;
+            plan: components["schemas"]["SegmentPlan"];
+            /** Scenario */
+            scenario: string | null;
+            /** Contacts */
+            contacts: number;
+            /** Built At */
+            built_at: string | null;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** SegmentPlan */
+        SegmentPlan: {
+            /** Action */
+            action?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Cta */
+            cta?: string | null;
+            /** Wave */
+            wave?: number | null;
+            /** Day */
+            day?: number | null;
+        };
+        /** SegmentPreviewIn */
+        SegmentPreviewIn: {
+            rules: components["schemas"]["SegmentRules"];
+            /** Tenant Id */
+            tenant_id?: string | null;
+        };
+        /** SegmentPreviewOut */
+        SegmentPreviewOut: {
+            /** Total */
+            total: number;
+            /** Gets Emails */
+            gets_emails: number;
+            /** By Stage */
+            by_stage: {
+                [key: string]: number;
+            };
+            /** Sample */
+            sample: components["schemas"]["ContactRow"][];
+        };
+        /**
+         * SegmentRules
+         * @description What a segment's contacts have in common. Everything left empty matches everyone.
+         */
+        SegmentRules: {
+            /** Stages */
+            stages?: string[];
+            active_days?: components["schemas"]["DayRange"];
+            joined_days?: components["schemas"]["DayRange"];
+            bought_days?: components["schemas"]["DayRange"];
+            /** Plans Min */
+            plans_min?: number | null;
+            /** Plans Max */
+            plans_max?: number | null;
+            /** Customer */
+            customer?: string[];
+            /** Countries */
+            countries?: string[];
+            /** Sources */
+            sources?: string[];
+            /** Languages */
+            languages?: string[];
+            /** Tags */
+            tags?: string[];
+            /** Exclude Tags */
+            exclude_tags?: string[];
+            /**
+             * Gets Emails
+             * @default false
+             */
+            gets_emails: boolean;
+            /** Tenant Ids */
+            tenant_ids?: string[];
+        };
+        /** SegmentUpdate */
+        SegmentUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            rules?: components["schemas"]["SegmentRules"] | null;
+            /** Live */
+            live?: boolean | null;
+            /** Offer Code */
+            offer_code?: string | null;
+            /** Offer */
+            offer?: string | null;
+            plan?: components["schemas"]["SegmentPlan"] | null;
         };
         /** SendIn */
         SendIn: {
@@ -43807,6 +44206,297 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_segments_api_v1_campaigns_segments_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_segment_api_v1_campaigns_segments_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scenarios_api_v1_campaigns_segments_scenarios_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_campaigns_segments_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    from_scenarios_api_v1_campaigns_segments_from_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromScenariosIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_segment_api_v1_campaigns_segments__segment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_segment_api_v1_campaigns_segments__segment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_segment_api_v1_campaigns_segments__segment_id__build_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentBuildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_campaigns_api_v1_campaigns_segments_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignPlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedCampaignOut"][];
                 };
             };
             /** @description Validation Error */
