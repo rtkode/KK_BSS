@@ -440,7 +440,7 @@ function ImageLibrary({ onPick, disabled }: { onPick: (url: string) => void; dis
   });
   return (
     <div className="space-y-3">
-      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
       <Button variant="secondary" className="w-full" busy={upload.isPending} disabled={disabled} onClick={() => input.current?.click()}><Upload className="size-4" />{t("campaigns.designer.upload")}</Button>
       <p className="text-xs text-slate-500">{t("campaigns.designer.imagesHint")}</p>

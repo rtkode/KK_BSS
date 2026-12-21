@@ -10,6 +10,7 @@
 - POST /c/u/{token}/again      subscribe again
 - GET  /c/m.gif?fx=...         an animated banner (campaign_motion), addressed by its settings
 - GET  /c/d.png?s=...          a dot illustration (campaign_dots), addressed by its settings
+- GET  /c/b/{brand}/{file}     a picture that ships with a ready-made template
 - GET  /c/f/{file}             a brand font file (Tele Display), for emails and the web view
 """
 
@@ -94,6 +95,25 @@ def dot_picture(request: Request, settings: SettingsDep) -> Response:
         path,
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
+
+_ASSET_TYPES = {"png": "image/png", "gif": "image/gif", "jpg": "image/jpeg"}
+
+
+@router.get("/b/{brand}/{file}")
+def brand_asset(brand: str, file: str) -> Response:
+    """A picture that ships with a ready-made template (a brand's logo, animated globe...)."""
+    name = f"{brand}/{file}"
+    if not cr.ASSET_NAME.match(name):
+        return Response(status_code=404)
+    path = cr.BRAND_ASSET_DIR / brand / file
+    if not path.is_file():
+        return Response(status_code=404)
+    return FileResponse(
+        path,
+        media_type=_ASSET_TYPES[file.rsplit(".", 1)[1]],
+        headers={"Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*"},
     )
 
 

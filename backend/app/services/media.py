@@ -1,11 +1,15 @@
-"""Validated image uploads for branding. Files get random names; only raster formats allowed.
+"""Validated image uploads for branding. Files get random names; only raster formats are stored.
 
-SVG is deliberately not accepted: it can carry scripts. The file type is decided from the
-file's own bytes, never from the name or the browser's claimed content type.
+SVG is never stored or served as it is: it can carry scripts, and most mail apps (Gmail,
+Outlook) don't show it. Where an upload may be an SVG (allow_svg), it is drawn into a PNG
+(resvg: no scripts, no outside files) and the PNG is kept. Animated GIFs are kept as they are
+where allowed (allow_gif). The file type is decided from the file's own bytes, never from the
+name or the browser's claimed content type.
 """
 
 from __future__ import annotations
 
+import io
 import os
 import re
 import secrets
@@ -18,14 +22,23 @@ _SIGNATURES: tuple[tuple[bytes, str], ...] = (
     (b"\xff\xd8\xff", "jpg"),
     (b"RIFF", "webp"),  # checked further below
     (b"\x00\x00\x01\x00", "ico"),
+    (b"GIF87a", "gif"),
+    (b"GIF89a", "gif"),
 )
 CONTENT_TYPES = {
     "png": "image/png",
     "jpg": "image/jpeg",
     "webp": "image/webp",
     "ico": "image/x-icon",
+    "gif": "image/gif",
 }
-_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}\.(png|jpg|webp|ico)$")
+_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}\.(png|jpg|webp|ico|gif)$")
+SVG_MAX_WIDTH = 2000  # px of the PNG an SVG becomes
+_SVG_START = re.compile(
+    rb"^\s*(?:\xef\xbb\xbf)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*(?:<!DOCTYPE[^>]*>\s*)?<svg[\s>]",
+    re.S | re.I,
+)
+_SVG_OUTSIDE = re.compile(rb"""(?:href|src)\s*=\s*["']\s*(?!#|data:image/)""", re.I)
 
 
 class MediaError(ValueError):
@@ -41,18 +54,53 @@ def detect_type(data: bytes) -> str | None:
     return None
 
 
+def is_svg(data: bytes) -> bool:
+    return bool(_SVG_START.match(data[:4096]))
+
+
+def svg_to_png(data: bytes) -> bytes:
+    """Draws an SVG into a PNG about three times its own size (sharp on phones), at most
+    SVG_MAX_WIDTH wide. Scripts never run; links to outside files are refused."""
+    import resvg_py
+    from PIL import Image
+
+    if _SVG_OUTSIDE.search(data):
+        raise MediaError("The SVG links to outside files. Save it with everything inside.")
+    try:
+        text = data.decode("utf-8-sig")
+        first = bytes(resvg_py.svg_to_bytes(svg_string=text, skip_system_fonts=True))
+        w = Image.open(io.BytesIO(first)).width
+        width = max(1, min(SVG_MAX_WIDTH, w * 3))
+        return bytes(resvg_py.svg_to_bytes(svg_string=text, width=width, skip_system_fonts=True))
+    except MediaError:
+        raise
+    except Exception:
+        raise MediaError("This SVG couldn't be read.") from None
+
+
 def save_image(
-    settings: Settings, data: bytes, *, allow_ico: bool, max_bytes: int | None = None
+    settings: Settings,
+    data: bytes,
+    *,
+    allow_ico: bool,
+    max_bytes: int | None = None,
+    allow_gif: bool = False,
+    allow_svg: bool = False,
 ) -> str:
     limit = max_bytes or settings.max_upload_bytes
     if not data:
         raise MediaError("The file is empty.")
     if len(data) > limit:
         raise MediaError(f"The file is larger than {limit // 1024} KB.")
+    if allow_svg and is_svg(data):
+        data = svg_to_png(data)
     kind = detect_type(data)
-    if kind is None or (kind == "ico" and not allow_ico):
-        allowed = "PNG, JPG, WebP" + (" or ICO" if allow_ico else "")
-        raise MediaError(f"Upload a {allowed} image.")
+    if kind is None or (kind == "ico" and not allow_ico) or (kind == "gif" and not allow_gif):
+        allowed = (
+            ["PNG", "JPG", "WebP"] + (["GIF"] if allow_gif else []) + (["SVG"] if allow_svg else [])
+        )
+        allowed += ["ICO"] if allow_ico else []
+        raise MediaError(f"Upload a {', '.join(allowed[:-1])} or {allowed[-1]} image.")
     settings.media_dir.mkdir(parents=True, exist_ok=True)
     name = f"{secrets.token_urlsafe(18)}.{kind}"
     path = settings.media_dir / name

@@ -18,6 +18,7 @@ import html
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlencode
 
@@ -257,7 +258,7 @@ def problems(design: Design) -> list[str]:
             v = item.get("button_url") if isinstance(item, dict) else None
             if isinstance(v, str) and v.strip() and not _SAFE_URL.match(v.strip()):
                 out.append("A link isn't a full web address yet (like https://example.com).")
-        if b.type in ("image", "video") and not b.props.get("image_url"):
+        if b.type in ("image", "video") and not (b.props.get("image_url") or b.props.get("asset")):
             out.append("A picture block has no picture yet.")
     return list(dict.fromkeys(out))
 
@@ -436,9 +437,26 @@ def _wrap(
 # ---------------------------------------------------------------- blocks
 
 
+BRAND_ASSET_DIR = Path(__file__).resolve().parent.parent / "data" / "brand"
+ASSET_NAME = re.compile(r"^[a-z0-9-]+/[a-z0-9_-]+\.(png|gif|jpg)$")
+
+
+def asset_url(p: dict[str, Any], ctx: Ctx) -> str:
+    """A ready-made template's own picture (app/data/brand/<brand>/<file>), served by this app
+    at /api/v1/c/b/... A picture picked by hand (image_url) always wins over it."""
+    name = _s(p, "asset", "", 120)
+    if not ASSET_NAME.match(name):
+        return ""
+    return f"{ctx.asset_base.rstrip('/')}/api/v1/c/b/{name}"
+
+
 def _header(p: dict[str, Any], ctx: Ctx) -> str:
     align = _align(p, "center")
-    img = _s(p, "image_url") or (header_logo(p, ctx) if p.get("use_logo", True) else "")
+    img = (
+        _s(p, "image_url")
+        or asset_url(p, ctx)
+        or (header_logo(p, ctx) if p.get("use_logo", True) else "")
+    )
     width = _n(p, "width", 150, 40, 400)
     title = _s(p, "text", "", 150)
     color = _c(p, "color", None) or ctx.st.heading_color
@@ -583,7 +601,7 @@ def _text(p: dict[str, Any], ctx: Ctx) -> str:
 
 
 def _image(p: dict[str, Any], ctx: Ctx) -> str:
-    src = safe_url(_s(p, "image_url") or _s(p, "url"))
+    src = safe_url(_s(p, "image_url") or _s(p, "url") or asset_url(p, ctx))
     if not src or src.startswith("{{"):
         return ""
     width = _n(p, "width", 100, 10, 100)

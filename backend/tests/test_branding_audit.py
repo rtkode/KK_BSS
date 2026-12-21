@@ -73,8 +73,16 @@ def test_dark_theme_logo(admin: Session) -> None:
 
 
 def test_upload_rejects_disguised_files(admin: Session) -> None:
-    svg = b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"
+    # An SVG logo is never stored as SVG: it's drawn into a PNG, so a script in it can't run.
+    svg = (
+        b"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'>"
+        b"<script>alert(1)</script><rect width='20' height='10'/></svg>"
+    )
     r = admin.post("/api/v1/branding/logo", files={"file": ("logo.png", svg, "image/png")})
+    assert r.status_code == 200, r.text
+    saved = admin.client.get(r.json()["logo_url"])
+    assert saved.content[:8] == b"\x89PNG\r\n\x1a\n" and b"<script" not in saved.content
+    r = admin.post("/api/v1/branding/favicon", files={"file": ("f.svg", svg, "image/svg+xml")})
     assert r.status_code == 422
     ico = b"\x00\x00\x01\x00" + b"\x00" * 32
     r = admin.post("/api/v1/branding/logo", files={"file": ("logo.ico", ico, "image/x-icon")})
@@ -84,7 +92,7 @@ def test_upload_rejects_disguised_files(admin: Session) -> None:
 
 
 def test_upload_size_limit(admin: Session) -> None:
-    big = PNG + b"\x00" * 1_100_000
+    big = PNG + b"\x00" * 4_300_000  # logos may be up to 4 MB (animated GIFs)
     r = admin.post("/api/v1/branding/logo", files={"file": ("big.png", big, "image/png")})
     assert r.status_code == 422
 

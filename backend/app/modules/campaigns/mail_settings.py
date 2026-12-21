@@ -330,9 +330,12 @@ def upload_logo(
     ctx: ManageCtx,
 ) -> MarketingMailOut:
     """The logo campaign emails show on light (`light`) or dark (`dark`) backgrounds."""
-    data = file.file.read(settings.max_upload_bytes + 1)
+    limit = settings.max_upload_bytes * 4  # an animated GIF logo is larger
+    data = file.file.read(limit + 1)
     try:
-        name = save_image(settings, data, allow_ico=False)
+        name = save_image(
+            settings, data, allow_ico=False, max_bytes=limit, allow_gif=True, allow_svg=True
+        )
     except MediaError as exc:
         raise _bad(str(exc)) from None
     row = _row(db, ctx, create=True)

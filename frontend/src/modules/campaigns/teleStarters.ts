@@ -5,8 +5,10 @@
  * - Colour: black and white always, plus one brand colour (green, pink, brown, blue, red), each
  *   with a light, base and dark tone. Text stays black or white; colours are for backgrounds
  *   and elements.
- * - Visual language: dot space illustrations (a "dots" block) and the message interface (a
- *   "chat" block), soft rounded panels, pill buttons.
+ * - Visual language: the brand's own pictures (logo, animated dot globe and palm, heart, the T
+ *   loader and splash; app/data/brand/tele, served by the app), dot space illustrations made by
+ *   the app (a "dots" block) for the rest, the message interface (a "chat" block), soft rounded
+ *   panels, pill buttons.
  *
  * Ten templates are one per brand colour in light and dark; five more follow the marketing
  * references in the Figma file (chat bubbles, sales deck cover, side-by-side comparison,
@@ -68,7 +70,13 @@ const settings = (k: Kit, s: Partial<DesignSettings> = {}): DesignSettings => ({
 
 /* ── Blocks ── */
 
-const header = (k: Kit, p: Props = {}) => block("header", { align: "left", color: k.ink, padding_top: 30, padding_bottom: 8, ...p });
+/** The Tele.com logo (black on light, white on dark), shipped with the app. Picking another picture replaces it. */
+const header = (k: Kit, p: Props = {}) =>
+  block("header", { asset: k.mode === "light" ? "tele/logo-black.png" : "tele/logo-white.png", width: 124, align: "left", color: k.ink, padding_top: 32, padding_bottom: 8, ...p });
+
+/** One of the brand's own pictures (animated globe, palm, heart, T loader...), width in % of the email. */
+const pic = (asset: string, width: number, p: Props = {}) =>
+  block("image", { asset, alt: "", width, align: "center", radius: 0, link: "", padding_top: 28, padding_bottom: 8, ...p });
 
 const dots = (shape: string, palette: string, p: Props = {}) => block("dots", { shape, palette, width: 170, align: "center", alt: "", padding_top: 28, padding_bottom: 8, ...p });
 
@@ -133,7 +141,7 @@ export const TELE_STARTERS: Starter[] = [
     blocks: (k) => [
       header(k),
       panel(k, { eyebrow: "Welcome", title: "Made for\nyour world.", subtitle: "Stay connected wherever life takes you. Instant eSIMs, zero roaming stress.", button_label: "Choose my first plan" }),
-      dots("globe", "mixed", { width: 190, padding_top: 30 }),
+      pic("tele/globe.gif", 40, { padding_top: 30 }),
       headline(k, "Your first trip, in three steps", "Getting started", { padding_top: 10 }),
       cards(k, [
         { badge: "01", badge_color: TELE.green.base, title: "Pick a plan", text: "Where are you going? Choose a country, region or the world." },
@@ -150,7 +158,7 @@ export const TELE_STARTERS: Starter[] = [
     preheader: "Meet the World plan: 120 countries, no SIM swaps, no roaming bills.",
     blocks: (k) => [
       header(k),
-      dots("globe", "green", { width: 230, padding_top: 36 }),
+      pic("tele/globe.gif", 46, { padding_top: 36 }),
       headline(k, "One eSIM.\nEvery country.", "New · The World plan", { size: 48, padding_top: 18 }),
       lead(k, "Data in 120 countries from the moment you land. No SIM swaps. No roaming bills. Just you and the world."),
       ...actions(k, "Get the World plan", "See every country"),
@@ -170,7 +178,7 @@ export const TELE_STARTERS: Starter[] = [
     preheader: "Share your link: you and your friends both get free data.",
     blocks: (k) => [
       header(k),
-      dots("heart", "pink", { width: 170, padding_top: 30, padding_bottom: 0 }),
+      pic("tele/heart.png", 16, { padding_top: 30, padding_bottom: 4 }),
       panel(k, { eyebrow: "Invite friends", title: "Give 5 GB.\nGet 5 GB.", subtitle: "Every friend who joins with your link gets 5 GB, and so do you.", button_label: "Share my link", align: "center", padding_top: 20 }),
       sub(k, "How it works", { align: "center" }),
       cards(k, [
@@ -206,7 +214,7 @@ export const TELE_STARTERS: Starter[] = [
     blocks: (k) => [
       header(k),
       panel(k, { eyebrow: "Summer", title: "Summer,\nsorted.", subtitle: "30% off every coastal plan, from the Riviera to the Aegean.", button_label: "Shop summer plans" }),
-      dots("palm", "rainbow", { width: 170 }),
+      pic("tele/palm.gif", 30),
       headline(k, "Where's the sun taking you?", "", { padding_top: 8, size: 34 }),
       cards(k, [
         { title: "France", text: "10 GB · 30 days", price: "€11", old_price: "€16", button_label: "Buy", button_url: "https://" },
@@ -223,7 +231,7 @@ export const TELE_STARTERS: Starter[] = [
     preheader: "30% off every plan, priority support, early access.",
     blocks: (k) => [
       header(k),
-      dots("sparkle", "brown", { width: 150, padding_top: 36 }),
+      pic("tele/splash.gif", 100, { padding_top: 0, padding_bottom: 0, full_bleed: true }),
       headline(k, "You're in.", "Tele.com Members", { size: 54, padding_top: 18 }),
       lead(k, "Thank you for travelling with us. From today, every plan is 30% off, every month."),
       receipt(k, "Your member benefits", "Every plan | 30% off\nSupport | Priority, 24/7\nNew destinations | Early access\nData rollover | Up to 5 GB"),
@@ -259,7 +267,7 @@ export const TELE_STARTERS: Starter[] = [
     preheader: "New places to go, and 25% off to begin.",
     blocks: (k) => [
       header(k),
-      dots("globe", "blue", { width: 220, padding_top: 36 }),
+      pic("tele/globe.gif", 44, { padding_top: 36 }),
       headline(k, "Hello,\nnew year.", "", { size: 56, padding_top: 18, align: "center" }),
       lead(k, "New places to go. To welcome the year, every plan is 25% off until 7 January.", { align: "center" }),
       code(k, { eyebrow: "Your code", code: "NEWYEAR25", expires: "Valid until 7 January", button_label: "Plan my first trip" }),
@@ -321,7 +329,7 @@ export const TELE_STARTERS: Starter[] = [
     preheader: "Connectivity as a benefit: white-label eSIM, powered by Tele.com.",
     blocks: (k) => [
       header(k, { align: "right" }),
-      dots("globe", "mixed", { width: 210, align: "right", padding_top: 20, padding_bottom: 0 }),
+      pic("tele/globe.gif", 42, { align: "right", padding_top: 20, padding_bottom: 0 }),
       headline(k, "The next\nrevenue layer\nfor your brand.", "Partnerships", { size: 52, padding_top: 8 }),
       lead(k, "A global connectivity platform built to power cardholder and member benefits: affluent, premium and mass, across every market you serve."),
       receipt(k, "At a glance", "Destinations | 200+\nTime to market | Weeks, not months\nRevenue share | On top-ups and repeats\nBranding | Co-branded or fully white label"),
@@ -395,7 +403,8 @@ export const TELE_STARTERS: Starter[] = [
         band("your", TELE.brown.base),
         band("world.", TELE.blue.base),
         band("Tele.com", TELE.green.base, true),
-        lead(k, "Stay connected wherever life takes you. Instant eSIMs, zero roaming stress.", { align: "center", padding_top: 22 }),
+        pic("tele/loader.gif", 18, { padding_top: 18, padding_bottom: 0 }),
+        lead(k, "Stay connected wherever life takes you. Instant eSIMs, zero roaming stress.", { align: "center", padding_top: 6 }),
         block("button", { label: "🔍  Where do you need an eSIM?", url: "https://", style: "outline", radius: 999, size: "lg", align: "center", full_width: true, color: B.black, padding_top: 12, padding_bottom: 34 }),
         footer(k, { align: "center" }),
       ];

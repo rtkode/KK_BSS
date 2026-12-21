@@ -404,10 +404,18 @@ def upload_image(
     if kind not in IMAGE_KINDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     # A full-page photo needs more room than a logo.
-    limit = settings.max_upload_bytes * (4 if kind == "login-background" else 1)
+    # A full-page photo or an animated GIF logo needs more room than a still logo.
+    limit = settings.max_upload_bytes * (1 if kind == "favicon" else 4)
     data = file.file.read(limit + 1)
     try:
-        name = save_image(settings, data, allow_ico=(kind == "favicon"), max_bytes=limit)
+        name = save_image(
+            settings,
+            data,
+            allow_ico=(kind == "favicon"),
+            max_bytes=limit,
+            allow_gif=kind != "favicon",
+            allow_svg=kind != "favicon",
+        )
     except MediaError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
     b = _branding(db, ctx, tenant_id)

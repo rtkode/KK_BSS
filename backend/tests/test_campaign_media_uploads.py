@@ -1,0 +1,78 @@
+"""GIF and SVG pictures in emails (logos, template images) and the brand's own picture files."""
+
+from __future__ import annotations
+
+import io
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.services import campaign_render as cr
+from app.services import media
+
+SVG = (
+    b'<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">'
+    b'<rect width="40" height="20" fill="#02C473"/></svg>'
+)
+
+
+def _gif() -> bytes:
+    out = io.BytesIO()
+    frames = [Image.new("RGB", (8, 8), c) for c in ("red", "blue")]
+    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=100, loop=0)
+    return out.getvalue()
+
+
+def _settings(tmp_path):
+    return SimpleNamespace(media_dir=tmp_path, max_upload_bytes=1024 * 1024)
+
+
+def test_svg_is_saved_as_a_sharp_png(tmp_path):
+    name = media.save_image(_settings(tmp_path), SVG, allow_ico=False, allow_svg=True)
+    assert name.endswith(".png")
+    img = Image.open(tmp_path / name)
+    assert img.size == (120, 60)  # drawn 3x for sharp screens
+
+
+def test_svg_needs_the_switch_and_no_outside_files(tmp_path):
+    with pytest.raises(media.MediaError):
+        media.save_image(_settings(tmp_path), SVG, allow_ico=False)
+    linked = SVG.replace(b"<rect", b'<image href="https://evil.example/x.png"/><rect')
+    with pytest.raises(media.MediaError, match="outside files"):
+        media.save_image(_settings(tmp_path), linked, allow_ico=False, allow_svg=True)
+
+
+def test_gif_kept_animated_only_where_allowed(tmp_path):
+    gif = _gif()
+    with pytest.raises(media.MediaError, match="Upload a PNG, JPG or WebP"):
+        media.save_image(_settings(tmp_path), gif, allow_ico=False)
+    name = media.save_image(_settings(tmp_path), gif, allow_ico=False, allow_gif=True)
+    assert name.endswith(".gif") and (tmp_path / name).read_bytes() == gif
+
+
+def test_brand_pictures_render_from_this_server():
+    d = cr.Design.model_validate(
+        {
+            "blocks": [
+                {"id": "h", "type": "header", "props": {"asset": "tele/logo-black.png"}},
+                {"id": "i", "type": "image", "props": {"asset": "tele/globe.gif"}},
+                {"id": "x", "type": "image", "props": {"asset": "../../etc/passwd"}},
+            ]
+        }
+    )
+    html = cr.render(d, subject="Hi", asset_base="https://app.example.com").html
+    assert 'src="https://app.example.com/api/v1/c/b/tele/logo-black.png"' in html
+    assert 'src="https://app.example.com/api/v1/c/b/tele/globe.gif"' in html
+    assert "passwd" not in html
+    for f in ("logo-black.png", "logo-white.png", "globe.gif", "palm.gif", "heart.png"):
+        assert (cr.BRAND_ASSET_DIR / "tele" / f).is_file()
+
+
+def test_brand_picture_route(client: TestClient):
+    r = client.get("/api/v1/c/b/tele/globe.gif")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/gif"
+    assert r.content[:6] == b"GIF89a"
+    assert client.get("/api/v1/c/b/tele/nope.png").status_code == 404
+    assert client.get("/api/v1/c/b/tele/..%2Fx.png").status_code == 404

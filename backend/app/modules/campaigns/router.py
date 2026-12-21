@@ -1165,7 +1165,9 @@ def upload_asset(file: UploadFile, db: DbDep, settings: SettingsDep, ctx: Manage
     limit = settings.max_upload_bytes * 4
     data = file.file.read(limit + 1)
     try:
-        name = save_image(settings, data, allow_ico=False, max_bytes=limit)
+        name = save_image(
+            settings, data, allow_ico=False, max_bytes=limit, allow_gif=True, allow_svg=True
+        )
     except MediaError as exc:
         raise _bad(str(exc)) from None
     a = CampaignAsset(

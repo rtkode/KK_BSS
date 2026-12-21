@@ -207,7 +207,7 @@ function ImageCard({ kind, title, hint, current, canEdit, onChange, backdrop }: 
         </div>
         {canEdit && (
           <div className="space-x-2">
-            <input ref={input} type="file" accept={kind === "favicon" ? ".ico,image/png" : "image/png,image/jpeg,image/webp"} className="hidden"
+            <input ref={input} type="file" accept={kind === "favicon" ? ".ico,image/png" : "image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg"} className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
             <Button variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>{t("common.upload")}</Button>
             {current && <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("common.remove")}</Button>}

@@ -278,10 +278,18 @@ function wrap(inner: string, p: Props, ctx: Ctx, pad: [number, number] = [12, 12
   return `<tr><td class="kk-pad" style="${bg ? `background:${bg};` : ""}padding:${top}px ${s}px ${bottom}px ${s}px">${inner}</td></tr>`;
 }
 
+const ASSET_NAME = /^[a-z0-9-]+\/[a-z0-9_-]+\.(png|gif|jpg)$/;
+
+/** A ready-made template's own picture, served by the app (campaign_render.asset_url). */
+export function assetUrl(p: Props, ctx: { assetBase: string }): string {
+  const name = str(p, "asset", "", 120);
+  return ASSET_NAME.test(name) ? `${ctx.assetBase.replace(/\/$/, "")}/api/v1/c/b/${name}` : "";
+}
+
 const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
   header(p, ctx) {
     const a = align(p, "center");
-    const img = str(p, "image_url") || (p.use_logo !== false ? headerLogo(p, ctx) : "");
+    const img = str(p, "image_url") || assetUrl(p, ctx) || (p.use_logo !== false ? headerLogo(p, ctx) : "");
     const width = num(p, "width", 150, 40, 400);
     const title = str(p, "text", "", 150);
     const c = col(p, "color") ?? ctx.st.heading_color;
@@ -343,7 +351,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     return wrap(`<div style="font-family:${ctx.font};font-size:${size}px;line-height:${ctx.st.line_height};color:${c};text-align:${align(p)}">${out.join("")}</div>`, p, ctx, [6, 6]);
   },
   image(p, ctx) {
-    const src = safeUrl(str(p, "image_url") || str(p, "url"));
+    const src = safeUrl(str(p, "image_url") || str(p, "url") || assetUrl(p, ctx));
     if (!src || src.startsWith("{{")) return wrap(placeholder("image"), p, ctx, [8, 8]);
     const width = num(p, "width", 100, 10, 100);
     const radius = num(p, "radius", 0, 0, 40);

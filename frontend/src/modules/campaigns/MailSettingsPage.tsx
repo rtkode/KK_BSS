@@ -194,7 +194,7 @@ function LogoCard({ kind, own, main, canEdit }: { kind: "light" | "dark"; own: s
         </span>
         {canEdit && (
           <div className="flex gap-2">
-            <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+            <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" className="hidden"
               onChange={(e) => { const x = e.target.files?.[0]; if (x) upload.mutate(x); e.target.value = ""; }} />
             <Button variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>{own ? t("campaigns.mm.logo.replace") : t("common.upload")}</Button>
             {own && <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("common.remove")}</Button>}
