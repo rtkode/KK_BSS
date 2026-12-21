@@ -6,7 +6,7 @@
 
 export type BlockType =
   | "header" | "hero" | "heading" | "text" | "image" | "button" | "columns" | "offer"
-  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion" | "summary" | "dots" | "chat";
+  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion" | "summary" | "dots" | "chat" | "apps";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Props = Record<string, any>;
@@ -175,6 +175,13 @@ export const onColor = (bg: string) => (lum(bg) > 160 ? "#0F172A" : "#FFFFFF");
 type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; logoDarkUrl: string | null; assetBase: string };
 
 export const LOGO_THEMES = ["auto", "light", "dark"] as const;
+
+/** App Store and Google Play badges (app/data/brand/stores): key, file, width at 40px high, alt. */
+export const STORE_BADGES = [
+  ["app_store", "app-store", 124, "Download on the App Store"],
+  ["play_store", "google-play", 138, "Get it on Google Play"],
+] as const;
+export const BADGE_THEMES = ["auto", "black", "white"] as const;
 
 /** The account's logo for a header: the dark-theme logo on a dark background, the light-theme one
  *  on a light background (logo_theme auto), or the one picked. Mirrors header_logo() on the server. */
@@ -484,6 +491,20 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     });
     if (!rows.length) return wrap(placeholder("chat"), p, ctx, [16, 12]);
     return wrap(rows.join(""), p, ctx, [16, 12]);
+  },
+  apps(p, ctx) {
+    let theme = BADGE_THEMES.includes(p.theme as never) ? String(p.theme) : "auto";
+    if (theme === "auto") theme = lum(col(p, "background") ?? ctx.st.content_background) < 128 ? "white" : "black";
+    const height = num(p, "height", 40, 28, 64), base = ctx.assetBase.replace(/\/$/, "");
+    const badges = STORE_BADGES.filter(([key]) => p[`show_${key}`] !== false).map(([key, file, w, alt]) => {
+      const width = Math.round((w * height) / 40);
+      let img = `<img src="${base}/api/v1/c/b/stores/${file}-${theme}.png" width="${width}" height="${height}" alt="${alt}" style="display:inline-block;width:${width}px;height:${height}px;border:0">`;
+      const h = href(str(p, `${key}_url`));
+      if (h) img = `<a href="${h}" style="text-decoration:none">${img}</a>`;
+      return `<span style="display:inline-block;margin:4px 5px">${img}</span>`;
+    });
+    if (!badges.length) return "";
+    return wrap(`<div style="text-align:${align(p, "center")};line-height:0">${badges.join("")}</div>`, p, ctx, [12, 12]);
   },
   summary(p, ctx) {
     const rows = summaryRows(p.rows), total = summaryRows(p.total, 1);

@@ -10509,7 +10509,8 @@
       "motionHint": "A moving picture made from these settings. It plays in every mail app, Gmail and Outlook included (Outlook on Windows shows the finished picture).",
       "untilHint": "Leave empty for no countdown. The clock shows the time left when the email is opened.",
       "summaryHint": "One line each, label and value split by a bar: Europe 10 GB | €19.00",
-      "chatHint": "One message per line. Start a line with > for the reader's own reply (right side). A line with only ... shows someone typing."
+      "chatHint": "One message per line. Start a line with > for the reader's own reply (right side). A line with only ... shows someone typing.",
+      "yourImages": "Your images"
     },
     "block": {
       "header": "Logo",
@@ -10529,7 +10530,8 @@
       "motion": "Animated banner",
       "summary": "Order summary",
       "dots": "Dot picture",
-      "chat": "Chat bubbles"
+      "chat": "Chat bubbles",
+      "apps": "App store badges"
     },
     "prop": {
       "use_logo": "Use the account logo",
@@ -10630,7 +10632,15 @@
       "left_color": "Their bubbles",
       "left_text_color": "Their text",
       "right_color": "Reader's bubbles",
-      "right_text_color": "Reader's text"
+      "right_text_color": "Reader's text",
+      "show_app_store": "App Store badge",
+      "app_store_url": "App Store link",
+      "show_play_store": "Google Play badge",
+      "play_store_url": "Google Play link",
+      "theme": "Badge colour",
+      "badge_auto": "Fits the background",
+      "badge_black": "Black",
+      "badge_white": "White"
     },
     "style": {
       "background": "Page background",

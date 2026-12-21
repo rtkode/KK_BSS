@@ -10789,7 +10789,8 @@
       "motionHint": "Una imagen en movimiento creada con estos ajustes. Se reproduce en todas las apps de correo, incluidas Gmail y Outlook (Outlook en Windows muestra la imagen final).",
       "untilHint": "Déjalo vacío para no mostrar cuenta atrás. El reloj muestra el tiempo que queda al abrir el correo.",
       "summaryHint": "Una línea por fila, etiqueta y valor separados por una barra: Europa 10 GB | 19,00 €",
-      "chatHint": "Un mensaje por línea. Empieza con > para la respuesta del lector (a la derecha). Una línea con solo ... muestra que alguien escribe."
+      "chatHint": "Un mensaje por línea. Empieza con > para la respuesta del lector (a la derecha). Una línea con solo ... muestra que alguien escribe.",
+      "yourImages": "Tus imágenes"
     },
     "block": {
       "header": "Logo",
@@ -10809,7 +10810,8 @@
       "motion": "Banner animado",
       "summary": "Resumen del pedido",
       "dots": "Dibujo de puntos",
-      "chat": "Burbujas de chat"
+      "chat": "Burbujas de chat",
+      "apps": "Insignias de tiendas de apps"
     },
     "prop": {
       "use_logo": "Usar el logo de la cuenta",
@@ -10910,7 +10912,15 @@
       "left_color": "Sus burbujas",
       "left_text_color": "Su texto",
       "right_color": "Burbujas del lector",
-      "right_text_color": "Texto del lector"
+      "right_text_color": "Texto del lector",
+      "show_app_store": "Insignia de App Store",
+      "app_store_url": "Enlace de App Store",
+      "show_play_store": "Insignia de Google Play",
+      "play_store_url": "Enlace de Google Play",
+      "theme": "Color de la insignia",
+      "badge_auto": "Según el fondo",
+      "badge_black": "Negro",
+      "badge_white": "Blanco"
     },
     "style": {
       "background": "Fondo de la página",

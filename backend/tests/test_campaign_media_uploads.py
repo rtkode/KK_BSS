@@ -76,3 +76,74 @@ def test_brand_picture_route(client: TestClient):
     assert r.content[:6] == b"GIF89a"
     assert client.get("/api/v1/c/b/tele/nope.png").status_code == 404
     assert client.get("/api/v1/c/b/tele/..%2Fx.png").status_code == 404
+
+
+def test_pictures_travel_inside_the_mail_when_the_app_is_not_public(tmp_path):
+    from email.message import EmailMessage
+
+    from app.services import campaign_pictures as pics
+
+    assert pics.reachable("https://app.tele.com")
+    for base in ("http://localhost:8000", "https://localhost", "http://3.25.118.87",
+                 "https://192.168.1.4", "https://mac.local"):  # fmt: skip
+        assert not pics.reachable(base), base
+    settings = SimpleNamespace(media_dir=tmp_path, max_upload_bytes=1 << 20, instance_dir=tmp_path)
+    up = media.save_image(settings, _gif(), allow_ico=False, allow_gif=True)
+    page = (
+        '<img src="http://localhost:8000/api/v1/c/b/tele/globe.gif">'
+        f'<img src="http://localhost:8000/api/v1/media/{up}">'
+        '<img src="http://localhost:8000/api/v1/c/b/tele/globe.gif">'
+        '<img src="http://localhost:8000/api/v1/c/d.png?s=heart&amp;p=pink">'
+        '<img src="https://cdn.example.com/x.png">'
+        '<a href="http://localhost:8000/api/v1/c/c/tok/1">link</a>'
+    )
+    out, pictures = pics.inline(settings, page, "http://localhost:8000")
+    assert out.count("cid:pic1") == 2 and "cid:pic2" in out and "cid:pic3" in out
+    assert "https://cdn.example.com/x.png" in out and "/api/v1/c/c/tok/1" in out
+    assert [p.subtype for p in pictures] == ["gif", "gif", "png"]
+    assert pics.inline(settings, page, "https://app.tele.com") == (page, [])
+
+    msg = EmailMessage()
+    msg.set_content("hi")
+    pics.add_html(msg, settings, page, "http://localhost:8000")
+    parts = [p for p in msg.walk() if p.get("Content-ID")]
+    assert [p["Content-ID"] for p in parts] == ["<pic1>", "<pic2>", "<pic3>"]
+    assert all(p.get_filename() is None for p in parts)
+
+
+def test_app_store_badges_block():
+    d = cr.Design.model_validate(
+        {
+            "settings": {"content_background": "#000000"},
+            "blocks": [
+                {
+                    "id": "a",
+                    "type": "apps",
+                    "props": {
+                        "app_store_url": "https://apps.apple.com/app/tele",
+                        "show_play_store": False,
+                    },
+                }
+            ],
+        }
+    )
+    page = cr.render(d, subject="Hi", asset_base="https://app.example.com")
+    assert 'src="https://app.example.com/api/v1/c/b/stores/app-store-white.png"' in page.html
+    assert 'href="https://apps.apple.com/app/tele"' in page.html and "google-play" not in page.html
+    assert "Download on the App Store: https://apps.apple.com/app/tele" in page.text
+    for f in ("app-store", "google-play"):
+        for theme in ("black", "white"):
+            assert (cr.BRAND_ASSET_DIR / "stores" / f"{f}-{theme}.png").is_file()
+
+
+def test_image_library_lists_the_brand_pictures(admin):
+    from tests.test_campaigns import _enable
+    from tests.test_network import partner_with_admin
+
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    items = acme.get("/api/v1/campaigns/assets").json()
+    groups = {a["url"]: a["group"] for a in items}
+    assert groups["/api/v1/c/b/tele/globe.gif"] == "Tele.com"
+    assert groups["/api/v1/c/b/stores/google-play-black.png"] == "App stores"
+    assert acme.delete("/api/v1/campaigns/assets/b:tele/globe.gif").status_code in (404, 405)

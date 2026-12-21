@@ -65,7 +65,10 @@ def test_marketing_falls_back_to_main_settings(admin: Session, smtp: tuple[int, 
     msg = inbox.to("ana@example.com")[-1]
     assert msg["From"].startswith("Deals Team") and "noreply@kkbss.example.com" in msg["From"]
     assert msg["Reply-To"] == "deals@kkbss.example.com"
-    assert m["logo_url"].rsplit("/", 1)[-1] in html_part(msg)
+    # The test app isn't on a public https address, so the logo travels inside the mail.
+    assert 'src="cid:pic1"' in html_part(msg)
+    logo = next(p for p in msg.walk() if p.get("Content-ID") == "<pic1>")
+    assert logo.get_payload(decode=True) == PNG
 
     # Marketing's own server: mail goes out From its address; switched off, the main one again.
     r = admin.put(
@@ -81,7 +84,7 @@ def test_marketing_falls_back_to_main_settings(admin: Session, smtp: tuple[int, 
     assert r.json() == {"ok": True, "error": None}
     test = inbox.to("me@example.com")[-1]
     body = html_part(test)
-    assert "1 Market Street, Sydney" in body and m["logo_dark_url"].rsplit("/", 1)[-1] in body
+    assert "1 Market Street, Sydney" in body and 'src="cid:pic1"' in body
 
     r = admin.put(f"{MM}/server", json=server_form(port, from_email="news@kkbss.example.com",
                                                    enabled=False))  # fmt: skip

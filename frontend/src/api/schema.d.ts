@@ -11515,6 +11515,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Group
+             * @description Set on pictures that come with the app (brand).
+             */
+            group?: string | null;
         };
         /** AssignIn */
         AssignIn: {

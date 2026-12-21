@@ -74,6 +74,10 @@ const settings = (k: Kit, s: Partial<DesignSettings> = {}): DesignSettings => ({
 const header = (k: Kit, p: Props = {}) =>
   block("header", { asset: k.mode === "light" ? "tele/logo-black.png" : "tele/logo-white.png", width: 124, align: "left", color: k.ink, padding_top: 32, padding_bottom: 8, ...p });
 
+/** App Store and Google Play badges above the footer; the links are added per campaign. */
+const stores = (k: Kit, p: Props = {}) =>
+  block("apps", { app_store_url: "", play_store_url: "", theme: k.mode === "light" ? "black" : "white", height: 40, align: "left", padding_top: 22, padding_bottom: 0, ...p });
+
 /** One of the brand's own pictures (animated globe, palm, heart, T loader...), width in % of the email. */
 const pic = (asset: string, width: number, p: Props = {}) =>
   block("image", { asset, alt: "", width, align: "center", radius: 0, link: "", padding_top: 28, padding_bottom: 8, ...p });
@@ -149,6 +153,7 @@ export const TELE_STARTERS: Starter[] = [
         { badge: "03", badge_color: TELE.green.base, title: "Land online", text: "Your data starts the moment you arrive." },
       ]),
       code(k, { eyebrow: "A welcome gift", code: "WELCOME15", expires: "15% off your first plan", button_label: "Use my code", accent: B.black, background: TELE.green.light }),
+      stores(k),
       footer(k),
     ],
   }),
@@ -167,6 +172,7 @@ export const TELE_STARTERS: Starter[] = [
         { title: "Instant setup", text: "Install by QR code in a minute." },
         { title: "One price", text: "No surprise bills when you're home." },
       ]),
+      stores(k),
       footer(k),
     ],
   }),
@@ -187,6 +193,7 @@ export const TELE_STARTERS: Starter[] = [
         { title: "You both gain", text: "5 GB lands in both accounts." },
       ]),
       text(k, "No limit. Invite ten friends, travel with 50 GB.", { align: "center", color: k.muted, size: 14 }),
+      stores(k, { align: "center" }),
       footer(k, { align: "center" }),
     ],
   }),
@@ -202,6 +209,7 @@ export const TELE_STARTERS: Starter[] = [
       ...actions(k, "Shop the sale", "See all plans"),
       cards(k, PLANS()),
       code(k, { eyebrow: "Extra 10% with code", code: "FRIDAY10", expires: "Ends Monday at midnight." }),
+      stores(k),
       footer(k),
     ],
   }),
@@ -222,6 +230,7 @@ export const TELE_STARTERS: Starter[] = [
         { title: "Greece", text: "10 GB · 30 days", price: "€12", old_price: "€17", button_label: "Buy", button_url: "https://" },
       ]),
       ...actions(k, "Find your destination"),
+      stores(k),
       footer(k),
     ],
   }),
@@ -237,6 +246,7 @@ export const TELE_STARTERS: Starter[] = [
       receipt(k, "Your member benefits", "Every plan | 30% off\nSupport | Priority, 24/7\nNew destinations | Early access\nData rollover | Up to 5 GB"),
       code(k, { eyebrow: "Member code", code: "MEMBER30", expires: "Renews every month" }),
       ...actions(k, "Use my benefits"),
+      stores(k),
       footer(k),
     ],
   }),
@@ -258,6 +268,7 @@ export const TELE_STARTERS: Starter[] = [
         { badge: "Best value", badge_color: TELE.blue.base, title: "10 GB", price: "€29", button_label: "Add", button_url: "https://" },
       ], { card_background: B.beach1 }),
       ...actions(k, "Top up now", "Turn on auto top-up"),
+      stores(k),
       footer(k),
     ],
   }),
@@ -271,6 +282,7 @@ export const TELE_STARTERS: Starter[] = [
       headline(k, "Hello,\nnew year.", "", { size: 56, padding_top: 18, align: "center" }),
       lead(k, "New places to go. To welcome the year, every plan is 25% off until 7 January.", { align: "center" }),
       code(k, { eyebrow: "Your code", code: "NEWYEAR25", expires: "Valid until 7 January", button_label: "Plan my first trip" }),
+      stores(k, { align: "center" }),
       footer(k, { align: "center" }),
     ],
   }),
@@ -287,6 +299,7 @@ export const TELE_STARTERS: Starter[] = [
       code(k, { eyebrow: "Your code", code: "FLASH25", expires: "Ends Sunday, 23:59", button_label: "Use my code" }),
       sub(k, "Popular this week"),
       cards(k, PLANS().slice(0, 2), { card_background: B.beach1 }),
+      stores(k),
       footer(k),
     ],
   }),
@@ -301,6 +314,7 @@ export const TELE_STARTERS: Starter[] = [
       lead(k, "There's still time to save 30% on any plan. At midnight, prices go back to normal."),
       code(k, { eyebrow: "Your code", code: "LAST30", expires: "Valid until midnight tonight" }),
       ...actions(k, "Use my 30% off", "Browse plans"),
+      stores(k),
       footer(k),
     ],
   }),
@@ -320,6 +334,7 @@ export const TELE_STARTERS: Starter[] = [
       headline(k, "Stay connected wherever life takes you.", "", { size: 34, padding_top: 18 }),
       lead(k, "Instant eSIMs in 200+ destinations. Install before you fly, land online, and keep the conversation going."),
       ...actions(k, "Find my destination", "How eSIM works"),
+      stores(k),
       footer(k),
     ],
   }),
@@ -355,6 +370,7 @@ export const TELE_STARTERS: Starter[] = [
       }),
       text(k, "Not sure? Start regional. You can add the World plan any time from the app.", { color: k.muted, size: 14 }),
       ...actions(k, "Compare all plans"),
+      stores(k),
       footer(k),
     ],
   }),
@@ -385,6 +401,7 @@ export const TELE_STARTERS: Starter[] = [
         ],
       }),
       ...actions(k, "Get started"),
+      stores(k),
       footer(k),
     ],
   }),
@@ -406,6 +423,7 @@ export const TELE_STARTERS: Starter[] = [
         pic("tele/loader.gif", 18, { padding_top: 18, padding_bottom: 0 }),
         lead(k, "Stay connected wherever life takes you. Instant eSIMs, zero roaming stress.", { align: "center", padding_top: 6 }),
         block("button", { label: "🔍  Where do you need an eSIM?", url: "https://", style: "outline", radius: 999, size: "lg", align: "center", full_width: true, color: B.black, padding_top: 12, padding_bottom: 34 }),
+        stores(k, { align: "center" }),
         footer(k, { align: "center" }),
       ];
     },

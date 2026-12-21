@@ -58,6 +58,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.models.campaign import TEMPLATE_CATEGORIES
 from app.services import audit, mail, marketing_mail, partners
+from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
 from app.services import campaigns as svc
 from app.services.media import MediaError, media_path, save_image
@@ -1139,6 +1140,31 @@ class AssetOut(BaseModel):
     url: str
     size: int
     created_at: datetime
+    group: str | None = Field(None, description="Set on pictures that come with the app (brand).")
+
+
+# Pictures that come with the app, listed in every account's image library under their brand.
+BUILT_IN_GROUPS = {"tele": "Tele.com", "stores": "App stores"}
+_BUILT_IN_AT = datetime(2026, 12, 21)
+
+
+def _built_in() -> list[AssetOut]:
+    out = []
+    for folder, label in BUILT_IN_GROUPS.items():
+        for f in sorted((cr.BRAND_ASSET_DIR / folder).glob("*")):
+            name = f"{folder}/{f.name}"
+            if cr.ASSET_NAME.match(name):
+                out.append(
+                    AssetOut(
+                        id=f"b:{name}",
+                        name=f.stem.replace("-", " ").capitalize(),
+                        url=f"/api/v1/c/b/{name}",
+                        size=f.stat().st_size,
+                        created_at=_BUILT_IN_AT,
+                        group=label,
+                    )
+                )
+    return out
 
 
 def _asset_out(a: CampaignAsset) -> AssetOut:
@@ -1157,7 +1183,7 @@ def assets(db: DbDep, ctx: ViewCtx) -> list[AssetOut]:
         .order_by(CampaignAsset.created_at.desc())
         .limit(300)
     )
-    return [_asset_out(a) for a in rows]
+    return [_asset_out(a) for a in rows] + _built_in()
 
 
 @router.post("/assets", response_model=AssetOut, status_code=201)
@@ -1664,7 +1690,7 @@ def send_test(
         if sender.reply_to:
             msg["Reply-To"] = sender.reply_to
         msg.set_content(text)
-        msg.add_alternative(page, subtype="html")
+        pictures.add_html(msg, settings, page, base)
         try:
             mail.send_message(conn, msg)
             sent.append(str(to))

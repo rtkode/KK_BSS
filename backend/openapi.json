@@ -37047,6 +37047,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "Set on pictures that come with the app (brand)."
           }
         },
         "type": "object",

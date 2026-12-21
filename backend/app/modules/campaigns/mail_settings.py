@@ -21,6 +21,7 @@ from app.models.base import utcnow
 from app.models.campaign import MarketingMailSettings
 from app.modules.mail.router import SettingsForm, TestResult, _normalise
 from app.services import audit, mail, marketing_mail
+from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
 from app.services import campaigns as svc
 from app.services.media import MediaError, media_url, save_image
@@ -424,7 +425,7 @@ def test_send(
     if sender.reply_to:
         msg["Reply-To"] = sender.reply_to
     msg.set_content("This test came through the server your campaigns use.")
-    msg.add_alternative(page, subtype="html")
+    pictures.add_html(msg, settings, page, base)
     try:
         mail.send_message(sender.connection(settings), msg)
     except mail.MailError as exc:

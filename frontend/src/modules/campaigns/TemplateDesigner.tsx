@@ -18,7 +18,7 @@ import {
   BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
 } from "./campaigns";
 import {
-  ANIM_CSS, BRAND_FONTS, DEFAULT_SETTINGS, DOT_PALETTES, DOT_SHAPES, FONTS, WEB_FONTS, fontStack, loadBrandFont, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, LOGO_THEMES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
+  ANIM_CSS, BADGE_THEMES, BRAND_FONTS, DEFAULT_SETTINGS, DOT_PALETTES, DOT_SHAPES, FONTS, WEB_FONTS, fontStack, loadBrandFont, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, LOGO_THEMES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
@@ -26,7 +26,7 @@ import {
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   header: PanelTop, hero: Sparkles, heading: Heading, text: Type, image: ImageIcon, button: MousePointerClick, columns: Columns3,
   offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom, motion: Clapperboard, summary: ReceiptText,
-  dots: Grip, chat: MessagesSquare,
+  dots: Grip, chat: MessagesSquare, apps: Smartphone,
 };
 
 type Panel = "blocks" | "layers" | "style" | "images";
@@ -429,6 +429,14 @@ function ImageLibrary({ onPick, disabled }: { onPick: (url: string) => void; dis
   const changed = useCampaignsChanged();
   const [err, setErr] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const groups = useMemo(() => {
+    const all = assets.data ?? [];
+    const out: [string, typeof all][] = [];
+    const own = all.filter((a) => !a.group);
+    if (own.length) out.push([t("campaigns.designer.yourImages"), own]);
+    for (const g of [...new Set(all.map((a) => a.group).filter(Boolean))] as string[]) out.push([g, all.filter((a) => a.group === g)]);
+    return out;
+  }, [assets.data, t]);
   const upload = useMutation({
     mutationFn: (file: File) => {
       const body = new FormData();
@@ -445,14 +453,19 @@ function ImageLibrary({ onPick, disabled }: { onPick: (url: string) => void; dis
       <Button variant="secondary" className="w-full" busy={upload.isPending} disabled={disabled} onClick={() => input.current?.click()}><Upload className="size-4" />{t("campaigns.designer.upload")}</Button>
       <p className="text-xs text-slate-500">{t("campaigns.designer.imagesHint")}</p>
       {err && <Alert>{err}</Alert>}
-      <div className="grid grid-cols-2 gap-2">
-        {(assets.data ?? []).map((a) => (
-          <button key={a.id} type="button" disabled={disabled} onClick={() => onPick(absolute(a.url))} title={a.name}
-            className="aspect-square overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200 hover:ring-2 hover:ring-brand">
-            <img src={a.url} alt={a.name} className="size-full object-cover" />
-          </button>
-        ))}
-      </div>
+      {groups.map(([label, list]) => (
+        <div key={label} className="space-y-1.5">
+          <p className="text-xs font-semibold text-slate-600">{label}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {list.map((a) => (
+              <button key={a.id} type="button" disabled={disabled} onClick={() => onPick(absolute(a.url))} title={a.name}
+                className={`aspect-square overflow-hidden rounded-lg ring-1 ring-slate-200 hover:ring-2 hover:ring-brand ${a.group ? "bg-[conic-gradient(#e2e8f0_25%,#f8fafc_0_50%,#e2e8f0_0_75%,#f8fafc_0)] bg-[length:16px_16px] p-2" : "bg-slate-100"}`}>
+                <img src={a.url} alt={a.name} className={`size-full ${a.group ? "object-contain" : "object-cover"}`} />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -652,6 +665,10 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
     case "chat": plain("messages", 2000, true);
       fields.push(f("chatHint", <p className="text-xs text-slate-500">{t("campaigns.designer.chatHint")}</p>));
       color("left_color"); color("left_text_color"); color("right_color"); color("right_text_color"); range("size", 22, 14, 36); range("radius", 22, 0, 40); color("background"); break;
+    case "apps":
+      toggle("show_app_store", true); if (p.show_app_store !== false) url("app_store_url");
+      toggle("show_play_store", true); if (p.show_play_store !== false) url("play_store_url");
+      select("theme", BADGE_THEMES.map((k) => [k, L(`badge_${k}`)]), "auto"); range("height", 40, 28, 64); color("background"); alignF("center"); break;
     case "divider": color("color"); range("thickness", 1, 1, 8); range("width", 100, 10, 100, "%"); select("style", [["solid", L("style_solid")], ["dashed", L("style_dashed")], ["dotted", L("style_dotted")]], "solid"); break;
     case "spacer": range("height", 24, 4, 160); break;
     case "social": fields.push(f("links", <SocialF links={p.links ?? []} onChange={set("links")} />)); select("style", [["color", L("social_color")], ["mono", L("social_mono")]], "color"); alignF("center"); break;

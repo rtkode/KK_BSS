@@ -235,6 +235,7 @@ class Block(BaseModel):
         "summary",
         "dots",
         "chat",
+        "apps",
     ]
     props: dict[str, Any] = Field(default_factory=dict)
 
@@ -250,7 +251,7 @@ def problems(design: Design) -> list[str]:
     if not design.blocks:
         out.append("The design has no blocks yet.")
     for b in design.blocks:
-        for key in ("url", "button_url", "link"):
+        for key in ("url", "button_url", "link", "app_store_url", "play_store_url"):
             v = b.props.get(key)
             if isinstance(v, str) and v.strip() and not _SAFE_URL.match(v.strip()):
                 out.append("A link isn't a full web address yet (like https://example.com).")
@@ -1103,6 +1104,45 @@ def _dots(p: dict[str, Any], ctx: Ctx) -> str:
     )
 
 
+STORE_BADGES = (
+    ("app_store", "app-store", 124, "Download on the App Store"),
+    ("play_store", "google-play", 138, "Get it on Google Play"),
+)
+BADGE_THEMES = ("auto", "black", "white")
+
+
+def _apps(p: dict[str, Any], ctx: Ctx) -> str:
+    """App Store and Google Play badges, each linking to the app's page."""
+    theme = p.get("theme") if p.get("theme") in BADGE_THEMES else "auto"
+    if theme == "auto":
+        bg = _c(p, "background", None) or ctx.st.content_background
+        theme = "white" if _is_dark(bg) else "black"
+    height = _n(p, "height", 40, 28, 64)
+    base = ctx.asset_base.rstrip("/")
+    badges = []
+    for key, file, w, alt in STORE_BADGES:
+        if p.get(f"show_{key}", True) is False:
+            continue
+        width = round(w * height / 40)
+        img = (
+            f'<img src="{base}/api/v1/c/b/stores/{file}-{theme}.png" width="{width}" '
+            f'height="{height}" alt="{alt}" style="display:inline-block;width:{width}px;'
+            f'height:{height}px;border:0">'
+        )
+        link = _href(ctx, _s(p, f"{key}_url"))
+        if link:
+            img = f'<a href="{link}" style="text-decoration:none">{img}</a>'
+        badges.append(f'<span style="display:inline-block;margin:4px 5px">{img}</span>')
+    if not badges:
+        return ""
+    return _wrap(
+        f'<div style="text-align:{_align(p, "center")};line-height:0">{"".join(badges)}</div>',
+        p,
+        ctx,
+        pad=(12, 12),
+    )
+
+
 def chat_lines(value: object, limit: int = 12) -> list[tuple[bool, str]]:
     """Chat bubbles, one per line: (sent by the reader, words). A line starting with ">" is the
     reader's own (right side); "..." alone is someone typing."""
@@ -1165,6 +1205,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
     "summary": _summary,
     "dots": _dots,
     "chat": _chat,
+    "apps": _apps,
 }
 
 
@@ -1320,6 +1361,10 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
                 out.append(f"{strip(label)}: {strip(val)}" if val else strip(label))
         elif b.type == "chat":
             out += [("> " if mine else "") + strip(w) for mine, w in chat_lines(p.get("messages"))]
+        elif b.type == "apps":
+            for key, _, _, alt in STORE_BADGES:
+                if p.get(f"show_{key}", True) is not False and p.get(f"{key}_url"):
+                    out.append(f"{alt}: {_s(p, f'{key}_url')}")
         elif b.type == "video" and p.get("url"):
             out.append(f"Video: {p['url']}")
         elif b.type == "image" and p.get("link"):

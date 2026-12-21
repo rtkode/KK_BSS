@@ -43,6 +43,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.campaign import CUSTOMER_STATES
+from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
 from app.services import mail, marketing_mail
 from app.services.tenancy import visible_tenant_ids
@@ -639,7 +640,7 @@ def send_batch(
                 msg["Precedence"] = "bulk"
                 msg["X-Campaign-Id"] = c.id
                 msg.set_content(plain)
-                msg.add_alternative(page, subtype="html")
+                pictures.add_html(msg, settings, page, base)
                 smtp.send_message(msg)
                 r.status, r.sent_at, r.error = "sent", utcnow(), None
             except (
