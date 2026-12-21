@@ -10,6 +10,7 @@ import { useT } from "@/i18n";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { CampaignData } from "./CampaignData";
+import { ExternalContacts } from "./ExternalContacts";
 import { CustomerPill, EmailPill, STATE_STYLE } from "./StatusPills";
 import {
   CUSTOMER_STATES, IMPORT_CHUNK, IMPORT_FIELDS, IMPORT_MAX, attrKey, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
@@ -26,7 +27,10 @@ export function ContactsPage() {
   const tags = useTags();
   const changed = useCampaignsChanged();
   const canPlan = !!me?.permissions.includes("campaigns.manage");
-  const [tab, setTab] = useState<"contacts" | "data" | "unsubscribes">(() => (new URLSearchParams(window.location.search).get("tab") === "data" ? "data" : "contacts"));
+  const [tab, setTab] = useState<"contacts" | "data" | "external" | "unsubscribes">(() => {
+    const v = new URLSearchParams(window.location.search).get("tab");
+    return v === "data" || v === "external" ? v : "contacts";
+  });
   const [tenant, setTenant] = useState("");
   const [q, setQ] = useState("");
   const [subscribed, setSubscribed] = useState("");
@@ -98,7 +102,7 @@ export function ContactsPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Segmented value={tab} onChange={setTab} options={[["contacts", t("campaigns.contacts.tab.contacts")], ["data", t("campaigns.contacts.tab.data")], ["unsubscribes", t("campaigns.contacts.tab.unsubscribes")]]} />
+        <Segmented value={tab} onChange={setTab} options={[["contacts", t("campaigns.contacts.tab.contacts")], ["data", t("campaigns.contacts.tab.data")], ["external", t("campaigns.contacts.tab.external")], ["unsubscribes", t("campaigns.contacts.tab.unsubscribes")]]} />
         {(accounts.data?.length ?? 0) > 1 && (
           <select value={tenant} onChange={(e) => reset(() => setTenant(e.target.value))} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" data-tour="contacts-account">
             <option value="">{t("campaigns.allAccounts")}</option>
@@ -110,6 +114,7 @@ export function ContactsPage() {
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
 
       {tab === "data" ? <CampaignData tenant={tenant} canEdit={canEdit} canPlan={canPlan} onShowTag={(x) => { reset(() => setTag(x)); setTab("contacts"); }} />
+        : tab === "external" ? <ExternalContacts tenant={tenant} canEdit={canEdit} canPlan={canPlan} />
         : tab === "unsubscribes" ? <Unsubscribes tenant={tenant} /> : (
         <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3" data-tour="contacts-filters">
@@ -123,7 +128,7 @@ export function ContactsPage() {
             <Filter value={state} onChange={(v) => reset(() => setState(v))} all={t("campaigns.contacts.f.anyState")}
               options={[...CUSTOMER_STATES.map((s) => [s, t(`campaigns.cstate.${s}`)] as [string, string]), ["inactive", t("campaigns.cstate.inactive")]]} />
             <Filter value={source} onChange={(v) => reset(() => setSource(v))} all={t("campaigns.contacts.f.anySource")}
-              options={(["shop", "import", "manual"] as const).map((s) => [s, t(`campaigns.source.${s}`)])} />
+              options={(["shop", "import", "manual", "external"] as const).map((s) => [s, t(`campaigns.source.${s}`)])} />
             <Filter value={tag} onChange={(v) => reset(() => setTag(v))} all={t("campaigns.contacts.f.anyTag")} options={(tags.data ?? []).map((x) => [x, x])} />
             <span className="ml-auto text-sm text-slate-500">{t("campaigns.contacts.count", { count: list.data?.total ?? 0 })}</span>
           </div>

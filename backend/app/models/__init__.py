@@ -16,6 +16,8 @@ from app.models.campaign import (
     CampaignSegment,
     CampaignTemplate,
     CampaignUnsubscribe,
+    ExternalContact,
+    ExternalContactImport,
     MarketingMailSettings,
 )
 from app.models.catalogue import (
@@ -167,6 +169,8 @@ __all__ = [
     "DbMetricSample",
     "EsimAlarm",
     "EsimRescueSettings",
+    "ExternalContact",
+    "ExternalContactImport",
     "GeoCountry",
     "GeoNetwork",
     "GeoRegion",

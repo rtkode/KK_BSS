@@ -180,7 +180,7 @@ class Audience(BaseModel):
     countries: list[str] = Field(default_factory=list, max_length=260)
     tags: list[str] = Field(default_factory=list, max_length=50)
     exclude_tags: list[str] = Field(default_factory=list, max_length=50)
-    sources: list[str] = Field(default_factory=list, max_length=3)
+    sources: list[str] = Field(default_factory=list, max_length=4)
     languages: list[str] = Field(default_factory=list, max_length=10)
     # Only these contacts (picked by hand); empty: everyone matching the rest.
     contact_ids: list[str] = Field(default_factory=list, max_length=5000)

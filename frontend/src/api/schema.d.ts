@@ -7797,6 +7797,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/external/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Part
+         * @description One part of a big file (1 MB at most); the first part leaves upload_id out.
+         */
+        post: operations["upload_part_api_v1_campaigns_external_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/external/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_campaigns_external_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/external": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List External */
+        get: operations["list_external_api_v1_campaigns_external_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Clear
+         * @description Remove the account's external contacts (their campaign contacts lose the tags).
+         */
+        delete: operations["clear_api_v1_campaigns_external_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/external/duplicates.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Duplicates Csv
+         * @description Every email the other system sent more than once: the category kept and the others.
+         */
+        get: operations["duplicates_csv_api_v1_campaigns_external_duplicates_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/external/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check File
+         * @description Read a file (sent whole, or in parts first) and say what loading it would do.
+         */
+        post: operations["check_file_api_v1_campaigns_external_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/external/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import File
+         * @description Load a file from the other system. "replace": the file is the whole list.
+         */
+        post: operations["import_file_api_v1_campaigns_external_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/external/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Rows
+         * @description Load rows sent by the other system as JSON (same column names as the file).
+         */
+        post: operations["import_rows_api_v1_campaigns_external_rows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/accounts": {
         parameters: {
             query?: never;
@@ -12010,6 +12148,13 @@ export interface components {
             /** Undone By */
             undone_by: string | null;
         };
+        /** Body_check_file_api_v1_campaigns_external_check_post */
+        Body_check_file_api_v1_campaigns_external_check_post: {
+            /** File */
+            file?: string | null;
+            /** Upload Id */
+            upload_id?: string | null;
+        };
         /** Body_import_card_api_v1_partners__tenant_id__rate_cards_import_post */
         Body_import_card_api_v1_partners__tenant_id__rate_cards_import_post: {
             /** File */
@@ -12074,6 +12219,26 @@ export interface components {
             any_country: boolean;
             /** Supply Type */
             supply_type?: string | null;
+        };
+        /** Body_import_file_api_v1_campaigns_external_import_post */
+        Body_import_file_api_v1_campaigns_external_import_post: {
+            /** File */
+            file?: string | null;
+            /** Upload Id */
+            upload_id?: string | null;
+            /** File Name */
+            file_name?: string | null;
+            /**
+             * Mode
+             * @default replace
+             * @enum {string}
+             */
+            mode: "replace" | "update";
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
         };
         /** Body_import_file_api_v1_inventory_imports_post */
         Body_import_file_api_v1_inventory_imports_post: {
@@ -12190,6 +12355,13 @@ export interface components {
         Body_upload_logo_api_v1_partners__tenant_id__logo_post: {
             /** File */
             file: string;
+        };
+        /** Body_upload_part_api_v1_campaigns_external_parts_post */
+        Body_upload_part_api_v1_campaigns_external_parts_post: {
+            /** File */
+            file: string;
+            /** Upload Id */
+            upload_id?: string | null;
         };
         /** Body_upload_template_api_v1_storefronts_templates_post */
         Body_upload_template_api_v1_storefronts_templates_post: {
@@ -16920,10 +17092,231 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** ExtCategoryOut */
+        ExtCategoryOut: {
+            /** Key */
+            key: string;
+            /** Code */
+            code: string;
+            /** Stage */
+            stage: string;
+            /** Window */
+            window: string;
+            /** Tag */
+            tag: string;
+        };
+        /** ExtCheckOut */
+        ExtCheckOut: {
+            /** Rows */
+            rows: number;
+            /** People */
+            people: number;
+            /** Invalid */
+            invalid: number;
+            /** Invalid Rows */
+            invalid_rows: string[];
+            /** Missing */
+            missing: string[];
+            /** Rows By */
+            rows_by: {
+                [key: string]: number;
+            };
+            /** People By */
+            people_by: {
+                [key: string]: number;
+            };
+            /** Duplicates */
+            duplicates: number;
+            /** Pairs */
+            pairs: components["schemas"]["ExtPairOut"][];
+            /** Samples */
+            samples: components["schemas"]["ExtSampleOut"][];
+            /**
+             * Leaving
+             * @default 0
+             */
+            leaving: number;
+            /**
+             * New
+             * @default 0
+             */
+            new: number;
+        };
+        /** ExtImportRowOut */
+        ExtImportRowOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** File Name */
+            file_name: string | null;
+            /** Mode */
+            mode: string;
+            /** Rows */
+            rows: number;
+            /** People */
+            people: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Invalid */
+            invalid: number;
+            /** Added */
+            added: number;
+            /** Updated */
+            updated: number;
+            /** Removed */
+            removed: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExtLoadOut */
+        ExtLoadOut: {
+            load: components["schemas"]["ExtImportRowOut"];
+            check: components["schemas"]["ExtCheckOut"];
+        };
+        /** ExtPairOut */
+        ExtPairOut: {
+            /** Categories */
+            categories: string[];
+            /** Kept */
+            kept: string;
+            /** Emails */
+            emails: number;
+        };
+        /** ExtPartOut */
+        ExtPartOut: {
+            /** Upload Id */
+            upload_id: string;
+            /** Size */
+            size: number;
+        };
+        /**
+         * ExtRowsIn
+         * @description Rows straight from the other system (same columns as the file).
+         */
+        ExtRowsIn: {
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Mode
+             * @default update
+             * @enum {string}
+             */
+            mode: "replace" | "update";
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
+            /** File Name */
+            file_name?: string | null;
+        };
+        /** ExtSampleOut */
+        ExtSampleOut: {
+            /** Email */
+            email: string;
+            /** Kept */
+            kept: string;
+            /** Others */
+            others: string[];
+            /** Reason */
+            reason: string;
+        };
+        /** ExtSeenRow */
+        ExtSeenRow: {
+            /** Category */
+            category: string;
+            /** Last Activity */
+            last_activity?: string | null;
+            /** Subscriber Id */
+            subscriber_id?: string | null;
+            /** User Id */
+            user_id?: string | null;
+            /** Iccid */
+            iccid?: string | null;
+        };
+        /** ExtSummaryOut */
+        ExtSummaryOut: {
+            /** Categories */
+            categories: components["schemas"]["ExtCategoryOut"][];
+            /** Total */
+            total: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Gets Emails */
+            gets_emails: number;
+            /** With Iccid */
+            with_iccid: number;
+            /** By Category */
+            by_category: {
+                [key: string]: number;
+            };
+            /** Imports */
+            imports: components["schemas"]["ExtImportRowOut"][];
+        };
         /** ExtendIn */
         ExtendIn: {
             /** Days */
             days: number;
+        };
+        /** ExternalPage */
+        ExternalPage: {
+            /** Items */
+            items: components["schemas"]["ExternalRow"][];
+            /** Total */
+            total: number;
+        };
+        /** ExternalRow */
+        ExternalRow: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Email */
+            email: string;
+            /** Category */
+            category: string;
+            /** Subscriber Id */
+            subscriber_id: string | null;
+            /** User Id */
+            user_id: string | null;
+            /** Iccid */
+            iccid: string | null;
+            /** Last Activity At */
+            last_activity_at: string | null;
+            /** Days */
+            days: number | null;
+            /** Records */
+            records: number;
+            /** Seen */
+            seen: components["schemas"]["ExtSeenRow"][];
+            /** Contact Id */
+            contact_id: string | null;
+            /** Subscribed */
+            subscribed: boolean | null;
+            /** Customer State */
+            customer_state: string | null;
         };
         /** FactOut */
         FactOut: {
@@ -44510,6 +44903,271 @@ export interface operations {
             };
         };
     };
+    upload_part_api_v1_campaigns_external_parts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_part_api_v1_campaigns_external_parts_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtPartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_campaigns_external_summary_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_external_api_v1_campaigns_external_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                category?: string | null;
+                q?: string | null;
+                dup?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_api_v1_campaigns_external_delete: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicates_csv_api_v1_campaigns_external_duplicates_csv_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_file_api_v1_campaigns_external_check_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_file_api_v1_campaigns_external_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_file_api_v1_campaigns_external_import_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_file_api_v1_campaigns_external_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtLoadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_rows_api_v1_campaigns_external_rows_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtRowsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtLoadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     accounts_api_v1_campaigns_accounts_get: {
         parameters: {
             query?: never;
@@ -44569,7 +45227,7 @@ export interface operations {
                 q?: string | null;
                 subscribed?: ("yes" | "no") | null;
                 state?: ("none" | "active" | "expired" | "customer" | "inactive") | null;
-                source?: ("shop" | "import" | "manual") | null;
+                source?: ("shop" | "import" | "manual" | "external") | null;
                 tag?: string | null;
                 country?: string | null;
                 page?: number;

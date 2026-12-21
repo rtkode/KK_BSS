@@ -653,7 +653,7 @@ def list_contacts(
     state: Annotated[
         Literal["none", "active", "expired", "customer", "inactive"] | None, Query()
     ] = None,
-    source: Annotated[Literal["shop", "import", "manual"] | None, Query()] = None,
+    source: Annotated[Literal["shop", "import", "manual", "external"] | None, Query()] = None,
     tag: Annotated[str | None, Query(max_length=40)] = None,
     country: Annotated[str | None, Query(max_length=2)] = None,
     page: Annotated[int, Query(ge=1)] = 1,

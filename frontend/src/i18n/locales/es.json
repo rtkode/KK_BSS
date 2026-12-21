@@ -10415,7 +10415,8 @@
     "source": {
       "shop": "Cliente de la tienda",
       "import": "Importado",
-      "manual": "Añadido a mano"
+      "manual": "Añadido a mano",
+      "external": "Sistema externo"
     },
     "via": {
       "link": "Enlace del correo",
@@ -10934,7 +10935,8 @@
       "tab": {
         "contacts": "Contactos",
         "unsubscribes": "Lista de bajas",
-        "data": "Datos de campaña"
+        "data": "Datos de campaña",
+        "external": "Contactos externos"
       },
       "search": "Buscar nombre o correo",
       "f": {
@@ -11305,6 +11307,93 @@
       "planned_other": "{count} campañas borrador creadas.",
       "plannedHint": "Abre cada borrador, elige una plantilla aprobada (puede usar {{attr_offer_code}}) y prográmala. La hora sugerida ya está puesta.",
       "open": "Abrir"
+    },
+    "ext": {
+      "title": "Contactos externos",
+      "intro": "Personas del sistema de tu propia app, cargadas desde su exportación. Una persona por email: si un email llega en más de una categoría de actividad, se queda en la más avanzada. Cada categoría es una etiqueta a la que pueden ir las campañas.",
+      "people": "personas",
+      "merged": "emails enviados dos veces, unidos",
+      "withIccid": "con ICCID",
+      "getsEmails": "reciben emails",
+      "import": "Cargar un archivo",
+      "dupCsv": "Duplicados (CSV)",
+      "emptyTitle": "Aún no hay contactos externos",
+      "emptyText": "Carga la exportación de tu otro sistema: email, activity_category, last_activity_date, subscriber_id, ICCID. Primero se revisa el archivo y no se guarda nada hasta que confirmes.",
+      "byCategory": "Por categoría de actividad",
+      "showAll": "Ver a todos",
+      "campaign": "Campaña",
+      "search": "Buscar email, ID de suscriptor o ICCID",
+      "anyCategory": "Cualquier categoría",
+      "allOf": "Todo {stage}",
+      "onlyDup": "Solo emails enviados dos veces",
+      "count_one": "{count} persona",
+      "count_other": "{count} personas",
+      "noMatch": "Nadie coincide.",
+      "col": {
+        "email": "Email",
+        "category": "Categoría de actividad",
+        "last": "Última actividad",
+        "sub": "ID de suscriptor",
+        "rows": "Filas"
+      },
+      "daysAgo_one": "hace {count} día",
+      "daysAgo_other": "hace {count} días",
+      "rowsN_one": "{count} fila",
+      "rowsN_other": "{count} filas",
+      "kept": "Se queda como: {cat}",
+      "alsoIn": "También llegó como:",
+      "loads": "Cargas",
+      "clear": "Quitar todos",
+      "confirmClear": "¿Quitar los {count} contactos externos? Sus contactos pierden las etiquetas externas; los que solo vinieron de aquí y no recibieron emails se borran.",
+      "cleared": "Contactos externos quitados.",
+      "mode": {
+        "replace": "Reemplazar la lista",
+        "update": "Añadir y actualizar"
+      },
+      "loadLine": "{people} personas · {added} nuevas · {updated} cambiadas · {removed} quitadas · {dup} unidas",
+      "importTitle": "Cargar contactos externos",
+      "intoAccount": "En los contactos de",
+      "pickFile": "Elige el archivo CSV",
+      "columns": "Columnas: email, activity_category, last_activity_date, subscriber_id, iccid (las demás se ignoran)",
+      "sending": "Enviando el archivo… {pct}%",
+      "checking": "Revisando las filas…",
+      "emptyFile": "El archivo está vacío.",
+      "fig": {
+        "rows": "Filas en el archivo",
+        "people": "Personas (una por email)",
+        "dup": "Emails en más de una fila",
+        "invalid": "Filas dejadas fuera"
+      },
+      "dupTitle_one": "{count} email llegó en más de una fila",
+      "dupTitle_other": "{count} emails llegaron en más de una fila",
+      "dupRule": "Cada uno se guarda una vez, en la categoría más avanzada: recargó, luego usó, instaló, compró sin instalar, registrado. En el mismo paso gana la actividad más reciente. Las otras filas quedan anotadas en la persona.",
+      "dupSeen": "Llegó como",
+      "dupKept": "Se queda como",
+      "dupEmails": "Emails",
+      "sameTwice": "{cat}, dos veces",
+      "perCategory": "Personas por categoría tras unir",
+      "invalidRows_one": "{count} fila dejada fuera",
+      "invalidRows_other": "{count} filas dejadas fuera",
+      "replaceHint": "El archivo es la lista completa: {new} personas nuevas, {leaving} que no están en él salen.",
+      "updateHint": "Añade personas nuevas y actualiza las del archivo; nadie sale.",
+      "consent": "Estas personas aceptaron recibir emails de marketing",
+      "consentHint": "Necesario para enviarles campañas. Quien se dio de baja sigue de baja.",
+      "load_one": "Cargar {count} persona",
+      "load_other": "Cargar {count} personas",
+      "loaded": "Cargadas {people} personas: {added} nuevas, {updated} cambiadas, {removed} quitadas.",
+      "stage": {
+        "registered": "Registrado, sin acción",
+        "not_installed": "Compró, sin instalar",
+        "installed": "Instalado, no activo",
+        "used": "Usó, nunca recargó",
+        "recharged": "Recargó"
+      },
+      "win": {
+        "d60": "Últimos 60 días",
+        "d60_120": "61–120 días",
+        "d120": "Más de 120 días",
+        "any": "Cualquier momento"
+      }
     }
   },
   "service": {

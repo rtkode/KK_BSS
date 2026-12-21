@@ -10135,7 +10135,8 @@
     "source": {
       "shop": "Shop customer",
       "import": "Imported",
-      "manual": "Added by hand"
+      "manual": "Added by hand",
+      "external": "External system"
     },
     "via": {
       "link": "Email link",
@@ -10654,7 +10655,8 @@
       "tab": {
         "contacts": "Contacts",
         "unsubscribes": "Unsubscribe list",
-        "data": "Campaign data"
+        "data": "Campaign data",
+        "external": "External contacts"
       },
       "search": "Search name or email",
       "f": {
@@ -11025,6 +11027,93 @@
       "planned_other": "{count} draft campaigns created.",
       "plannedHint": "Open each draft, pick an approved template (it can use {{attr_offer_code}}), then schedule it. The suggested time is already filled in.",
       "open": "Open"
+    },
+    "ext": {
+      "title": "External contacts",
+      "intro": "People from your own app's system, loaded from its export. One person per email: when an email comes in more than one activity category, it is kept in the one furthest along. Each category is a tag campaigns can send to.",
+      "people": "people",
+      "merged": "emails sent twice, merged",
+      "withIccid": "with an ICCID",
+      "getsEmails": "get emails",
+      "import": "Load a file",
+      "dupCsv": "Duplicates (CSV)",
+      "emptyTitle": "No external contacts yet",
+      "emptyText": "Load the export from your other system: email, activity_category, last_activity_date, subscriber_id, ICCID. The file is checked first and nothing is saved until you confirm.",
+      "byCategory": "By activity category",
+      "showAll": "Show everyone",
+      "campaign": "Campaign",
+      "search": "Search email, subscriber ID or ICCID",
+      "anyCategory": "Any category",
+      "allOf": "All of {stage}",
+      "onlyDup": "Only emails sent twice",
+      "count_one": "{count} person",
+      "count_other": "{count} people",
+      "noMatch": "Nobody matches.",
+      "col": {
+        "email": "Email",
+        "category": "Activity category",
+        "last": "Last activity",
+        "sub": "Subscriber ID",
+        "rows": "Rows"
+      },
+      "daysAgo_one": "{count} day ago",
+      "daysAgo_other": "{count} days ago",
+      "rowsN_one": "{count} row",
+      "rowsN_other": "{count} rows",
+      "kept": "Kept as: {cat}",
+      "alsoIn": "Also sent as:",
+      "loads": "Loads",
+      "clear": "Remove all",
+      "confirmClear": "Remove all {count} external contacts? Their contacts lose the external tags; contacts that came only from here and got no email are deleted.",
+      "cleared": "External contacts removed.",
+      "mode": {
+        "replace": "Replace the list",
+        "update": "Add and update"
+      },
+      "loadLine": "{people} people · {added} new · {updated} changed · {removed} removed · {dup} merged",
+      "importTitle": "Load external contacts",
+      "intoAccount": "Into the contacts of",
+      "pickFile": "Choose the CSV file",
+      "columns": "Columns: email, activity_category, last_activity_date, subscriber_id, iccid (others are ignored)",
+      "sending": "Sending the file… {pct}%",
+      "checking": "Checking the rows…",
+      "emptyFile": "The file is empty.",
+      "fig": {
+        "rows": "Rows in the file",
+        "people": "People (one per email)",
+        "dup": "Emails in more than one row",
+        "invalid": "Rows left out"
+      },
+      "dupTitle_one": "{count} email came in more than one row",
+      "dupTitle_other": "{count} emails came in more than one row",
+      "dupRule": "Each is kept once, in the category furthest along: recharged, then used, installed, bought but not installed, registered. In the same step, the latest activity wins. The other rows stay listed on the person.",
+      "dupSeen": "Sent as",
+      "dupKept": "Kept as",
+      "dupEmails": "Emails",
+      "sameTwice": "{cat}, twice",
+      "perCategory": "People per category after merging",
+      "invalidRows_one": "{count} row left out",
+      "invalidRows_other": "{count} rows left out",
+      "replaceHint": "The file is the whole list: {new} new people, {leaving} people not in it leave.",
+      "updateHint": "Add new people and update those in the file; nobody leaves.",
+      "consent": "These people agreed to get marketing email",
+      "consentHint": "Needed to send them campaigns. Anyone who unsubscribed stays unsubscribed.",
+      "load_one": "Load {count} person",
+      "load_other": "Load {count} people",
+      "loaded": "Loaded {people} people: {added} new, {updated} changed, {removed} removed.",
+      "stage": {
+        "registered": "Registered, no action",
+        "not_installed": "Bought, not installed",
+        "installed": "Installed, not active",
+        "used": "Used, never recharged",
+        "recharged": "Recharged"
+      },
+      "win": {
+        "d60": "Last 60 days",
+        "d60_120": "61–120 days",
+        "d120": "Over 120 days",
+        "any": "Any time"
+      }
     }
   },
   "service": {

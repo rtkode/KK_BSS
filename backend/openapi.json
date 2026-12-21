@@ -24283,6 +24283,487 @@
         }
       }
     },
+    "/api/v1/campaigns/external/parts": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Upload Part",
+        "description": "One part of a big file (1 MB at most); the first part leaves upload_id out.",
+        "operationId": "upload_part_api_v1_campaigns_external_parts_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_part_api_v1_campaigns_external_parts_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtPartOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/external/summary": {
+      "get": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Summary",
+        "operationId": "summary_api_v1_campaigns_external_summary_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/external": {
+      "get": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "List External",
+        "operationId": "list_external_api_v1_campaigns_external_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 48
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "dup",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Dup"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Clear",
+        "description": "Remove the account's external contacts (their campaign contacts lose the tags).",
+        "operationId": "clear_api_v1_campaigns_external_delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/external/duplicates.csv": {
+      "get": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Duplicates Csv",
+        "description": "Every email the other system sent more than once: the category kept and the others.",
+        "operationId": "duplicates_csv_api_v1_campaigns_external_duplicates_csv_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/external/check": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Check File",
+        "description": "Read a file (sent whole, or in parts first) and say what loading it would do.",
+        "operationId": "check_file_api_v1_campaigns_external_check_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_check_file_api_v1_campaigns_external_check_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/external/import": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Import File",
+        "description": "Load a file from the other system. \"replace\": the file is the whole list.",
+        "operationId": "import_file_api_v1_campaigns_external_import_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_file_api_v1_campaigns_external_import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtLoadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/external/rows": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Import Rows",
+        "description": "Load rows sent by the other system as JSON (same column names as the file).",
+        "operationId": "import_rows_api_v1_campaigns_external_rows_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtRowsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtLoadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/campaigns/accounts": {
       "get": {
         "tags": [
@@ -24466,7 +24947,8 @@
                   "enum": [
                     "shop",
                     "import",
-                    "manual"
+                    "manual",
+                    "external"
                   ],
                   "type": "string"
                 },
@@ -36739,7 +37221,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 4,
             "title": "Sources"
           },
           "languages": {
@@ -38520,6 +39002,35 @@
         ],
         "title": "BatchOut"
       },
+      "Body_check_file_api_v1_campaigns_external_check_post": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
+          }
+        },
+        "type": "object",
+        "title": "Body_check_file_api_v1_campaigns_external_check_post"
+      },
       "Body_import_card_api_v1_partners__tenant_id__rate_cards_import_post": {
         "properties": {
           "file": {
@@ -38724,6 +39235,61 @@
           "file"
         ],
         "title": "Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"
+      },
+      "Body_import_file_api_v1_campaigns_external_import_post": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "update"
+            ],
+            "title": "Mode",
+            "default": "replace"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Body_import_file_api_v1_campaigns_external_import_post"
       },
       "Body_import_file_api_v1_inventory_imports_post": {
         "properties": {
@@ -39060,6 +39626,31 @@
           "file"
         ],
         "title": "Body_upload_logo_api_v1_partners__tenant_id__logo_post"
+      },
+      "Body_upload_part_api_v1_campaigns_external_parts_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_part_api_v1_campaigns_external_parts_post"
       },
       "Body_upload_template_api_v1_storefronts_templates_post": {
         "properties": {
@@ -54195,6 +54786,472 @@
         ],
         "title": "ExchangeOut"
       },
+      "ExtCategoryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "window": {
+            "type": "string",
+            "title": "Window"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "code",
+          "stage",
+          "window",
+          "tag"
+        ],
+        "title": "ExtCategoryOut"
+      },
+      "ExtCheckOut": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "invalid": {
+            "type": "integer",
+            "title": "Invalid"
+          },
+          "invalid_rows": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Invalid Rows"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "rows_by": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Rows By"
+          },
+          "people_by": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "People By"
+          },
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/ExtPairOut"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ExtSampleOut"
+            },
+            "type": "array",
+            "title": "Samples"
+          },
+          "leaving": {
+            "type": "integer",
+            "title": "Leaving",
+            "default": 0
+          },
+          "new": {
+            "type": "integer",
+            "title": "New",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "people",
+          "invalid",
+          "invalid_rows",
+          "missing",
+          "rows_by",
+          "people_by",
+          "duplicates",
+          "pairs",
+          "samples"
+        ],
+        "title": "ExtCheckOut"
+      },
+      "ExtImportRowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates"
+          },
+          "invalid": {
+            "type": "integer",
+            "title": "Invalid"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "file_name",
+          "mode",
+          "rows",
+          "people",
+          "duplicates",
+          "invalid",
+          "added",
+          "updated",
+          "removed",
+          "counts",
+          "created_by",
+          "created_at"
+        ],
+        "title": "ExtImportRowOut"
+      },
+      "ExtLoadOut": {
+        "properties": {
+          "load": {
+            "$ref": "#/components/schemas/ExtImportRowOut"
+          },
+          "check": {
+            "$ref": "#/components/schemas/ExtCheckOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "load",
+          "check"
+        ],
+        "title": "ExtLoadOut"
+      },
+      "ExtPairOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "kept": {
+            "type": "string",
+            "title": "Kept"
+          },
+          "emails": {
+            "type": "integer",
+            "title": "Emails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "kept",
+          "emails"
+        ],
+        "title": "ExtPairOut"
+      },
+      "ExtPartOut": {
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "title": "Upload Id"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "size"
+        ],
+        "title": "ExtPartOut"
+      },
+      "ExtRowsIn": {
+        "properties": {
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 300000,
+            "title": "Rows"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "update"
+            ],
+            "title": "Mode",
+            "default": "update"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "title": "ExtRowsIn",
+        "description": "Rows straight from the other system (same columns as the file)."
+      },
+      "ExtSampleOut": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "kept": {
+            "type": "string",
+            "title": "Kept"
+          },
+          "others": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Others"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "kept",
+          "others",
+          "reason"
+        ],
+        "title": "ExtSampleOut"
+      },
+      "ExtSeenRow": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "last_activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity"
+          },
+          "subscriber_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscriber Id"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category"
+        ],
+        "title": "ExtSeenRow"
+      },
+      "ExtSummaryOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/ExtCategoryOut"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates"
+          },
+          "gets_emails": {
+            "type": "integer",
+            "title": "Gets Emails"
+          },
+          "with_iccid": {
+            "type": "integer",
+            "title": "With Iccid"
+          },
+          "by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Category"
+          },
+          "imports": {
+            "items": {
+              "$ref": "#/components/schemas/ExtImportRowOut"
+            },
+            "type": "array",
+            "title": "Imports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "total",
+          "duplicates",
+          "gets_emails",
+          "with_iccid",
+          "by_category",
+          "imports"
+        ],
+        "title": "ExtSummaryOut"
+      },
       "ExtendIn": {
         "properties": {
           "days": {
@@ -54209,6 +55266,171 @@
           "days"
         ],
         "title": "ExtendIn"
+      },
+      "ExternalPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ExternalPage"
+      },
+      "ExternalRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "subscriber_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscriber Id"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "seen": {
+            "items": {
+              "$ref": "#/components/schemas/ExtSeenRow"
+            },
+            "type": "array",
+            "title": "Seen"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "subscribed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscribed"
+          },
+          "customer_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "email",
+          "category",
+          "subscriber_id",
+          "user_id",
+          "iccid",
+          "last_activity_at",
+          "days",
+          "records",
+          "seen",
+          "contact_id",
+          "subscribed",
+          "customer_state"
+        ],
+        "title": "ExternalRow"
       },
       "FactOut": {
         "properties": {
@@ -77318,7 +78540,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 4,
             "title": "Sources"
           },
           "languages": {

@@ -333,7 +333,7 @@ function Builder({ seg, tenant, accounts, onClose, onSaved }: { seg: Segment | n
                 <div className="flex flex-wrap gap-2">{CUSTOMER_STATES.map((s) => <Pill key={s} on={rules.customer?.includes(s) ?? false} onClick={() => set({ customer: toggle(rules.customer ?? [], s) })}>{t(`campaigns.cstate.${s}`)}</Pill>)}</div>
               </Field>
               <Field label={t("campaigns.aud.sources")}>
-                <div className="flex flex-wrap gap-2">{(["shop", "import", "manual"] as const).map((s) => <Pill key={s} on={rules.sources?.includes(s) ?? false} onClick={() => set({ sources: toggle(rules.sources ?? [], s) })}>{t(`campaigns.source.${s}`)}</Pill>)}</div>
+                <div className="flex flex-wrap gap-2">{(["shop", "import", "manual", "external"] as const).map((s) => <Pill key={s} on={rules.sources?.includes(s) ?? false} onClick={() => set({ sources: toggle(rules.sources ?? [], s) })}>{t(`campaigns.source.${s}`)}</Pill>)}</div>
               </Field>
               <Field label={t("campaigns.aud.countries")} hint={t("campaigns.data.countriesHint")}>
                 <input value={(rules.countries ?? []).join(", ")} onChange={(e) => set({ countries: e.target.value.split(/[,\s]+/).map((x) => x.trim().toUpperCase()).filter((x) => x.length === 2) })} className={inputCls} placeholder="ES, GB, IN" />

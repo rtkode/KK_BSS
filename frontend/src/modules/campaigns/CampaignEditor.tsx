@@ -56,11 +56,17 @@ function Editor({ c }: { c: CampaignOut | null }) {
   const [sender, setSender] = useState(c?.tenant_id ?? "");
   useEffect(() => { if (!sender && accounts.data?.length) setSender(accounts.data.find((a) => a.own)?.id ?? accounts.data[0]!.id); }, [accounts.data, sender]);
   const [step, setStep] = useState<Step>("details");
-  const [f, setF] = useState<Form>(() => ({
-    name: c?.name ?? "", template_id: c?.template_id ?? null, subject: c?.subject ?? "", preheader: c?.preheader ?? "",
-    from_name: c?.from_name ?? "", reply_to: c?.reply_to ?? "", audience: loadAudience(c?.audience as Partial<Audience> | undefined),
+  // /campaigns/new?tag=<tag>&name=<name> starts with that tag as the audience (External contacts).
+  const [f, setF] = useState<Form>(() => {
+    const qs = c ? null : new URLSearchParams(window.location.search);
+    const tag = qs?.get("tag");
+    const aud = loadAudience(c?.audience as Partial<Audience> | undefined);
+    return {
+    name: c?.name ?? qs?.get("name") ?? "", template_id: c?.template_id ?? null, subject: c?.subject ?? "", preheader: c?.preheader ?? "",
+    from_name: c?.from_name ?? "", reply_to: c?.reply_to ?? "", audience: tag ? { ...aud, tags: [tag] } : aud,
     rate_per_minute: c?.rate_per_minute ?? 120, track_opens: c?.track_opens ?? true, track_clicks: c?.track_clicks ?? true,
-  }));
+    };
+  });
   const [dirty, setDirty] = useState(false);
   const set = (p: Partial<Form>) => { setF((x) => ({ ...x, ...p })); setDirty(true); };
   const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
@@ -361,7 +367,7 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
             <div>
               <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("campaigns.aud.sources")}</span>
               <div className="flex flex-wrap gap-2">
-                {(["shop", "import", "manual"] as const).map((s) => <Chip key={s} on={a.sources.includes(s)} onClick={() => setA({ sources: toggle(a.sources, s) })}>{t(`campaigns.source.${s}`)}</Chip>)}
+                {(["shop", "import", "manual", "external"] as const).map((s) => <Chip key={s} on={a.sources.includes(s)} onClick={() => setA({ sources: toggle(a.sources, s) })}>{t(`campaigns.source.${s}`)}</Chip>)}
               </div>
             </div>
             <CodeList label={t("campaigns.aud.countries")} hint={t("campaigns.aud.countriesHint")} value={a.countries} max={2} onChange={(v) => setA({ countries: v })} kind="region" />

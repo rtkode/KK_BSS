@@ -47,7 +47,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base, TimestampMixin, UTCDateTime, UUIDBin, utcnow
 from app.models.supplier import SupplierId, new_id
 
-CONTACT_SOURCES = ("shop", "import", "manual")
+CONTACT_SOURCES = ("shop", "import", "manual", "external")
 TEMPLATE_CATEGORIES = ("newsletter", "offer", "launch", "banner", "announcement", "other")
 TEMPLATE_STATUSES = ("draft", "pending", "approved", "rejected", "archived")
 # draft      being set up
@@ -348,3 +348,66 @@ class CampaignSegment(TimestampMixin, Base):
     built_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
     updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+
+class ExternalContact(TimestampMixin, Base):
+    """A person from another system (the app's own user base), one per email per account.
+
+    The other system sends rows of subscriber id, last activity, activity category (where the
+    person stopped: registered, eSIM not installed, installed, used, recharged, with how long
+    ago) and ICCID. One email can come in several rows (two app accounts, two eSIMs): the row
+    furthest along the way to buying again is kept (services/external_contacts.pick), the
+    others are listed in `seen`. Each person is also a campaign contact (`contact_id`, source
+    "external") tagged "external" and "ext.<category>", so campaigns pick them by tag.
+    """
+
+    __tablename__ = "external_contacts"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "email"),
+        Index("ix_external_contacts_tenant_category", "tenant_id", "category"),
+    )
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    contact_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("campaign_contacts.id", ondelete="SET NULL"), nullable=True
+    )
+    # services/external_contacts.CATEGORIES key (lower case), e.g. "not_installed_60_120_days".
+    category: Mapped[str] = mapped_column(String(48), nullable=False)
+    subscriber_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    iccid: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    last_activity_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Rows the other system sent for this email (1 = no duplicate).
+    records: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # The rows not kept: [{category, last_activity, subscriber_id, user_id, iccid}].
+    seen: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    import_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+
+class ExternalContactImport(Base):
+    """One load of external contacts (a file or an API call) and what it did."""
+
+    __tablename__ = "external_contact_imports"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    file_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # replace: the file is the whole list (people not in it leave); update: add and change only
+    mode: Mapped[str] = mapped_column(String(10), nullable=False, default="replace")
+    rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    people: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duplicates: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    invalid: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    added: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    removed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # People per category after the duplicates were resolved.
+    counts: Mapped[dict[str, int]] = mapped_column(JSON, nullable=False, default=dict)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

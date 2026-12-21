@@ -29,6 +29,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.automation.router import router as automation_router
 from app.modules.billing.router import router as billing_router
 from app.modules.branding.router import router as branding_router
+from app.modules.campaigns.external import router as campaign_external_router
 from app.modules.campaigns.mail_settings import router as marketing_mail_router
 from app.modules.campaigns.public import router as campaign_public_router
 from app.modules.campaigns.router import router as campaigns_router
@@ -394,6 +395,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         commerce_router,
         marketing_mail_router,
         campaign_segments_router,
+        campaign_external_router,
         campaigns_router,
         campaign_public_router,
         service_router,

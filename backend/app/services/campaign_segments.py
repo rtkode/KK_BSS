@@ -60,7 +60,7 @@ class SegmentRules(BaseModel):
     plans_max: int | None = Field(None, ge=0, le=1000)
     customer: list[str] = Field(default_factory=list, max_length=3)
     countries: list[str] = Field(default_factory=list, max_length=260)
-    sources: list[str] = Field(default_factory=list, max_length=3)
+    sources: list[str] = Field(default_factory=list, max_length=4)
     languages: list[str] = Field(default_factory=list, max_length=10)
     tags: list[str] = Field(default_factory=list, max_length=50)
     exclude_tags: list[str] = Field(default_factory=list, max_length=50)
