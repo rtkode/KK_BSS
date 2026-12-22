@@ -133,6 +133,11 @@
     "page_done": "Te has dado de baja. {sender} no volverá a enviar correos de marketing a {email}.",
     "page_again": "¿Has cambiado de idea? Vuelve a suscribirte",
     "page_resubscribed": "Bienvenido de nuevo. Volverás a recibir correos de {sender}.",
-    "page_unknown": "Este enlace ya no es válido."
+    "page_unknown": "Este enlace ya no es válido.",
+    "copy": "Copiar código",
+    "copy_title": "Tu código",
+    "copy_help": "Cópialo y pégalo al pagar.",
+    "copy_done": "Copiado",
+    "copy_said": "El código está copiado. Pégalo al pagar."
   }
 }

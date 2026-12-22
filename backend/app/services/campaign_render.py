@@ -20,11 +20,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.services import campaign_dots as dots
+from app.services.campaign_copy import CODE
 from app.services.mail_render import FONTS
 
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -323,6 +324,8 @@ class Ctx:
     asset_base: str = ""
     links: list[str] = field(default_factory=list)
     logo_dark_url: str | None = None  # the account's logo for dark themes
+    copy_text: str = "Copy code"
+    lang: str = "en"
 
 
 LOGO_THEMES = ("auto", "light", "dark")
@@ -747,6 +750,37 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
     return _wrap(table, p, ctx, pad=(10, 10))
 
 
+def code_param(code: str) -> str | None:
+    """A code as it goes in a web address, its merge tags kept for fill() (as {{__q_tag}}, which
+    puts the value in address-safe). None when it has characters no promo code has."""
+    out, at = "", 0
+    for m in _VAR.finditer(code):
+        fallback = quote((m.group(2) or "").strip(), safe="")
+        out += code[at : m.start()] + f"{{{{__q_{m.group(1)}|{fallback}}}}}"
+        at = m.end()
+    out += code[at:]
+    return out if CODE.fullmatch(_VAR.sub("x", code)) else None
+
+
+def _copy_icon(code: str, color: str, ctx: Ctx) -> str:
+    """A small copy icon after a code. Mail apps run no scripts, so it opens the page that copies
+    the code (campaign_copy). Its link isn't click-tracked: link numbers are fixed when a campaign
+    starts, and one more would shift them for campaigns already being sent."""
+    param = code_param(code.strip())
+    if param is None:
+        return ""
+    base, tint = ctx.asset_base.rstrip("/"), color.lstrip("#")
+    label = html.escape(ctx.copy_text, quote=True)
+    href = html.escape(f"{base}/api/v1/c/k?c={param}&a={tint}&l={ctx.lang}", quote=True)
+    return (
+        f'<a href="{href}" target="_blank" title="{label}" style="display:inline-block;'
+        f"padding:4px 0 4px 10px;vertical-align:middle;line-height:0;letter-spacing:0;"
+        f'color:{color};text-decoration:none"><img src="{base}/api/v1/c/k.png?c={tint}" '
+        f'width="18" height="18" alt="{label}" style="display:inline-block;width:18px;'
+        f'height:18px;border:0;font-size:11px;line-height:18px"></a>'
+    )
+
+
 def _offer(p: dict[str, Any], ctx: Ctx) -> str:
     bg = _c(p, "background", None) or "#FFF7ED"
     accent = _c(p, "accent", None) or "#EA580C"
@@ -784,7 +818,7 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
                 f"font-weight:700;letter-spacing:4px;color:{accent};"
                 f'background:{"#FFFFFF" if color != "#FFFFFF" else "transparent"}">'
             )
-            + f"{html.escape(code)}</div>"
+            + f'<span class="kk-code">{html.escape(code)}</span>{_copy_icon(code, accent, ctx)}</div>'
         )
     if p.get("expires"):
         parts.append(
@@ -1301,6 +1335,7 @@ def render(
     view_text: str = "View in your browser",
     lang: str = "en",
     asset_base: str = "",
+    copy_text: str = "Copy code",
 ) -> Rendered:
     """The page with merge tags left in. With track_links, every link becomes {{__link_N}} and
     the original addresses are returned in order, for fill() to point at the click tracker."""
@@ -1323,6 +1358,8 @@ def render(
         logo_url=logo_url,
         asset_base=asset_base,
         logo_dark_url=logo_dark_url,
+        copy_text=copy_text,
+        lang=lang,
     )
     rows = "".join(RENDERERS[b.type](b.props, ctx) for b in design.blocks)
     muted = _muted(st.background)
@@ -1361,6 +1398,7 @@ a{{color:{st.link_color}}}
 @media only screen and (max-width:{st.content_width + 20}px){{
  .kk-wrap{{width:100%!important}} .kk-col{{display:block!important;width:100%!important;padding:0 0 16px 0!important}}
  .kk-pad{{padding-left:18px!important;padding-right:18px!important}} .kk-hide-m{{display:none!important}}
+ .kk-code{{letter-spacing:1px!important}}
  .kk-hide-d,.kk-hide-d td{{display:table-cell!important;max-height:none!important;overflow:visible!important}}
 }}
 </style></head>
@@ -1445,9 +1483,13 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
 
 
 def fill(markup: str, values: dict[str, str], *, escape: bool = True) -> str:
-    """Put merge values in. {{tag|fallback}} uses the fallback when the value is empty."""
+    """Put merge values in. {{tag|fallback}} uses the fallback when the value is empty.
+    {{__q_tag|fallback}} is the same value made safe for a web address (see code_param)."""
 
     def repl(m: re.Match[str]) -> str:
+        if m.group(1).startswith("__q_"):
+            v = values.get(m.group(1).removeprefix("__q_"), "").strip()
+            return quote(v, safe="") if v else (m.group(2) or "").strip()
         v = values.get(m.group(1), "") or (m.group(2) or "").strip()
         return html.escape(v, quote=True) if escape else v
 

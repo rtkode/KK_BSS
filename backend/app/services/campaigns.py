@@ -75,6 +75,11 @@ TEXTS = {
     "page_again": "Changed your mind? Subscribe again",
     "page_resubscribed": "Welcome back. You will get emails from {sender} again.",
     "page_unknown": "This link is no longer valid.",
+    "copy": "Copy code",
+    "copy_title": "Your code",
+    "copy_help": "Copy it, then paste it at checkout.",
+    "copy_done": "Copied",
+    "copy_said": "The code is copied. Paste it at checkout.",
 }
 
 
@@ -420,6 +425,7 @@ def preview_html(
         logo_dark_url=logo_dark,
         unsubscribe_text=tx["unsubscribe"],
         view_text=tx["view"],
+        copy_text=tx["copy"],
         reason_text=tx["reason"].format(sender=name),
         lang=lang,
         asset_base=base,
@@ -571,6 +577,7 @@ class Pages:
             open_pixel=c.track_opens and tracking,
             unsubscribe_text=tx["unsubscribe"],
             view_text=tx["view"],
+            copy_text=tx["copy"],
             reason_text=tx["reason"].format(sender=name),
             lang=lang,
             asset_base=base,

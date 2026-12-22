@@ -23,6 +23,7 @@ from urllib.parse import parse_qsl
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.services import campaign_copy as copying
 from app.services import campaign_dots as dots
 from app.services import campaign_motion as motion
 from app.services import campaign_render as cr
@@ -31,7 +32,7 @@ from app.services.media import media_path, picture_base, public_site
 _PATH = (
     r"/api/v1/(?:media/[A-Za-z0-9_-]+\.(?:png|jpe?g|gif|webp)"
     r"|c/b/[a-z0-9-]+/[a-z0-9_-]+\.(?:png|gif|jpg)"
-    r"|c/[dm]\.(?:png|gif)\?[^\"'\s)<>]*)"
+    r"|c/[dkm]\.(?:png|gif)\?[^\"'\s)<>]*)"
 )
 _TYPES = {"png": "png", "jpg": "jpeg", "jpeg": "jpeg", "gif": "gif", "webp": "webp"}
 # One email carries at most this much picture data; past it the rest stay linked.
@@ -63,6 +64,9 @@ def _file(settings: Settings, path: str) -> Path | None:
         params = dict(parse_qsl(query))
         if address == "/api/v1/c/d.png":
             return dots.make(settings.instance_dir / "dots", dots.DotsSpec.model_validate(params))
+        if address == "/api/v1/c/k.png":
+            icon = copying.IconSpec.model_validate(params)
+            return copying.make(settings.instance_dir / "copy-icon", icon)
         if address == "/api/v1/c/m.gif":
             spec = motion.MotionSpec.model_validate(params)
             cache = settings.instance_dir / "motion"
