@@ -11136,7 +11136,18 @@
       "resubscribe": "Suscribir de nuevo",
       "confirmResub": "Suscribe de nuevo a esta persona solo si lo ha pedido. ¿Continuar?",
       "planEnded": "plan terminado el {date}",
-      "merged": "{email} ya estaba en la biblioteca: se completaron sus datos."
+      "merged": "{email} ya estaba en la biblioteca: se completaron sus datos.",
+      "extDelete": {
+        "button": "Eliminar correos externos",
+        "title": "Eliminar correos externos",
+        "all": "¿Eliminar los {count} contactos que vinieron del sistema externo?",
+        "filtered": "¿Eliminar los {count} contactos del sistema externo que coinciden con tus filtros?",
+        "kept": "{count} están vinculados a un cliente de la tienda (tienen una suscripción) y se quedan.",
+        "note": "Se quitan de Contactos y de Contactos externos. Las campañas ya enviadas conservan su historial. Si vuelves a cargar el archivo, regresan.",
+        "sure": "Entiendo que no se puede deshacer",
+        "go": "Eliminar {count}",
+        "done": "{count} contactos externos eliminados."
+      }
     },
     "import": {
       "drop": "Suelta aquí un archivo CSV o haz clic para elegirlo",

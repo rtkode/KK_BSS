@@ -10856,7 +10856,18 @@
       "resubscribe": "Subscribe again",
       "confirmResub": "Only subscribe this person again if they asked for it. Continue?",
       "planEnded": "plan ended {date}",
-      "merged": "{email} was already in the library: its details were filled in."
+      "merged": "{email} was already in the library: its details were filled in.",
+      "extDelete": {
+        "button": "Delete external emails",
+        "title": "Delete external emails",
+        "all": "Delete all {count} contacts that came from the external system?",
+        "filtered": "Delete the {count} external system contacts that match your filters?",
+        "kept": "{count} of them are linked to a shop customer (they have a subscription) and stay.",
+        "note": "They are removed from Contacts and External contacts. Campaigns already sent keep their history. Loading the file again brings them back.",
+        "sure": "I understand this can't be undone",
+        "go": "Delete {count}",
+        "done": "{count} external contacts deleted."
+      }
     },
     "import": {
       "drop": "Drop a CSV file here or click to choose one",

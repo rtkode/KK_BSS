@@ -221,3 +221,53 @@ def test_campaign_on_internal_external_or_both(admin: Session) -> None:
     assert n(contacts="external", tags=["ext.not_installed"]) == 2
     assert n(contacts="internal", tags=["ext.not_installed"]) == 0
     assert acme.post(f"{API}/estimate", json={"audience": {"contacts": "x"}}).status_code == 422
+
+
+def test_bulk_actions_on_many_contacts_and_delete_external(admin: Session) -> None:
+    """Many picked contacts at once are saved (the audit line once overflowed and rolled back),
+    and the external system's emails can be deleted by filter, never ones linked to a customer."""
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    acme.post(
+        f"{EXT}/import", files={"file": ("p.csv", FILE, "text/csv")}, data={"consent": "true"}
+    )
+    assert acme.post(f"{API}/contacts", json={"email": "own@example.com"}).status_code == 201
+    ids = [
+        c["id"] for c in acme.get(f"{API}/contacts", params={"source": "external"}).json()["items"]
+    ]
+    assert len(ids) == 6
+
+    r = acme.post(f"{API}/contacts/bulk", json={"ids": ids[:4], "action": "tag", "tag": "VIP"})
+    assert r.json() == {"changed": 4}
+    assert acme.get(f"{API}/contacts", params={"tag": "vip"}).json()["total"] == 4
+    assert "vip" in acme.get(f"{API}/tags").json()
+
+    r = acme.post(f"{API}/contacts/bulk", json={"ids": ids[:3], "action": "unsubscribe"})
+    assert r.json() == {"changed": 3}
+    assert acme.get(f"{API}/contacts", params={"subscribed": "no"}).json()["total"] == 3
+
+    # Check first: counts only, nothing removed.
+    r = acme.post(
+        f"{API}/contacts/delete-external", params={"check": "true", "tag": "ext.not_installed"}
+    )
+    assert r.json() == {"count": 2, "kept": 0}
+    assert acme.get(f"{API}/contacts", params={"source": "external"}).json()["total"] == 6
+    r = acme.post(f"{API}/contacts/delete-external", params={"tag": "ext.not_installed"})
+    assert r.json() == {"count": 2, "kept": 0}
+    assert acme.get(f"{API}/contacts", params={"source": "external"}).json()["total"] == 4
+    assert acme.get(f"{EXT}/summary").json()["total"] == 4
+
+    # A contact linked to a shop customer stays.
+    with acme.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+        from app.models import Customer
+
+        c = db.scalar(select(CampaignContact).where(CampaignContact.source == "external"))
+        assert c is not None
+        cust = db.scalar(select(Customer))
+        if cust is None:
+            return
+        c.customer_id = cust.id
+        db.commit()
+    r = acme.post(f"{API}/contacts/delete-external")
+    assert r.json() == {"count": 3, "kept": 1}
+    assert acme.get(f"{API}/contacts").json()["total"] == 2

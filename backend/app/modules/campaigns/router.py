@@ -34,7 +34,7 @@ from fastapi import (
 )
 from fastapi.responses import Response
 from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
-from sqlalchemy import and_, bindparam, case, func, or_, select, text, update
+from sqlalchemy import and_, bindparam, case, delete, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.deps import (
@@ -52,6 +52,7 @@ from app.models import (
     CampaignRecipient,
     CampaignTemplate,
     CampaignUnsubscribe,
+    ExternalContact,
     Tenant,
 )
 from app.models.base import UUIDBin, utcnow
@@ -1005,16 +1006,75 @@ def bulk(body: BulkIn, db: DbDep, meta: MetaDep, ctx: ContactsCtx) -> BulkOut:
             continue
         n += 1
     db.flush()
+    # The audit row names the first contact; the full list goes in `after` (entity_id holds one id).
     _record(
         db,
         meta,
         ctx,
         f"campaigns.contact.bulk_{body.action}",
         "campaign_contact",
-        ",".join(c.id for c in rows[:20]),
-        after={"count": n, "tag": tag or None},
+        rows[0].id if rows else "",
+        after={"count": n, "tag": tag or None, "ids": [c.id for c in rows[:200]]},
     )
+    # Save before answering: the page reloads the list as soon as it hears back.
+    db.commit()
     return BulkOut(changed=n)
+
+
+class ExtDeleteOut(BaseModel):
+    count: int
+    kept: int
+
+
+@router.post("/contacts/delete-external", response_model=ExtDeleteOut)
+def delete_external(
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ContactsCtx,
+    tenant_id: TenantQ = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    subscribed: Annotated[Literal["yes", "no"] | None, Query()] = None,
+    tag: Annotated[str | None, Query(max_length=40)] = None,
+    country: Annotated[str | None, Query(max_length=2)] = None,
+    check: bool = False,
+) -> ExtDeleteOut:
+    """Delete the external system's contacts that match the list filters.
+
+    Only contacts that came from the external system and are not linked to a shop customer
+    (no subscription here) are deleted; linked ones are counted in `kept`. With check=true
+    nothing changes and the counts are returned for the confirmation.
+    """
+    scope = _scope(db, ctx, tenant_id)
+    C = CampaignContact
+    base = _contact_filter(
+        select(C.id, C.customer_id).where(C.tenant_id.in_(_in(scope))),
+        q,
+        subscribed,
+        None,
+        "external",
+        tag,
+        country,
+    )
+    rows = db.execute(base).all()
+    ids = [r[0] for r in rows if r[1] is None]
+    kept = len(rows) - len(ids)
+    if check or not ids:
+        return ExtDeleteOut(count=len(ids), kept=kept)
+    for i in range(0, len(ids), 2000):
+        part = ids[i : i + 2000]
+        db.execute(delete(ExternalContact).where(ExternalContact.contact_id.in_(part)))
+        db.execute(delete(C).where(C.id.in_(part)))
+    _record(
+        db,
+        meta,
+        ctx,
+        "campaigns.contact.delete_external",
+        "campaign_contact",
+        ids[0],
+        after={"count": len(ids), "kept": kept, "q": q, "tag": tag, "subscribed": subscribed},
+    )
+    db.commit()
+    return ExtDeleteOut(count=len(ids), kept=kept)
 
 
 @router.post("/contacts/sync", response_model=BulkOut)

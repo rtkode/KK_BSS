@@ -8102,6 +8102,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/contacts/delete-external": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete External
+         * @description Delete the external system's contacts that match the list filters.
+         *
+         *     Only contacts that came from the external system and are not linked to a shop customer
+         *     (no subscription here) are deleted; linked ones are counted in `kept`. With check=true
+         *     nothing changes and the counts are returned for the confirmation.
+         */
+        post: operations["delete_external_api_v1_campaigns_contacts_delete_external_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/contacts/sync": {
         parameters: {
             query?: never;
@@ -17257,6 +17281,13 @@ export interface components {
              * @default 0
              */
             new: number;
+        };
+        /** ExtDeleteOut */
+        ExtDeleteOut: {
+            /** Count */
+            count: number;
+            /** Kept */
+            kept: number;
         };
         /** ExtImportRowOut */
         ExtImportRowOut: {
@@ -45663,6 +45694,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_external_api_v1_campaigns_contacts_delete_external_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                q?: string | null;
+                subscribed?: ("yes" | "no") | null;
+                tag?: string | null;
+                country?: string | null;
+                check?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtDeleteOut"];
                 };
             };
             /** @description Validation Error */

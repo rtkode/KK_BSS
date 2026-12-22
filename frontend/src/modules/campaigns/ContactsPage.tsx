@@ -40,7 +40,7 @@ export function ContactsPage() {
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
-  const [modal, setModal] = useState<"add" | "import" | "tag" | null>(null);
+  const [modal, setModal] = useState<"add" | "import" | "tag" | "unsub" | "delete" | "extDelete" | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
   const filters = { tenant, q, subscribed, state, source, tag, page };
@@ -131,14 +131,19 @@ export function ContactsPage() {
               options={(["shop", "import", "manual", "external"] as const).map((s) => [s, t(`campaigns.source.${s}`)])} />
             <Filter value={tag} onChange={(v) => reset(() => setTag(v))} all={t("campaigns.contacts.f.anyTag")} options={(tags.data ?? []).map((x) => [x, x])} />
             <span className="ml-auto text-sm text-slate-500">{t("campaigns.contacts.count", { count: list.data?.total ?? 0 })}</span>
+            {canEdit && (!source || source === "external") && (
+              <Button variant="secondary" className="!py-1.5 text-xs text-red-600" onClick={() => setModal("extDelete")} data-tour="contacts-ext-delete">
+                <Trash2 className="size-3.5" />{t("campaigns.contacts.extDelete.button")}
+              </Button>
+            )}
           </div>
 
           {picked.size > 0 && canEdit && (
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-brand/5 px-3 py-2 text-sm">
               <b>{t("campaigns.contacts.picked", { count: picked.size })}</b>
               <Button variant="secondary" className="!py-1 text-xs" onClick={() => setModal("tag")}><Tag className="size-3.5" />{t("campaigns.contacts.bulk.tag")}</Button>
-              <Button variant="secondary" className="!py-1 text-xs" onClick={() => { if (window.confirm(t("campaigns.contacts.confirmUnsub", { count: picked.size }))) bulk.mutate({ action: "unsubscribe" }); }}><BellOff className="size-3.5" />{t("campaigns.contacts.bulk.unsubscribe")}</Button>
-              <Button variant="secondary" className="!py-1 text-xs text-red-600" onClick={() => { if (window.confirm(t("campaigns.contacts.confirmDelete", { count: picked.size }))) bulk.mutate({ action: "delete" }); }}><Trash2 className="size-3.5" />{t("common.delete")}</Button>
+              <Button variant="secondary" className="!py-1 text-xs" onClick={() => setModal("unsub")}><BellOff className="size-3.5" />{t("campaigns.contacts.bulk.unsubscribe")}</Button>
+              <Button variant="secondary" className="!py-1 text-xs text-red-600" onClick={() => setModal("delete")}><Trash2 className="size-3.5" />{t("common.delete")}</Button>
               <button className="ml-auto text-xs text-slate-500 hover:underline" onClick={() => setPicked(new Set())}>{t("campaigns.contacts.clear")}</button>
             </div>
           )}
@@ -208,6 +213,22 @@ export function ContactsPage() {
       {modal === "add" && <AddContact accounts={accounts.data ?? []} tenant={tenant} onClose={() => setModal(null)} onDone={(m) => { setModal(null); setNotice({ tone: "success", text: m }); }} />}
       {modal === "import" && <ImportContacts accounts={accounts.data ?? []} tenant={tenant} onClose={() => setModal(null)} onDone={(m) => { setModal(null); setNotice({ tone: "success", text: m }); }} />}
       {modal === "tag" && <TagModal tags={tags.data ?? []} busy={bulk.isPending} onClose={() => setModal(null)} onApply={(tg, remove) => bulk.mutate({ action: remove ? "untag" : "tag", tag: tg })} />}
+      {(modal === "unsub" || modal === "delete") && (
+        <ConfirmBox
+          title={modal === "unsub" ? t("campaigns.contacts.bulk.unsubscribe") : t("common.delete")}
+          text={t(modal === "unsub" ? "campaigns.contacts.confirmUnsub" : "campaigns.contacts.confirmDelete", { count: picked.size })}
+          action={modal === "unsub" ? t("campaigns.contacts.bulk.unsubscribe") : t("common.delete")}
+          danger={modal === "delete"} busy={bulk.isPending} onClose={() => setModal(null)}
+          onOk={() => bulk.mutate({ action: modal === "unsub" ? "unsubscribe" : "delete" })}
+        />
+      )}
+      {modal === "extDelete" && (
+        <ExternalDelete
+          query={{ tenant_id: tenant || undefined, q: q || undefined, subscribed: (subscribed || undefined) as never, tag: tag || undefined }}
+          onClose={() => setModal(null)}
+          onDone={(n) => { setModal(null); setPicked(new Set()); changed(); setNotice({ tone: "success", text: t("campaigns.contacts.extDelete.done", { count: n }) }); }}
+        />
+      )}
       {open && <ContactDrawer id={open} canEdit={canEdit} onClose={() => setOpen(null)} />}
     </div>
   );
@@ -624,3 +645,56 @@ const Row = ({ k, v }: { k: string; v: string | null | undefined }) => (
     <dd className="truncate text-slate-800">{v || "—"}</dd>
   </>
 );
+
+/** In-app confirmation (no browser pop-up). */
+function ConfirmBox({ title, text, action, danger, busy, onOk, onClose }: {
+  title: string; text: string; action: string; danger?: boolean; busy?: boolean; onOk: () => void; onClose: () => void;
+}) {
+  const t = useT();
+  return (
+    <Modal title={title} onClose={onClose}>
+      <p className="text-sm text-slate-700">{text}</p>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant={danger ? "danger" : "primary"} busy={busy} onClick={onOk}>{action}</Button>
+      </div>
+    </Modal>
+  );
+}
+
+type ExtQuery = { tenant_id?: string; q?: string; subscribed?: "yes" | "no"; tag?: string };
+
+/** Delete the external system's emails that match the list filters (never ones linked to a shop customer). */
+function ExternalDelete({ query, onClose, onDone }: { query: ExtQuery; onClose: () => void; onDone: (n: number) => void }) {
+  const t = useT();
+  const [sure, setSure] = useState(false);
+  const check = useQuery({
+    queryKey: ["campaigns", "ext-delete-check", query],
+    queryFn: () => call(api.POST("/api/v1/campaigns/contacts/delete-external", { params: { query: { ...query, check: true } } })),
+  });
+  const run = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/campaigns/contacts/delete-external", { params: { query } })),
+    onSuccess: (d) => onDone(d.count),
+  });
+  const n = check.data?.count ?? 0;
+  const filtered = !!(query.q || query.subscribed || query.tag);
+  return (
+    <Modal title={t("campaigns.contacts.extDelete.title")} onClose={onClose}>
+      {check.isPending ? <Spinner /> : check.error ? <Alert tone="error">{check.error.message}</Alert> : (
+        <div className="space-y-3 text-sm text-slate-700">
+          <p>{t(filtered ? "campaigns.contacts.extDelete.filtered" : "campaigns.contacts.extDelete.all", { count: n })}</p>
+          {(check.data?.kept ?? 0) > 0 && <p className="text-slate-500">{t("campaigns.contacts.extDelete.kept", { count: check.data?.kept ?? 0 })}</p>}
+          <p className="text-slate-500">{t("campaigns.contacts.extDelete.note")}</p>
+          {n > 0 && <Check checked={sure} onChange={setSure} label={t("campaigns.contacts.extDelete.sure")} />}
+          {run.error && <Alert tone="error">{run.error.message}</Alert>}
+        </div>
+      )}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="danger" busy={run.isPending} disabled={!sure || !n} onClick={() => run.mutate()}>
+          <Trash2 className="size-4" />{t("campaigns.contacts.extDelete.go", { count: n })}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
