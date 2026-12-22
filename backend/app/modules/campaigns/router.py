@@ -34,7 +34,7 @@ from fastapi import (
 )
 from fastapi.responses import Response
 from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
-from sqlalchemy import and_, case, func, or_, select, update
+from sqlalchemy import and_, bindparam, case, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.deps import (
@@ -54,7 +54,7 @@ from app.models import (
     CampaignUnsubscribe,
     Tenant,
 )
-from app.models.base import utcnow
+from app.models.base import UUIDBin, utcnow
 from app.models.campaign import TEMPLATE_CATEGORIES
 from app.services import audit, mail, marketing_mail, partners
 from app.services import campaign_limits as limits
@@ -754,16 +754,14 @@ def export_contacts(
 @router.get("/tags", response_model=list[str])
 def tags(db: DbDep, ctx: ViewCtx, tenant_id: TenantQ = None) -> list[str]:
     scope = _scope(db, ctx, tenant_id)
-    seen: set[str] = set()
-    for row in db.scalars(
-        select(CampaignContact.tags)
-        .where(
-            CampaignContact.tenant_id.in_(_in(scope)), func.json_length(CampaignContact.tags) > 0
-        )
-        .limit(20000)
-    ):
-        seen.update(row or [])
-    return sorted(seen)
+    # Every tag in use, however many contacts there are (reading rows stopped at 20,000 and
+    # left out tags of big lists such as external contacts).
+    q = text(
+        "SELECT DISTINCT jt.tag FROM campaign_contacts c, "
+        "JSON_TABLE(c.tags, '$[*]' COLUMNS (tag VARCHAR(40) PATH '$')) AS jt "
+        "WHERE c.tenant_id IN :ids AND jt.tag IS NOT NULL"
+    ).bindparams(bindparam("ids", expanding=True, type_=UUIDBin))
+    return sorted(str(t) for t in db.scalars(q, {"ids": _in(scope)}) if t)
 
 
 @router.get("/unsubscribes", response_model=list[UnsubscribeRow])
