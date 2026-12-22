@@ -240,7 +240,7 @@
     "setupTitle": "Set up two-factor sign-in",
     "chooseSubtitle": "Choose how you'll confirm it's you each time you sign in.",
     "emailChoice": "Code by email",
-    "emailChoiceText": "We email you a 4-digit code when you sign in.",
+    "emailChoiceText": "We email you a 6-digit code when you sign in.",
     "appChoice": "Authenticator app",
     "appChoiceText": "Google Authenticator, Microsoft Authenticator, 1Password.",
     "anotherWay": "Choose another way",
@@ -249,12 +249,12 @@
     "cantScan": "Can't scan? Enter this key instead",
     "turnOnApp": "Turn on two-factor sign-in",
     "emailSetupTitle": "Sign in with a code by email",
-    "emailSetupSubtitle": "We've emailed you a 4-digit code. Enter it to turn this on. From now on we'll email a new code each time you sign in.",
+    "emailSetupSubtitle": "We've emailed you a 6-digit code. Enter it to turn this on. From now on we'll email a new code each time you sign in.",
     "turnOnEmail": "Turn on codes by email",
     "verifyTitle": "Two-factor sign-in",
     "verifyAppSubtitle": "Enter the 6-digit code from your authenticator app.",
     "checkEmailTitle": "Check your email",
-    "checkEmailSubtitle": "We've sent you a 4-digit sign-in code. It works once and expires in 10 minutes.",
+    "checkEmailSubtitle": "We've sent you a 6-digit sign-in code. It works once and expires in 10 minutes.",
     "verify": "Verify",
     "appRequired": "Admin accounts must use an authenticator app. Codes by email are not accepted for admins."
   },
@@ -1711,7 +1711,7 @@
       },
       "sign_in_code": {
         "name": "Sign-in code",
-        "description": "Sent when a user who signs in with an email code needs one. Contains a 4-digit code."
+        "description": "Sent when a user who signs in with an email code needs one. Contains a 6-digit code."
       },
       "account_suspended": {
         "name": "Account suspended",

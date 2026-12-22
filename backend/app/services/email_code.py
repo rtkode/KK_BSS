@@ -1,5 +1,5 @@
 """Codes by email, sent from the mail server set up in Settings > Mail:
-- "step": a 4-digit code as the second sign-in step, instead of an authenticator app;
+- "step": a 6-digit code as the second sign-in step, instead of an authenticator app;
 - "login": a 6-digit code to sign in without a password (for users allowed to);
 - "cleanup": a 6-digit code the Super Admin types to confirm a fresh start (data cleanup);
 - "device": a 6-digit code to confirm a sign-in from a new browser (new device check).
@@ -26,8 +26,7 @@ LOGIN_TEMPLATE = "login_code"
 CLEANUP_TEMPLATE = "data_cleanup_code"
 DEVICE_TEMPLATE = "new_device_code"
 CODE_TEMPLATES = (TEMPLATE, LOGIN_TEMPLATE, DEVICE_TEMPLATE)
-DIGITS = 4
-LOGIN_DIGITS = 6
+DIGITS = 6
 Purpose = Literal["step", "login", "cleanup", "device"]
 VALID_MINUTES = 10  # without the sign-in limits; with them, Settings > Security decides
 RESEND_SECONDS = 30
@@ -106,8 +105,7 @@ def send(
         if len(sent) >= per_hour:
             wait = 3600 - int((now - sent[-per_hour]).total_seconds())
             raise CodeError("too_many_codes", retry_after=max(wait, 60))
-    digits = DIGITS if purpose == "step" else LOGIN_DIGITS
-    code = f"{secrets.randbelow(10**digits):0{digits}d}"
+    code = f"{secrets.randbelow(10**DIGITS):0{DIGITS}d}"
     template = _template(purpose)
     out = mail.prepare(
         db,

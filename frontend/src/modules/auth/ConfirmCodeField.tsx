@@ -31,7 +31,7 @@ export function ConfirmCodeField({ value, onChange, show = true }: { value: stri
     );
   }
   return (
-    <Field label={t("confirmCode.email")} name="confirm_code" inputMode="numeric" autoComplete="one-time-code" required maxLength={4}
+    <Field label={t("confirmCode.email")} name="confirm_code" inputMode="numeric" autoComplete="one-time-code" required maxLength={6}
       hint={send.error ? send.error.message : send.data ? t("confirmCode.sentTo", { email: send.data.sent_to }) : undefined}
       value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
       aside={

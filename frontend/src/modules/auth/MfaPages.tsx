@@ -162,7 +162,7 @@ function EmailSetup({ onBack }: { onBack: () => void }) {
       <form className="space-y-4" onSubmit={submit}>
         <SentNote email={email} />
         {email.send.error && !recent(email.send.error) && <Alert>{email.send.error.message}</Alert>}
-        <CodeField value={code} onChange={setCode} digits={4} />
+        <CodeField value={code} onChange={setCode} digits={6} />
         {confirm.error && <Alert>{confirm.error.message}</Alert>}
         <Button type="submit" className="w-full" busy={confirm.isPending} disabled={code.length !== 4}>{t("mfa.turnOnEmail")}</Button>
         <BackLink onBack={onBack} />
@@ -212,7 +212,7 @@ function EmailVerify() {
       <form className="space-y-4" onSubmit={submit}>
         <SentNote email={email} />
         {email.send.error && !recent(email.send.error) && <Alert>{email.send.error.message}</Alert>}
-        <CodeField value={code} onChange={setCode} digits={4} />
+        <CodeField value={code} onChange={setCode} digits={6} />
         {verify.error && <Alert>{verify.error.message}</Alert>}
         <Button type="submit" className="w-full" busy={verify.isPending} disabled={code.length !== 4}>{t("mfa.verify")}</Button>
       </form>

@@ -1,4 +1,4 @@
-"""Sign-in codes by email: a 4-digit code as the second step instead of an authenticator app."""
+"""Sign-in codes by email: a 6-digit code as the second step instead of an authenticator app."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ BOSS = "boss@acme.example.com"
 
 def last_code(inbox: Inbox, address: str = BOSS) -> str:
     msg = [m for m in inbox.to(address) if "sign-in code" in m["Subject"]][-1]
-    match = re.search(r"\b(\d{4})\b", text_part(msg))
+    match = re.search(r"\b(\d{6})\b", text_part(msg))
     assert match, text_part(msg)
     assert msg["Subject"].startswith(match.group(1))
     return match.group(1)
@@ -53,7 +53,7 @@ def test_turn_on_and_sign_in_with_an_email_code(
     assert r.status_code == 200, r.text
     assert r.json()["sent_to"] == "b***@acme.example.com"
     assert boss.post(f"{API}/auth/mfa/email/enroll/confirm", json={"code": "12"}).status_code == 422
-    wrong = "0000" if last_code(inbox) != "0000" else "1111"
+    wrong = "000000" if last_code(inbox) != "000000" else "111111"
     r = boss.post(f"{API}/auth/mfa/email/enroll/confirm", json={"code": wrong})
     assert r.status_code == 400 and r.json()["detail"] == "invalid_code"
     r = boss.post(f"{API}/auth/mfa/email/enroll/confirm", json={"code": last_code(inbox)})
@@ -88,7 +88,10 @@ def test_turn_on_and_sign_in_with_an_email_code(
 
     # The send is logged; the code itself is not stored in plain text.
     log = admin.get(f"{API}/mail/log", params={"tenant_id": acme_id}).json()
-    assert any(e["template_key"] == "sign_in_code" and e["status"] == "sent" for e in log)
+    mails = [e for e in log if e["template_key"] == "sign_in_code"]
+    assert mails and mails[0]["status"] == "sent"
+    # The subject has the code in the email itself, never in the log that staff can open.
+    assert all(e["subject"].startswith("•••••• is your") for e in mails), mails
 
 
 def test_too_many_wrong_codes_and_admin_reset(
@@ -105,7 +108,7 @@ def test_too_many_wrong_codes_and_admin_reset(
     s = sign_in(admin.client)
     s.post(f"{API}/auth/mfa/email/send")
     code = last_code(inbox)
-    wrong = "0000" if code != "0000" else "1111"
+    wrong = "000000" if code != "000000" else "111111"
     for _ in range(email_code.MAX_ATTEMPTS):
         assert s.post(f"{API}/auth/mfa/verify", json={"code": wrong}).status_code == 400
     # The right code no longer works; a new one does.

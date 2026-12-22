@@ -248,7 +248,7 @@ export interface paths {
         put?: never;
         /**
          * Mfa Email Send
-         * @description Email a 4-digit code: to set up codes by email, to finish signing in with one, or to
+         * @description Email a 6-digit code: to set up codes by email, to finish signing in with one, or to
          *     confirm a sensitive change (e.g. switching two-factor sign-in off).
          */
         post: operations["mfa_email_send_api_v1_auth_mfa_email_send_post"];

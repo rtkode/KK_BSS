@@ -162,7 +162,7 @@ TEMPLATES: tuple[TemplateDef, ...] = (
     TemplateDef(
         "sign_in_code",
         "Sign-in code",
-        "Sent when a user who signs in with an email code needs one. Contains a 4-digit code.",
+        "Sent when a user who signs in with an email code needs one. Contains a 6-digit code.",
         "{{code}} is your {{platform_name}} sign-in code",
         "# Use verification code to continue\n\nEnter this verification code where you first"
         " tried to sign in\n\n{{code}}\n\nIt works once and expires in"
@@ -610,7 +610,7 @@ SAMPLE_VALUES = {
     "account_name": "Acme Mobile",
     "key_name": "Booking backend",
     "created_by": "ops@acme.example.com",
-    "code": "4821",
+    "code": "482193",
     "minutes": "10",
     "available": "18.40 USD",
     "balance": "18.40 USD",
@@ -660,7 +660,7 @@ SIGN_IN_SAMPLE = {
 def sample_values(key: str) -> dict[str, str]:
     """Sample details for a preview or test of one message."""
     if key in ("login_code", "data_cleanup_code", "new_device_code"):
-        return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE, "code": "482193"}
+        return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE}
     if key in ("new_device_sign_in", "sign_in_alert"):
         return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE}
     return dict(SAMPLE_VALUES)

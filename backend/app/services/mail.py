@@ -57,6 +57,7 @@ from app.services.mail_render import (
     BrandInfo,
     Layout,
     TemplateDef,
+    fill_plain,
     has_code_box,
     render,
 )
@@ -422,11 +423,21 @@ class Outgoing:
     sender_tenant_id: uuid.UUID | None
     key: str
     to: str
-    subject: str
+    subject: str  # for the mail log, codes and passwords left out (the message has them)
     message: EmailMessage | None
     conn: Connection | None
     skip_reason: str | None
     failed: bool = False  # skip_reason is an error, not a choice (logged as failed)
+
+
+# What opens an account, an eSIM or a license: never kept in the mail log, which staff can read.
+SECRET_VALUES = {"code", "temporary_password", "activation_code", "matching_id", "activation_key"}
+
+
+def _log_subject(subject: str, values: dict[str, str]) -> str:
+    """The subject as the mail log keeps it: "•••••• is your sign-in code"."""
+    hidden = {k: "••••••" for k in values if k in SECRET_VALUES or k.endswith("_url")}
+    return " ".join(fill_plain(subject, values | hidden).split())
 
 
 def prepare(
@@ -448,11 +459,12 @@ def prepare(
         db, settings, tenant_id=tenant_id, key=key, values=all_values, wording=wording,
         language=language,
     )  # fmt: skip
+    logged = _log_subject(wording.subject, all_values)
     sender = sender_for(db, tenant_id)
     if not wording.enabled:
-        return Outgoing(tenant_id, None, key, to, rendered.subject, None, None, "message is off")
+        return Outgoing(tenant_id, None, key, to, logged, None, None, "message is off")
     if sender is None:
-        return Outgoing(tenant_id, None, key, to, rendered.subject, None, None, "no mail server")
+        return Outgoing(tenant_id, None, key, to, logged, None, None, "no mail server")
     from_name = (
         all_values["platform_name"]
         if sender.tenant_id != tenant_id
@@ -464,7 +476,7 @@ def prepare(
         sender.tenant_id,
         key,
         to,
-        rendered.subject,
+        logged,
         msg,
         connection(settings, sender),
         None,

@@ -115,7 +115,7 @@ class User(TimestampMixin, Base):
     totp_pending_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
-    # Second step by email: a 4-digit code sent from the configured mail server.
+    # Second step by email: a 6-digit code sent from the configured mail server.
     email_mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     email_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     email_code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

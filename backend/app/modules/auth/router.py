@@ -962,7 +962,7 @@ def mfa_verify(
 def mfa_email_send(
     request: Request, ctx: SessionDep, db: DbDep, settings: SettingsDep
 ) -> EmailCodeSent:
-    """Email a 4-digit code: to set up codes by email, to finish signing in with one, or to
+    """Email a 6-digit code: to set up codes by email, to finish signing in with one, or to
     confirm a sensitive change (e.g. switching two-factor sign-in off)."""
     user = ctx.user
     if ctx.password_change_due:

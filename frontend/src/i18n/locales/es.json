@@ -240,7 +240,7 @@
     "setupTitle": "Configura el inicio de sesión en dos pasos",
     "chooseSubtitle": "Elige cómo confirmarás que eres tú cada vez que inicies sesión.",
     "emailChoice": "Código por correo",
-    "emailChoiceText": "Te enviamos un código de 4 dígitos al iniciar sesión.",
+    "emailChoiceText": "Te enviamos un código de 6 dígitos al iniciar sesión.",
     "appChoice": "App de autenticación",
     "appChoiceText": "Google Authenticator, Microsoft Authenticator, 1Password.",
     "anotherWay": "Elegir otro método",
@@ -249,12 +249,12 @@
     "cantScan": "¿No puedes escanearlo? Escribe esta clave",
     "turnOnApp": "Activar el inicio de sesión en dos pasos",
     "emailSetupTitle": "Inicia sesión con un código por correo",
-    "emailSetupSubtitle": "Te hemos enviado un código de 4 dígitos. Escríbelo para activar esta opción. A partir de ahora te enviaremos un código nuevo cada vez que inicies sesión.",
+    "emailSetupSubtitle": "Te hemos enviado un código de 6 dígitos. Escríbelo para activar esta opción. A partir de ahora te enviaremos un código nuevo cada vez que inicies sesión.",
     "turnOnEmail": "Activar códigos por correo",
     "verifyTitle": "Inicio de sesión en dos pasos",
     "verifyAppSubtitle": "Escribe el código de 6 dígitos de tu app de autenticación.",
     "checkEmailTitle": "Revisa tu correo",
-    "checkEmailSubtitle": "Te hemos enviado un código de inicio de sesión de 4 dígitos. Solo sirve una vez y caduca en 10 minutos.",
+    "checkEmailSubtitle": "Te hemos enviado un código de inicio de sesión de 6 dígitos. Solo sirve una vez y caduca en 10 minutos.",
     "verify": "Verificar",
     "appRequired": "Las cuentas de administrador deben usar una aplicación de autenticación. Los códigos por correo no se aceptan para administradores."
   },
@@ -1711,7 +1711,7 @@
       },
       "sign_in_code": {
         "name": "Código de inicio de sesión",
-        "description": "Se envía cuando un usuario que inicia sesión con un código por correo necesita uno. Incluye un código de 4 dígitos."
+        "description": "Se envía cuando un usuario que inicia sesión con un código por correo necesita uno. Incluye un código de 6 dígitos."
       },
       "account_suspended": {
         "name": "Cuenta suspendida",
