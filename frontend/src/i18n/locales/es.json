@@ -10642,7 +10642,12 @@
       "tele_deck": "Tele.com · Propuesta a socios",
       "tele_compare": "Tele.com · Comparación",
       "tele_steps": "Tele.com · Cómo funciona",
-      "tele_stack": "Tele.com · Bandas de color"
+      "tele_stack": "Tele.com · Bandas de color",
+      "tele_ny_first": "Tele.com · Año Nuevo · Primer eSIM 50%",
+      "tele_ny_install": "Tele.com · Año Nuevo · Instalar 30%",
+      "tele_ny_activate": "Tele.com · Año Nuevo · Activar 30%",
+      "tele_ny_return": "Tele.com · Año Nuevo · Siguiente eSIM 25%",
+      "tele_ny_club": "Tele.com · Año Nuevo · Club de viajeros 25%"
     },
     "starterHint": {
       "black_friday": "Noche: banner con destellos, tarjetas y código extra",
@@ -10691,7 +10696,12 @@
       "tele_deck": "Del deck de ventas: portada negra, globo de puntos, datos clave",
       "tele_compare": "Del deck de ventas: dos tarjetas de color comparadas",
       "tele_steps": "Del deck de ventas: pasos 01-02-03 y ventajas",
-      "tele_stack": "De la marca: bandas de color apiladas, buscador"
+      "tele_stack": "De la marca: bandas de color apiladas, buscador",
+      "tele_ny_first": "Registrado sin compra: 50% en el primer eSIM, verde claro",
+      "tele_ny_install": "Comprado sin instalar: pasos + código 30%, azul oscuro",
+      "tele_ny_activate": "Instalado sin activar: burbujas de chat + código 30%, rosa claro",
+      "tele_ny_return": "Usado una vez sin recompra: destinos, planes + código 25%, marrón oscuro",
+      "tele_ny_club": "Recompró al menos una vez: agradecimiento + código 25%, rojo claro"
     },
     "theme": {
       "studio": "Studio",

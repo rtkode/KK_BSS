@@ -10362,7 +10362,12 @@
       "tele_deck": "Tele.com · Partner pitch",
       "tele_compare": "Tele.com · Side-by-side",
       "tele_steps": "Tele.com · How it works",
-      "tele_stack": "Tele.com · Colour stack"
+      "tele_stack": "Tele.com · Colour stack",
+      "tele_ny_first": "Tele.com · New Year · First eSIM 50%",
+      "tele_ny_install": "Tele.com · New Year · Install 30%",
+      "tele_ny_activate": "Tele.com · New Year · Activate 30%",
+      "tele_ny_return": "Tele.com · New Year · Next eSIM 25%",
+      "tele_ny_club": "Tele.com · New Year · Travel club 25%"
     },
     "starterHint": {
       "black_friday": "Night: sparkling banner, plan cards, extra code",
@@ -10411,7 +10416,12 @@
       "tele_deck": "From the sales deck: black cover, dot globe, key facts",
       "tele_compare": "From the sales deck: two coloured cards compared",
       "tele_steps": "From the sales deck: step 01-02-03 cards, capabilities",
-      "tele_stack": "From the brand: stacked colour bands, search pill"
+      "tele_stack": "From the brand: stacked colour bands, search pill",
+      "tele_ny_first": "Signed up, no purchase yet: 50% off the first eSIM, green light",
+      "tele_ny_install": "Bought, not installed: install steps + 30% code, blue dark",
+      "tele_ny_activate": "Installed, not activated: chat bubbles + 30% code, pink light",
+      "tele_ny_return": "Used once, never bought again: destinations, plans + 25% code, brown dark",
+      "tele_ny_club": "Bought again at least once: thank-you + 25% code, red light"
     },
     "theme": {
       "studio": "Studio",

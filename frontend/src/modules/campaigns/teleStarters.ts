@@ -428,6 +428,92 @@ export const TELE_STARTERS: Starter[] = [
       ];
     },
   }),
+
+  /* New Year promo codes, one per stage of the customer's journey. The code comes from the
+     contact's campaign data ({{attr_offer_code}}), with a fallback for previews and tests. */
+  make({
+    key: "tele_ny_first", colour: "green", mode: "light", category: "offer", animated: false,
+    subject: "50% OFF your first eSIM — your next adventure starts here 🌍",
+    preheader: "Your New Year gift: half price on your first Tele.com eSIM.",
+    blocks: (k) => [
+      header(k),
+      panel(k, { eyebrow: "New Year offer", title: "50% off\nyour first eSIM.", subtitle: "Your next adventure starts here.", button_label: "Buy your first eSIM", title_size: 54 }),
+      pic("tele/globe.gif", 36, { padding_top: 26 }),
+      headline(k, "Hi {{first_name|traveller}}, let's get you going.", "", { size: 30, padding_top: 14 }),
+      lead(k, "You've signed up, but your travel adventures haven't started yet! Let's change that. Get 50% OFF your first Tele.com eSIM and say goodbye to expensive roaming and airport SIM hunting. Your next adventure deserves better connectivity."),
+      code(k, { eyebrow: "Your New Year code", code: "{{attr_offer_code|NEWYEAR50}}", title: "50% OFF", expires: "Valid until 15 January", button_label: "Buy your first eSIM" }),
+      block("stats", { stats: "200+ | destinations\n1 min | to install\n0 | roaming bills", box_background: B.beach1, number_color: B.black, label_color: B.beach7, size: 34, padding_top: 18 }),
+      stores(k),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_ny_install", colour: "blue", mode: "dark", category: "offer", animated: false,
+    subject: "Get 30% OFF — install your Tele.com eSIM today",
+    preheader: "Your eSIM is ready and waiting. Install it in a minute.",
+    blocks: (k) => [
+      header(k),
+      pic("tele/splash.gif", 60, { padding_top: 0, padding_bottom: 0 }),
+      headline(k, "Out of the\ndigital drawer.", "New Year · 30% off", { size: 50, padding_top: 14 }),
+      lead(k, "You already have your Tele.com eSIM. Now let's get it out of the digital drawer! Install your eSIM and get ready to connect wherever your travels take you. Here's 30% OFF to make your next trip even better."),
+      ...actions(k, "Install your eSIM", "How to install"),
+      cards(k, [
+        { badge: "01", badge_color: TELE.blue.base, title: "Open the app", text: "Or the email with your QR code." },
+        { badge: "02", badge_color: TELE.blue.base, title: "Scan or tap", text: "Install takes about a minute." },
+        { badge: "03", badge_color: TELE.blue.base, title: "Ready to go", text: "Data switches on when you land." },
+      ], { padding_top: 0 }),
+      code(k, { eyebrow: "Your New Year code", code: "{{attr_offer_code|INSTALL30}}", title: "30% OFF", expires: "On your next purchase · valid until 15 January", button_label: "Install your eSIM" }),
+      stores(k),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_ny_activate", colour: "pink", mode: "light", category: "offer", animated: false,
+    subject: "Your 30% OFF is waiting — activate your eSIM!",
+    preheader: "It's installed. One tap and you're online.",
+    blocks: (k) => [
+      header(k),
+      block("chat", { messages: "Is my eSIM ready?\n> Installed ✅ Just activate it!\nAnd my New Year gift?\n> 30% OFF is waiting 🎉", left_color: B.beach2, left_text_color: B.black, right_color: TELE.pink.base, right_text_color: B.black, size: 20, padding_top: 26 }),
+      headline(k, "One tap and\nyou're online.", "New Year · 30% off", { size: 46, padding_top: 22 }),
+      lead(k, "Your eSIM is installed, but the adventure hasn't started yet. Activate your Tele.com eSIM and enjoy connectivity wherever you go. Here's 30% OFF your next purchase to get you moving!"),
+      ...actions(k, "Activate your eSIM"),
+      code(k, { eyebrow: "Your New Year code", code: "{{attr_offer_code|ACTIVATE30}}", title: "30% OFF", expires: "On your next purchase · valid until 15 January", button_label: "Activate your eSIM" }),
+      pic("tele/heart.png", 14, { padding_top: 24, padding_bottom: 0 }),
+      stores(k, { align: "center" }),
+      footer(k, { align: "center" }),
+    ],
+  }),
+  make({
+    key: "tele_ny_return", colour: "brown", mode: "dark", category: "offer", animated: false,
+    subject: "Get 25% OFF your next eSIM, traveller ✈",
+    preheader: "Another city or another continent? We're coming with you.",
+    blocks: (k) => [
+      header(k),
+      pic("tele/palm.gif", 30, { padding_top: 26 }),
+      headline(k, "Remember your\nlast trip?", "New Year · 25% off", { size: 50, padding_top: 10 }),
+      lead(k, "Remember your last trip with Tele.com? We'd love to be part of your next one too. Whether it's another city or another continent, stay connected without the roaming surprises. Enjoy 25% OFF your next eSIM."),
+      block("tags", { tags: "🇯🇵 Japan, 🇹🇭 Thailand, 🇦🇪 UAE, 🇺🇸 USA, 🇮🇹 Italy, 🇲🇽 Mexico", pill_color: B.beach9, pill_text_color: B.white, padding_top: 8 }),
+      cards(k, PLANS("Buy"), { padding_top: 10 }),
+      code(k, { eyebrow: "Your New Year code", code: "{{attr_offer_code|NEXT25}}", title: "25% OFF", expires: "Valid until 15 January", button_label: "Buy your next eSIM" }),
+      stores(k),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_ny_club", colour: "red", mode: "light", category: "offer", animated: false,
+    subject: "25% OFF your next eSIM — where are you off to next?",
+    preheader: "A New Year thank-you for the Tele.com travel club.",
+    blocks: (k) => [
+      header(k),
+      panel(k, { eyebrow: "Tele.com travel club", title: "Where to\nnext?", subtitle: "A New Year thank-you: 25% off your next eSIM.", button_label: "Buy your next eSIM", title_size: 56 }),
+      lead(k, "You're already part of the Tele.com travel club! So why stop now? Wherever the next adventure takes you, we've got your connectivity covered. Enjoy 25% OFF your next eSIM.", { padding_top: 24 }),
+      block("stats", { stats: "25% | off your next eSIM\n200+ | destinations\n24/7 | real-people support", box_background: TELE.red.light, number_color: B.black, label_color: B.black, size: 34 }),
+      code(k, { eyebrow: "Your New Year code", code: "{{attr_offer_code|CLUB25}}", title: "25% OFF", expires: "Valid until 15 January", button_label: "Buy your next eSIM" }),
+      pic("tele/globe.gif", 30, { padding_top: 20, padding_bottom: 0 }),
+      stores(k, { align: "center" }),
+      footer(k, { align: "center" }),
+    ],
+  }),
 ];
 
 /* ── Brand kit in the designer: ready-styled components and switching a design's colour ── */
