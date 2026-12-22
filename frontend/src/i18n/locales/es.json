@@ -10680,6 +10680,8 @@
       "tele_ny_activate": "Tele.com · Año Nuevo · Activar 30%",
       "tele_ny_return": "Tele.com · Año Nuevo · Siguiente eSIM 25%",
       "tele_ny_club": "Tele.com · Año Nuevo · Club de viajeros 25%",
+      "tele_holidays": "Tele.com · Felices fiestas",
+      "tele_holidays_dark": "Tele.com · Felices fiestas (oscuro)",
       "tele_eoy60_first": "Últimos 60 días · Compra tu primer eSIM · 50% DTO.",
       "tele_eoy60_install": "Últimos 60 días · Instala tu eSIM · 30% DTO.",
       "tele_eoy60_activate": "Últimos 60 días · Activa tu eSIM · 30% DTO.",
@@ -10743,6 +10745,8 @@
       "tele_ny_activate": "Instalado sin activar: burbujas de chat + código 30%, rosa claro",
       "tele_ny_return": "Usado una vez sin recompra: destinos, planes + código 25%, marrón oscuro",
       "tele_ny_club": "Recompró al menos una vez: agradecimiento + código 25%, rojo claro",
+      "tele_holidays": "Regalo de fiestas: banner con nieve + código 20%, verde claro",
+      "tele_holidays_dark": "Regalo de fiestas: banner con nieve + código 20%, rojo oscuro",
       "tele_eoy60_first": "Grupo: Registrado sin acción",
       "tele_eoy60_install": "Grupo: Suscriptor (sin instalar)",
       "tele_eoy60_activate": "Grupo: Suscriptor (instalado)",
@@ -11230,6 +11234,7 @@
         "italic": "Serif cursiva",
         "elegant": "Serif fina",
         "modern": "Sans moderna",
+        "tele": "Tele.com",
         "clean": "Sans limpia (Inter)",
         "warm": "Serif cálida (Lora)"
       }

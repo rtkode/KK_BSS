@@ -120,6 +120,13 @@ const receipt = (k: Kit, title: string, rows: string, total = "", p: Props = {})
 const footer = (k: Kit, p: Props = {}) =>
   block("footer", { color: k.muted, align: "left", text: "{{account_name}} · Made for your world\nYou're receiving this because you're a Tele.com customer. Questions? Just reply.", padding_top: 30, padding_bottom: 34, ...p });
 
+/** An animated holiday banner (falling snow) in Tele.com lettering, white words on the brand colour. */
+const snowBand = (k: Kit, p: Props) =>
+  block("motion", {
+    effect: "snow", text_animation: "rise", font: "tele", background_style: "mesh", title: "Happy holidays", subtitle: "With our warmest wishes",
+    badge: "", until: "", link: "https://", text_color: B.white, height: 280, radius: k.mode === "light" ? 28 : 0, inset: k.mode === "light" ? 20 : 0, ...p,
+  });
+
 const PLANS = (cta = "Buy"): Props[] => [
   { title: "Europe", text: "20 GB · 30 days · 40 countries", price: "€14", old_price: "€28", button_label: cta, button_url: "https://" },
   { title: "World", text: "10 GB · 30 days · 120 countries", price: "€27", old_price: "€45", button_label: cta, button_url: "https://" },
@@ -588,6 +595,35 @@ export const TELE_STARTERS: Starter[] = [
       pic("tele/globe.gif", 30, { padding_top: 20, padding_bottom: 0 }),
       stores(k, { align: "center" }),
       footer(k, { align: "center" }),
+    ],
+  }),
+  /* Happy holidays: the holiday banner (falling snow) in Tele.com colours and lettering. */
+  make({
+    key: "tele_holidays", colour: "green", mode: "light", category: "offer", animated: true,
+    subject: "A gift for the season",
+    preheader: "20% off your holiday travels, with our warmest wishes.",
+    blocks: (k) => [
+      header(k),
+      snowBand(k, { color1: k.c.dark, color2: k.c.base, accent: k.c.light }),
+      headline(k, "Home for the holidays, connected", "A gift for you"),
+      text(k, "Wherever the season takes you, stay close to the people who matter. Enjoy **20% off** every plan until the 26th."),
+      code(k, { eyebrow: "Your gift code", code: "{{attr_offer_code|HOLIDAY20}}", expires: "Valid until 26 December", button_label: "Unwrap my gift" }),
+      stores(k),
+      footer(k),
+    ],
+  }),
+  make({
+    key: "tele_holidays_dark", colour: "red", mode: "dark", category: "offer", animated: true,
+    subject: "A gift for the season",
+    preheader: "20% off your holiday travels, with our warmest wishes.",
+    blocks: (k) => [
+      header(k),
+      snowBand(k, { color1: B.black, color2: k.c.dark, accent: k.c.base }),
+      headline(k, "Home for the holidays, connected", "A gift for you"),
+      text(k, "Wherever the season takes you, stay close to the people who matter. Enjoy **20% off** every plan until the 26th."),
+      code(k, { eyebrow: "Your gift code", code: "{{attr_offer_code|HOLIDAY20}}", expires: "Valid until 26 December", button_label: "Unwrap my gift" }),
+      stores(k),
+      footer(k),
     ],
   }),
   ...eoyStarters(),

@@ -46,10 +46,11 @@ FONT_FILES: dict[str, tuple[str, int | None]] = {
     "modern": ("Montserrat.ttf", 800),
     "clean": ("Inter.ttf", 650),
     "warm": ("Lora.ttf", 500),
+    "tele": ("TeleDisplay-600.ttf", None),  # Tele.com brand lettering
 }
 PREMIUM = ("luxe", "italic", "elegant", "modern", "serif")
 # Modern product lettering: no shadow, a plain second line in sentence case, a soft pill badge.
-MODERN = ("clean", "warm")
+MODERN = ("clean", "warm", "tele")
 TEXT_FONT = ("Inter.ttf", 400)
 SUB_FONT = ("Poppins-SemiBold.ttf", None)
 CAPS_FONT = ("Montserrat.ttf", 600)
@@ -118,6 +119,7 @@ class MotionSpec(BaseModel):
         "modern",
         "clean",
         "warm",
+        "tele",
     ] = "bold"
     c1: str = "#1E1B4B"  # background, top left
     c2: str = "#7C3AED"  # background, bottom right (same as c1 = plain colour)
@@ -858,7 +860,7 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
         want = min(want * 0.75, 54)  # quieter headline, more space around it
     if countdown:
         want = min(want, h * 0.2)
-    title_track = -0.025 * want if spec.f == "clean" else 0  # tight, like product headlines
+    title_track = -0.025 * want if spec.f in ("clean", "tele") else 0  # tight, like product headlines
     title_font = _fit(
         spec.t,
         FONT_FILES[spec.f],
@@ -867,7 +869,7 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
         16,
         title_track,
     )
-    title_track = -0.025 * title_font.size if spec.f == "clean" else 0
+    title_track = -0.025 * title_font.size if spec.f in ("clean", "tele") else 0
     glow = accent if spec.fx == "neon" else None
     title_img = (
         _text_layer(

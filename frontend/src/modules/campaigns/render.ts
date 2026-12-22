@@ -220,7 +220,7 @@ function animClass(p: Props, second = false): string {
 
 export const MOTION_EFFECTS = ["confetti", "sparkle", "snow", "fireworks", "hearts", "bubbles", "rays", "neon", "shine", "gold", "bokeh", "frame", "none"] as const;
 export const MOTION_TEXT = ["pop", "rise", "slide", "fade", "type", "none"] as const;
-export const MOTION_FONTS = ["clean", "warm", "bold", "condensed", "script", "serif", "luxe", "italic", "elegant", "modern"] as const;
+export const MOTION_FONTS = ["clean", "warm", "bold", "condensed", "script", "serif", "luxe", "italic", "elegant", "modern", "tele"] as const;
 export const BUTTON_STYLES = ["solid", "outline", "link"] as const;
 const MOTION_FIELDS: [string, string][] = [
   ["effect", "fx"], ["text_animation", "ta"], ["title", "t"], ["subtitle", "s"], ["badge", "b"], ["font", "f"],

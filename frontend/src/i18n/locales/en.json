@@ -10400,6 +10400,8 @@
       "tele_ny_activate": "Tele.com · New Year · Activate 30%",
       "tele_ny_return": "Tele.com · New Year · Next eSIM 25%",
       "tele_ny_club": "Tele.com · New Year · Travel club 25%",
+      "tele_holidays": "Tele.com · Happy holidays",
+      "tele_holidays_dark": "Tele.com · Happy holidays (dark)",
       "tele_eoy60_first": "Last 60 Days · Buy your first eSIM · 50% OFF",
       "tele_eoy60_install": "Last 60 Days · Install your eSIM · 30% OFF",
       "tele_eoy60_activate": "Last 60 Days · Activate your eSIM · 30% OFF",
@@ -10463,6 +10465,8 @@
       "tele_ny_activate": "Installed, not activated: chat bubbles + 30% code, pink light",
       "tele_ny_return": "Used once, never bought again: destinations, plans + 25% code, brown dark",
       "tele_ny_club": "Bought again at least once: thank-you + 25% code, red light",
+      "tele_holidays": "Holiday gift: snow banner + 20% code, green light",
+      "tele_holidays_dark": "Holiday gift: snow banner + 20% code, red dark",
       "tele_eoy60_first": "Cohort: Registered but no action",
       "tele_eoy60_install": "Cohort: Subscriber (not installed)",
       "tele_eoy60_activate": "Cohort: Subscriber (installed)",
@@ -10950,6 +10954,7 @@
         "italic": "Italic serif",
         "elegant": "Fine serif",
         "modern": "Modern sans",
+        "tele": "Tele.com",
         "clean": "Clean sans (Inter)",
         "warm": "Warm serif (Lora)"
       }
