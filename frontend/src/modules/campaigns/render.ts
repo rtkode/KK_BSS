@@ -425,7 +425,13 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${esc(str(p, "code", "", 40))}${icon}</div>`);
     else if (p.code && p.code_style === "soft") parts.push(`<div${animClass(p)} style="display:inline-block;border-radius:8px;padding:12px 24px;font-family:${ctx.font};font-size:18px;font-weight:600;letter-spacing:3px;color:${accent};background:${accent}14">${esc(str(p, "code", "", 40))}${icon}</div>`);
     else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${esc(str(p, "code", "", 40))}${icon}</div>`);
-    if (p.expires) parts.push(`<div style="font-size:12px;color:${c};opacity:.7;margin-top:10px">${esc(str(p, "expires", "", 120))}</div>`);
+    if (p.expires) {
+      // The "Valid until" line: its own font (body or heading), size, weight and colour.
+      const xc = col(p, "expires_color");
+      const xf = p.expires_font === "heading" ? `font-family:${ctx.headingFont};` : "";
+      const xw = p.expires_weight === "bold" ? "font-weight:700;" : "";
+      parts.push(`<div style="${xf}${xw}font-size:${num(p, "expires_size", 12, 10, 24)}px;color:${xc ?? c};${xc ? "" : "opacity:.7;"}margin-top:10px">${esc(str(p, "expires", "", 120))}</div>`);
+    }
     if (p.button_label && p.button_url) parts.push('<div style="height:14px"></div>' + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: num(p, "button_radius", 999, 0, 999), align: "center" }));
     const radius = num(p, "radius", 16, 0, 40);
     const border = col(p, "border");

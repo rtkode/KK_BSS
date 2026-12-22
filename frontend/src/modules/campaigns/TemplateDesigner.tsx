@@ -681,7 +681,9 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
     case "columns": color("card_background"); color("card_border"); range("radius", 12, 0, 40); range("button_radius", 8, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
     case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("code_style", [["dashed", L("code_dashed")], ["line", L("code_line")], ["soft", L("code_soft")]], "dashed");
       select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
-      text("expires"); text("button_label"); url("button_url"); color("background"); color("accent"); color("border"); range("radius", 16, 0, 40); range("button_radius", 40, 0, 40); break;
+      text("expires");
+      if (p.expires) { select("expires_font", [["body", L("font_body")], ["heading", L("font_heading")]], "body"); range("expires_size", 12, 10, 24); select("expires_weight", [["normal", L("weight_normal")], ["bold", L("weight_bold")]], "normal"); color("expires_color"); }
+      text("button_label"); url("button_url"); color("background"); color("accent"); color("border"); range("radius", 16, 0, 40); range("button_radius", 40, 0, 40); break;
     case "summary": text("title"); plain("rows", 2000, true); plain("total", 200);
       fields.push(f("rowsHint", <p className="text-xs text-slate-500">{t("campaigns.designer.summaryHint")}</p>));
       color("box_background"); color("line_color"); range("radius", 8, 0, 40); break;

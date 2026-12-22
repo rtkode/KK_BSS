@@ -821,8 +821,13 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
             + f'<span class="kk-code">{html.escape(code)}</span>{_copy_icon(code, accent, ctx)}</div>'
         )
     if p.get("expires"):
+        # The "Valid until" line: its own font (body or heading), size, weight and colour.
+        x_color = _c(p, "expires_color", None)
+        x_font = f"font-family:{ctx.heading_font};" if p.get("expires_font") == "heading" else ""
+        x_weight = "font-weight:700;" if p.get("expires_weight") == "bold" else ""
         parts.append(
-            f'<div style="font-size:12px;color:{color};opacity:.7;margin-top:10px">'
+            f'<div style="{x_font}{x_weight}font-size:{_n(p, "expires_size", 12, 10, 24)}px;'
+            f'color:{x_color or color};{"" if x_color else "opacity:.7;"}margin-top:10px">'
             f"{html.escape(_s(p, 'expires', '', 120))}</div>"
         )
     if p.get("button_label") and p.get("button_url"):
