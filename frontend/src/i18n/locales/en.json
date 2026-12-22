@@ -124,7 +124,10 @@
     "lock_link_invalid": "This link isn't valid any more. Links in sign-in emails work for 14 days.",
     "devices_page_off": "The Super Admin switched this page off.",
     "no_device_check": "This sign-in doesn't need a device code.",
-    "locked_by_owner": "This person locked their own account. Reset their password in Users to unlock it."
+    "locked_by_owner": "This person locked their own account. Reset their password in Users to unlock it.",
+    "update_running": "The app is being updated. Wait until that finishes.",
+    "publish_running": "A publish is running. Wait until that finishes.",
+    "setup_running": "A server setup command is running. Wait until that finishes."
   },
   "_meta": {
     "name": "English"
@@ -14733,5 +14736,36 @@
     "toAuto": "Switch this order to automatic",
     "issueNow": "Issue now",
     "issued": "eSIM {iccid} issued and emailed to the customer."
+  },
+  "devSetup": {
+    "title": "Run updates",
+    "badge": "This computer only",
+    "intro": "Paste the setup commands for the live server and run them. They run on this computer, in the dev.sh window, and sign in to the server by themselves.",
+    "paste": "Commands",
+    "placeholder": "./deploy/live/shop-domains.sh\n./deploy/live/https.sh\n./deploy/live/shop-https.sh",
+    "hint": "One command per line. Only the commands listed below can run.",
+    "unknown": "Not in the list, so it can't run here: {line}",
+    "publishHint": "To publish, use Publish in the account menu.",
+    "runPasted": "Run",
+    "run": "Run",
+    "list": "Available commands",
+    "never": "Not run from here yet",
+    "ok": "Finished {when}",
+    "failedAt": "Failed {when}",
+    "about": {
+      "shop-domains": "Lets partners' shops open on their own domains. Run this first.",
+      "https": "HTTPS for the live and development sites. Can restart both for a moment.",
+      "shop-https": "HTTPS for shops on their own domains, checked again every 15 minutes. Run this last."
+    },
+    "confirmTitle": "Run on the live server?",
+    "confirmText": "These run in this order and stop at the first one that fails:",
+    "sure": "Yes, change the settings of the live server",
+    "go": "Run now",
+    "starting": "Starting…",
+    "running": "Running {command}",
+    "done": "Finished. Everything ran without errors.",
+    "failed": "{command} didn't finish. The messages below say why.",
+    "failedAny": "The run didn't finish. The messages below say why.",
+    "output": "Output"
   }
 }

@@ -64,7 +64,11 @@ backend (packages + migrations), the admin app and the Next.js shop server, then
 (API :8000, admin :5173, Next.js :3000) with tagged output. Ctrl+C stops them. `./dev.sh --no-pull`
 skips the pull; `./dev.sh --quick` just starts them. Settings come from `backend/.env`. While it
 runs, the super admin's account menu has **Update the app**: dev.sh pulls and updates again in
-its window, restarts the servers and the page reloads. That button only exists under dev.sh.
+its window, restarts the servers and the page reloads. That button only exists under dev.sh. With
+`aws/live.conf` on the computer, **Settings > Run updates** runs the server setup scripts
+(`deploy/live/shop-domains.sh`, `https.sh`, `shop-https.sh`) after a password check. It runs only
+those scripts, never typed commands: a new one is added to `SETUP_SCRIPTS`
+(`backend/app/modules/devtools/router.py`) and to `setup_script()` in `dev.sh`.
 
 First time:
 

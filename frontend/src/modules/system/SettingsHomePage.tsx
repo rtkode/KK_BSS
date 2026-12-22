@@ -4,6 +4,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useNav } from "@/app/nav";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
+import { RunUpdatesCard } from "@/modules/devtools/RunUpdates";
 import { Spinner } from "@/ui";
 
 /** Settings hub: every page in the Settings module (as set up in Settings > Menu). */
@@ -30,6 +31,7 @@ export function SettingsHomePage() {
           ))}
         </div>
       )}
+      <RunUpdatesCard />
     </>
   );
 }

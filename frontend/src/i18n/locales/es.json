@@ -124,7 +124,10 @@
     "lock_link_invalid": "Este enlace ya no es válido. Los enlaces de los correos de inicio de sesión funcionan 14 días.",
     "devices_page_off": "El Super Admin desactivó esta página.",
     "no_device_check": "Este inicio de sesión no necesita un código de dispositivo.",
-    "locked_by_owner": "Esta persona bloqueó su propia cuenta. Restablezca su contraseña en Usuarios para desbloquearla."
+    "locked_by_owner": "Esta persona bloqueó su propia cuenta. Restablezca su contraseña en Usuarios para desbloquearla.",
+    "update_running": "La app se está actualizando. Espera a que termine.",
+    "publish_running": "Hay una publicación en curso. Espera a que termine.",
+    "setup_running": "Hay un comando de configuración del servidor en curso. Espera a que termine."
   },
   "_meta": {
     "name": "Español"
@@ -15314,5 +15317,36 @@
     "toAuto": "Pasar este pedido a automático",
     "issueNow": "Emitir ahora",
     "issued": "eSIM {iccid} emitida y enviada al cliente."
+  },
+  "devSetup": {
+    "title": "Ejecutar actualizaciones",
+    "badge": "Solo en este equipo",
+    "intro": "Pega los comandos de configuración del servidor en vivo y ejecútalos. Se ejecutan en este equipo, en la ventana de dev.sh, y entran solos en el servidor.",
+    "paste": "Comandos",
+    "placeholder": "./deploy/live/shop-domains.sh\n./deploy/live/https.sh\n./deploy/live/shop-https.sh",
+    "hint": "Un comando por línea. Solo se pueden ejecutar los comandos de la lista de abajo.",
+    "unknown": "No está en la lista, así que no se puede ejecutar aquí: {line}",
+    "publishHint": "Para publicar, usa Publicar en el menú de la cuenta.",
+    "runPasted": "Ejecutar",
+    "run": "Ejecutar",
+    "list": "Comandos disponibles",
+    "never": "Aún no ejecutado desde aquí",
+    "ok": "Terminado {when}",
+    "failedAt": "Falló {when}",
+    "about": {
+      "shop-domains": "Permite que las tiendas de los socios abran en sus propios dominios. Ejecútalo primero.",
+      "https": "HTTPS para los sitios en vivo y de desarrollo. Puede reiniciar ambos un momento.",
+      "shop-https": "HTTPS para las tiendas con dominio propio, revisado cada 15 minutos. Ejecútalo al final."
+    },
+    "confirmTitle": "¿Ejecutar en el servidor en vivo?",
+    "confirmText": "Se ejecutan en este orden y se detienen en el primero que falle:",
+    "sure": "Sí, cambiar la configuración del servidor en vivo",
+    "go": "Ejecutar ahora",
+    "starting": "Empezando…",
+    "running": "Ejecutando {command}",
+    "done": "Terminado. Todo se ejecutó sin errores.",
+    "failed": "{command} no terminó. Los mensajes de abajo dicen por qué.",
+    "failedAny": "La ejecución no terminó. Los mensajes de abajo dicen por qué.",
+    "output": "Salida"
   }
 }

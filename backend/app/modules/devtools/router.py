@@ -12,6 +12,11 @@ copies this computer's code to the live server and restarts it there (the live d
 With a development site in aws/live.conf (DEV_DOMAIN) publish goes to development, and dev.sh
 also writes promote.json: "promote-request" makes it run deploy/live/promote.sh --yes, which
 copies the version checked on development to live.
+
+"Run updates" (Settings) runs the server setup scripts in SETUP_SCRIPTS the same way. The request
+names scripts by key, never a command: anything the page is given is matched to this list, and
+dev.sh has the same list of its own. So the app can't be used to run other commands, here or on
+the server. The super admin confirms with their password each time.
 """
 
 import json
@@ -19,12 +24,14 @@ import time
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
 
 from app.core.config import Settings
-from app.core.deps import SessionContext, SettingsDep
+from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep
 from app.modules.licenses.router import super_admin
+from app.modules.system.database_router import Confirm, _reauth
+from app.services import audit
 
 router = APIRouter(prefix="/dev", tags=["dev"])
 AdminCtx = Annotated[SessionContext, Depends(super_admin)]
@@ -91,6 +98,8 @@ def start_update(ctx: AdminCtx, settings: SettingsDep) -> UpdateStatus:
     now = _read(settings)
     if now.state in ("updating", "restarting"):
         raise HTTPException(status.HTTP_409_CONFLICT, "update_running")
+    if _setup_busy(settings):
+        raise HTTPException(status.HTTP_409_CONFLICT, "setup_running")
     (folder / "update-request").write_text(str(int(time.time())), "utf-8")
     return now
 
@@ -170,6 +179,8 @@ def start_publish(ctx: AdminCtx, settings: SettingsDep) -> PublishStatus:
     busy = now.state == "publishing" or _read_publish(settings, "promote").state == "publishing"
     if busy or _read(settings).state in ("updating", "restarting"):
         raise HTTPException(status.HTTP_409_CONFLICT, "publish_running")
+    if _setup_busy(settings):
+        raise HTTPException(status.HTTP_409_CONFLICT, "setup_running")
     (folder / "publish-request").write_text(str(int(time.time())), "utf-8")
     return now
 
@@ -188,5 +199,130 @@ def start_promote(ctx: AdminCtx, settings: SettingsDep) -> PublishStatus:
     now = _read_publish(settings, "promote")
     if now.state == "publishing" or _read_publish(settings).state == "publishing":
         raise HTTPException(status.HTTP_409_CONFLICT, "publish_running")
+    if _setup_busy(settings):
+        raise HTTPException(status.HTTP_409_CONFLICT, "setup_running")
     (folder / "promote-request").write_text(str(int(time.time())), "utf-8")
+    return now
+
+
+SetupKey = Literal["shop-domains", "https", "shop-https"]
+# In the order they have to run the first time. dev.sh has the same names in setup_script().
+SETUP_SCRIPTS: tuple[SetupKey, ...] = ("shop-domains", "https", "shop-https")
+SetupState = Literal["off", "idle", "running", "done", "failed"]
+
+
+class SetupScript(BaseModel):
+    key: SetupKey
+    command: str
+    # How its last run from this computer ended.
+    last: Literal["ok", "failed"] | None = None
+    last_at: int | None = None
+
+
+class ServerSetupStatus(BaseModel):
+    enabled: bool
+    state: SetupState
+    current: SetupKey | None = None  # running now, or the one that failed
+    step: str = ""
+    at: int | None = None
+    log: list[str] = []
+    scripts: list[SetupScript] = []
+
+
+class SetupRun(Confirm):
+    scripts: list[SetupKey] = Field(min_length=1, max_length=len(SETUP_SCRIPTS))
+
+
+def _setup_folder(settings: Settings) -> Path | None:
+    return _publish_folder(settings, "setup")
+
+
+def _last_run(folder: Path, key: SetupKey) -> SetupScript:
+    out = SetupScript(key=key, command=f"./deploy/live/{key}.sh")
+    try:
+        result, at = (folder / f"setup-{key}.last").read_text("utf-8").split()
+        if result in ("ok", "failed"):
+            out.last = "ok" if result == "ok" else "failed"
+            out.last_at = int(at)
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def _read_setup(settings: Settings) -> ServerSetupStatus:
+    folder = _setup_folder(settings)
+    if folder is None:
+        return ServerSetupStatus(enabled=False, state="off")
+    try:
+        raw = json.loads((folder / "setup.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        raw = {}
+    state, current, at = raw.get("state"), raw.get("current"), raw.get("at")
+    out = ServerSetupStatus(
+        enabled=True,
+        state=state if state in ("running", "done", "failed") else "idle",
+        current=current if current in SETUP_SCRIPTS else None,
+        at=at if isinstance(at, int) else None,
+        scripts=[_last_run(folder, k) for k in SETUP_SCRIPTS],
+    )
+    if out.state != "idle":
+        try:
+            lines = (folder / "setup.log").read_text("utf-8", errors="replace").splitlines()
+        except OSError:
+            lines = []
+        out.log = [ln[:300] for ln in lines[-200:]]
+        out.step = next((ln[4:].strip() for ln in reversed(out.log) if ln.startswith("==> ")), "")
+    return out
+
+
+def _setup_busy(settings: Settings) -> bool:
+    """A server setup script is running, or dev.sh is about to start one."""
+    folder = _setup_folder(settings)
+    if folder is None:
+        return False
+    return (folder / "setup-request").is_file() or _read_setup(settings).state == "running"
+
+
+@router.get("/setup", response_model=ServerSetupStatus)
+def setup_status(ctx: AdminCtx, settings: SettingsDep) -> ServerSetupStatus:
+    return _read_setup(settings)
+
+
+@router.post("/setup", response_model=ServerSetupStatus, status_code=status.HTTP_202_ACCEPTED)
+def start_setup(
+    form: SetupRun,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: AdminCtx,
+) -> ServerSetupStatus:
+    """Run the named setup scripts one after the other; the first that fails stops the rest."""
+    folder = _setup_folder(settings)
+    if folder is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if _setup_busy(settings):
+        raise HTTPException(status.HTTP_409_CONFLICT, "setup_running")
+    if "publishing" in (_read_publish(settings, job).state for job in ("publish", "promote")):
+        raise HTTPException(status.HTTP_409_CONFLICT, "publish_running")
+    if _read(settings).state in ("updating", "restarting"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "update_running")
+    _reauth(request, db, settings, ctx.user, form)
+    keys = list(dict.fromkeys(form.scripts))
+    audit.record(
+        db,
+        action="server.setup_run",
+        meta=meta,
+        tenant_id=ctx.user.tenant_id,
+        actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="server",
+        after={"scripts": keys},
+    )
+    db.commit()
+    now = _read_setup(settings)
+    # Written whole, then named: dev.sh never sees half a request.
+    draft = folder / "setup-request.tmp"
+    draft.write_text("\n".join(keys) + "\n", "utf-8")
+    draft.replace(folder / "setup-request")
     return now

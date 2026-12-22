@@ -4062,6 +4062,67 @@
         }
       }
     },
+    "/api/v1/dev/setup": {
+      "get": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Setup Status",
+        "operationId": "setup_status_api_v1_dev_setup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSetupStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Start Setup",
+        "description": "Run the named setup scripts one after the other; the first that fails stops the rest.",
+        "operationId": "start_setup_api_v1_dev_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSetupStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/license/check": {
       "post": {
         "tags": [
@@ -79629,6 +79690,79 @@
         ],
         "title": "ServerOut"
       },
+      "ServerSetupStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "idle",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shop-domains",
+                  "https",
+                  "shop-https"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step",
+            "default": ""
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "log": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Log",
+            "default": []
+          },
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/SetupScript"
+            },
+            "type": "array",
+            "title": "Scripts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "state"
+        ],
+        "title": "ServerSetupStatus"
+      },
       "ServiceAccount": {
         "properties": {
           "id": {
@@ -81047,6 +81181,104 @@
           "net"
         ],
         "title": "SettlementOut"
+      },
+      "SetupRun": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          },
+          "scripts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "shop-domains",
+                "https",
+                "shop-https"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Scripts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "confirm",
+          "scripts"
+        ],
+        "title": "SetupRun"
+      },
+      "SetupScript": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "shop-domains",
+              "https",
+              "shop-https"
+            ],
+            "title": "Key"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "command"
+        ],
+        "title": "SetupScript"
       },
       "SetupStatus": {
         "properties": {

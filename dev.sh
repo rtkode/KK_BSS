@@ -11,6 +11,7 @@
 # That button exists only for an API started by this script (DEV_TOOLS_DIR), never on a server.
 # With aws/live.conf on this computer there is also "Publish to live": it runs
 # deploy/live/publish.sh here, which copies this code to the live server and restarts it there.
+# "Run updates" (Settings) runs the server setup scripts listed in setup_script() below.
 #
 # Settings come from backend/.env (database, APP_SECRET_KEY, NEXTJS_STORE_URL and
 # NEXTJS_STORE_SECRET). Anything already listening on 8000, 5173 or 3000 is stopped first.
@@ -25,7 +26,7 @@ for a in "$@"; do
   case "$a" in
     --no-pull) PULL=0 ;;
     --quick) PULL=0; QUICK=1 ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "Unknown option: $a (try --help)"; exit 1 ;;
   esac
 done
@@ -35,7 +36,7 @@ cd "$ROOT"
 # it (exec) when the pull changed it, so new buttons such as "Publish to live" appear.
 SELF_SUM="$(cksum < "$ROOT/dev.sh")"
 mkdir -p "$DEV"
-rm -f "$DEV/update-request" "$DEV/publish-request" "$DEV/promote-request"
+rm -f "$DEV/update-request" "$DEV/publish-request" "$DEV/promote-request" "$DEV/setup-request"
 LOG="$DEV/update.log"
 
 # "Publish to live" shows only when this computer knows the live server (aws/live.conf).
@@ -55,6 +56,51 @@ for job in publish promote; do
     rm -f "$DEV/$job.json"
   fi
 done
+
+# "Run updates" in Settings: the server setup scripts, also only with aws/live.conf. The app asks
+# by name and only these names run; anything else in the request is refused.
+setup_script() {
+  case "$1" in
+    shop-domains) echo ./deploy/live/shop-domains.sh ;;
+    https) echo ./deploy/live/https.sh ;;
+    shop-https) echo ./deploy/live/shop-https.sh ;;
+    *) return 1 ;;
+  esac
+}
+setup_status() {  # state name
+  printf '{"state":"%s","current":"%s","at":%s}\n' "$1" "${2:-}" "$(date +%s)" > "$DEV/setup.json.tmp"
+  mv "$DEV/setup.json.tmp" "$DEV/setup.json"
+}
+run_setup() {  # names, in order; stops at the first that fails
+  local name script
+  : > "$DEV/setup.log"
+  for name in "$@"; do
+    if ! script="$(setup_script "$name")"; then
+      echo "Not a known setup script; nothing was run for it." | tee -a "$DEV/setup.log"
+      setup_status failed; return 1
+    fi
+    setup_status running "$name"
+    printf '\n$ %s\n' "$script" | tee -a "$DEV/setup.log"
+    if "$script" < /dev/null 2>&1 | tee -a "$DEV/setup.log"; then
+      echo "ok $(date +%s)" > "$DEV/setup-$name.last"
+    else
+      echo "failed $(date +%s)" > "$DEV/setup-$name.last"
+      setup_status failed "$name"; return 1
+    fi
+  done
+  setup_status done
+}
+if [ -f aws/live.conf ]; then
+  if grep -q '"state":"running"' "$DEV/setup.json" 2>/dev/null; then
+    echo "Stopped before it finished." >> "$DEV/setup.log"
+    cut_off="$(sed -n 's/.*"current":"\([a-z-]*\)".*/\1/p' "$DEV/setup.json")"
+    setup_status failed "$cut_off"
+    setup_script "$cut_off" >/dev/null && echo "failed $(date +%s)" > "$DEV/setup-$cut_off.last"
+  fi
+  [ -f "$DEV/setup.json" ] || setup_status idle
+else
+  rm -f "$DEV/setup.json"
+fi
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; echo "==> $*" >> "$LOG"; }
 
@@ -157,19 +203,31 @@ echo
 echo "Admin app:  http://localhost:5173"
 echo "API:        http://localhost:8000"
 
-# Wait for "Update the app" or "Publish to live" in the admin app (each leaves a request file).
+# Wait for "Update the app", "Publish to live" or "Run updates" in the admin app (each leaves a request file).
 while true; do
   sleep 2
   # aws/live.conf added or removed while running: show or hide "Publish to live".
   if [ -f aws/live.conf ]; then
     [ -f "$DEV/publish.json" ] || echo '{"state":"idle"}' > "$DEV/publish.json"
+    [ -f "$DEV/setup.json" ] || setup_status idle
   else
-    rm -f "$DEV/publish.json"
+    rm -f "$DEV/publish.json" "$DEV/setup.json"
   fi
   if has_dev; then
     [ -f "$DEV/promote.json" ] || echo '{"state":"idle"}' > "$DEV/promote.json"
   else
     rm -f "$DEV/promote.json"
+  fi
+  if [ -f "$DEV/setup-request" ]; then
+    # Read as words, never run as text: run_setup only knows the names in setup_script().
+    names="$(tr -c 'a-z\n-' '?' < "$DEV/setup-request")"
+    first="$(printf '%s\n' "$names" | head -1)"
+    setup_script "$first" >/dev/null && setup_status running "$first"
+    rm -f "$DEV/setup-request"
+    set -f
+    # shellcheck disable=SC2086
+    run_setup $names || echo "Setup stopped: see the messages above."
+    set +f
   fi
   if [ -f "$DEV/promote-request" ]; then
     rm -f "$DEV/promote-request"

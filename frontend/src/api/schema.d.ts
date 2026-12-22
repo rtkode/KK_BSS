@@ -1579,6 +1579,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Setup Status */
+        get: operations["setup_status_api_v1_dev_setup_get"];
+        put?: never;
+        /**
+         * Start Setup
+         * @description Run the named setup scripts one after the other; the first that fails stops the rest.
+         */
+        post: operations["start_setup_api_v1_dev_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/license/check": {
         parameters: {
             query?: never;
@@ -24917,6 +24938,35 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ServerSetupStatus */
+        ServerSetupStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "idle" | "running" | "done" | "failed";
+            /** Current */
+            current?: ("shop-domains" | "https" | "shop-https") | null;
+            /**
+             * Step
+             * @default
+             */
+            step: string;
+            /** At */
+            at?: number | null;
+            /**
+             * Log
+             * @default []
+             */
+            log: string[];
+            /**
+             * Scripts
+             * @default []
+             */
+            scripts: components["schemas"]["SetupScript"][];
+        };
         /** ServiceAccount */
         ServiceAccount: {
             /**
@@ -25318,6 +25368,34 @@ export interface components {
             paid_by_you: number;
             /** Net */
             net: number;
+        };
+        /** SetupRun */
+        SetupRun: {
+            /** Password */
+            password: string;
+            /** Code */
+            code?: string | null;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+            /** Scripts */
+            scripts: ("shop-domains" | "https" | "shop-https")[];
+        };
+        /** SetupScript */
+        SetupScript: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "shop-domains" | "https" | "shop-https";
+            /** Command */
+            command: string;
+            /** Last */
+            last?: ("ok" | "failed") | null;
+            /** Last At */
+            last_at?: number | null;
         };
         /** SetupStatus */
         SetupStatus: {
@@ -32980,6 +33058,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishStatus"];
+                };
+            };
+        };
+    };
+    setup_status_api_v1_dev_setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSetupStatus"];
+                };
+            };
+        };
+    };
+    start_setup_api_v1_dev_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSetupStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
