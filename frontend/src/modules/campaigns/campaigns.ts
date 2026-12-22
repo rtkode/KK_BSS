@@ -147,6 +147,8 @@ export const BLOCK_DEFAULTS: Record<BlockType, () => Props> = {
     title: "Your order", rows: "Europe 10 GB · 30 days | €19.00\nDiscount | −€3.80", total: "Total | €15.20", line_color: "#E6E8EB",
   }),
   dots: () => ({ shape: "globe", palette: "mixed", width: 160, align: "center", alt: "" }),
+  stats: () => ({ stats: "200+ | destinations\n1 min | to install\n24/7 | support", size: 44, align: "left" }),
+  tags: () => ({ tags: "France, Italy, Spain, Greece", size: 14, align: "left" }),
   apps: () => ({ app_store_url: "", play_store_url: "", theme: "auto", height: 40, align: "center" }),
   chat: () => ({ messages: "Hey, where are you now?\n> Landed in Lisbon. Already online!\n...", left_color: "#FF6661", right_color: "#FF99F7", size: 22 }),
   motion: () => ({
@@ -157,7 +159,7 @@ export const BLOCK_DEFAULTS: Record<BlockType, () => Props> = {
 
 export const BLOCK_GROUPS: { key: string; types: BlockType[] }[] = [
   { key: "layout", types: ["header", "hero", "motion", "columns", "divider", "spacer", "footer"] },
-  { key: "brand", types: ["dots", "chat", "apps"] },
+  { key: "brand", types: ["dots", "chat", "apps", "stats", "tags"] },
   { key: "content", types: ["heading", "text", "image", "button", "offer", "summary", "social", "video", "html"] },
 ];
 

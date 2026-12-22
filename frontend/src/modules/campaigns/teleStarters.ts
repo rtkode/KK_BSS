@@ -15,7 +15,7 @@
  * ecosystem steps and the stacked colour billboard).
  */
 import { block } from "./campaigns";
-import { DEFAULT_SETTINGS, type Block, type DesignSettings, type Props } from "./render";
+import { DEFAULT_SETTINGS, type Block, type Design, type DesignSettings, type Props } from "./render";
 import type { Starter } from "./starters";
 
 /* ── Brand ── */
@@ -429,3 +429,101 @@ export const TELE_STARTERS: Starter[] = [
     },
   }),
 ];
+
+/* ── Brand kit in the designer: ready-styled components and switching a design's colour ── */
+
+const HEX = /^#[0-9A-F]{6}$/i;
+const TIERS = ["light", "base", "dark"] as const;
+export const TELE_COLOURS = Object.keys(TELE) as TeleColour[];
+
+/** Which brand colour and mode a design is in: its most used brand colour (green when none),
+ *  dark when the email's background is dark. */
+export function teleKitOf(design: Design): { colour: TeleColour; mode: Mode } {
+  const count: Record<string, number> = {};
+  const walk = (v: unknown) => {
+    if (typeof v === "string" && HEX.test(v)) {
+      for (const name of TELE_COLOURS) if (TIERS.some((t) => TELE[name][t] === v.toUpperCase())) count[name] = (count[name] ?? 0) + 1;
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  design.blocks.forEach((b) => walk(b.props));
+  walk([design.settings.button_color, design.settings.link_color]);
+  const colour = (Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] as TeleColour) ?? "green";
+  const bg = design.settings.content_background.replace("#", "");
+  const lum = 0.299 * parseInt(bg.slice(0, 2), 16) + 0.587 * parseInt(bg.slice(2, 4), 16) + 0.114 * parseInt(bg.slice(4, 6), 16);
+  return { colour, mode: lum < 128 ? "dark" : "light" };
+}
+
+/** Ready-styled Brand components, in the design's current brand colour and mode. */
+export const BRAND_PRESETS: { key: string; make: (k: Kit) => Block[] }[] = [
+  { key: "logo", make: (k) => [header(k)] },
+  { key: "picture", make: () => [pic("tele/globe.gif", 40)] },
+  { key: "panel", make: (k) => [panel(k, { eyebrow: "New", title: "Made for your world.", subtitle: "Stay connected wherever life takes you. Instant eSIMs, zero roaming stress.", button_label: "Get started" })] },
+  { key: "headline", make: (k) => [headline(k, "One eSIM.\nEvery country.", "The World plan"), lead(k, "Data in 120 countries from the moment you land.")] },
+  { key: "cards", make: (k) => [cards(k, [
+    { title: "Pick a plan", text: "Country, regional or global, every tier.", badge: "01" },
+    { title: "Scan the code", text: "Install your eSIM in a minute.", badge: "02" },
+    { title: "Land online", text: "Your data starts the moment you arrive.", badge: "03" },
+  ])] },
+  { key: "plans", make: (k) => [cards(k, PLANS())] },
+  { key: "code", make: (k) => [code(k, { eyebrow: "Your code", code: "TELE20", expires: "Valid for 7 days", button_label: "Use my code" })] },
+  { key: "receipt", make: (k) => [receipt(k, "Your plan", "Plan | Europe 10 GB\nValid | 30 days\nCountries | 40", "Total | €14")] },
+  { key: "numbers", make: (k) => [block("stats", { stats: "200+ | destinations\n1 min | to install\n24/7 | support", box_background: k.mode === "light" ? k.c.light : B.beach9, number_color: k.ink, label_color: k.mode === "light" ? B.beach7 : B.beach4, size: 36 })] },
+  { key: "countries", make: (k) => [block("tags", { tags: "🇫🇷 France, 🇮🇹 Italy, 🇪🇸 Spain, 🇬🇷 Greece, 🇯🇵 Japan, 🇺🇸 USA", pill_color: k.mode === "light" ? k.c.light : B.beach9, pill_text_color: k.ink })] },
+  { key: "bands", make: (k) => TELE_COLOURS.map((name, i) => panel(k, { title: ["Made", "for", "your", "world.", "Tele.com"][i], title_size: 52, min_height: 110, background: TELE[name].base, eyebrow: "", subtitle: "", button_label: "", padding_top: 0, padding_bottom: i === 4 ? 10 : 0 })) },
+  { key: "stores", make: (k) => [stores(k)] },
+  { key: "footer", make: (k) => [footer(k)] },
+];
+
+export const brandBlocks = (key: string, design: Design): Block[] => {
+  const { colour, mode } = teleKitOf(design);
+  return BRAND_PRESETS.find((p) => p.key === key)?.make(kit(colour, mode)) ?? [];
+};
+
+/* Colours that change role between light and dark (light value, dark value), per kind of prop. */
+const TEXT_KEYS = new Set(["color", "eyebrow_color", "number_color", "label_color", "pill_text_color", "accent"]);
+const BOX_KEYS = new Set(["card_background", "box_background", "pill_color", "line_color", "background"]);
+
+/** The design in another brand colour and/or mode: the brand colour's tones swap for the new
+ *  colour's (other brand colours, like a rainbow of bands, stay), and in a mode change black/white,
+ *  the greys, panels, logos and buttons swap too. Big colour panels keep black text. */
+export function rebrand(design: Design, colour: TeleColour, mode: Mode): Design {
+  const from = teleKitOf(design);
+  const a = kit(from.colour, from.mode), z = kit(colour, mode);
+  const tone = new Map<string, string>(TIERS.map((t) => [a.c[t], z.c[t]]));
+  const flip = from.mode !== mode;
+  const pairs = (light: Kit, dark: Kit) => ({
+    text: [[B.black, B.white], [B.beach7, B.beach4], [B.beach6, "#8B8B84"], [light.c.dark, dark.c.base]],
+    box: [[light.c.light, B.beach9], [B.beach1, B.beach9], [B.beach3, B.beach7], [B.white, B.black], [B.beach2, B.beach10]],
+  });
+  const lightKit = from.mode === "light" ? a : z, darkKit = from.mode === "light" ? z : a;
+  const pr = pairs(lightKit, darkKit);
+  const swap = (list: string[][], v: string) => {
+    const hit = list.find(([l, d]) => (from.mode === "light" ? l : d) === v);
+    return hit ? (from.mode === "light" ? hit[1] : hit[0]) : null;
+  };
+  const one = (type: string, key: string, v: unknown): unknown => {
+    if (typeof v !== "string") return v;
+    if (type === "dots" && key === "palette" && v === from.colour) return colour;
+    const up = v.toUpperCase();
+    if (flip) {
+      if (key === "asset" && v.startsWith("tele/logo-")) return mode === "light" ? "tele/logo-black.png" : "tele/logo-white.png";
+      if (type === "apps" && key === "theme" && v !== "auto") return mode === "light" ? "black" : "white";
+      if (type !== "hero" && HEX.test(v)) {
+        if (type === "button" && key === "color") return up === a.btn ? z.btn : tone.get(up) ?? v;
+        if (type === "button" && key === "text_color") return up === a.btnInk ? z.btnInk : v;
+        if (type === "offer" && key === "accent") return mode === "dark" ? (up === B.black ? z.c.base : v) : (up === a.c.base ? B.black : v);
+        if (TEXT_KEYS.has(key)) { if (up === a.eyebrow && key === "eyebrow_color") return z.eyebrow; const s = swap(pr.text, up); if (s) return s; }
+        if (BOX_KEYS.has(key) && !(type === "offer" && key === "background" && up !== a.panel && up !== a.c.light && up !== B.beach9)) { const s = swap(pr.box, up); if (s) return s; }
+      }
+    }
+    return HEX.test(v) ? tone.get(up) ?? v : v;
+  };
+  const props = (type: string, p: Props): Props =>
+    Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Array.isArray(v) ? v.map((it) => (it && typeof it === "object" ? props(type, it as Props) : it)) : one(type, k, v)]));
+  const keep = design.settings;
+  return {
+    settings: { ...keep, ...settings(z, { content_width: keep.content_width, padding: keep.padding, radius: flip ? (mode === "light" ? 24 : 0) : keep.radius }) },
+    blocks: design.blocks.map((b) => ({ ...b, props: props(b.type, b.props) })),
+  };
+}

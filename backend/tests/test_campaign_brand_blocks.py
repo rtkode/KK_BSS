@@ -86,3 +86,28 @@ def test_columns_take_a_colour_per_card_and_badge():
     html = cr.render(d, subject="Hi").html
     assert "background:#A2F2EE;border-radius" in html
     assert "background:#55E0E0;color:#0F172A" in html
+
+
+def test_big_numbers_and_tags():
+    d = _design(
+        [
+            {
+                "type": "stats",
+                "props": {
+                    "stats": "200+ | destinations\n24/7 | support\n\n",
+                    "box_background": "#9FFC8E",
+                },
+            },
+            {
+                "type": "tags",
+                "props": {"tags": "France, Italy\nJapan,<b>", "pill_color": "#000000"},
+            },
+            {"type": "stats", "props": {"stats": ""}},
+        ]
+    )
+    page = cr.render(d, subject="Hi")
+    assert page.html.count('class="kk-col" width="50%"') == 2
+    assert "200+</div>" in page.html and "background:#9FFC8E" in page.html
+    assert page.html.count("border-radius:999px;background:#000000") == 4
+    assert "color:#FFFFFF" in page.html and "&lt;b&gt;" in page.html
+    assert "200+ destinations" in page.text and "France · Italy · Japan · <b>" in page.text

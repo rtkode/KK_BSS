@@ -4,7 +4,7 @@ import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowUp, Braces, CheckCircle2, ChevronDown, Code2, Columns3, Copy, Eye, EyeOff,
   GalleryHorizontalEnd, GripVertical, Heading, History, Image as ImageIcon, Images, Layers, LayoutTemplate, Minus, MonitorSmartphone, MoveVertical,
   Palette, PanelTop, PanelBottom, Plus, Redo2, Save, Send, Share2, Smartphone, Monitor, Sparkles, Tag, Trash2, Type, Undo2, Upload, Users2,
-  Video, XCircle, MousePointerClick, Clapperboard, ReceiptText, Grip, MessagesSquare, type LucideIcon,
+  Video, XCircle, MousePointerClick, Clapperboard, ReceiptText, Grip, MessagesSquare, Hash, Tags, type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -22,11 +22,12 @@ import {
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
+import { BRAND_PRESETS, TELE, TELE_COLOURS, brandBlocks, rebrand, teleKitOf, type TeleColour } from "./teleStarters";
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   header: PanelTop, hero: Sparkles, heading: Heading, text: Type, image: ImageIcon, button: MousePointerClick, columns: Columns3,
   offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom, motion: Clapperboard, summary: ReceiptText,
-  dots: Grip, chat: MessagesSquare, apps: Smartphone,
+  dots: Grip, chat: MessagesSquare, apps: Smartphone, stats: Hash, tags: Tags,
 };
 
 type Panel = "blocks" | "layers" | "style" | "images";
@@ -140,6 +141,12 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
     update({ ...design, blocks: [...blocks.slice(0, at), b, ...blocks.slice(at)] });
     setSelected(b.id);
   };
+  const insertMany = (list: Block[], index?: number) => {
+    if (!list.length) return;
+    const at = index ?? (sel ? blocks.indexOf(sel) + 1 : blocks.length);
+    update({ ...design, blocks: [...blocks.slice(0, at), ...list, ...blocks.slice(at)] });
+    setSelected(list[0]!.id);
+  };
   const move = (id: string, to: number) => {
     const from = blocks.findIndex((b) => b.id === id);
     if (from < 0) return;
@@ -239,9 +246,10 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
             ))}
           </div>
           <div className="max-h-[calc(100vh-14rem)] overflow-y-auto p-3">
-            {panel === "blocks" && <Palette_ disabled={!canEdit} onAdd={(type) => insert(block(type))} />}
+            {panel === "blocks" && <Palette_ disabled={!canEdit} onAdd={(type) => insert(block(type))} onPreset={(key) => insertMany(brandBlocks(key, design))} />}
             {panel === "layers" && <LayersPanel blocks={blocks} selected={selected} onSelect={setSelected} onMove={move} disabled={!canEdit} />}
             {panel === "style" && <StylePanel s={design.settings} onChange={setSettings} disabled={!canEdit}
+              brand={teleKitOf(design)} onBrand={(c, m) => update(rebrand(design, c, m))}
               onTheme={(th) => update({ settings: { ...design.settings, ...th.settings }, blocks: blocks.map((b) => (b.type === "hero" && !b.props.image_url ? { ...b, props: { ...b.props, background: th.hero[0], gradient: th.hero[1] } } : b)) })} />}
             {panel === "images" && <ImageLibrary disabled={!canEdit} onPick={(url) => {
               if (sel && ["image", "hero", "video"].includes(sel.type)) setProps(sel.id, { image_url: url });
@@ -252,7 +260,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
 
         {/* Canvas */}
         <Canvas design={design} device={device} selected={selected} onSelect={setSelected} canEdit={canEdit}
-          onDropNew={(type, i) => insert(block(type), i)} onMove={move} onRemove={remove} onDup={dup}
+          onDropNew={(type, i) => insert(block(type), i)} onDropPreset={(key, i) => insertMany(brandBlocks(key, design), i)} onMove={move} onRemove={remove} onDup={dup}
           brandName={tpl.tenant_name} logoUrl={tpl.logo_url ? absolute(tpl.logo_url) : null} logoDarkUrl={tpl.logo_dark_url ? absolute(tpl.logo_dark_url) : null} />
 
         {/* Right: the selected block's settings */}
@@ -310,7 +318,7 @@ function IconBtn({ label, onClick, disabled, active, children }: { label: string
 
 /* ── Left panels ── */
 
-function Palette_({ onAdd, disabled }: { onAdd: (t: BlockType) => void; disabled: boolean }) {
+function Palette_({ onAdd, onPreset, disabled }: { onAdd: (t: BlockType) => void; onPreset: (key: string) => void; disabled: boolean }) {
   const t = useT();
   return (
     <div className="space-y-4">
@@ -330,6 +338,14 @@ function Palette_({ onAdd, disabled }: { onAdd: (t: BlockType) => void; disabled
                 </button>
               );
             })}
+            {g.key === "brand" && BRAND_PRESETS.map(({ key }) => (
+              <button key={key} type="button" disabled={disabled} draggable={!disabled} onClick={() => onPreset(key)}
+                onDragStart={(e) => { e.dataTransfer.setData("text/kk-preset", key); e.dataTransfer.effectAllowed = "copy"; }}
+                className="group flex cursor-grab flex-col items-center gap-1 rounded-xl border border-slate-200 bg-slate-50/60 px-2 py-2.5 text-center text-xs font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-brand/40 hover:bg-white hover:shadow-md active:cursor-grabbing disabled:opacity-40">
+                <Sparkles className="size-5 text-slate-500 group-hover:text-brand" />
+                {t(`campaigns.brandPreset.${key}`)}
+              </button>
+            ))}
           </div>
         </div>
       ))}
@@ -367,10 +383,32 @@ function LayersPanel({ blocks, selected, onSelect, onMove, disabled }: { blocks:
 
 const label = (b: Block) => (String(b.props.title ?? b.props.text ?? b.props.label ?? "").split("\n")[0] ?? "").replace(/[*[\]]/g, "").slice(0, 40);
 
-function StylePanel({ s, onChange, onTheme, disabled }: { s: DesignSettings; onChange: (s: Partial<DesignSettings>) => void; onTheme: (th: (typeof THEMES)[number]) => void; disabled: boolean }) {
+function StylePanel({ s, onChange, onTheme, brand, onBrand, disabled }: {
+  s: DesignSettings; onChange: (s: Partial<DesignSettings>) => void; onTheme: (th: (typeof THEMES)[number]) => void;
+  brand: { colour: TeleColour; mode: "light" | "dark" }; onBrand: (c: TeleColour, m: "light" | "dark") => void; disabled: boolean;
+}) {
   const t = useT();
   return (
     <fieldset disabled={disabled} className="space-y-4">
+      <div data-tour="designer-brand-colours">
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t("campaigns.designer.brandColours")}</div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {TELE_COLOURS.map((c) => (
+            <button key={c} type="button" title={t(`campaigns.teleColour.${c}`)} onClick={() => onBrand(c, brand.mode)}
+              className={cx("h-10 rounded-lg ring-1 ring-slate-200 transition hover:scale-105", brand.colour === c && "ring-2 ring-slate-900 ring-offset-2")}
+              style={{ background: `linear-gradient(135deg, ${TELE[c].light}, ${TELE[c].base} 55%, ${TELE[c].dark})` }} />
+          ))}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-0.5">
+          {(["light", "dark"] as const).map((m) => (
+            <button key={m} type="button" onClick={() => onBrand(brand.colour, m)}
+              className={cx("rounded-md py-1.5 text-xs font-medium", brand.mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}>
+              {t(`campaigns.designer.mode_${m}`)}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[11px] leading-snug text-slate-500">{t("campaigns.designer.brandColoursHint")}</p>
+      </div>
       <div>
         <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t("campaigns.designer.themes")}</div>
         <div className="grid grid-cols-4 gap-1.5">
@@ -475,9 +513,9 @@ const absolute = (url: string) => (url.startsWith("/") ? `${window.location.orig
 
 /* ── Canvas ── */
 
-function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove, onRemove, onDup, brandName, logoUrl, logoDarkUrl }: {
+function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onDropPreset, onMove, onRemove, onDup, brandName, logoUrl, logoDarkUrl }: {
   design: Design; device: Device; selected: string | null; onSelect: (id: string | null) => void; canEdit: boolean;
-  onDropNew: (t: BlockType, index: number) => void; onMove: (id: string, to: number) => void; onRemove: (id: string) => void; onDup: (id: string) => void;
+  onDropNew: (t: BlockType, index: number) => void; onDropPreset: (key: string, index: number) => void; onMove: (id: string, to: number) => void; onRemove: (id: string) => void; onDup: (id: string) => void;
   brandName: string; logoUrl: string | null; logoDarkUrl: string | null;
 }) {
   const t = useT();
@@ -497,7 +535,9 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove
     if (!drop || !canEdit) return;
     const type = e.dataTransfer.getData("text/kk-new") as BlockType;
     const id = e.dataTransfer.getData("text/kk-move");
+    const preset = e.dataTransfer.getData("text/kk-preset");
     if (type) onDropNew(type, drop.index);
+    else if (preset) onDropPreset(preset, drop.index);
     else if (id) onMove(id, drop.index);
     setDrop(null);
   };
@@ -665,6 +705,12 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
     case "chat": plain("messages", 2000, true);
       fields.push(f("chatHint", <p className="text-xs text-slate-500">{t("campaigns.designer.chatHint")}</p>));
       color("left_color"); color("left_text_color"); color("right_color"); color("right_text_color"); range("size", 22, 14, 36); range("radius", 22, 0, 40); color("background"); break;
+    case "stats": plain("stats", 600, true);
+      fields.push(f("statsHint", <p className="text-xs text-slate-500">{t("campaigns.designer.statsHint")}</p>));
+      range("size", 44, 20, 80); color("number_color"); color("label_color"); color("box_background"); range("radius", 20, 0, 40); color("background"); alignF("left"); break;
+    case "tags": plain("tags", 600, true);
+      fields.push(f("tagsHint", <p className="text-xs text-slate-500">{t("campaigns.designer.tagsHint")}</p>));
+      color("pill_color"); color("pill_text_color"); color("pill_border"); range("size", 14, 11, 22); color("background"); alignF("left"); break;
     case "apps":
       toggle("show_app_store", true); if (p.show_app_store !== false) url("app_store_url");
       toggle("show_play_store", true); if (p.show_play_store !== false) url("play_store_url");

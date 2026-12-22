@@ -10790,7 +10790,13 @@
       "untilHint": "Déjalo vacío para no mostrar cuenta atrás. El reloj muestra el tiempo que queda al abrir el correo.",
       "summaryHint": "Una línea por fila, etiqueta y valor separados por una barra: Europa 10 GB | 19,00 €",
       "chatHint": "Un mensaje por línea. Empieza con > para la respuesta del lector (a la derecha). Una línea con solo ... muestra que alguien escribe.",
-      "yourImages": "Tus imágenes"
+      "yourImages": "Tus imágenes",
+      "brandColours": "Colores de Tele.com",
+      "brandColoursHint": "Cambia todo el correo a este color de marca, claro u oscuro, con las fuentes de la marca. Los otros colores de marca que pusiste a propósito se mantienen.",
+      "mode_light": "Claro",
+      "mode_dark": "Oscuro",
+      "statsHint": "Uno por línea: número | texto, como 200+ | destinos. Hasta 4.",
+      "tagsHint": "Uno por línea o separados por comas."
     },
     "block": {
       "header": "Logo",
@@ -10811,7 +10817,9 @@
       "summary": "Resumen del pedido",
       "dots": "Dibujo de puntos",
       "chat": "Burbujas de chat",
-      "apps": "Insignias de tiendas de apps"
+      "apps": "Insignias de tiendas de apps",
+      "stats": "Números grandes",
+      "tags": "Etiquetas"
     },
     "prop": {
       "use_logo": "Usar el logo de la cuenta",
@@ -10920,7 +10928,14 @@
       "theme": "Color de la insignia",
       "badge_auto": "Según el fondo",
       "badge_black": "Negro",
-      "badge_white": "Blanco"
+      "badge_white": "Blanco",
+      "stats": "Números",
+      "number_color": "Color del número",
+      "label_color": "Color del texto",
+      "tags": "Etiquetas",
+      "pill_color": "Color de la etiqueta",
+      "pill_text_color": "Color del texto de la etiqueta",
+      "pill_border": "Borde de la etiqueta"
     },
     "style": {
       "background": "Fondo de la página",
@@ -11473,6 +11488,28 @@
         "black": "Negro",
         "white": "Blanco"
       }
+    },
+    "teleColour": {
+      "green": "Verde",
+      "pink": "Rosa",
+      "brown": "Marrón",
+      "blue": "Azul",
+      "red": "Rojo"
+    },
+    "brandPreset": {
+      "logo": "Logo de marca",
+      "picture": "Imagen de marca",
+      "panel": "Panel de color",
+      "headline": "Titular",
+      "cards": "Tarjetas de pasos",
+      "plans": "Tarjetas de planes",
+      "code": "Código de oferta",
+      "receipt": "Recibo del plan",
+      "numbers": "Números grandes",
+      "countries": "Etiquetas de países",
+      "bands": "Franjas de color",
+      "stores": "Insignias de apps",
+      "footer": "Pie de marca"
     }
   },
   "service": {

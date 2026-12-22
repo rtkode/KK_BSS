@@ -10510,7 +10510,13 @@
       "untilHint": "Leave empty for no countdown. The clock shows the time left when the email is opened.",
       "summaryHint": "One line each, label and value split by a bar: Europe 10 GB | €19.00",
       "chatHint": "One message per line. Start a line with > for the reader's own reply (right side). A line with only ... shows someone typing.",
-      "yourImages": "Your images"
+      "yourImages": "Your images",
+      "brandColours": "Tele.com colours",
+      "brandColoursHint": "Switches the whole email to this brand colour, light or dark, with the brand fonts. Other brand colours you placed on purpose stay.",
+      "mode_light": "Light",
+      "mode_dark": "Dark",
+      "statsHint": "One per line: number | words, like 200+ | destinations. Up to 4.",
+      "tagsHint": "One per line or separated by commas."
     },
     "block": {
       "header": "Logo",
@@ -10531,7 +10537,9 @@
       "summary": "Order summary",
       "dots": "Dot picture",
       "chat": "Chat bubbles",
-      "apps": "App store badges"
+      "apps": "App store badges",
+      "stats": "Big numbers",
+      "tags": "Tags"
     },
     "prop": {
       "use_logo": "Use the account logo",
@@ -10640,7 +10648,14 @@
       "theme": "Badge colour",
       "badge_auto": "Fits the background",
       "badge_black": "Black",
-      "badge_white": "White"
+      "badge_white": "White",
+      "stats": "Numbers",
+      "number_color": "Number colour",
+      "label_color": "Words colour",
+      "tags": "Tags",
+      "pill_color": "Tag colour",
+      "pill_text_color": "Tag text colour",
+      "pill_border": "Tag border"
     },
     "style": {
       "background": "Page background",
@@ -11193,6 +11208,28 @@
         "black": "Black",
         "white": "White"
       }
+    },
+    "teleColour": {
+      "green": "Green",
+      "pink": "Pink",
+      "brown": "Brown",
+      "blue": "Blue",
+      "red": "Red"
+    },
+    "brandPreset": {
+      "logo": "Brand logo",
+      "picture": "Brand picture",
+      "panel": "Colour panel",
+      "headline": "Headline",
+      "cards": "Step cards",
+      "plans": "Plan cards",
+      "code": "Offer code",
+      "receipt": "Plan receipt",
+      "numbers": "Big numbers",
+      "countries": "Country tags",
+      "bands": "Colour bands",
+      "stores": "App badges",
+      "footer": "Brand footer"
     }
   },
   "service": {

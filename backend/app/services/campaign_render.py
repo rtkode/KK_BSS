@@ -236,6 +236,8 @@ class Block(BaseModel):
         "dots",
         "chat",
         "apps",
+        "stats",
+        "tags",
     ]
     props: dict[str, Any] = Field(default_factory=dict)
 
@@ -1104,6 +1106,69 @@ def _dots(p: dict[str, Any], ctx: Ctx) -> str:
     )
 
 
+def _stats(p: dict[str, Any], ctx: Ctx) -> str:
+    """Big numbers side by side ("200+ | destinations" per line), in boxes when a box colour
+    is set."""
+    rows = summary_rows(p.get("stats"), 4)
+    if not rows:
+        return ""
+    width = int(100 / len(rows))
+    gap = 12
+    size = _n(p, "size", 44, 20, 80)
+    box = _c(p, "box_background", None)
+    radius = _n(p, "radius", 20, 0, 40)
+    number = _c(p, "number_color", None) or ctx.st.heading_color
+    label = _c(p, "label_color", None) or ctx.st.text_color
+    align = _align(p, "left")
+    cells = []
+    for value, words in rows:
+        inner = (
+            f'<div style="font-family:{ctx.heading_font};font-size:{size}px;line-height:1.05;'
+            f"font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;"
+            f'color:{number}">{html.escape(value)}</div>'
+        )
+        if words:
+            inner += (
+                f'<div style="font-family:{ctx.font};font-size:14px;line-height:1.4;'
+                f'color:{label};margin-top:6px">{html.escape(words)}</div>'
+            )
+        style = f"background:{box};border-radius:{radius}px;padding:18px 16px;" if box else ""
+        cells.append(
+            f'<td class="kk-col" width="{width}%" valign="top" style="padding:0 {gap // 2}px">'
+            f'<div style="{style}text-align:{align}">{inner}</div></td>'
+        )
+    table = (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="margin:0 -{gap // 2}px;width:calc(100% + {gap}px)"><tr>{"".join(cells)}</tr></table>'
+    )
+    return _wrap(table, p, ctx, pad=(12, 12))
+
+
+def tag_list(value: object, limit: int = 24) -> list[str]:
+    """Tags, one per line or separated by commas."""
+    parts = re.split(r"[\n,]", str(value or ""))
+    return [x.strip()[:40] for x in parts if x.strip()][:limit]
+
+
+def _tags(p: dict[str, Any], ctx: Ctx) -> str:
+    """Pill tags in a row (countries, plan perks...)."""
+    tags = tag_list(p.get("tags"))
+    if not tags:
+        return ""
+    bg = _c(p, "pill_color", None) or ctx.st.button_color
+    ink = _c(p, "pill_text_color", None) or _on(bg)
+    border = _c(p, "pill_border", None)
+    size = _n(p, "size", 14, 11, 22)
+    edge = f"border:1px solid {border};" if border else ""
+    pills = "".join(
+        f'<span style="display:inline-block;margin:0 6px 8px 0;padding:{size // 2}px {size}px;'
+        f"border-radius:999px;background:{bg};{edge}color:{ink};font-family:{ctx.font};"
+        f'font-size:{size}px;font-weight:600;line-height:1.2">{html.escape(t)}</span>'
+        for t in tags
+    )
+    return _wrap(f'<div style="text-align:{_align(p, "left")}">{pills}</div>', p, ctx, pad=(10, 6))
+
+
 STORE_BADGES = (
     ("app_store", "app-store", 124, "Download on the App Store"),
     ("play_store", "google-play", 138, "Get it on Google Play"),
@@ -1206,6 +1271,8 @@ RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
     "dots": _dots,
     "chat": _chat,
     "apps": _apps,
+    "stats": _stats,
+    "tags": _tags,
 }
 
 
@@ -1361,6 +1428,10 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
                 out.append(f"{strip(label)}: {strip(val)}" if val else strip(label))
         elif b.type == "chat":
             out += [("> " if mine else "") + strip(w) for mine, w in chat_lines(p.get("messages"))]
+        elif b.type == "stats":
+            out += [f"{v} {w}".strip() for v, w in summary_rows(p.get("stats"), 4)]
+        elif b.type == "tags":
+            out.append(" · ".join(tag_list(p.get("tags"))))
         elif b.type == "apps":
             for key, _, _, alt in STORE_BADGES:
                 if p.get(f"show_{key}", True) is not False and p.get(f"{key}_url"):

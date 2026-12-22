@@ -6,7 +6,7 @@
 
 export type BlockType =
   | "header" | "hero" | "heading" | "text" | "image" | "button" | "columns" | "offer"
-  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion" | "summary" | "dots" | "chat" | "apps";
+  | "divider" | "spacer" | "social" | "video" | "html" | "footer" | "motion" | "summary" | "dots" | "chat" | "apps" | "stats" | "tags";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Props = Record<string, any>;
@@ -492,6 +492,30 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (!rows.length) return wrap(placeholder("chat"), p, ctx, [16, 12]);
     return wrap(rows.join(""), p, ctx, [16, 12]);
   },
+  stats(p, ctx) {
+    const rows = summaryRows(p.stats, 4);
+    if (!rows.length) return wrap(placeholder("stats"), p, ctx);
+    const width = Math.trunc(100 / rows.length);
+    const size = num(p, "size", 44, 20, 80), box = col(p, "box_background"), radius = num(p, "radius", 20, 0, 40);
+    const number = col(p, "number_color") ?? ctx.st.heading_color, label = col(p, "label_color") ?? ctx.st.text_color;
+    const al = align(p, "left");
+    const cells = rows.map(([value, words]) => {
+      let inner = `<div style="font-family:${ctx.headingFont};font-size:${size}px;line-height:1.05;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${number}">${esc(value)}</div>`;
+      if (words) inner += `<div style="font-family:${ctx.font};font-size:14px;line-height:1.4;color:${label};margin-top:6px">${esc(words)}</div>`;
+      const style = box ? `background:${box};border-radius:${radius}px;padding:18px 16px;` : "";
+      return `<td class="kk-col" width="${width}%" valign="top" style="padding:0 6px"><div style="${style}text-align:${al}">${inner}</div></td>`;
+    });
+    return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -6px;width:calc(100% + 12px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [12, 12]);
+  },
+  tags(p, ctx) {
+    const tags = tagList(p.tags);
+    if (!tags.length) return wrap(placeholder("tags"), p, ctx);
+    const bg = col(p, "pill_color") ?? ctx.st.button_color, ink = col(p, "pill_text_color") ?? onColor(bg);
+    const border = col(p, "pill_border"), size = num(p, "size", 14, 11, 22);
+    const edge = border ? `border:1px solid ${border};` : "";
+    const pills = tags.map((t) => `<span style="display:inline-block;margin:0 6px 8px 0;padding:${Math.trunc(size / 2)}px ${size}px;border-radius:999px;background:${bg};${edge}color:${ink};font-family:${ctx.font};font-size:${size}px;font-weight:600;line-height:1.2">${esc(t)}</span>`).join("");
+    return wrap(`<div style="text-align:${align(p, "left")}">${pills}</div>`, p, ctx, [10, 6]);
+  },
   apps(p, ctx) {
     let theme = BADGE_THEMES.includes(p.theme as never) ? String(p.theme) : "auto";
     if (theme === "auto") theme = lum(col(p, "background") ?? ctx.st.content_background) < 128 ? "white" : "black";
@@ -531,6 +555,10 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
 };
 
 /** Lines "Label | Value" as pairs (campaign_render.summary_rows). */
+/** Tags, one per line or separated by commas. Mirrors tag_list() on the server. */
+export const tagList = (v: unknown, limit = 24): string[] =>
+  String(v ?? "").split(/[\n,]/).map((x) => x.trim().slice(0, 40)).filter(Boolean).slice(0, limit);
+
 export function summaryRows(v: unknown, limit = 20): [string, string][] {
   return String(v ?? "").split("\n").slice(0, limit).filter((l) => l.trim()).map((l) => {
     const i = l.indexOf("|");
