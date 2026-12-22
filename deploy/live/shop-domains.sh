@@ -45,7 +45,9 @@ if [ "$api_code" != 421 ]; then
 fi
 
 echo "==> Finding the live nginx file for the admin app ($LIVE_WEB_DIR)"
-OLD="$(remote "sudo grep -l '$LIVE_WEB_DIR' /etc/nginx/conf.d/*.conf 2>/dev/null | head -1" || true)"
+# Not the files https.sh and shop-https.sh make: they serve the same folder on named domains.
+OLD="$(remote "sudo grep -l '$LIVE_WEB_DIR' /etc/nginx/conf.d/*.conf 2>/dev/null \
+  | grep -vE '/kkbss-(domains|shops)\.conf\$' | head -1" || true)"
 [ -n "$OLD" ] || { echo "No file in /etc/nginx/conf.d serves $LIVE_WEB_DIR; nothing changed." >&2; exit 1; }
 echo "    $OLD"
 # Keep the server's own upload size limit.
