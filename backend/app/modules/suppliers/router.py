@@ -127,7 +127,12 @@ def _phone(v: str | None) -> str | None:
 
 
 def _host(url: str | None) -> str:
-    return (urlsplit(url or "").netloc or "").lower()
+    u = urlsplit(url or "")
+    return f"{u.scheme}://{u.netloc}".lower()
+
+
+def _env_names(c: Any) -> set[str]:
+    return {n for n in (c.username_env, c.secret_env, c.private_key_env) if n}
 
 
 def _url(v: str | None, pattern: re.Pattern[str] = URL) -> str | None:
@@ -1098,6 +1103,18 @@ def save_connections(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 [f"{f.name}: enter the password or key again, the address has changed."],
             )
+        # The same for credentials kept in the server's .env, which are named here, not entered.
+        named = _env_names(f)
+        if (
+            named
+            and (moved or not named <= _env_names(c))
+            and "suppliers.secrets" not in ctx.permissions
+        ):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                [f"{f.name}: only someone who may see supplier secrets can choose which "
+                 "credentials go to which address."],
+            )  # fmt: skip
         for k in ("name", "purpose", "environment", "protocol", "base_url", "api_version",
                   "docs_url", "auth_type", "username", "header_name", "token_url", "scope",
                   "callback_url", "their_ips", "timeout_seconds", "is_active",

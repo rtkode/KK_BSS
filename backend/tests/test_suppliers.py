@@ -14,7 +14,14 @@ from sqlalchemy import create_engine, text
 
 from app.core.instance import DatabaseConfig
 from app.main import create_app
-from tests.conftest import Session, complete_first_login, db_config, make_settings, reset_database
+from tests.conftest import (
+    Session,
+    complete_first_login,
+    db_config,
+    make_settings,
+    reset_database,
+    sign_in_new_user,
+)
 from tests.test_network import partner_with_admin
 
 API = "/api/v1/suppliers"
@@ -55,6 +62,7 @@ def test_menu_has_suppliers(admin: Session) -> None:
         "/inventory",
         "/suppliers/rates",
         "/suppliers/api-console",
+        "/suppliers/cdr",
     ]
 
 
@@ -315,3 +323,40 @@ def test_legacy_preview_then_import(legacy_admin: Session) -> None:
     assert sorted(c["country_iso2"] for c in s["coverage"]) == ["DE", "ES", "FR"]
     third = admin.post(f"{API}/legacy/import", params={"apply": "true"}).json()
     assert third["updated"] == [] and set(third["unchanged"]) == {"PCCW Global", "Telna"}
+
+
+def test_saved_credentials_never_follow_a_new_address(admin: Session) -> None:
+    """Someone who may set up suppliers but not see their secrets can't have a saved password, or
+    one kept in the server's .env, sent to a server of their own."""
+    sid = _new(admin)["id"]
+    url = f"{API}/{sid}/connections"
+    cid = admin.put(url, json={"connections": [_connection()]}).json()["connections"][0]["id"]
+    role = admin.post(
+        "/api/v1/roles",
+        json={"name": "Setup only", "permissions": ["suppliers.view", "suppliers.manage"]},
+    )
+    assert role.status_code == 201, role.text
+    r = admin.post(
+        "/api/v1/users",
+        json={"email": "setup@example.com", "full_name": "Pat", "role_ids": [role.json()["id"]]},
+    )
+    assert r.status_code == 201, r.text
+    pat = sign_in_new_user(admin.client, "setup@example.com", r.json()["temporary_password"])
+
+    def save(s: Session, **changes: Any) -> int:
+        form = _connection(id=cid, secret=None, callback_secret=None) | changes
+        return int(s.put(url, json={"connections": [form]}).status_code)
+
+    mine = "https://pat.example.net/v2"
+    assert save(pat, name="Renamed") == 200  # same address: the saved password stays
+    assert save(pat, base_url=mine) == 422
+    assert save(pat, token_url="https://pat.example.net/token") == 422
+    assert save(pat, base_url="http://api.globetel.example.com/v2") == 422  # no longer encrypted
+    assert save(pat, base_url=mine, secret="my-own-password-1234") == 200
+    # Credentials in .env are only named here: naming them is for people who may see secrets.
+    assert save(pat, secret_env="GLOBETEL_SECRET") == 422
+    assert save(pat, id=None, base_url=mine, secret_env="GLOBETEL_SECRET") == 422
+    assert save(admin, secret_env="GLOBETEL_SECRET") == 200
+    assert save(pat, secret_env="GLOBETEL_SECRET", name="Renamed again") == 200
+    assert save(pat, secret_env="GLOBETEL_SECRET", base_url=mine) == 422
+    assert save(admin, secret_env="GLOBETEL_SECRET", base_url=mine) == 200
