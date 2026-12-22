@@ -10,6 +10,9 @@
 - POST /c/u/{token}/again      subscribe again
 - GET  /c/m.gif?fx=...         an animated banner (campaign_motion), addressed by its settings
 - GET  /c/d.png?s=...          a dot illustration (campaign_dots), addressed by its settings
+- GET  /c/k?c=CODE           the page behind the copy icon beside a promo code: copies the code
+- GET  /c/k.js               that page's script
+- GET  /c/k.png?c=EA580C     the copy icon, in a colour
 - GET  /c/b/{brand}/{file}     a picture that ships with a ready-made template
 - GET  /c/f/{file}             a brand font file (Tele Display), for emails and the web view
 """
@@ -24,6 +27,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from pydantic import ValidationError
 
 from app.core.deps import DbDep, SettingsDep, client_ip
+from app.core.i18n import DEFAULT_LANGUAGE, normalize
 from app.core.ratelimit import RateLimiter
 from app.models import (
     Campaign,
@@ -33,6 +37,7 @@ from app.models import (
     CampaignUnsubscribe,
 )
 from app.models.base import utcnow
+from app.services import campaign_copy as copying
 from app.services import campaign_dots as dots
 from app.services import campaign_motion as motion
 from app.services import campaign_render as cr
@@ -95,6 +100,62 @@ def dot_picture(request: Request, settings: SettingsDep) -> Response:
         path,
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
+
+@router.get("/k.png")
+def copy_icon(request: Request, settings: SettingsDep) -> Response:
+    try:
+        spec = copying.IconSpec.model_validate(dict(request.query_params))
+    except ValidationError:
+        return Response(GIF, media_type="image/gif", status_code=422)
+    cache = settings.instance_dir / "copy-icon"
+    path = copying.cached(cache, spec)
+    if path is None:
+        if not (_MAKE_PER_IP.allow(client_ip(request) or "-") and _MAKE_ALL.allow("all")):
+            return Response(GIF, media_type="image/gif", status_code=429, headers=NO_CACHE)
+        path = copying.make(cache, spec)
+    return FileResponse(
+        path,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
+
+@router.get("/k.js")
+def copy_script() -> Response:
+    return Response(
+        copying.SCRIPT,
+        media_type="text/javascript",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.get("/k", response_class=HTMLResponse)
+def copy_page(c: str = "", a: str = "", l: str = "en") -> HTMLResponse:  # noqa: E741
+    """Copies the promo code of an email. Only a code's own characters are shown."""
+    tx = svc.texts(normalize(l) or DEFAULT_LANGUAGE)
+    code = c.strip()
+    if not copying.CODE.fullmatch(code):
+        return HTMLResponse(_page("", tx["page_unknown"], ""), status_code=404)
+    color = f"#{a}" if copying.COLOR.fullmatch(a) else "#2563EB"
+    form = (
+        '<div style="font-size:26px;font-weight:700;letter-spacing:3px;overflow-wrap:anywhere;'
+        f'border:2px dashed {color};border-radius:12px;padding:16px;margin:0 0 20px">{code}</div>'
+        f'<button id="copy" type="button" style="color:{cr._on(color)}" data-code="{code}" '
+        f'data-done="{html.escape(tx["copy_done"], quote=True)}">{html.escape(tx["copy"])}</button>'
+        f'<p id="said" role="status" hidden style="margin:16px 0 0">'
+        f"{html.escape(tx['copy_said'])}</p>"
+        '<script src="k.js"></script>'
+    )
+    return HTMLResponse(
+        _page(tx["copy_title"], tx["copy_help"], form, color),
+        headers={
+            **NO_CACHE,
+            "X-Robots-Tag": "noindex",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; "
+            "style-src 'unsafe-inline'; frame-ancestors 'none'",
+        },
     )
 
 

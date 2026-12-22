@@ -293,6 +293,14 @@ export function assetUrl(p: Props, ctx: { assetBase: string }): string {
   return ASSET_NAME.test(name) ? `${ctx.assetBase.replace(/\/$/, "")}/api/v1/c/b/${name}` : "";
 }
 
+/** The copy icon after a promo code (campaign_render._copy_icon). In the sent email it links to a
+ *  page that copies the code; here it is only drawn. */
+function copyIcon(code: string, color: string, ctx: Ctx): string {
+  const plain = code.trim().replace(/\{\{\s*[a-zA-Z_][a-zA-Z0-9_.]*\s*(?:\|[^}]*)?\}\}/g, "x");
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(plain)) return "";
+  return `<span style="display:inline-block;padding:4px 0 4px 10px;vertical-align:middle;line-height:0;letter-spacing:0"><img src="${ctx.assetBase.replace(/\/$/, "")}/api/v1/c/k.png?c=${color.slice(1)}" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0"></span>`;
+}
+
 const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
   header(p, ctx) {
     const a = align(p, "center");
@@ -406,6 +414,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -7px;width:calc(100% + 14px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [10, 10]);
   },
   offer(p, ctx) {
+    const icon = copyIcon(str(p, "code", "", 40), col(p, "accent") ?? "#EA580C", ctx);
     const bg = col(p, "background") ?? "#FFF7ED";
     const accent = col(p, "accent") ?? "#EA580C";
     const c = onColor(bg);
@@ -413,9 +422,9 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (p.eyebrow) parts.push(`<div style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:${accent}">${esc(str(p, "eyebrow", "", 60))}</div>`);
     if (p.title) parts.push(`<div style="font-family:${ctx.headingFont};font-size:${num(p, "title_size", 30, 16, 60)}px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${c};margin:6px 0">${inline(str(p, "title", "", 120), ctx)}</div>`);
     if (p.text) parts.push(`<div style="font-size:15px;line-height:1.5;color:${c};opacity:.85;margin-bottom:14px">${inline(str(p, "text", "", 400), ctx)}</div>`);
-    if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${esc(str(p, "code", "", 40))}</div>`);
-    else if (p.code && p.code_style === "soft") parts.push(`<div${animClass(p)} style="display:inline-block;border-radius:8px;padding:12px 24px;font-family:${ctx.font};font-size:18px;font-weight:600;letter-spacing:3px;color:${accent};background:${accent}14">${esc(str(p, "code", "", 40))}</div>`);
-    else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${esc(str(p, "code", "", 40))}</div>`);
+    if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${esc(str(p, "code", "", 40))}${icon}</div>`);
+    else if (p.code && p.code_style === "soft") parts.push(`<div${animClass(p)} style="display:inline-block;border-radius:8px;padding:12px 24px;font-family:${ctx.font};font-size:18px;font-weight:600;letter-spacing:3px;color:${accent};background:${accent}14">${esc(str(p, "code", "", 40))}${icon}</div>`);
+    else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${esc(str(p, "code", "", 40))}${icon}</div>`);
     if (p.expires) parts.push(`<div style="font-size:12px;color:${c};opacity:.7;margin-top:10px">${esc(str(p, "expires", "", 120))}</div>`);
     if (p.button_label && p.button_url) parts.push('<div style="height:14px"></div>' + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: num(p, "button_radius", 999, 0, 999), align: "center" }));
     const radius = num(p, "radius", 16, 0, 40);
