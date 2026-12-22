@@ -26,7 +26,6 @@ from datetime import datetime
 from email.message import EmailMessage, MIMEPart
 from email.utils import formataddr, formatdate, make_msgid
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import segno
 from sqlalchemy import select
@@ -61,7 +60,7 @@ from app.services.mail_render import (
     has_code_box,
     render,
 )
-from app.services.media import CONTENT_TYPES, media_path
+from app.services.media import CONTENT_TYPES, media_path, picture_base
 from app.services.tenancy import ancestor_ids
 
 log = logging.getLogger(__name__)
@@ -221,17 +220,18 @@ def render_for(
     layout = localize_layout(layout or layout_for(db, tenant_id)[0], language)
     wording = wording or wording_for(db, tenant_id, key, language)
     b = db.get(Branding, tenant_id)
+    site = picture_base(base_url(db, settings, tenant_id, ""), settings.public_base_url)
     logo: tuple[bytes, str] | None = None
     logo_src = logo_url
     if logo_url is None and b is not None and b.logo_file:
-        hosted = hosted_media_url(settings, b.logo_file)
+        hosted = hosted_media_url(settings, b.logo_file, site)
         path = media_path(settings, b.logo_file)
         if hosted is not None and path is not None:
             # Linked from the site, so mail apps show it in the message and never list it as
             # an attachment.
             logo_src = hosted
         elif path is not None:
-            # No public https address to link to: carry it inside the message instead.
+            # The app has no public address (a computer): carry it inside the message instead.
             logo = (path.read_bytes(), CONTENT_TYPES[path.suffix.lstrip(".")].split("/")[1])
             logo_src = "cid:logo"
     brand = brand_for(db, tenant_id, logo_src=logo_src)
@@ -248,7 +248,8 @@ def render_for(
     if has_code_box(wording.body):
         lock = LOCK_PNG.read_bytes()
         lock_src = ("data:image/png;base64," + base64.b64encode(lock).decode()
-                    if logo_url is not None else "cid:lock")  # fmt: skip
+                    if logo_url is not None
+                    else f"{site}/api/v1/c/b/mail/lock.png" if site else "cid:lock")  # fmt: skip
     subject, html_body, text = render(
         layout,
         brand,
@@ -263,18 +264,12 @@ def render_for(
     return Rendered(subject, html_body, text, logo, qr, lock)
 
 
-def hosted_media_url(settings: Settings, name: str) -> str | None:
-    """The public https address of an uploaded picture, for linking from emails; None when the
-    site has no public https address (PUBLIC_BASE_URL) that mail apps could load it from."""
-    base = (settings.public_base_url or "").strip().rstrip("/")
-    host = urlsplit(base).hostname or ""
-    if (
-        not base.startswith("https://")
-        or host in ("localhost", "127.0.0.1")
-        or host.endswith(".local")
-    ):
-        return None
-    return f"{base}/api/v1/media/{name}"
+def hosted_media_url(settings: Settings, name: str, site: str | None = None) -> str | None:
+    """The public address of an uploaded picture, for linking from emails (shown in the message,
+    never listed as an attachment); None when the app has no public address mail apps could load
+    it from (running on a computer). https wins over http."""
+    base = picture_base(site, settings.public_base_url)
+    return f"{base}/api/v1/media/{name}" if base else None
 
 
 def qr_png(data: str) -> bytes:

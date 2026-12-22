@@ -328,9 +328,14 @@ def test_logo_is_linked_when_the_site_has_a_public_address() -> None:
     def s(url: str | None) -> Settings:
         return Settings.model_construct(public_base_url=url)
 
-    # Linked (shown in the message, never listed as an attachment) from a public https site.
+    # Linked (shown in the message, never listed as an attachment) from a public site.
     url = hosted_media_url(s("https://admin.example.com/"), "abc.png")
     assert url == "https://admin.example.com/api/v1/media/abc.png"
-    # Otherwise the logo travels inside the message.
-    for base in (None, "http://admin.example.com", "https://localhost:8080"):
+    url = hosted_media_url(s("http://admin.example.com"), "abc.png")
+    assert url == "http://admin.example.com/api/v1/media/abc.png"
+    # The account's own https site wins over an http PUBLIC_BASE_URL.
+    url = hosted_media_url(s("http://32.236.117.243"), "abc.png", "https://telkolab.orexplay.com")
+    assert url == "https://telkolab.orexplay.com/api/v1/media/abc.png"
+    # Only the app on a computer (no public address) carries the logo inside the message.
+    for base in (None, "https://localhost:8080", "http://127.0.0.1:8000"):
         assert hosted_media_url(s(base), "abc.png") is None

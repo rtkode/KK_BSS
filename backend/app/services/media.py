@@ -10,10 +10,12 @@ name or the browser's claimed content type.
 from __future__ import annotations
 
 import io
+import ipaddress
 import os
 import re
 import secrets
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app.core.config import Settings
 
@@ -120,3 +122,29 @@ def media_path(settings: Settings, name: str) -> Path | None:
 def media_url(name: str | None) -> str | None:
     """Where the browser loads a saved image from (None when there is none)."""
     return f"/api/v1/media/{name}" if name else None
+
+
+def public_site(url: str | None) -> bool:
+    """True when mail apps on the internet can load pictures from this address: http(s) on a
+    public host name or address, not this computer (localhost) or a private network."""
+    parts = urlsplit((url or "").strip())
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https") or not host or host == "localhost":
+        return False
+    if host.endswith((".local", ".localhost", ".internal")) or "." not in host:
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return True
+    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved)
+
+
+def picture_base(*candidates: str | None) -> str | None:
+    """The first public https address among the candidates, else the first public http one:
+    where emails link their pictures from. None when none is public (the app on a computer)."""
+    for https in (True, False):
+        for c in candidates:
+            if public_site(c) and (not https or (c or "").strip().startswith("https://")):
+                return (c or "").strip().rstrip("/")
+    return None

@@ -83,11 +83,14 @@ def test_pictures_travel_inside_the_mail_when_the_app_is_not_public(tmp_path):
 
     from app.services import campaign_pictures as pics
 
-    assert pics.reachable("https://app.tele.com")
-    for base in ("http://localhost:8000", "https://localhost", "http://3.25.118.87",
-                 "https://192.168.1.4", "https://mac.local"):  # fmt: skip
+    for base in ("https://app.tele.com", "http://32.236.117.243", "http://telkolab.orexplay.com"):
+        assert pics.reachable(base), base
+    for base in ("http://localhost:8000", "https://localhost", "http://testserver",
+                 "https://192.168.1.4", "https://mac.local", "http://127.0.0.1:8000"):  # fmt: skip
         assert not pics.reachable(base), base
-    settings = SimpleNamespace(media_dir=tmp_path, max_upload_bytes=1 << 20, instance_dir=tmp_path)
+    settings = SimpleNamespace(
+        media_dir=tmp_path, max_upload_bytes=1 << 20, instance_dir=tmp_path, public_base_url=None
+    )
     up = media.save_image(settings, _gif(), allow_ico=False, allow_gif=True)
     page = (
         '<img src="http://localhost:8000/api/v1/c/b/tele/globe.gif">'
@@ -101,7 +104,18 @@ def test_pictures_travel_inside_the_mail_when_the_app_is_not_public(tmp_path):
     assert out.count("cid:pic1") == 2 and "cid:pic2" in out and "cid:pic3" in out
     assert "https://cdn.example.com/x.png" in out and "/api/v1/c/c/tok/1" in out
     assert [p.subtype for p in pictures] == ["gif", "gif", "png"]
-    assert pics.inline(settings, page, "https://app.tele.com") == (page, [])
+    # A public site: every picture of this app is linked from it (also ones saved with
+    # http://localhost from the designer), nothing travels as a part of the message.
+    out, carried = pics.inline(settings, page, "https://app.tele.com")
+    assert carried == [] and 'src="http://localhost' not in out
+    assert out.count('src="https://app.tele.com/api/v1/c/b/tele/globe.gif"') == 2
+    assert f'src="https://app.tele.com/api/v1/media/{up}"' in out
+    assert "https://cdn.example.com/x.png" in out
+    # https wins over http; PUBLIC_BASE_URL is used when the site itself isn't public.
+    settings.public_base_url = "https://telkolab.orexplay.com"
+    out, _ = pics.inline(settings, page, "http://localhost:8000", "http://32.236.117.243")
+    assert out.count("https://telkolab.orexplay.com/api/v1/c/b/tele/globe.gif") == 2
+    settings.public_base_url = None
 
     msg = EmailMessage()
     msg.set_content("hi")

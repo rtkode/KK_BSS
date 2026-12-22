@@ -611,7 +611,7 @@ def _message(
     msg["Precedence"] = "bulk"
     msg["X-Campaign-Id"] = c.id
     msg.set_content(plain)
-    pictures.add_html(msg, settings, page, base)
+    pictures.add_html(msg, settings, page, base, c.base_url)
     return msg
 
 
