@@ -88,7 +88,10 @@ def test_turn_on_and_sign_in_with_an_email_code(
 
     # The send is logged; the code itself is not stored in plain text.
     log = admin.get(f"{API}/mail/log", params={"tenant_id": acme_id}).json()
-    assert any(e["template_key"] == "sign_in_code" and e["status"] == "sent" for e in log)
+    mails = [e for e in log if e["template_key"] == "sign_in_code"]
+    assert mails and mails[0]["status"] == "sent"
+    # The subject has the code in the email itself, never in the log that staff can open.
+    assert all(e["subject"].startswith("•••••• is your") for e in mails), mails
 
 
 def test_too_many_wrong_codes_and_admin_reset(
