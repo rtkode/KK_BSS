@@ -34,10 +34,9 @@ from fastapi import (
 )
 from fastapi.responses import Response
 from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.core.database import Database
 from app.core.deps import (
     DbDep,
     MetaDep,
@@ -58,6 +57,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.models.campaign import TEMPLATE_CATEGORIES
 from app.services import audit, mail, marketing_mail, partners
+from app.services import campaign_limits as limits
 from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
 from app.services import campaigns as svc
@@ -1815,6 +1815,7 @@ class CampaignReport(BaseModel):
     links: list[CampaignLinkStat]
     accounts: list[CampaignAccountStat]
     errors: list[dict[str, Any]]
+    retryable: int  # failed emails that can be sent again
 
 
 def _campaign_rows(db: Session, rows: list[Campaign]) -> list[CampaignRow]:
@@ -1983,6 +1984,126 @@ def create_campaign(
     return _campaign_out(db, ctx, c)
 
 
+class RunningCampaign(BaseModel):
+    id: str
+    name: str
+    tenant_name: str
+    status: str
+    note: str | None
+    total: int
+    sent: int
+    failed: int
+    skipped: int
+    queued: int
+    started_at: datetime | None
+    finished_at: datetime | None
+    # Standing still by itself: daily_cap, limit, busy, down, login, sender or retrying (see
+    # services/campaign_limits). Goes on at `waiting_until`.
+    waiting: str | None
+    waiting_until: datetime | None
+    waiting_error: str | None
+    per_minute: int
+    finish_at: datetime | None
+    daily_limit: int | None
+    sent_last_day: int
+
+
+# How long a campaign that has ended (or was paused) stays in the header.
+SHOW_ENDED = timedelta(hours=24)
+SHOW_PAUSED = timedelta(days=7)
+
+
+@router.get("/running", response_model=list[RunningCampaign])
+def running(db: DbDep, ctx: ViewCtx) -> list[RunningCampaign]:
+    """Campaigns going out now, paused part-way, or just finished: the header's progress."""
+    now = utcnow()
+    C = Campaign
+    rows = list(
+        db.scalars(
+            select(C)
+            .where(
+                C.tenant_id.in_(_in(_scope(db, ctx, None))),
+                or_(
+                    C.status == "sending",
+                    and_(C.status == "paused", C.updated_at > now - SHOW_PAUSED),
+                    and_(C.status == "sent", C.total > 0, C.finished_at > now - SHOW_ENDED),
+                ),
+            )
+            .order_by(case((C.status == "sending", 0), (C.status == "paused", 1), else_=2),
+                      C.started_at.desc())
+            .limit(20)
+        )
+    )  # fmt: skip
+    names = _names(db, {c.tenant_id for c in rows})
+    prog = svc.progress(db, rows, now)
+    out = []
+    for c in rows:
+        p = prog[c.id]
+        out.append(
+            RunningCampaign(
+                id=c.id,
+                name=c.name,
+                tenant_name=names.get(c.tenant_id, ""),
+                status=c.status,
+                note=c.status_note,
+                total=c.total,
+                sent=p.sent,
+                failed=p.failed,
+                skipped=p.skipped,
+                queued=p.queued,
+                started_at=c.started_at,
+                finished_at=c.finished_at,
+                waiting=p.waiting,
+                waiting_until=p.until,
+                waiting_error=p.error,
+                per_minute=p.per_minute,
+                finish_at=p.finish_at,
+                daily_limit=p.daily_cap,
+                sent_last_day=p.sent_last_day,
+            )
+        )
+    return out
+
+
+class SendingCapacity(BaseModel):
+    """What the mailbox campaigns go out through can send."""
+
+    kind: Literal["none", "gmail", "workspace", "other"]
+    from_email: str | None
+    server_limit: int | None  # what Gmail itself allows per 24 hours
+    daily_limit: int | None  # where campaigns stop; None: no limit
+    automatic: int | None  # the limit when none is typed in
+    shared: bool  # sign-in codes and receipts use the same mailbox
+    sent_last_day: int
+    waiting: str | None
+    waiting_until: datetime | None
+
+
+@router.get("/sending-capacity", response_model=SendingCapacity)
+def sending_capacity(db: DbDep, ctx: ViewCtx, tenant_id: TenantQ = None) -> SendingCapacity:
+    tid = tenant_in_scope(db, ctx, tenant_id).id
+    s = marketing_mail.sender(db, tid)
+    if s is None:
+        return SendingCapacity(
+            kind="none", from_email=None, server_limit=None, daily_limit=None, automatic=None,
+            shared=False, sent_last_day=0, waiting=None, waiting_until=None,
+        )  # fmt: skip
+    kind = limits.kind_of(s)
+    r = limits.room(db, limits.key_of(s), limits.daily_cap(db, s, tid), utcnow())
+    own = {"gmail": limits.GMAIL_FREE[0], "workspace": limits.GMAIL_WORKSPACE[0]}
+    return SendingCapacity(
+        kind=kind,
+        from_email=s.from_email,
+        server_limit=own.get(kind),
+        daily_limit=r.cap,
+        automatic=limits.automatic_cap(db, s, tid),
+        shared=limits.shares_everyday_mail(db, s, tid),
+        sent_last_day=r.used,
+        waiting=r.reason,
+        waiting_until=r.until,
+    )
+
+
 @router.get("/{campaign_id}", response_model=CampaignOut)
 def get_campaign(campaign_id: str, db: DbDep, ctx: ViewCtx) -> CampaignOut:
     return _campaign_out(db, ctx, _campaign(db, ctx, campaign_id))
@@ -2031,14 +2152,13 @@ def update_campaign(
     return _campaign_out(db, ctx, c)
 
 
-def _send_soon(database: Database, settings: Any, campaign_id: str) -> None:
-    """Send the first batch right after the response (the scheduler does the rest)."""
-    with database.session() as db:
-        c = db.get(Campaign, campaign_id)
-        if c is not None and c.status == "sending":
-            svc.send_batch(db, settings, c, max(1, min(svc.BATCH_MAX, c.rate_per_minute // 2)))
-            svc.finish_if_done(db, c)
-            db.commit()
+def _send_soon(app: Any, settings: Any, campaign_id: str) -> None:
+    """Start sending right after the response instead of at the scheduler's next round."""
+    worker = getattr(app.state, "campaign_worker", None)
+    if worker is not None:
+        worker.soon()
+    else:
+        svc.send_first(app.state.database, settings, campaign_id)
 
 
 @router.post("/{campaign_id}/schedule", response_model=CampaignOut)
@@ -2099,7 +2219,7 @@ def schedule(
             after={"recipients": c.total},
         )
         if c.status == "sending":
-            background.add_task(_send_soon, request.app.state.database, settings, c.id)
+            background.add_task(_send_soon, request.app, settings, c.id)
     db.flush()
     return _campaign_out(db, ctx, c)
 
@@ -2125,7 +2245,15 @@ def pause(campaign_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> Campaig
 
 
 @router.post("/{campaign_id}/resume", response_model=CampaignOut)
-def resume(campaign_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> CampaignOut:
+def resume(
+    campaign_id: str,
+    request: Request,
+    background: BackgroundTasks,
+    db: DbDep,
+    meta: MetaDep,
+    settings: SettingsDep,
+    ctx: ManageCtx,
+) -> CampaignOut:
     c = _campaign(db, ctx, campaign_id)
     if c.status != "paused":
         raise _bad("Only a paused campaign can be resumed.")
@@ -2136,6 +2264,69 @@ def resume(campaign_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> Campai
         c.status = "sending"
     c.status_note = None
     _record(db, meta, ctx, "campaigns.campaign.resume", "campaign", c.id)
+    if getattr(request.app.state, "campaign_worker", None) is not None:
+        background.add_task(_send_soon, request.app, settings, c.id)
+    return _campaign_out(db, ctx, c)
+
+
+@router.post("/{campaign_id}/try-now", response_model=CampaignOut)
+def try_now(
+    campaign_id: str,
+    request: Request,
+    background: BackgroundTasks,
+    db: DbDep,
+    meta: MetaDep,
+    settings: SettingsDep,
+    ctx: ManageCtx,
+) -> CampaignOut:
+    """Don't wait any longer for a mail server that refused (after fixing its password, say).
+    The mailbox's own daily limit still holds."""
+    c = _campaign(db, ctx, campaign_id)
+    if c.status != "sending":
+        raise _bad("Only a campaign that is sending can try again.")
+    sender = marketing_mail.sender(db, c.tenant_id)
+    if sender is None:
+        raise _bad(svc.NO_SERVER)
+    limits.clear(db, limits.key_of(sender))
+    db.execute(
+        update(CampaignRecipient)
+        .where(CampaignRecipient.campaign_id == c.id, CampaignRecipient.status == "queued")
+        .values(next_try_at=None)
+        .execution_options(synchronize_session=False)
+    )
+    _record(db, meta, ctx, "campaigns.campaign.try_now", "campaign", c.id)
+    background.add_task(_send_soon, request.app, settings, c.id)
+    return _campaign_out(db, ctx, c)
+
+
+@router.post("/{campaign_id}/retry-failed", response_model=CampaignOut)
+def retry_failed(
+    campaign_id: str,
+    request: Request,
+    background: BackgroundTasks,
+    db: DbDep,
+    meta: MetaDep,
+    settings: SettingsDep,
+    ctx: ManageCtx,
+) -> CampaignOut:
+    """Send again to those whose email failed, except addresses that don't exist."""
+    c = _campaign(db, ctx, campaign_id)
+    if c.status not in ("sending", "paused", "sent"):
+        raise _bad("This campaign can't send again.")
+    n = db.scalar(select(func.count()).where(svc.retryable(c.id))) or 0
+    if not n:
+        raise _bad("No failed email can be sent again.")
+    if marketing_mail.sender(db, c.tenant_id) is None:
+        raise _bad(svc.NO_SERVER)
+    db.execute(
+        update(CampaignRecipient)
+        .where(svc.retryable(c.id))
+        .values(status="queued", error=None, attempts=0, next_try_at=None)
+        .execution_options(synchronize_session=False)
+    )
+    c.status, c.finished_at, c.status_note = "sending", None, None
+    _record(db, meta, ctx, "campaigns.campaign.retry_failed", "campaign", c.id, after={"emails": n})
+    background.add_task(_send_soon, request.app, settings, c.id)
     return _campaign_out(db, ctx, c)
 
 
@@ -2145,12 +2336,12 @@ def cancel(campaign_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> Campai
     if c.status not in ("scheduled", "sending", "paused"):
         raise _bad("This campaign can't be cancelled.")
     c.status, c.finished_at = "cancelled", utcnow()
-    for r in db.scalars(
-        select(CampaignRecipient).where(
-            CampaignRecipient.campaign_id == c.id, CampaignRecipient.status == "queued"
-        )
-    ):
-        r.status, r.error = "skipped", "Campaign cancelled"
+    db.execute(
+        update(CampaignRecipient)
+        .where(CampaignRecipient.campaign_id == c.id, CampaignRecipient.status == "queued")
+        .values(status="skipped", error="Campaign cancelled", next_try_at=None)
+        .execution_options(synchronize_session=False)
+    )
     _record(db, meta, ctx, "campaigns.campaign.cancel", "campaign", c.id)
     return _campaign_out(db, ctx, c)
 
@@ -2263,6 +2454,7 @@ def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> CampaignReport:
             for a in acc
         ],
         errors=[{"error": e, "count": int(n)} for e, n in errors],
+        retryable=db.scalar(select(func.count()).where(svc.retryable(c.id))) or 0,
     )
 
 

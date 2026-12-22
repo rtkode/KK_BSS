@@ -21,6 +21,7 @@ from app.models.base import utcnow
 from app.models.campaign import MarketingMailSettings
 from app.modules.mail.router import SettingsForm, TestResult, _normalise
 from app.services import audit, mail, marketing_mail
+from app.services import campaign_limits as limits
 from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
 from app.services import campaigns as svc
@@ -76,6 +77,7 @@ class MarketingMailOut(BaseModel):
     username: str | None
     password_set: bool
     from_email: str | None
+    daily_limit: int | None  # campaign emails per 24 hours, None: automatic
     last_test_at: datetime | None
     last_test_ok: bool | None
     last_error: str | None
@@ -163,6 +165,7 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         username=row.username if row else None,
         password_set=bool(row and row.password_enc),
         from_email=row.from_email if row else None,
+        daily_limit=row.daily_limit if row else None,
         last_test_at=row.last_test_at if row else None,
         last_test_ok=row.last_test_ok if row else None,
         last_error=row.last_error if row else None,
@@ -234,6 +237,9 @@ def save_server(
     if changed or form.password:
         row.last_test_at = row.last_test_ok = row.last_error = None
     db.flush()
+    sender = marketing_mail.sender(db, ctx.user.tenant_id)
+    if sender is not None and sender.marketing:
+        limits.clear(db, limits.key_of(sender))  # new details: campaigns waiting try them at once
     _audit(
         db,
         meta,
@@ -280,6 +286,24 @@ def test_server(form: SettingsForm, db: DbDep, settings: SettingsDep, ctx: Manag
     if row is not None and (row.host, row.port) == (conn.host, conn.port):
         row.last_test_at, row.last_test_ok, row.last_error = utcnow(), ok, error
     return TestResult(ok=ok, error=error)
+
+
+class DailyLimitForm(BaseModel):
+    daily_limit: int | None = Field(default=None, ge=1, le=10_000_000)  # None: automatic
+
+
+@router.put("/daily-limit", response_model=MarketingMailOut)
+def save_daily_limit(
+    form: DailyLimitForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> MarketingMailOut:
+    """How many campaign emails may go out per 24 hours (services/campaign_limits)."""
+    row = _row(db, ctx, create=True)
+    assert row is not None
+    row.daily_limit = form.daily_limit
+    row.updated_by = ctx.user.id
+    db.flush()
+    _audit(db, meta, ctx, "marketing_mail.daily_limit_saved", daily_limit=form.daily_limit)
+    return _out(db, ctx)
 
 
 # ---------------------------------------------------------------- sender and brand

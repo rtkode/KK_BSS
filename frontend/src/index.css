@@ -642,6 +642,13 @@ body {
 .count-flash { border-radius: 0.4rem; animation: count-flash 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .count-flash { animation: none; } }
 
+/* A campaign going out: a light runs along the bar, the plane in the header nudges. */
+@keyframes run-moving { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+.run-moving { background-image: linear-gradient(90deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%); background-size: 200% 100%; animation: run-moving 2s linear infinite; }
+@keyframes run-icon { 0%, 100% { transform: none; } 50% { transform: translate(1px, -1px); } }
+.run-icon { animation: run-icon 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .run-moving, .run-icon { animation: none; } }
+
 @keyframes pop-in {
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
   to { opacity: 1; transform: none; }

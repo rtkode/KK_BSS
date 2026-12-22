@@ -8,6 +8,8 @@ import { useCan } from "@/app/access";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { ServerFields, toBody, type SForm } from "@/modules/mail/MailPage";
+import { useFmt } from "@/modules/dashboard/widgets";
+import { useCapacity } from "./campaigns";
 import { Alert, Badge, Button, Card, Check, Field, Spinner, cx, fmtDate } from "@/ui";
 
 type MM = Schemas["MarketingMailOut"];
@@ -40,7 +42,7 @@ export function MailSettingsPage() {
           </div>
           <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
             <div className="space-y-6">
-              {tab === "brand" ? <BrandTab m={q.data} canEdit={canEdit} /> : <ServerTab m={q.data} canEdit={canEdit} />}
+              {tab === "brand" ? <BrandTab m={q.data} canEdit={canEdit} /> : <><ServerTab m={q.data} canEdit={canEdit} /><DailyLimitCard m={q.data} canEdit={canEdit} /></>}
             </div>
             <div className="space-y-6">
               {canEdit && <TestCard disabled={q.data.in_use.server === "none"} />}
@@ -291,6 +293,46 @@ function ServerTab({ m, canEdit }: { m: MM; canEdit: boolean }) {
           </form>
         )}
       </div>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ daily limit
+
+/** How many campaign emails may go out per 24 hours: worked out for Gmail, or typed in. */
+function DailyLimitCard({ m, canEdit }: { m: MM; canEdit: boolean }) {
+  const t = useT();
+  const fmt = useFmt();
+  const qc = useQueryClient();
+  const cap = useCapacity("").data;
+  const [v, setV] = useState(m.daily_limit ? String(m.daily_limit) : "");
+  const save = useMutation({
+    mutationFn: () => call(api.PUT("/api/v1/campaigns/mail-settings/daily-limit", { body: { daily_limit: v ? Number(v) : null } })),
+    onSuccess: (r) => { qc.setQueryData(KEY, r); void qc.invalidateQueries({ queryKey: ["campaigns", "capacity"] }); void qc.invalidateQueries({ queryKey: ["campaigns", "running"] }); },
+  });
+  if (!cap || cap.kind === "none") return null;
+  return (
+    <Card title={t("campaigns.mm.limit.title")}>
+      <form className="space-y-4" data-tour="mm-limit" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <p className="text-sm text-slate-600">
+          {cap.kind === "other" ? t("campaigns.mm.limit.other") : t("campaigns.mm.limit.gmail", { server: fmt.num(cap.server_limit ?? 0), automatic: fmt.num(cap.automatic ?? 0) })}
+          {cap.kind !== "other" && cap.shared && ` ${t("campaigns.mm.limit.shared")}`}
+        </p>
+        <div>
+          <div className="flex items-baseline justify-between text-sm">
+            <span className="text-slate-600">{t("campaigns.mm.limit.used")}</span>
+            <span className="tabular-nums"><b className="text-lg">{fmt.num(cap.sent_last_day)}</b>{cap.daily_limit ? ` / ${fmt.num(cap.daily_limit)}` : ""}</span>
+          </div>
+          {cap.daily_limit && <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (100 * cap.sent_last_day) / cap.daily_limit)}%` }} /></div>}
+        </div>
+        <fieldset disabled={!canEdit}>
+          <Field label={t("campaigns.mm.limit.field")} type="number" min={1} max={10000000} value={v} onChange={(e) => { setV(e.target.value); save.reset(); }}
+            placeholder={cap.automatic ? fmt.num(cap.automatic) : t("campaigns.mm.limit.none")} hint={t("campaigns.mm.limit.hint")} />
+        </fieldset>
+        {save.error && <Alert>{save.error.message}</Alert>}
+        {save.isSuccess && <Alert tone="success">{t("campaigns.mm.limit.saved")}</Alert>}
+        {canEdit && <div className="flex justify-end"><Button type="submit" busy={save.isPending}>{t("common.save")}</Button></div>}
+      </form>
     </Card>
   );
 }

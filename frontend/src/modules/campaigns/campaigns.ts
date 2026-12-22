@@ -86,9 +86,13 @@ export const useCampaign = (id: string) =>
     queryFn: () => call(api.GET("/api/v1/campaigns/{campaign_id}", { params: { path: { campaign_id: id } } })),
   });
 
+/** What the mailbox campaigns go out through can send a day. */
+export const useCapacity = (tenant: string) =>
+  useQuery({ queryKey: ["campaigns", "capacity", tenant], queryFn: () => call(api.GET("/api/v1/campaigns/sending-capacity", { params: { query: tp(tenant) } })) });
+
 export const useReport = (id: string, live: boolean) =>
   useQuery({
-    queryKey: ckeys.report(id), enabled: !!id, refetchInterval: live ? 10_000 : false,
+    queryKey: ckeys.report(id), enabled: !!id, refetchInterval: live ? 5_000 : false,
     queryFn: () => call(api.GET("/api/v1/campaigns/{campaign_id}/report", { params: { path: { campaign_id: id } } })),
   });
 

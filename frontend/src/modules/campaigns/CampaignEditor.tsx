@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowLeft, BarChart3, CalendarClock, Check as CheckIcon, CheckCircle2, Clock, Copy, Eye, Link2, MailCheck, MailOpen, MailX, MousePointerClick,
-  Pause, Play, Rocket, Save, Search, Send, Settings2, Target, UserMinus, Users, XCircle, type LucideIcon,
+  Pause, Play, Rocket, RotateCw, Save, Search, Send, Settings2, Target, UserMinus, Users, XCircle, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -12,9 +12,10 @@ import { Columns, Panel, Split, useFmt } from "@/modules/dashboard/widgets";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { STATE_STYLE } from "./StatusPills";
 import {
-  CUSTOMER_STATES, ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCampaignsChanged, useReport, useSegments, useTags, useTemplates,
+  CUSTOMER_STATES, ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCapacity, useCampaignsChanged, useReport, useSegments, useTags, useTemplates,
   type Audience, type CampaignAccount, type CampaignOut,
 } from "./campaigns";
+import { RunActions, RunBar, RunNote, percentOf, stateOf, useRunning } from "./CampaignProgress";
 import { PreviewModal } from "./TemplateDesigner";
 import { Thumb } from "./TemplatesPage";
 import type { Design } from "./render";
@@ -487,7 +488,12 @@ function SendStep({ f, set, c, busy, onSchedule }: { f: Form; set: (p: Partial<F
   const [confirm, setConfirm] = useState(false);
   const reach = c?.estimate?.reachable ?? 0;
   const utc = when === "later" && at ? zonedToUtc(at, tz) : null;
-  const hours = reach ? Math.ceil(reach / f.rate_per_minute) : 0;
+  const minutes = reach ? Math.ceil(reach / f.rate_per_minute) : 0;
+  const cap = useCapacity(c?.tenant_id ?? "").data;
+  // More people than the mailbox may mail in a day: it goes out over several days.
+  const perDay = cap?.daily_limit ?? null;
+  const today = perDay ? Math.max(0, perDay - (cap?.sent_last_day ?? 0)) : null;
+  const days = perDay && today != null && reach > today ? 1 + Math.ceil((reach - today) / perDay) : 1;
   const checks = [
     { ok: !!f.template_id && c?.template_status === "approved", text: t("campaigns.ready.template") },
     { ok: !!f.subject.trim(), text: t("campaigns.ready.subject") },
@@ -518,9 +524,16 @@ function SendStep({ f, set, c, busy, onSchedule }: { f: Form; set: (p: Partial<F
             </div>
           )}
         </Box>
+        {days > 1 && perDay && cap && (
+          <Alert tone="info">
+            <p className="font-semibold">{t("campaigns.send.daysTitle", { count: days })}</p>
+            <p className="mt-1">{t(cap.kind === "other" ? "campaigns.send.daysOther" : "campaigns.send.daysGmail", { email: cap.from_email ?? "", limit: fmt.num(perDay), server: fmt.num(cap.server_limit ?? perDay), reach: fmt.num(reach) })}</p>
+            <p className="mt-1">{t("campaigns.send.daysTip")} <Link to="/campaigns/mail-settings#server" className="font-medium underline">{t("campaigns.send.daysLink")}</Link></p>
+          </Alert>
+        )}
         <Box title={t("campaigns.send.options")}>
           <div className="space-y-4">
-            <L label={t("campaigns.send.rate", { n: f.rate_per_minute })} hint={reach ? t("campaigns.send.rateHint", { minutes: hours }) : undefined}>
+            <L label={t("campaigns.send.rate", { n: f.rate_per_minute })} hint={!reach ? undefined : days > 1 ? t("campaigns.send.rateHintDays") : t("campaigns.send.rateHint", { minutes })}>
               <input type="range" min={10} max={1000} step={10} value={f.rate_per_minute} onChange={(e) => set({ rate_per_minute: Number(e.target.value) })} className="w-full accent-[var(--brand-primary)]" />
             </L>
             <Check label={t("campaigns.send.trackOpens")} hint={t("campaigns.send.trackOpensHint")} checked={f.track_opens} onChange={(v) => set({ track_opens: v })} />
@@ -572,9 +585,10 @@ function ReportView({ c }: { c: CampaignOut }) {
   const changed = useCampaignsChanged();
   const live = c.status === "sending" || c.status === "paused";
   const r = useReport(c.id, live);
+  const run = useRunning().data?.find((x) => x.id === c.id);
   const [preview, setPreview] = useState(false);
   const act = useMutation({
-    mutationFn: (a: "pause" | "resume" | "cancel" | "duplicate") => call(api.POST(`/api/v1/campaigns/{campaign_id}/${a}` as "/api/v1/campaigns/{campaign_id}/pause", { params: { path: { campaign_id: c.id } } })),
+    mutationFn: (a: "pause" | "resume" | "cancel" | "duplicate" | "retry-failed") => call(api.POST(`/api/v1/campaigns/{campaign_id}/${a}` as "/api/v1/campaigns/{campaign_id}/pause", { params: { path: { campaign_id: c.id } } })),
     onSuccess: (d, a) => { changed(); if (a === "duplicate") nav(`/campaigns/${d.id}`); },
   });
   const s = r.data?.campaign ?? c;
@@ -596,14 +610,26 @@ function ReportView({ c }: { c: CampaignOut }) {
       </div>
       {act.error && <Alert>{act.error.message}</Alert>}
       {s.status_note && <Alert tone="info">{s.status_note}</Alert>}
+      {c.can_manage && !!r.data?.retryable && s.status !== "cancelled" && (
+        <Alert tone="info">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{t("campaigns.run.retryText", { count: r.data.retryable })}</span>
+            <Button variant="secondary" busy={act.isPending} onClick={() => act.mutate("retry-failed")}><RotateCw className="size-4" />{t("campaigns.run.retry")}</Button>
+          </div>
+        </Alert>
+      )}
 
       {live && (
         <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80">
-          <div className="mb-2 flex justify-between text-sm"><span className="font-medium">{t("campaigns.r.progress")}</span><span className="tabular-nums text-slate-500">{fmt.num(done)} / {fmt.num(s.total)}</span></div>
-          <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-            <div className={cx("h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 transition-all", s.status === "sending" && "animate-pulse")} style={{ width: `${(100 * done) / Math.max(1, s.total)}%` }} />
+          <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+            <span className="font-medium">{run ? t(`campaigns.run.state.${stateOf(run)}`) : t("campaigns.r.progress")}</span>
+            <span className="tabular-nums text-slate-500"><b className="mr-2 text-lg text-slate-900">{percentOf(done, s.total)}%</b>{fmt.num(done)} / {fmt.num(s.total)}</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500">{s.status === "paused" ? t("campaigns.r.paused") : t("campaigns.r.live")}</p>
+          {run ? <RunBar c={run} className="h-3" /> : <div className="h-3 rounded-full bg-slate-100" />}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div>{run ? <RunNote c={run} /> : s.status === "paused" ? t("campaigns.r.paused") : t("campaigns.r.live")}</div>
+            {run && c.can_manage && <RunActions c={run} only="try" />}
+          </div>
         </div>
       )}
 

@@ -16,8 +16,11 @@ import contextlib
 import logging
 import secrets
 import smtplib
+import threading
+import time
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from email.message import EmailMessage
@@ -25,7 +28,7 @@ from email.utils import formataddr, formatdate, make_msgid
 from typing import Any
 
 from pydantic import BaseModel, Field
-from sqlalchemy import Select, and_, case, exists, func, or_, select, text, update
+from sqlalchemy import Select, and_, case, exists, func, insert, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -43,6 +46,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.campaign import CUSTOMER_STATES
+from app.services import campaign_limits as limits
 from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
 from app.services import mail, marketing_mail
@@ -51,8 +55,14 @@ from app.services.tenancy import visible_tenant_ids
 log = logging.getLogger(__name__)
 
 TICK_S = 30
+# Mailboxes served at the same time, so a slow one doesn't hold up the others.
+MAILBOXES_AT_ONCE = 4
+# One address is tried this often when its server keeps putting it off.
+TRIES = 4
+# This many emails refused in a row pause the campaign: something is wrong with the email.
+REFUSED_IN_A_ROW = 25
 LOCK = "kkbss_campaigns"
-BATCH_MAX = 500
+BATCH_MAX = 1000
 TEXTS = {
     "unsubscribe": "Unsubscribe",
     "view": "View in your browser",
@@ -461,7 +471,7 @@ def start(db: Session, campaign: Campaign) -> int:
         )
     ).all()
     seen: set[str] = set()
-    total = 0
+    people: list[dict[str, Any]] = []
     now = utcnow()
     for cid, tid, email, first, last, subscribed, supp in rows:
         email = norm_email(email)
@@ -471,19 +481,21 @@ def start(db: Session, campaign: Campaign) -> int:
         if not subscribed or supp:
             continue
         nm = " ".join(x for x in (first, last) if x) or None
-        db.add(
-            CampaignRecipient(
-                campaign_id=campaign.id,
-                contact_id=cid,
-                tenant_id=tid,
-                email=email,
-                name=nm and nm[:170],
-                token=new_token(),
-                status="queued",
-                created_at=now,
-            )
+        people.append(
+            {
+                "campaign_id": campaign.id,
+                "contact_id": cid,
+                "tenant_id": tid,
+                "email": email,
+                "name": nm and nm[:170],
+                "token": new_token(),
+                "status": "queued",
+                "created_at": now,
+            }
         )
-        total += 1
+    for i in range(0, len(people), 1000):
+        db.execute(insert(CampaignRecipient), people[i : i + 1000])
+    total = len(people)
     campaign.total = total
     campaign.status = "sending" if total else "sent"
     campaign.started_at = now
@@ -494,20 +506,14 @@ def start(db: Session, campaign: Campaign) -> int:
     return total
 
 
-@dataclass
-class Prepared:
-    recipient_id: int
-    message: EmailMessage
-
-
 def _values(
-    db: Session,
     c: Campaign,
     r: CampaignRecipient,
     contact: CampaignContact | None,
     base: str,
     sender_name: str,
     support: str,
+    extra: dict[str, str],
 ) -> dict[str, str]:
     first = (contact.first_name if contact else None) or ""
     last = (contact.last_name if contact else None) or ""
@@ -520,7 +526,7 @@ def _values(
         "account_name": sender_name,
         "platform_name": sender_name,
         "support_email": support,
-        **brand_values(db, c.tenant_id),
+        **extra,
         "year": str(utcnow().year),
         "unsubscribe_url": f"{base}/api/v1/c/u/{r.token}",
         "view_url": f"{base}/api/v1/c/v/{r.token}",
@@ -534,38 +540,50 @@ def _values(
     return v
 
 
+class Pages:
+    """A campaign's email ready to be filled in for one person after another."""
+
+    def __init__(self, db: Session, c: Campaign, base: str, *, tracking: bool = True) -> None:
+        design = cr.Design.model_validate((c.design or {}).get("design") or {})
+        name, _, self.support = brand(db, c.tenant_id)
+        logo, logo_dark = brand_logos(db, c.tenant_id, base)
+        lang = account_language(db, c.tenant_id)
+        tx = texts(lang)
+        self.c, self.base = c, base
+        self.sender_name = c.from_name or name
+        self.extra = brand_values(db, c.tenant_id)
+        self.rendered = cr.render(
+            design,
+            subject=c.subject,
+            preheader=c.preheader,
+            brand_name=name,
+            logo_url=logo,
+            logo_dark_url=logo_dark,
+            track_links=c.track_clicks and tracking,
+            open_pixel=c.track_opens and tracking,
+            unsubscribe_text=tx["unsubscribe"],
+            view_text=tx["view"],
+            reason_text=tx["reason"].format(sender=name),
+            lang=lang,
+            asset_base=base,
+        )
+
+    def page(self, r: CampaignRecipient, contact: CampaignContact | None) -> tuple[str, str, str]:
+        """(subject, html, text) for one recipient."""
+        values = _values(self.c, r, contact, self.base, self.sender_name, self.support, self.extra)
+        return (
+            cr.fill(self.c.subject, values, escape=False),
+            cr.fill(self.rendered.html, values),
+            cr.fill(self.rendered.text, values, escape=False),
+        )
+
+
 def recipient_page(
     db: Session, c: Campaign, r: CampaignRecipient, base: str, *, tracking: bool = True
 ) -> tuple[str, str, str]:
     """(subject, html, text) for one recipient."""
-    snap = (c.design or {}).get("design") or {}
-    design = cr.Design.model_validate(snap)
-    name, _, support = brand(db, c.tenant_id)
-    logo, logo_dark = brand_logos(db, c.tenant_id, base)
-    lang = account_language(db, c.tenant_id)
-    tx = texts(lang)
-    rendered = cr.render(
-        design,
-        subject=c.subject,
-        preheader=c.preheader,
-        brand_name=name,
-        logo_url=logo,
-        logo_dark_url=logo_dark,
-        track_links=c.track_clicks and tracking,
-        open_pixel=c.track_opens and tracking,
-        unsubscribe_text=tx["unsubscribe"],
-        view_text=tx["view"],
-        reason_text=tx["reason"].format(sender=name),
-        lang=lang,
-        asset_base=base,
-    )
     contact = db.get(CampaignContact, r.contact_id) if r.contact_id else None
-    values = _values(db, c, r, contact, base, c.from_name or name, support)
-    return (
-        cr.fill(c.subject, values, escape=False),
-        cr.fill(rendered.html, values),
-        cr.fill(rendered.text, values, escape=False),
-    )
+    return Pages(db, c, base, tracking=tracking).page(r, contact)
 
 
 def campaign_base(db: Session, settings: Settings, c: Campaign) -> str:
@@ -573,30 +591,80 @@ def campaign_base(db: Session, settings: Settings, c: Campaign) -> str:
     return mail.base_url(db, settings, c.tenant_id, fallback).rstrip("/")
 
 
+def _message(
+    c: Campaign, r: CampaignRecipient, s: marketing_mail.Sender, settings: Settings,
+    pages: Pages, contact: CampaignContact | None,
+) -> EmailMessage:  # fmt: skip
+    base = pages.base
+    subject, page, plain = pages.page(r, contact)
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = formataddr((c.from_name or s.from_name or pages.sender_name, s.from_email))
+    msg["To"] = formataddr((r.name or "", r.email))
+    reply = c.reply_to or s.reply_to
+    if reply:
+        msg["Reply-To"] = reply
+    msg["Date"] = formatdate(localtime=False)
+    msg["Message-ID"] = make_msgid(domain=s.from_email.rsplit("@", 1)[-1])
+    msg["List-Unsubscribe"] = f"<{base}/api/v1/c/u/{r.token}>"
+    msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    msg["Precedence"] = "bulk"
+    msg["X-Campaign-Id"] = c.id
+    msg.set_content(plain)
+    pictures.add_html(msg, settings, page, base)
+    return msg
+
+
 def send_batch(
-    db: Session, settings: Settings, c: Campaign, limit: int, smtp_factory: Any = None
+    db: Session,
+    settings: Settings,
+    c: Campaign,
+    limit: int,
+    smtp_factory: Any = None,
+    *,
+    now: datetime | None = None,
+    seconds: float | None = None,
+    stop: threading.Event | None = None,
 ) -> int:
-    """Send up to `limit` queued mails of a running campaign. Returns how many were handled."""
+    """Send up to `limit` queued mails of a running campaign. Returns how many were handled.
+
+    Each mail is saved as soon as it is out, so progress shows while sending and a restart never
+    sends one twice. When the mail server says no more (daily limit, too fast, down, sign-in
+    refused) the mailbox rests and everyone left stays queued. With `seconds`, the mails are
+    spread evenly over that time and it stops when the time is up or `stop` is set.
+    """
+    now = now or utcnow()
+    sender = marketing_mail.sender(db, c.tenant_id)
+    if sender is None:
+        c.status, c.status_note = "paused", NO_SERVER
+        db.commit()
+        return 0
+    key = limits.key_of(sender)
+    limits_typed = limits.typed_limits(db, sender, c.tenant_id)
+    cap = limits.daily_cap(db, sender, c.tenant_id)
+    room = limits.room(db, key, cap, now)
+    if room.reason:
+        if room.reason == "daily_cap" and room.until:
+            limits.rest(db, key, "daily_cap", room.until)
+        db.commit()
+        return 0
+    if room.left is not None:
+        limit = min(limit, room.left)
+    R = CampaignRecipient
     queued = list(
         db.scalars(
-            select(CampaignRecipient)
+            select(R)
             .where(
-                CampaignRecipient.campaign_id == c.id,
-                CampaignRecipient.status == "queued",
+                R.campaign_id == c.id,
+                R.status == "queued",
+                or_(R.next_try_at.is_(None), R.next_try_at <= now),
             )
-            .order_by(CampaignRecipient.id)
+            .order_by(R.id)
             .limit(limit)
         )
     )
     if not queued:
         return 0
-    sender = marketing_mail.sender(db, c.tenant_id)
-    now = utcnow()
-    if sender is None:
-        for r in queued:
-            r.status, r.error = "failed", "No mail server is set up."
-        db.flush()
-        return len(queued)
     # Last-moment checks: someone may have unsubscribed since the campaign started.
     gone = set(
         db.scalars(
@@ -606,78 +674,184 @@ def send_batch(
             )
         )
     )
-    base = campaign_base(db, settings, c)
-    name, _, _ = brand(db, c.tenant_id)
-    from_name = c.from_name or sender.from_name or name
+    contacts = {
+        x.id: x
+        for x in db.scalars(
+            select(CampaignContact).where(
+                CampaignContact.id.in_([r.contact_id for r in queued if r.contact_id])
+            )
+        )
+    }
+    pages = Pages(db, c, campaign_base(db, settings, c))
     conn = sender.connection(settings)
+    connect = smtp_factory or mail.open_smtp
+    c.status_note = None
+    db.commit()
+    began = time.monotonic()
+    gap = seconds / limit if seconds else 0.0
     smtp: Any = None
+    handled = sent = 0
     try:
-        smtp = (smtp_factory or mail.open_smtp)(conn)
-    except Exception as exc:  # the server is down: try again next round
-        c.status_note = mail._friendly(exc, conn)[:300]
-        db.flush()
-        return 0
-    handled = 0
-    try:
-        for r in queued:
+        for n, r in enumerate(queued):
+            if seconds:
+                wait = began + n * gap - time.monotonic()
+                if wait > 0 and stop is not None and stop.wait(wait):
+                    break
+                if time.monotonic() - began > seconds:
+                    break
+            if stop is not None and stop.is_set():
+                break
+            # Paused or cancelled by someone meanwhile: stop at once.
+            if db.scalar(select(Campaign.status).where(Campaign.id == c.id)) != "sending":
+                break
+            # The daily limit was lowered meanwhile: it counts from this email on.
+            if (typed := limits.typed_limits(db, sender, c.tenant_id)) != limits_typed:
+                limits_typed, cap = typed, limits.daily_cap(db, sender, c.tenant_id)
+            if cap is not None and room.used + sent >= cap:
+                break
             if r.email in gone:
                 r.status, r.error = "skipped", "Unsubscribed"
                 handled += 1
+                db.commit()
                 continue
+            why: str | None = None
+            failure: Exception | None = None
             try:
-                subject, page, plain = recipient_page(db, c, r, base)
-                msg = EmailMessage()
-                msg["Subject"] = subject
-                msg["From"] = formataddr((from_name, sender.from_email))
-                msg["To"] = formataddr((r.name or "", r.email))
-                reply = c.reply_to or sender.reply_to
-                if reply:
-                    msg["Reply-To"] = reply
-                msg["Date"] = formatdate(localtime=False)
-                msg["Message-ID"] = make_msgid(domain=sender.from_email.rsplit("@", 1)[-1])
-                msg["List-Unsubscribe"] = f"<{base}/api/v1/c/u/{r.token}>"
-                msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-                msg["Precedence"] = "bulk"
-                msg["X-Campaign-Id"] = c.id
-                msg.set_content(plain)
-                pictures.add_html(msg, settings, page, base)
-                smtp.send_message(msg)
-                r.status, r.sent_at, r.error = "sent", utcnow(), None
-            except (
-                smtplib.SMTPRecipientsRefused,
-                smtplib.SMTPSenderRefused,
-                smtplib.SMTPDataError,
-            ) as exc:
-                r.status, r.error = "failed", mail._friendly(exc, conn)[:300]
-            except smtplib.SMTPServerDisconnected:
-                break  # leave the rest queued for the next round
+                msg = _message(
+                    c, r, sender, settings, pages, contacts.get(r.contact_id or "")
+                )  # fmt: skip
+                if smtp is None:
+                    smtp = connect(conn)
+                try:
+                    smtp.send_message(msg)
+                except smtplib.SMTPServerDisconnected:
+                    # Servers end long connections by themselves: sign in again, once.
+                    smtp = None
+                    smtp = connect(conn)
+                    smtp.send_message(msg)
             except Exception as exc:
-                r.status, r.error = "failed", str(exc)[:300]
+                failure, why = exc, limits.meaning(exc)
+            if failure is None:
+                at = utcnow()
+                r.status, r.sent_at, r.error, r.next_try_at = "sent", at, None, None
+                r.mailbox = key
+                if r.contact_id:
+                    db.execute(
+                        update(CampaignContact)
+                        .where(CampaignContact.id == r.contact_id)
+                        .values(last_sent_at=at, emails_sent=CampaignContact.emails_sent + 1)
+                        .execution_options(synchronize_session=False)
+                    )
+                if not handled:
+                    limits.clear(db, key)
+                handled += 1
+                sent += 1
+                db.commit()
+                continue
+            assert why is not None
+            said = limits.server_words(failure)
+            if conn.password:
+                said = said.replace(conn.password, "***")
+            if why in limits.RESTS:
+                if why == "down" and smtp is not None:
+                    # Broken off during this email: don't let one email block the rest for ever.
+                    _try_later(r, now, said)
+                limits.refused(db, key, why, now, said)
+                db.commit()
+                log.warning("Campaign %s waits (%s): %s", c.id, why, said)
+                if why == "down" and smtp is not None:
+                    with contextlib.suppress(Exception):
+                        smtp.close()
+                    smtp = None
+                break
+            with contextlib.suppress(Exception):
+                if smtp is not None:
+                    smtp.rset()
+            if why == "later":
+                _try_later(r, now, said)
+            else:
+                r.status = "failed"
+                r.error = ADDRESS_REFUSED if why == "address" else said
             handled += 1
+            db.commit()
+            if why == "message" and _refused_in_a_row(db, c):
+                c.status = "paused"
+                c.status_note = (
+                    f"Paused: {REFUSED_IN_A_ROW} emails in a row could not be sent. {said}"[:300]
+                )
+                db.commit()
+                break
     finally:
-        with contextlib.suppress(Exception):
-            smtp.quit()
-    sent_ids = [r.contact_id for r in queued if r.status == "sent" and r.contact_id]
-    if sent_ids:
-        db.execute(
-            update(CampaignContact)
-            .where(CampaignContact.id.in_(sent_ids))
-            .values(last_sent_at=now, emails_sent=CampaignContact.emails_sent + 1)
-        )
-    c.status_note = None
-    db.flush()
+        if smtp is not None:
+            with contextlib.suppress(Exception):
+                smtp.quit()
     return handled
 
 
-def finish_if_done(db: Session, c: Campaign) -> None:
-    left = db.scalar(
-        select(func.count()).where(
-            CampaignRecipient.campaign_id == c.id, CampaignRecipient.status == "queued"
-        )
+ADDRESS_REFUSED = "The server refused the recipient address."
+
+
+def _try_later(r: CampaignRecipient, now: datetime, said: str) -> None:
+    """The receiving side put this email off: try again later, a few times."""
+    r.attempts += 1
+    r.error = said
+    if r.attempts >= TRIES:
+        r.status, r.next_try_at = "failed", None
+    else:
+        r.next_try_at = now + timedelta(minutes=15 * 2 ** (r.attempts - 1))
+
+
+def _refused_in_a_row(db: Session, c: Campaign) -> bool:
+    R = CampaignRecipient
+    last = db.execute(
+        select(R.status, R.error)
+        .where(R.campaign_id == c.id, R.status.in_(("sent", "failed")))
+        .order_by(R.id.desc())
+        .limit(REFUSED_IN_A_ROW)
+    ).all()
+    return len(last) == REFUSED_IN_A_ROW and all(
+        st == "failed" and err != ADDRESS_REFUSED for st, err in last
     )
-    if not left and c.status == "sending":
+
+
+def retryable(campaign_id: str) -> Any:
+    """Emails that failed for another reason than the address itself."""
+    R = CampaignRecipient
+    return and_(
+        R.campaign_id == campaign_id,
+        R.status == "failed",
+        or_(R.error.is_(None), R.error != ADDRESS_REFUSED),
+    )
+
+
+def finish_if_done(db: Session, c: Campaign) -> None:
+    db.refresh(c, ["status"])
+    left = db.scalar(
+        select(CampaignRecipient.id)
+        .where(CampaignRecipient.campaign_id == c.id, CampaignRecipient.status == "queued")
+        .limit(1)
+    )
+    if left is None and c.status == "sending":
         c.status, c.finished_at = "sent", utcnow()
         db.flush()
+
+
+def start_due(db: Session, now: datetime) -> None:
+    """Start the scheduled campaigns whose time has come."""
+    for c in list(
+        db.scalars(
+            select(Campaign).where(Campaign.status == "scheduled", Campaign.scheduled_at <= now)
+        )
+    ):
+        try:
+            start(db, c)
+        except CampaignError as exc:
+            c.status, c.status_note = "paused", str(exc)[:300]
+        db.commit()
+
+
+def per_round(c: Campaign, seconds: float = TICK_S) -> int:
+    return max(1, min(BATCH_MAX, int(c.rate_per_minute * seconds / 60)))
 
 
 def run_due(
@@ -686,30 +860,56 @@ def run_due(
     """One round of the scheduler: start campaigns whose time has come, send the next batch of
     each running campaign. Returns how many mails were handled."""
     now = now or utcnow()
-    for c in db.scalars(
-        select(Campaign).where(Campaign.status == "scheduled", Campaign.scheduled_at <= now)
-    ):
-        try:
-            start(db, c)
-        except CampaignError as exc:
-            c.status, c.status_note = "paused", str(exc)[:300]
-        db.flush()
+    start_due(db, now)
     handled = 0
-    for c in db.scalars(select(Campaign).where(Campaign.status == "sending")):
-        per_round = max(1, min(BATCH_MAX, c.rate_per_minute * TICK_S // 60))
-        handled += send_batch(db, settings, c, per_round, smtp_factory)
+    for c in list(db.scalars(select(Campaign).where(Campaign.status == "sending"))):
+        handled += send_batch(db, settings, c, per_round(c), smtp_factory, now=now)
         finish_if_done(db, c)
+        db.commit()
     return handled
 
 
+@contextlib.contextmanager
+def _only_one(database: Database) -> Iterator[bool]:
+    """Campaigns are sent by one process at a time. The lock has its own connection: MySQL ties
+    it to the connection, and the sending ones change with every commit. Lock names count for the
+    whole MySQL server, so the database is part of it: live and development can share one."""
+    with database.engine.connect() as conn:
+        got = bool(
+            conn.execute(
+                text("SELECT GET_LOCK(CONCAT(:n, SHA1(DATABASE())), 0)"), {"n": LOCK}
+            ).scalar()
+        )
+        try:
+            yield got
+        finally:
+            if got:
+                conn.execute(text("SELECT RELEASE_LOCK(CONCAT(:n, SHA1(DATABASE())))"), {"n": LOCK})
+
+
+def send_first(database: Database, settings: Settings, campaign_id: str) -> None:
+    """The first batch of a campaign just started, without the scheduler (it is switched off or
+    runs elsewhere). Nothing when the scheduler is busy: it takes the campaign by itself."""
+    with _only_one(database) as mine:
+        if not mine:
+            return
+        with database.session() as db:
+            c = db.get(Campaign, campaign_id)
+            if c is not None and c.status == "sending":
+                send_batch(db, settings, c, per_round(c))
+                finish_if_done(db, c)
+                db.commit()
+
+
 class Worker:
-    """Runs the scheduler every TICK_S seconds. A MySQL named lock keeps it to one process."""
+    """Sends running campaigns in the background, in rounds of TICK_S seconds. A MySQL named
+    lock keeps it to one process. Mailboxes are served side by side, the campaigns of one
+    mailbox take turns."""
 
     def __init__(self, state: Any, settings: Settings) -> None:
-        import threading
-
         self.state, self.settings = state, settings
         self.stop = threading.Event()
+        self.wake = threading.Event()
         self.thread = threading.Thread(target=self._loop, name="campaigns", daemon=True)
 
     def start(self) -> None:
@@ -717,27 +917,146 @@ class Worker:
 
     def shutdown(self) -> None:
         self.stop.set()
+        self.wake.set()
         self.thread.join(timeout=5)
 
+    def soon(self) -> None:
+        """A campaign was just started or resumed: don't wait for the next round."""
+        self.wake.set()
+
     def _loop(self) -> None:
-        while not self.stop.wait(TICK_S):
+        busy = False
+        while True:
+            # Straight on while mails are going out: a round spreads them over its own time.
+            self.wake.wait(1 if busy else TICK_S)
+            self.wake.clear()
+            if self.stop.is_set():
+                return
+            busy = False
             try:
-                self.tick()
+                busy = self.tick() > 0
             except Exception:
                 log.exception("Campaign scheduler round failed")
 
-    def tick(self) -> None:
+    def tick(self) -> int:
         database: Database = self.state.database
         if not database.configured:
-            return
-        with database.session() as db:
-            if not db.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": LOCK}).scalar():
-                return
+            return 0
+        with _only_one(database) as mine:
+            if not mine:
+                return 0
+            with database.session() as db:
+                start_due(db, utcnow())
+                boxes: dict[str, list[str]] = {}
+                for c in db.scalars(select(Campaign).where(Campaign.status == "sending")):
+                    s = marketing_mail.sender(db, c.tenant_id)
+                    boxes.setdefault(limits.key_of(s) if s else "", []).append(c.id)
+            if not boxes:
+                return 0
+            with ThreadPoolExecutor(MAILBOXES_AT_ONCE, "campaign-mail") as pool:
+                return sum(pool.map(self._mailbox, boxes.values()))
+
+    def _mailbox(self, ids: list[str]) -> int:
+        """A round for the campaigns of one mailbox, each with its share of the time."""
+        share = max(5.0, TICK_S / len(ids))
+        handled = 0
+        for cid in ids:
+            if self.stop.is_set():
+                break
             try:
-                run_due(db, self.settings)
-                db.commit()
-            finally:
-                db.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": LOCK})
+                with self.state.database.session() as db:
+                    c = db.get(Campaign, cid)
+                    if c is None or c.status != "sending":
+                        continue
+                    handled += send_batch(
+                        db, self.settings, c, per_round(c, share), seconds=share, stop=self.stop
+                    )
+                    finish_if_done(db, c)
+                    db.commit()
+            except Exception:
+                log.exception("Campaign %s: sending round failed", cid)
+        return handled
+
+
+# ---------------------------------------------------------------- progress
+
+
+@dataclass
+class Progress:
+    sent: int = 0
+    failed: int = 0
+    skipped: int = 0
+    queued: int = 0
+    # Why it stands still, None while mails go out: see campaign_limits, or "retrying" when only
+    # addresses put off by their own server are left.
+    waiting: str | None = None
+    until: datetime | None = None
+    error: str | None = None
+    per_minute: int = 0  # over the last minutes
+    finish_at: datetime | None = None
+    daily_cap: int | None = None
+    sent_last_day: int = 0
+
+
+def progress(db: Session, rows: list[Campaign], now: datetime | None = None) -> dict[str, Progress]:
+    """How far running campaigns are. Light: the header asks every few seconds."""
+    now = now or utcnow()
+    out = {c.id: Progress() for c in rows}
+    if not rows:
+        return out
+    R = CampaignRecipient
+    for cid, st, n in db.execute(
+        select(R.campaign_id, R.status, func.count())
+        .where(R.campaign_id.in_(list(out)))
+        .group_by(R.campaign_id, R.status)
+    ):
+        setattr(out[cid], st, int(n))
+    sending = [c for c in rows if c.status == "sending"]
+    if not sending:
+        return out
+    # Campaigns sharing a mailbox share its speed and daily limit, others' included.
+    keys: dict[uuid.UUID, str] = {}
+    sharing: dict[str, int] = {}
+    for tid, n in db.execute(
+        select(Campaign.tenant_id, func.count())
+        .where(Campaign.status == "sending")
+        .group_by(Campaign.tenant_id)
+    ):
+        s = marketing_mail.sender(db, tid)
+        if s is not None:
+            keys[tid] = limits.key_of(s)
+            sharing[keys[tid]] = sharing.get(keys[tid], 0) + int(n)
+    for c in sending:
+        p = out[c.id]
+        s = marketing_mail.sender(db, c.tenant_id)
+        if s is None:
+            continue
+        key = limits.key_of(s)
+        room = limits.room(db, key, limits.daily_cap(db, s, c.tenant_id), now)
+        p.daily_cap, p.sent_last_day = room.cap, room.used
+        p.waiting, p.until, p.error = room.reason, room.until, room.error
+        since = max(c.started_at or now, now - timedelta(minutes=3))
+        took = max(1.0, (now - since).total_seconds() / 60)
+        recent = db.scalar(
+            select(func.count()).where(R.mailbox == key, R.sent_at > since, R.campaign_id == c.id)
+        )
+        p.per_minute = round((recent or 0) / took)
+        if p.waiting is None and p.queued and not p.per_minute:
+            waiting = (R.campaign_id == c.id, R.status == "queued")
+            free = db.scalar(select(R.id).where(*waiting, R.next_try_at.is_(None)).limit(1))
+            next_at = db.scalar(select(func.min(R.next_try_at)).where(*waiting))
+            if free is not None:
+                next_at = None
+            if next_at is not None and next_at > now:
+                p.waiting, p.until = "retrying", next_at
+        n = max(1, sharing.get(key, 1))
+        share = limits.Room(
+            max(1, room.cap // n) if room.cap else None, room.used // n, room.reason, room.until
+        )
+        # The speed seen so far says more than the one asked for (servers can be slow).
+        fast = p.per_minute if took >= 1.5 and p.per_minute and not p.waiting else None
+        p.finish_at = limits.finish_at(p.queued, fast or c.rate_per_minute / n, share, now)
+    return out
 
 
 # ---------------------------------------------------------------- tracking

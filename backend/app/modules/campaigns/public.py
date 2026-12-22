@@ -147,7 +147,7 @@ def clicked(token: str, n: int, db: DbDep, settings: SettingsDep) -> Response:
     contact = db.get(CampaignContact, r.contact_id) if r.contact_id else None
     base = svc.campaign_base(db, settings, c)
     name, _, support = svc.brand(db, c.tenant_id)
-    values = svc._values(db, c, r, contact, base, name, support)
+    values = svc._values(c, r, contact, base, name, support, svc.brand_values(db, c.tenant_id))
     url = cr.safe_url(cr.fill(c.links[n], values, escape=False))
     if url is None or not url.startswith(("http://", "https://")):
         return HTMLResponse(_page("", svc.texts("en")["page_unknown"], ""), status_code=404)

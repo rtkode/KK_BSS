@@ -10,6 +10,7 @@ export const campaigns = pageTour({
     { id: "new", target: [at("campaigns-new"), ACTIONS], optional: true },
     { id: "kpis", target: at("campaigns-kpis"), optional: true },
     { id: "list", target: [at("campaigns-list"), ...BODY] },
+    { id: "progress", target: at("campaign-progress"), optional: true },
   ],
 });
 
@@ -64,6 +65,7 @@ export const marketingMail = pageTour({
     { id: "logos", target: at("mm-logos"), optional: true },
     { id: "details", target: at("mm-details"), optional: true },
     { id: "tabs", target: at("mm-tabs") },
+    { id: "limit", target: at("mm-limit"), optional: true },
     { id: "test", target: at("mm-test"), optional: true },
   ],
 });

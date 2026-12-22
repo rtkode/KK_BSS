@@ -9437,6 +9437,10 @@
           "list": {
             "title": "Todas las campañas",
             "body": "Borradores, programadas, enviándose y enviadas. Abre una enviada para ver su informe completo."
+          },
+          "progress": {
+            "title": "El progreso, en todas partes",
+            "body": "Mientras sale una campaña, su progreso se queda aquí arriba en todas las páginas. Púlsalo para ver la velocidad, cuándo termina o para pausarla."
           }
         }
       },
@@ -10317,6 +10321,10 @@
           "test": {
             "title": "Pruébalo",
             "body": "Envíate un correo corto con estos ajustes."
+          },
+          "limit": {
+            "title": "Límite diario",
+            "body": "Los servidores de correo solo aceptan cierto número de correos al día. Las campañas no pasan de este número y siguen solas al día siguiente."
           }
         }
       }
@@ -10524,7 +10532,14 @@
       "confirmNow_other": "{count} personas recibirán este correo. No se puede deshacer, pero puedes pausarla mientras se envía.",
       "confirmLater_one": "{count} persona recibirá este correo el {at}.",
       "confirmLater_other": "{count} personas recibirán este correo el {at}.",
-      "confirm": "Sí, adelante"
+      "confirm": "Sí, adelante",
+      "rateHintDays": "Dentro del límite del día. Más despacio es mejor para los servidores de correo.",
+      "daysTitle_one": "Tardará alrededor de {count} día",
+      "daysTitle_other": "Tardará alrededor de {count} días",
+      "daysGmail": "{email} es un buzón de Gmail. Google le deja enviar {server} correos al día, así que las campañas paran en {limit} y siguen solas al día siguiente hasta que salgan los {reach}.",
+      "daysOther": "{email} puede enviar {limit} correos de campaña al día (tu ajuste). La campaña sigue sola al día siguiente hasta que salgan los {reach}.",
+      "daysTip": "Para llegar a todos el mismo día, envía las campañas con un servicio de envío masivo como Amazon SES, Brevo o SendGrid.",
+      "daysLink": "Configúralo en Ajustes de correo"
     },
     "ready": {
       "title": "¿Lista para enviar?",
@@ -11260,7 +11275,18 @@
       "howText": "Cada valor de aquí se usa solo en campañas. Los vacíos, y el servidor mientras el interruptor está apagado, vienen de tus ajustes principales, así que solo rellenas lo que marketing hace distinto.",
       "mainLinks": "Ajustes principales:",
       "mainMail": "Correo",
-      "mainBranding": "Marca"
+      "mainBranding": "Marca",
+      "limit": {
+        "title": "Límite diario",
+        "gmail": "Google deja a este buzón enviar {server} correos en 24 horas y luego lo bloquea hasta un día. Las campañas paran solas en {automatic} y siguen cuando vuelve a haber sitio.",
+        "shared": "El resto queda libre porque los códigos de acceso y los recibos salen por el mismo buzón.",
+        "other": "No se conoce un límite diario para este servidor de correo. Si tu proveedor tiene uno, escríbelo y las campañas no lo pasarán.",
+        "used": "Correos de campaña en las últimas 24 horas",
+        "field": "Correos de campaña cada 24 horas",
+        "none": "Sin límite",
+        "hint": "Déjalo vacío para el valor automático.",
+        "saved": "Guardado. Las campañas en marcha lo siguen enseguida."
+      }
     },
     "stage": {
       "lead": "Lead (sin cuenta en la tienda)",
@@ -11539,6 +11565,40 @@
       "bands": "Franjas de color",
       "stores": "Insignias de apps",
       "footer": "Pie de marca"
+    },
+    "run": {
+      "title": "Campañas en marcha",
+      "state": {
+        "sending": "Enviando",
+        "waiting": "En espera, sigue sola",
+        "paused": "En pausa",
+        "done": "Terminada"
+      },
+      "many_one": "{count} campaña",
+      "many_other": "{count} campañas",
+      "count": "{done} de {total} hechos",
+      "speed_one": "{count} correo por minuto.",
+      "speed_other": "{count} correos por minuto.",
+      "starting": "Empezando…",
+      "finish": "Debería terminar: {at}.",
+      "doneAt": "{sent} enviados, terminó: {at}.",
+      "failed_one": "{count} no se pudo enviar.",
+      "failed_other": "{count} no se pudieron enviar.",
+      "keepWorking": "Puedes trabajar en otra cosa o cerrar esta ventana. El envío continúa.",
+      "away": "Quitar",
+      "tryNow": "Probar ahora",
+      "retry": "Enviar de nuevo",
+      "retryText_one": "{count} correo no se pudo enviar, pero la dirección parece correcta.",
+      "retryText_other": "{count} correos no se pudieron enviar, pero las direcciones parecen correctas.",
+      "wait": {
+        "daily_cap": "Los {limit} correos de hoy ya salieron. Los siguientes salen: {at}.",
+        "limit": "El servidor de correo dice que se alcanzó su límite diario. No se pierde nadie: lo intenta de nuevo: {at}.",
+        "busy": "El servidor de correo pidió ir más despacio. Sigue: {at}.",
+        "down": "No se puede conectar con el servidor de correo. Nuevo intento: {at}.",
+        "login": "El servidor de correo rechazó el usuario o la contraseña. Revisa Ajustes de correo. Nuevo intento: {at}.",
+        "sender": "El servidor de correo rechazó la dirección del remitente. Revisa Ajustes de correo. Nuevo intento: {at}.",
+        "retrying": "Las últimas direcciones pidieron probar más tarde. Nuevo intento: {at}."
+      }
     }
   },
   "service": {

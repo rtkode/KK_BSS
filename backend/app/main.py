@@ -223,6 +223,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.campaign_worker and settings.app_env != "test" and app.state.db_config:
             sender = campaign_svc.Worker(app.state, settings)
             sender.start()
+            app.state.campaign_worker = sender
         monitor = None
         if settings.service_worker and settings.app_env != "test" and app.state.db_config:
             monitor = service_monitor.Worker(app.state, settings)

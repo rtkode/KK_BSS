@@ -7610,6 +7610,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/mail-settings/daily-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Daily Limit
+         * @description How many campaign emails may go out per 24 hours (services/campaign_limits).
+         */
+        put: operations["save_daily_limit_api_v1_campaigns_mail_settings_daily_limit_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/mail-settings/details": {
         parameters: {
             query?: never;
@@ -8353,6 +8373,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/running": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Running
+         * @description Campaigns going out now, paused part-way, or just finished: the header's progress.
+         */
+        get: operations["running_api_v1_campaigns_running_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/sending-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sending Capacity */
+        get: operations["sending_capacity_api_v1_campaigns_sending_capacity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaign_id}": {
         parameters: {
             query?: never;
@@ -8434,6 +8491,47 @@ export interface paths {
         put?: never;
         /** Resume */
         post: operations["resume_api_v1_campaigns__campaign_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}/try-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Now
+         * @description Don't wait any longer for a mail server that refused (after fixing its password, say).
+         *     The mailbox's own daily limit still holds.
+         */
+        post: operations["try_now_api_v1_campaigns__campaign_id__try_now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}/retry-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Failed
+         * @description Send again to those whose email failed, except addresses that don't exist.
+         */
+        post: operations["retry_failed_api_v1_campaigns__campaign_id__retry_failed_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13264,6 +13362,8 @@ export interface components {
             errors: {
                 [key: string]: unknown;
             }[];
+            /** Retryable */
+            retryable: number;
         };
         /** CampaignRow */
         CampaignRow: {
@@ -16379,6 +16479,11 @@ export interface components {
             status?: ("active" | "blocked") | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** DailyLimitForm */
+        DailyLimitForm: {
+            /** Daily Limit */
+            daily_limit?: number | null;
         };
         /** DailyOut */
         DailyOut: {
@@ -19755,6 +19860,8 @@ export interface components {
             password_set: boolean;
             /** From Email */
             from_email: string | null;
+            /** Daily Limit */
+            daily_limit: number | null;
             /** Last Test At */
             last_test_at: string | null;
             /** Last Test Ok */
@@ -24220,6 +24327,47 @@ export interface components {
             actor_email: string | null;
             usage?: components["schemas"]["UsageOut"] | null;
         };
+        /** RunningCampaign */
+        RunningCampaign: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Status */
+            status: string;
+            /** Note */
+            note: string | null;
+            /** Total */
+            total: number;
+            /** Sent */
+            sent: number;
+            /** Failed */
+            failed: number;
+            /** Skipped */
+            skipped: number;
+            /** Queued */
+            queued: number;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Waiting */
+            waiting: string | null;
+            /** Waiting Until */
+            waiting_until: string | null;
+            /** Waiting Error */
+            waiting_error: string | null;
+            /** Per Minute */
+            per_minute: number;
+            /** Finish At */
+            finish_at: string | null;
+            /** Daily Limit */
+            daily_limit: number | null;
+            /** Sent Last Day */
+            sent_last_day: number;
+        };
         /** RunningOut */
         RunningOut: {
             /** Id */
@@ -24627,6 +24775,33 @@ export interface components {
             to: string;
             /** App Url */
             app_url?: string | null;
+        };
+        /**
+         * SendingCapacity
+         * @description What the mailbox campaigns go out through can send.
+         */
+        SendingCapacity: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "none" | "gmail" | "workspace" | "other";
+            /** From Email */
+            from_email: string | null;
+            /** Server Limit */
+            server_limit: number | null;
+            /** Daily Limit */
+            daily_limit: number | null;
+            /** Automatic */
+            automatic: number | null;
+            /** Shared */
+            shared: boolean;
+            /** Sent Last Day */
+            sent_last_day: number;
+            /** Waiting */
+            waiting: string | null;
+            /** Waiting Until */
+            waiting_until: string | null;
         };
         /** SeriesOut */
         SeriesOut: {
@@ -44485,6 +44660,39 @@ export interface operations {
             };
         };
     };
+    save_daily_limit_api_v1_campaigns_mail_settings_daily_limit_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyLimitForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_details_api_v1_campaigns_mail_settings_details_put: {
         parameters: {
             query?: never;
@@ -46170,6 +46378,57 @@ export interface operations {
             };
         };
     };
+    running_api_v1_campaigns_running_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunningCampaign"][];
+                };
+            };
+        };
+    };
+    sending_capacity_api_v1_campaigns_sending_capacity_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingCapacity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_campaign_api_v1_campaigns__campaign_id__get: {
         parameters: {
             query?: never;
@@ -46363,6 +46622,68 @@ export interface operations {
         };
     };
     resume_api_v1_campaigns__campaign_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    try_now_api_v1_campaigns__campaign_id__try_now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_failed_api_v1_campaigns__campaign_id__retry_failed_post: {
         parameters: {
             query?: never;
             header?: never;

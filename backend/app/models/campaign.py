@@ -207,6 +207,7 @@ class CampaignRecipient(Base):
     __table_args__ = (
         UniqueConstraint("campaign_id", "email"),
         Index("ix_campaign_recipients_campaign_status", "campaign_id", "status"),
+        Index("ix_campaign_recipients_mailbox_sent", "mailbox", "sent_at"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -228,12 +229,32 @@ class CampaignRecipient(Base):
     status: Mapped[str] = mapped_column(String(8), nullable=False, default="queued")
     error: Mapped[str | None] = mapped_column(String(300), nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # The mailbox it went through (services/campaign_limits.mailbox_key), for its daily limit.
+    mailbox: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # Put off by the receiving server: how often it was tried, and when to try again.
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    next_try_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     opened_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     opens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     clicked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     clicks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     unsubscribed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+class CampaignMailbox(Base):
+    """A mailbox campaigns go out through that must rest: every campaign using it waits until
+    `blocked_until`, then goes on by itself (services/campaign_limits)."""
+
+    __tablename__ = "campaign_mailboxes"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)  # mailbox_key()
+    blocked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # daily_cap, limit, busy, down, login, sender
+    reason: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # Rests in a row without a mail going out: each one is longer.
+    strikes: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
 
 class CampaignEvent(Base):
@@ -298,6 +319,8 @@ class MarketingMailSettings(TimestampMixin, Base):
     username: Mapped[str | None] = mapped_column(String(254), nullable=True)
     password_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     from_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    # Campaign emails per 24 hours; empty: worked out from the server (campaign_limits).
+    daily_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     last_test_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)

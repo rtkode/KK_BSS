@@ -9157,6 +9157,10 @@
           "list": {
             "title": "All campaigns",
             "body": "Drafts, scheduled, sending and sent campaigns. Open a sent one for its full report."
+          },
+          "progress": {
+            "title": "Progress everywhere",
+            "body": "While a campaign goes out, its progress stays up here on every page. Click it to see the speed, when it will be done, or to pause it."
           }
         }
       },
@@ -10037,6 +10041,10 @@
           "test": {
             "title": "Test it",
             "body": "Send yourself a short email through these settings."
+          },
+          "limit": {
+            "title": "Daily limit",
+            "body": "Mail servers only take so many emails a day. Campaigns stay under this number and go on by themselves the next day."
           }
         }
       }
@@ -10244,7 +10252,14 @@
       "confirmNow_other": "{count} people will get this email. This can't be undone, but you can pause while it is sending.",
       "confirmLater_one": "{count} person will get this email on {at}.",
       "confirmLater_other": "{count} people will get this email on {at}.",
-      "confirm": "Yes, go ahead"
+      "confirm": "Yes, go ahead",
+      "rateHintDays": "Within the day's limit. Slower is kinder to mail servers.",
+      "daysTitle_one": "This will take about {count} day",
+      "daysTitle_other": "This will take about {count} days",
+      "daysGmail": "{email} is a Gmail mailbox. Google lets it send {server} emails a day, so campaigns stop at {limit} and go on by themselves the next day until all {reach} are out.",
+      "daysOther": "{email} may send {limit} campaign emails a day (your setting). The campaign goes on by itself the next day until all {reach} are out.",
+      "daysTip": "To reach everyone the same day, send campaigns through a bulk mail service such as Amazon SES, Brevo or SendGrid.",
+      "daysLink": "Set it up in Mail settings"
     },
     "ready": {
       "title": "Ready to send?",
@@ -10980,7 +10995,18 @@
       "howText": "Each value here is used for campaigns only. Empty values, and the server while the switch is off, come from your main settings, so you only fill in what marketing does differently.",
       "mainLinks": "Main settings:",
       "mainMail": "Email",
-      "mainBranding": "Branding"
+      "mainBranding": "Branding",
+      "limit": {
+        "title": "Daily limit",
+        "gmail": "Google lets this mailbox send {server} emails in 24 hours and then blocks it for up to a day. Campaigns stop at {automatic} by themselves and go on when there is room again.",
+        "shared": "The rest is kept free because sign-in codes and receipts go out through the same mailbox.",
+        "other": "No daily limit is known for this mail server. If your provider has one, type it in and campaigns will stay under it.",
+        "used": "Campaign emails in the last 24 hours",
+        "field": "Campaign emails per 24 hours",
+        "none": "No limit",
+        "hint": "Leave it empty for the automatic value.",
+        "saved": "Saved. Running campaigns follow it straight away."
+      }
     },
     "stage": {
       "lead": "Lead (no shop account)",
@@ -11259,6 +11285,40 @@
       "bands": "Colour bands",
       "stores": "App badges",
       "footer": "Brand footer"
+    },
+    "run": {
+      "title": "Campaigns on their way",
+      "state": {
+        "sending": "Sending",
+        "waiting": "Waiting, goes on by itself",
+        "paused": "Paused",
+        "done": "Finished"
+      },
+      "many_one": "{count} campaign",
+      "many_other": "{count} campaigns",
+      "count": "{done} of {total} done",
+      "speed_one": "{count} email a minute.",
+      "speed_other": "{count} emails a minute.",
+      "starting": "Starting…",
+      "finish": "Should be done {at}.",
+      "doneAt": "{sent} sent, finished {at}.",
+      "failed_one": "{count} could not be sent.",
+      "failed_other": "{count} could not be sent.",
+      "keepWorking": "You can work on anything else or close this window. Sending goes on.",
+      "away": "Put away",
+      "tryNow": "Try now",
+      "retry": "Send again",
+      "retryText_one": "{count} email could not be sent, but the address looks fine.",
+      "retryText_other": "{count} emails could not be sent, but the addresses look fine.",
+      "wait": {
+        "daily_cap": "Today's {limit} emails are out. The next ones go {at}.",
+        "limit": "The mail server says its daily limit is reached. Nobody is lost: it tries again {at}.",
+        "busy": "The mail server asked to slow down. It goes on {at}.",
+        "down": "The mail server can't be reached. It tries again {at}.",
+        "login": "The mail server refused the user name or password. Check Mail settings. It tries again {at}.",
+        "sender": "The mail server refused the From address. Check Mail settings. It tries again {at}.",
+        "retrying": "The last addresses asked to try later. They are tried again {at}."
+      }
     }
   },
   "service": {
