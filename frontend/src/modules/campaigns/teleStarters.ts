@@ -72,7 +72,7 @@ const settings = (k: Kit, s: Partial<DesignSettings> = {}): DesignSettings => ({
 
 /** The Tele.com logo (black on light, white on dark), shipped with the app. Picking another picture replaces it. */
 const header = (k: Kit, p: Props = {}) =>
-  block("header", { asset: k.mode === "light" ? "tele/logo-black.png" : "tele/logo-white.png", width: 124, align: "left", color: k.ink, padding_top: 32, padding_bottom: 8, ...p });
+  block("header", { asset: k.mode === "light" ? "tele/logo-black.png" : "tele/logo-pink.png", width: 124, align: "left", color: k.ink, padding_top: 32, padding_bottom: 8, ...p });
 
 /** App Store and Google Play badges above the footer; the links are added per campaign. */
 const stores = (k: Kit, p: Props = {}) =>
@@ -670,7 +670,7 @@ export function rebrand(design: Design, colour: TeleColour, mode: Mode): Design 
     if (type === "dots" && key === "palette" && v === from.colour) return colour;
     const up = v.toUpperCase();
     if (flip) {
-      if (key === "asset" && v.startsWith("tele/logo-")) return mode === "light" ? "tele/logo-black.png" : "tele/logo-white.png";
+      if (key === "asset" && v.startsWith("tele/logo-")) return mode === "light" ? "tele/logo-black.png" : "tele/logo-pink.png";
       if (type === "apps" && key === "theme" && v !== "auto") return mode === "light" ? "black" : "white";
       if (type !== "hero" && HEX.test(v)) {
         if (type === "button" && key === "color") return up === a.btn ? z.btn : tone.get(up) ?? v;
