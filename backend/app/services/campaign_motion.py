@@ -860,7 +860,8 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
         want = min(want * 0.75, 54)  # quieter headline, more space around it
     if countdown:
         want = min(want, h * 0.2)
-    title_track = -0.025 * want if spec.f in ("clean", "tele") else 0  # tight, like product headlines
+    # tight, like product headlines
+    title_track = -0.025 * want if spec.f in ("clean", "tele") else 0
     title_font = _fit(
         spec.t,
         FONT_FILES[spec.f],
