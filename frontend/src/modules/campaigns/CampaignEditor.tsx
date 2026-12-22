@@ -647,6 +647,7 @@ function ReportView({ c }: { c: CampaignOut }) {
             <Big icon={MousePointerClick} label={t("campaigns.r.clicked")} value={pct(r.data.click_rate)} sub={t("campaigns.r.ctor", { rate: pct(r.data.click_to_open) })} tone="from-violet-500 to-fuchsia-600" />
             <Big icon={MailX} label={t("campaigns.r.failed")} value={fmt.num(s.failed)} sub={t("campaigns.r.unsubs", { count: s.unsubscribed, rate: pct(r.data.unsubscribe_rate) })} tone="from-rose-500 to-orange-500" />
           </div>
+          {s.sent > 0 && <p className="text-sm text-slate-500">{t("campaigns.r.sentNote")}</p>}
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Panel title={t("campaigns.r.funnel")} icon={BarChart3}>

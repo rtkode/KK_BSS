@@ -9432,7 +9432,7 @@
           },
           "kpis": {
             "title": "De un vistazo",
-            "body": "Contactos suscritos, correos entregados y cuántas personas abrieron e hicieron clic."
+            "body": "Contactos suscritos, correos enviados y cuántas personas abrieron e hicieron clic."
           },
           "list": {
             "title": "Todas las campañas",
@@ -10369,8 +10369,8 @@
     "kpi": {
       "audience": "Contactos que reciben emails",
       "audienceSub": "{contacts} contactos · {unsub} dados de baja",
-      "delivered": "Correos entregados",
-      "deliveredSub": "{rate} entregados · {failed} fallidos",
+      "delivered": "Correos enviados",
+      "deliveredSub": "{rate} aceptados por el servidor de correo · {failed} fallidos",
       "openRate": "Tasa de apertura",
       "openSub": "{opened} personas abrieron",
       "clickRate": "Tasa de clics",
@@ -10413,7 +10413,7 @@
     },
     "rstatus": {
       "queued": "En espera",
-      "sent": "Entregado",
+      "sent": "Enviado",
       "failed": "Fallido",
       "skipped": "Omitido",
       "opened": "Abierto",
@@ -10568,7 +10568,8 @@
       "live": "Se actualiza cada pocos segundos.",
       "paused": "En pausa. Reanúdala para enviar el resto.",
       "recipients": "Destinatarios",
-      "delivered": "Entregados",
+      "delivered": "Enviados",
+      "sentNote": "Enviado significa que tu servidor de correo aceptó el correo. Aún puede acabar en spam o volver más tarde. Los correos devueltos llegan al buzón desde el que envías, normalmente de «Mail Delivery Subsystem».",
       "opened": "Abiertos",
       "clicked": "Con clic",
       "failed": "Fallidos",

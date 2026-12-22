@@ -58,7 +58,7 @@ TEMPLATE_STATUSES = ("draft", "pending", "approved", "rejected", "archived")
 # cancelled  stopped for good before or while sending
 CAMPAIGN_STATUSES = ("draft", "scheduled", "sending", "paused", "sent", "cancelled")
 # queued   waiting for its turn
-# sent     the mail server took it (delivered to the recipient's server)
+# sent     our mail server took it; it can still bounce later or land in spam
 # failed   the mail server refused it, or there was no mail server
 # skipped  not sent: unsubscribed, no consent, or the address was already in this campaign
 RECIPIENT_STATUSES = ("queued", "sent", "failed", "skipped")
