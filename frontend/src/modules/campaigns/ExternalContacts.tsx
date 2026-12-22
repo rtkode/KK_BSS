@@ -18,8 +18,8 @@ type ExtRow = Schemas["ExternalRow"];
 const SIZE = 50;
 const PART = 900 * 1024;
 /** Steps on the way to buying again, in order: the furthest one wins when an email repeats. */
-const STAGES = ["registered", "not_installed", "installed", "used", "recharged"] as const;
-const STAGE_TONE: Record<string, { card: string; dot: string; pill: string }> = {
+export const EXT_STAGES = ["registered", "not_installed", "installed", "used", "recharged"] as const;
+export const EXT_TONE: Record<string, { card: string; dot: string; pill: string }> = {
   registered: { card: "from-sky-500/10 to-sky-500/0 ring-sky-200", dot: "bg-sky-500", pill: "bg-sky-50 text-sky-800 ring-sky-200" },
   not_installed: { card: "from-amber-500/10 to-amber-500/0 ring-amber-200", dot: "bg-amber-500", pill: "bg-amber-50 text-amber-800 ring-amber-200" },
   installed: { card: "from-orange-500/10 to-orange-500/0 ring-orange-200", dot: "bg-orange-500", pill: "bg-orange-50 text-orange-800 ring-orange-200" },
@@ -28,7 +28,7 @@ const STAGE_TONE: Record<string, { card: string; dot: string; pill: string }> = 
 };
 const stageOf = (cats: Category[], key: string) => cats.find((c) => c.key === key)?.stage ?? "registered";
 
-function useLabels(cats: Category[]) {
+export function useExtLabels(cats: Category[]) {
   const t = useT();
   const win = (w: string) => (w ? t(`campaigns.ext.win.${w}`) : t("campaigns.ext.win.any"));
   return {
@@ -43,11 +43,11 @@ function useLabels(cats: Category[]) {
 }
 
 function CatPill({ cats, k }: { cats: Category[]; k: string }) {
-  const l = useLabels(cats);
+  const l = useExtLabels(cats);
   const s = stageOf(cats, k);
   return (
-    <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", STAGE_TONE[s]?.pill)} title={l.code(k)}>
-      <span className={cx("size-1.5 rounded-full", STAGE_TONE[s]?.dot)} />{l.cat(k)}
+    <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", EXT_TONE[s]?.pill)} title={l.code(k)}>
+      <span className={cx("size-1.5 rounded-full", EXT_TONE[s]?.dot)} />{l.cat(k)}
     </span>
   );
 }
@@ -83,7 +83,7 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
 
   const s = summary.data;
   const cats = s?.categories ?? [];
-  const l = useLabels(cats);
+  const l = useExtLabels(cats);
   const reset = (f: () => void) => { f(); setPage(1); };
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / SIZE));
   const multi = (accounts.data?.length ?? 0) > 1;
@@ -132,13 +132,13 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
               {cat && <button className="text-sm font-medium text-brand hover:underline" onClick={() => reset(() => setCat(""))}>{t("campaigns.ext.showAll")}</button>}
             </div>
             <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
-              {STAGES.map((st) => {
+              {EXT_STAGES.map((st) => {
                 const inStage = cats.filter((c) => c.stage === st);
                 const n = inStage.reduce((a, c) => a + (s.by_category[c.key] ?? 0), 0);
                 return (
-                  <div key={st} className={cx("rounded-2xl bg-gradient-to-b p-3 ring-1", STAGE_TONE[st]?.card, cat === st && "ring-2")}>
+                  <div key={st} className={cx("rounded-2xl bg-gradient-to-b p-3 ring-1", EXT_TONE[st]?.card, cat === st && "ring-2")}>
                     <button className="flex w-full items-baseline justify-between gap-2 text-left" onClick={() => reset(() => setCat(cat === st ? "" : st))}>
-                      <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600"><span className={cx("size-2 rounded-full", STAGE_TONE[st]?.dot)} />{l.stage(st)}</span>
+                      <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600"><span className={cx("size-2 rounded-full", EXT_TONE[st]?.dot)} />{l.stage(st)}</span>
                       <span className="font-display text-2xl tabular-nums text-slate-900"><CountUp value={n} /></span>
                     </button>
                     <div className="mt-2 space-y-1.5">
@@ -178,7 +178,7 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
               </div>
               <select value={cat} onChange={(e) => reset(() => setCat(e.target.value))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                 <option value="">{t("campaigns.ext.anyCategory")}</option>
-                {STAGES.map((st) => (
+                {EXT_STAGES.map((st) => (
                   <optgroup key={st} label={l.stage(st)}>
                     <option value={st}>{t("campaigns.ext.allOf", { stage: l.stage(st) })}</option>
                     {cats.filter((c) => c.stage === st).map((c) => <option key={c.key} value={c.key}>{l.cat(c.key)}</option>)}
@@ -273,7 +273,7 @@ function Big({ value, label, onClick, on }: { value: number; label: string; onCl
 
 function Row({ r, cats, multi }: { r: ExtRow; cats: Category[]; multi: boolean }) {
   const t = useT();
-  const l = useLabels(cats);
+  const l = useExtLabels(cats);
   return (
     <tr className="hover:bg-slate-50/60">
       <td className="px-3 py-2">
@@ -310,7 +310,7 @@ function ImportExternal({ tenant, accounts, cats, hasPeople, onClose, onDone }: 
   tenant: string; accounts: CampaignAccount[]; cats: Category[]; hasPeople: boolean; onClose: () => void; onDone: (text: string) => void;
 }) {
   const t = useT();
-  const l = useLabels(cats);
+  const l = useExtLabels(cats);
   const input = useRef<HTMLInputElement>(null);
   const [account, setAccount] = useState(tenant);
   const [file, setFile] = useState<File | null>(null);

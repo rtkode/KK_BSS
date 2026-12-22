@@ -10504,7 +10504,11 @@
       "statusHint": "Elige uno o varios, p. ej. «Suscrito · no activo» para recuperar a quienes se les acabó el plan.",
       "data": "Datos de campaña",
       "dataManage": "Crear datos",
-      "dataHint": "Etiquetas de datos guardadas en Contactos > Datos de campaña. Las activas se vuelven a crear justo antes de contar o enviar, así quien ya hizo la acción sale solo."
+      "dataHint": "Etiquetas de datos guardadas en Contactos > Datos de campaña. Las activas se vuelven a crear justo antes de contar o enviar, así quien ya hizo la acción sale solo.",
+      "external": "Contactos externos",
+      "externalManage": "Gestionar contactos externos",
+      "externalHint": "Personas cargadas desde tu otro sistema, según dónde se quedaron. Elige una o más categorías, o a todos.",
+      "externalAll": "Todos los contactos externos"
     },
     "send": {
       "when": "¿Cuándo debe salir?",

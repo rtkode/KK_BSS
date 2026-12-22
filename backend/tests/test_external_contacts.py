@@ -181,3 +181,23 @@ def test_big_file_in_parts(admin: Session) -> None:
     r = acme.post(f"{EXT}/import", data={"upload_id": up, "file_name": "promo.csv"})
     assert r.status_code == 200 and r.json()["load"]["file_name"] == "promo.csv"
     assert acme.post(f"{EXT}/check", data={"upload_id": up}).status_code == 422  # used up
+
+
+def test_campaign_audience_sees_external_data(admin: Session) -> None:
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    r = acme.post(
+        f"{EXT}/import", files={"file": ("p.csv", FILE, "text/csv")}, data={"consent": "true"}
+    )
+    assert r.status_code == 200, r.text
+    # Every external tag is offered to campaigns, also to the account above.
+    for who in (acme, admin):
+        tags = who.get(f"{API}/tags").json()
+        assert "external" in tags and "ext.not_installed" in tags
+    # The sender's summary covers the accounts below it.
+    own = admin.get("/api/v1/auth/me").json()["tenant_id"]
+    s = admin.get(f"{EXT}/summary", params={"tenant_id": own, "below": True}).json()
+    assert s["total"] == 6
+    assert admin.get(f"{EXT}/summary", params={"tenant_id": own}).json()["total"] == 0
+    est = admin.post(f"{API}/estimate", json={"audience": {"tags": ["ext.not_installed"]}})
+    assert est.json()["matching"] == 2

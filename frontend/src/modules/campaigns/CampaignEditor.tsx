@@ -15,6 +15,7 @@ import {
   CUSTOMER_STATES, ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCapacity, useCampaignsChanged, useReport, useSegments, useTags, useTemplates,
   type Audience, type CampaignAccount, type CampaignOut,
 } from "./campaigns";
+import { EXT_STAGES, EXT_TONE, useExtLabels } from "./ExternalContacts";
 import { RunActions, RunBar, RunNote, percentOf, stateOf, useRunning } from "./CampaignProgress";
 import { PreviewModal } from "./TemplateDesigner";
 import { Thumb } from "./TemplatesPage";
@@ -323,6 +324,7 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
             </ul>
           </Box>
         )}
+        <ExternalBox sender={sender} tags={a.tags} onTags={(v) => setA({ tags: v })} />
         {(segments.data?.length ?? 0) > 0 && (
           <Box title={t("campaigns.aud.data")} aside={<Link to="/campaigns/contacts?tab=data" className="text-xs font-medium text-brand hover:underline">{t("campaigns.aud.dataManage")}</Link>}>
             <p className="mb-3 text-sm text-slate-500">{t("campaigns.aud.dataHint")}</p>
@@ -802,5 +804,55 @@ function Recipients({ id }: { id: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Audience: the external contacts (another system's users), by activity category. */
+function ExternalBox({ sender, tags, onTags }: { sender: string; tags: string[]; onTags: (v: string[]) => void }) {
+  const t = useT();
+  const fmt = useFmt();
+  const q = useQuery({
+    queryKey: [...ckeys.all, "external", "summary", sender, "below"],
+    enabled: !!sender,
+    queryFn: () => call(api.GET("/api/v1/campaigns/external/summary", { params: { query: { tenant_id: sender, below: true } } })),
+  });
+  const cats = q.data?.categories ?? [];
+  const l = useExtLabels(cats);
+  if (!q.data?.total) return null;
+  const s = q.data;
+  const flip = (tag: string) => onTags(tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag]);
+  const allOn = tags.includes("external");
+  return (
+    <Box title={t("campaigns.aud.external")} aside={<Link to="/campaigns/contacts?tab=external" className="text-xs font-medium text-brand hover:underline">{t("campaigns.aud.externalManage")}</Link>}>
+      <p className="mb-3 text-sm text-slate-500">{t("campaigns.aud.externalHint")}</p>
+      <button type="button" aria-pressed={allOn} onClick={() => flip("external")}
+        className={cx("mb-3 flex w-full items-center justify-between gap-3 rounded-xl p-2.5 text-left ring-1 transition", allOn ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200 hover:ring-slate-300")}>
+        <span className="text-sm font-medium">{t("campaigns.aud.externalAll")}</span>
+        <b className="font-display text-xl tabular-nums">{fmt.num(s.total)}</b>
+      </button>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {EXT_STAGES.map((st) => (
+          <div key={st}>
+            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className={cx("size-2 rounded-full", EXT_TONE[st]?.dot)} />{l.stage(st)}
+            </div>
+            <div className="space-y-1.5">
+              {cats.filter((c) => c.stage === st).map((c) => {
+                const on = tags.includes(c.tag);
+                const n = s.by_category[c.key] ?? 0;
+                return (
+                  <button key={c.key} type="button" aria-pressed={on} disabled={!n && !on} onClick={() => flip(c.tag)} title={c.tag}
+                    className={cx("flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm ring-1 transition disabled:opacity-40",
+                      on ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200 hover:ring-slate-300")}>
+                    <span>{l.win(c.window)}</span>
+                    <b className="tabular-nums">{fmt.num(n)}</b>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Box>
   );
 }

@@ -10224,7 +10224,11 @@
       "statusHint": "Pick one or more, e.g. \"Subscribed · not active\" to win back people whose plan ended.",
       "data": "Campaign data",
       "dataManage": "Build data",
-      "dataHint": "Saved data tags from Contacts > Campaign data. Live ones are built again right before the campaign counts or sends, so people who already took the action drop out."
+      "dataHint": "Saved data tags from Contacts > Campaign data. Live ones are built again right before the campaign counts or sends, so people who already took the action drop out.",
+      "external": "External contacts",
+      "externalManage": "Manage external contacts",
+      "externalHint": "People loaded from your other system, by where they stopped. Pick one or more categories, or everyone.",
+      "externalAll": "All external contacts"
     },
     "send": {
       "when": "When should it go out?",

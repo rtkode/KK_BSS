@@ -45,9 +45,13 @@ def _bad(msg: str) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [msg])
 
 
-def _scope(db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None) -> list[uuid.UUID]:
+def _scope(
+    db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None, below: bool = False
+) -> list[uuid.UUID]:
     if tenant_id is not None:
-        return [tenant_in_scope(db, ctx, tenant_id).id]
+        t = tenant_in_scope(db, ctx, tenant_id)
+        # below: the account and every account under it (a campaign sender's audience).
+        return partners.descendants(db, t.id, include_self=True) if below else [t.id]
     return partners.descendants(db, ctx.user.tenant_id, include_self=True) or [uuid.uuid4()]
 
 
@@ -280,8 +284,10 @@ async def _read(
 
 
 @router.get("/summary", response_model=ExtSummaryOut)
-def summary(db: DbDep, ctx: ViewCtx, tenant_id: TenantQ = None) -> ExtSummaryOut:
-    scope = _scope(db, ctx, tenant_id)
+def summary(
+    db: DbDep, ctx: ViewCtx, tenant_id: TenantQ = None, below: bool = False
+) -> ExtSummaryOut:
+    scope = _scope(db, ctx, tenant_id, below)
     E, C = ExternalContact, CampaignContact
     by: dict[str, int] = {
         str(k): int(v)
