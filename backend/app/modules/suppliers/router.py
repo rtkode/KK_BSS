@@ -20,6 +20,7 @@ import re
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
@@ -123,6 +124,10 @@ def _phone(v: str | None) -> str | None:
     if v is not None and not PHONE.match(v):
         raise ValueError("Phone numbers use digits, spaces and + ( ) - only.")
     return v
+
+
+def _host(url: str | None) -> str:
+    return (urlsplit(url or "").netloc or "").lower()
 
 
 def _url(v: str | None, pattern: re.Pattern[str] = URL) -> str | None:
@@ -1082,6 +1087,17 @@ def save_connections(
             )
         c = existing.get(f.id or "") or SupplierConnection()
         old_url = c.base_url
+        moved = {_host(c.base_url), _host(c.token_url)} != {_host(f.base_url), _host(f.token_url)}
+        kept = (c.secret_enc and not (f.secret or f.clear_secret)) or (
+            c.private_key_enc and not (f.private_key or f.clear_private_key)
+        )
+        if moved and kept and "suppliers.secrets" not in ctx.permissions:
+            # Saved credentials are sent to this address: someone who may not see them could
+            # read them by naming a server of their own.
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                [f"{f.name}: enter the password or key again, the address has changed."],
+            )
         for k in ("name", "purpose", "environment", "protocol", "base_url", "api_version",
                   "docs_url", "auth_type", "username", "header_name", "token_url", "scope",
                   "callback_url", "their_ips", "timeout_seconds", "is_active",

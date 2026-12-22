@@ -50,7 +50,7 @@ class ConnectionResult(BaseModel):
 
 def _check_token(request: Request, token: str | None) -> None:
     expected: str = request.app.state.setup_token
-    if not token or not secrets.compare_digest(token, expected):
+    if not token or not secrets.compare_digest(token.encode(), expected.encode()):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "invalid_setup_token")
 
 

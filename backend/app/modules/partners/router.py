@@ -434,6 +434,16 @@ class CompanyIn(BaseModel):
         mode="before",
     )(_blank)
 
+    @field_validator("website")
+    @classmethod
+    def _web(cls, v: str | None) -> str | None:
+        """Shown as a link, so only a web address: a bare "acme.com" gets https://."""
+        if v is None or v.lower().startswith(("https://", "http://")):
+            return v
+        if ":" in v.split("/", 1)[0].split(".", 1)[0]:
+            raise ValueError("Web addresses start with https:// (or http://).")
+        return f"https://{v}"
+
 
 class CommercialIn(BaseModel):
     billing_model: Billing

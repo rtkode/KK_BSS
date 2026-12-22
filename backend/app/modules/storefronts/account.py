@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import html
+import secrets
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -391,13 +392,18 @@ def top_up(slug: str, body: WalletTopUpIn, request: Request, db: DbDep, settings
     return _top_up(t)
 
 
-RECEIPT_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-               "img-src data: https: http:")  # fmt: skip
+RECEIPT_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{nonce}'; "
+               "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")  # fmt: skip
 
 
 @router.get(f"{BASE}/wallet/top-ups/{{top_up_id}}/receipt", response_class=HTMLResponse)
 def top_up_receipt(
-    slug: str, top_up_id: str, key: str, request: Request, db: DbDep, settings: SettingsDep,
+    slug: str,
+    top_up_id: str,
+    key: str,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
     preview: str | None = Preview,
 ) -> HTMLResponse:
     """A paid top-up's receipt: a page to print or save as PDF. Opened with the key from the
@@ -427,6 +433,7 @@ def top_up_receipt(
     status_note = ("<p class=note>This top-up was refunded.</p>" if t.status == "refunded"
                    else "")  # fmt: skip
     test = "<span class=tag>Test payment</span>" if t.mode == "test" else ""
+    nonce = secrets.token_urlsafe(16)
     page = f"""<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>Receipt {e(t.number)} · {e(shop_name)}</title><style>
@@ -461,10 +468,13 @@ padding:11px 20px;font:inherit;font-weight:600;cursor:pointer}}
 {status_note}
 <p class=f>{e(name)} are kept in your {e(shop_name)} wallet and can be used to pay for plans.
 Keep this receipt for your records.</p>
-<button type=button onclick="window.print()">Print or save as PDF</button>
-</div></body></html>"""
-    return HTMLResponse(page, headers={"Content-Security-Policy": RECEIPT_CSP,
-                                       "Cache-Control": "no-store"})  # fmt: skip
+<button type=button id=print>Print or save as PDF</button>
+</div><script nonce="{nonce}">
+document.getElementById("print").onclick=()=>window.print()</script></body></html>"""
+    return HTMLResponse(page, headers={
+        "Content-Security-Policy": RECEIPT_CSP.format(nonce=nonce),
+        "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+    })  # fmt: skip
 
 
 @router.get(f"{BASE}/wallet/top-ups/{{top_up_id}}")

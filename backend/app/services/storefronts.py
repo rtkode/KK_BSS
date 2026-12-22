@@ -90,6 +90,13 @@ def by_host(db: Session, settings: Settings, host: str | None) -> Shop | None:
     return None
 
 
+def own_domains(db: Session) -> list[str]:
+    """The own domains of the shops that have something to show, for their certificates. Closed
+    ones too: their "closed" page is on the same address."""
+    rows = db.scalars(select(Storefront).where(Storefront.domain.is_not(None)))
+    return sorted(sf.domain for sf in rows if sf.domain and has_front(sf))
+
+
 def has_front(sf: Storefront | None) -> bool:
     """The shop has something to show: a template, or the Next.js front end (which needs none)."""
     return bool(sf and (sf.version_id or sf.framework == "nextjs"))
@@ -500,15 +507,9 @@ def chat_bot(db: Session, sf: Storefront | None) -> ChatBot | None:
 def chat_script(slug: str, bot: ChatBot) -> str:
     """The widget's embed code for a shop page. The shop's signed-in customer (the template kit
     keeps the session in localStorage under kk-account:<slug>) is passed to the chat, so the bot
-    knows them without asking for a code; signing in later tells the open chat too."""
-    key = json.dumps(f"kk-account:{slug}")
-    boot = (
-        "(function(){var k=" + key + ";function t(){try{return localStorage.getItem(k)}"
-        "catch(e){return null}}var s=window.KKChatSettings=window.KKChatSettings||{};"
-        'var v=t();if(v)s.storeToken=v;window.addEventListener("kk-account",function(){'
-        "var n=t();if(n&&window.KKChat)window.KKChat.identify({storeToken:n})})})();"
-    )
+    knows them without asking for a code; signing in later tells the open chat too. The widget
+    does this itself (data-account): shop pages allow no inline scripts."""
     return (
-        f'<script id="kk-chat">{boot}</script>'
-        f'<script src="/store-api/v1/chat/widget.js" data-bot="{bot.public_key}" async></script>'
+        '<script id="kk-chat" src="/store-api/v1/chat/widget.js" '
+        f'data-bot="{bot.public_key}" data-account="kk-account:{slug}" async></script>'
     )

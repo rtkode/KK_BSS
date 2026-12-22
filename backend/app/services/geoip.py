@@ -1,6 +1,6 @@
 """The visitor's country from their IP address, for shops that sell to some countries only.
 
-A CDN header (Cloudflare's CF-IPCountry and the like) is used first; see customers.locate. When
+See customers.locate for when a CDN header (Cloudflare's CF-IPCountry and the like) counts. When
 there is none (no CDN in front, a plain server) the IP is looked up in a free country database,
 DB-IP Lite (CC BY 4.0, https://db-ip.com), in MaxMind's .mmdb format. The file lives in the
 instance folder so it survives restarts; it is fetched on startup when missing or more than 35

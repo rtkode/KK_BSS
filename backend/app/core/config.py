@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     store_dns_target: str | None = None
     store_server_ip: str | None = None
     store_rate_limit_per_minute: int = 600
+    # Websites outside this platform whose pages may call a shop's Store API from the browser,
+    # as a JSON list of full origins, e.g. ["https://www.acme.com"]. A shop's own pages always
+    # may; any other website is refused.
+    store_allowed_origins: list[str] = []
     # The Next.js storefront server (storefront-next/), for shops that pick Next.js as their
     # front end, e.g. http://127.0.0.1:3000. Unset: Next.js shops show their template instead (or
     # a "starting" page without one). NEXTJS_STORE_SECRET is shared with that server so its
@@ -87,6 +91,8 @@ class Settings(BaseSettings):
     # Where a shop's visitor is, for shops that only sell to some countries: request headers
     # holding the visitor's country code, set by the CDN or proxy in front (Cloudflare sends
     # CF-IPCountry; nginx with the GeoIP2 module can set X-Country-Code). First one found wins.
+    # Anyone can send such a header, so they are trusted first only when the Super Admin picks
+    # "CDN header" (Customers > settings); otherwise the visitor's address is looked up first.
     geo_country_headers: str = "cf-ipcountry,x-country-code,x-geo-country,cloudfront-viewer-country"
     # For trying location rules on a laptop (no CDN in front): every visitor is in this country.
     # Never set it in production.

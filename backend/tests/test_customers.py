@@ -355,8 +355,9 @@ def test_location_source_ip_or_cdn(admin: Session, stripe: FakeStripe,  # noqa: 
     monkeypatch.setattr(geoip, "country", lambda settings, ip: "IN")
     us = {"cf-ipcountry": "US"}
 
-    # auto (default): the header wins, the IP is the fallback.
-    assert c.get(f"{STORE}/stores/{slug}/visitor", headers=us).json()["allowed"] is False
+    # auto (default): the visitor's address wins, since anyone can send the header themselves.
+    v = c.get(f"{STORE}/stores/{slug}/visitor", headers=us).json()
+    assert v["country"] == "IN" and v["allowed"] is True
     assert c.get(f"{STORE}/stores/{slug}/visitor").json()["country"] == "IN"
 
     # ip: the header is ignored.

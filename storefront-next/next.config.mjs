@@ -11,6 +11,10 @@ const config = {
   assetPrefix: "/store-api/v1/next",
   poweredByHeader: false,
   reactStrictMode: true,
+  // No source maps for browsers, and no picture resizer (/_next/image): it would fetch and
+  // process addresses a visitor picks. The API never passes that address on either.
+  productionBrowserSourceMaps: false,
+  images: { unoptimized: true },
   // Pages are plain addresses with no trailing slash; the API owns redirects.
   skipTrailingSlashRedirect: true,
   output: "standalone",

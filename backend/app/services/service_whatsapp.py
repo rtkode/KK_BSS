@@ -264,7 +264,7 @@ def meta_signature_ok(app_secret: str, raw: bytes, header: str | None) -> bool:
     if not header or not header.startswith("sha256="):
         return False
     want = hmac.new(app_secret.encode(), raw, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(want, header[7:])
+    return hmac.compare_digest(want.encode(), header[7:].encode())
 
 
 def twilio_signature(auth_token: str, url: str, form: dict[str, str]) -> str:
@@ -278,7 +278,10 @@ def twilio_signature_ok(
 ) -> bool:
     if not header:
         return False
-    return any(hmac.compare_digest(twilio_signature(auth_token, u, form), header) for u in urls)
+    return any(
+        hmac.compare_digest(twilio_signature(auth_token, u, form).encode(), header.encode())
+        for u in urls
+    )
 
 
 # ---------------------------------------------------------------- routing

@@ -11,6 +11,7 @@ services/service_whatsapp.
 
 from __future__ import annotations
 
+import hmac
 import logging
 from typing import Any
 
@@ -42,7 +43,11 @@ def meta_verify(
     challenge: str | None = Query(None, alias="hub.challenge"),
 ) -> Response:
     wa = _wa(db, key)
-    if mode == "subscribe" and token and token == wa.verify_token:
+    if (
+        mode == "subscribe"
+        and token
+        and hmac.compare_digest(token.encode(), (wa.verify_token or "").encode())
+    ):
         return PlainTextResponse(challenge or "")
     raise HTTPException(status.HTTP_403_FORBIDDEN, "bad_token")
 
@@ -67,9 +72,11 @@ async def meta_event(
     raw = await request.body()
     wa = _wa(db, key)
     app_secret = wa_svc.secret(settings, wa.app_secret_enc)
-    if app_secret and not wa_svc.meta_signature_ok(
-        app_secret, raw, request.headers.get("x-hub-signature-256")
-    ):
+    if not app_secret:
+        # Without it anyone who learns this address could write as an agent.
+        log.warning("WhatsApp message refused: no Meta app secret saved for this bot")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_configured")
+    if not wa_svc.meta_signature_ok(app_secret, raw, request.headers.get("x-hub-signature-256")):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "bad_signature")
     try:
         payload = await request.json()

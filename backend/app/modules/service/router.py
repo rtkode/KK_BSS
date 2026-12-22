@@ -1862,6 +1862,8 @@ def whatsapp_put(
             if body.provider == "twilio"
             else "Fill in the phone number ID and access token first."
         )
+    if body.enabled and body.provider == "meta" and not wa.app_secret_enc:
+        raise _bad("Fill in the Meta app secret first: it proves messages really come from Meta.")
     wa.enabled = body.enabled
     wa.updated_by = ctx.user.email
     wa.updated_at = utcnow()

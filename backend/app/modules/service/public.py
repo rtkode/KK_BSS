@@ -33,7 +33,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -236,6 +236,13 @@ class StartIn(BaseModel):
     name: str | None = Field(None, max_length=120)
     email: EmailStr | None = None
     preview: str | None = Field(None, max_length=64)
+
+    @field_validator("page_url")
+    @classmethod
+    def _web_page(cls, v: str | None) -> str | None:
+        # Shown to the staff as a link, and anyone can send it: only a web address is kept.
+        return v if v and v.lower().startswith(("https://", "http://")) else None
+
     # Who the visitor is, if the page knows: the shop's customer session, or an email signed
     # by the partner's site with the bot's identity secret.
     store_token: str | None = Field(None, max_length=200)

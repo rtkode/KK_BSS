@@ -107,6 +107,7 @@ from app.services import (
     licensing,
     service_monitor,
     sessions,
+    store_security,
     view_as,
 )
 from app.services import campaigns as campaign_svc
@@ -260,7 +261,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="KK BSS API",
         version="0.1.0",
         lifespan=lifespan,
+        # The API's own description is for developers, never published on a live server.
         docs_url="/docs" if settings.app_env != "production" else None,
+        openapi_url="/openapi.json" if settings.app_env != "production" else None,
         redoc_url=None,
     )
     app.state.settings = settings
@@ -278,6 +281,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store_limiter = RateLimiter(settings.store_rate_limit_per_minute)
     app.state.store_quote_limiter = RateLimiter(30)
     app.state.store_checkout_limiter = RateLimiter(10)
+    app.state.store_esim_limiter = RateLimiter(10)
+    app.state.shop_hosts = store_security.ShopHosts()
     app.state.chat_write_limiter = RateLimiter(40)
     app.state.license_limiter = RateLimiter(10)
     licensing.CONFIG_ENFORCED = settings.licensing_enforced
@@ -319,6 +324,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response = JSONResponse(
                 {"detail": "maintenance_read_only"}, status_code=503, headers={"Retry-After": "300"}
             )
+        elif (
+            app.state.database.configured
+            and store_security.ShopHosts.closed(path)
+            and await run_in_threadpool(
+                app.state.shop_hosts.is_shop,
+                app.state.database,
+                settings,
+                request.headers.get("host"),
+            )
+        ):
+            # A shop's own domain serves the shop only, never the admin or partner API.
+            response = JSONResponse({"detail": "Not Found"}, status_code=404)
         else:
             response = await call_next(request)
         if path.startswith(PARTNER_API_PREFIX):
@@ -339,6 +356,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if path.startswith((API_PREFIX, PARTNER_API_PREFIX)):
             response.headers.setdefault("Cache-Control", "no-store")
+        if path.startswith((*store_security.SHOP_PATHS, API_PREFIX, PARTNER_API_PREFIX)):
+            store_security.add_headers(request, response)
         return response
 
     admin_routers = (
@@ -420,10 +439,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def store_api_cors(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        """The Store API is public and cookie-free: any origin may call it (a shop's template
-        can live on any domain, and runs sandboxed with no origin on the platform's address)."""
-        if not request.url.path.startswith(STORE_API_PREFIX):
+        """The Store API is cookie-free. A shop's own pages may call it (sandboxed ones have no
+        origin on the platform's address), and origins in STORE_ALLOWED_ORIGINS; pages of other
+        websites are refused. Chat and support stay open to partners' own websites."""
+        path = request.url.path
+        if not path.startswith(STORE_API_PREFIX):
             return await call_next(request)
+        if path.startswith(f"{STORE_API_PREFIX}v1/payments/"):
+            return await call_next(request)  # payment providers' servers, never a web page
+        if store_security.guards_origin(path) and not store_security.origin_allowed(
+            app.state.settings, request
+        ):
+            return JSONResponse(
+                {"detail": "origin_not_allowed"},
+                status_code=403,
+                headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+            )
         if request.method == "OPTIONS":
             response: Response = Response(status_code=204)
         else:
@@ -440,7 +471,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     status_code=500,
                 )
         response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS"
         response.headers["Access-Control-Allow-Headers"] = "authorization, content-type"
         response.headers["Access-Control-Max-Age"] = "600"
         response.headers.setdefault("Cache-Control", "no-store")

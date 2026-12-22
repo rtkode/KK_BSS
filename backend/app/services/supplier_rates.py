@@ -16,6 +16,7 @@ import csv
 import difflib
 import io
 import re
+import zipfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -192,9 +193,18 @@ def _csv_rows(data: bytes) -> list[list[Any]]:
     return [row for row in csv.reader(io.StringIO(text), dialect)]
 
 
+MAX_XLSX_UNPACKED = 200 * 1024 * 1024
+
+
 def _xlsx_rows(data: bytes) -> list[list[Any]]:
     try:
+        # An Excel file is a zip: a small one can unpack to gigabytes and use up the memory.
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if sum(i.file_size for i in z.infolist()) > MAX_XLSX_UNPACKED:
+                raise RateFileError("This Excel file is too large.")
         wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except RateFileError:
+        raise
     except Exception as exc:
         raise RateFileError("This Excel file can't be opened.") from exc
     try:

@@ -22,7 +22,7 @@ from __future__ import annotations
 import hmac
 import logging
 import time
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import httpx
 from fastapi import Request
@@ -63,6 +63,14 @@ def from_next(settings: Settings, request: Request) -> bool:
     want = secret(settings)
     got = request.headers.get("x-kk-secret") or ""
     return bool(want) and hmac.compare_digest(want.encode(), got.encode())
+
+
+def is_page(path: str) -> bool:
+    """A shop page. The Next.js server's own addresses (page data, picture resizer, health check)
+    are never reachable through a shop's address."""
+    parts = [p for p in unquote(path).replace("\\", "/").split("/") if p]
+    first = parts[0] if parts else ""
+    return ".." not in parts and first != "api" and not first.startswith(("_next", "__"))
 
 
 def _client() -> httpx.Client:

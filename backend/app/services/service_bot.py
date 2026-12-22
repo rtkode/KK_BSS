@@ -408,7 +408,7 @@ def check_signed_email(settings: Settings, bot: ChatBot, email: str, signature: 
     if not secret or not signature:
         return False
     want = hmac.new(secret.encode(), email.strip().lower().encode(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(want, signature.strip().lower())
+    return hmac.compare_digest(want.encode(), signature.strip().lower().encode())
 
 
 def preview_token(settings: Settings, bot_id: str) -> str:
@@ -418,7 +418,9 @@ def preview_token(settings: Settings, bot_id: str) -> str:
 
 
 def check_preview(settings: Settings, bot_id: str, token: str | None) -> bool:
-    return bool(token) and hmac.compare_digest(preview_token(settings, bot_id), token or "")
+    return bool(token) and hmac.compare_digest(
+        preview_token(settings, bot_id).encode(), (token or "").encode()
+    )
 
 
 def token_hash(token: str) -> str:

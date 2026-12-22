@@ -48,3 +48,9 @@ admin_block() {
     "$ROOT/frontend/nginx.conf" | grep -v '^ *listen ' \
     | sed -e "s#proxy_pass http://kk_api#proxy_pass http://$1#g" -e "s#/usr/share/nginx/html#$2#g"
 }
+
+# On https, the admin app's own files say "always come back over https" too (the API says it for
+# everything it answers). Each location has its own headers, so the line goes into each of them.
+with_hsts() {
+  sed -E 's#^( *)add_header X-Content-Type-Options nosniff always;#\1add_header Strict-Transport-Security "max-age=31536000" always;\n&#'
+}

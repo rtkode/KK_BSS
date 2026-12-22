@@ -836,13 +836,25 @@
   window.KKChat = api;
 
   var key = SCRIPT && SCRIPT.getAttribute("data-bot");
+  // On a KK BSS shop page: where the shop keeps its signed-in customer's session, so the chat
+  // knows them, also when they sign in later.
+  var account = SCRIPT && SCRIPT.getAttribute("data-account");
+  if (account) {
+    var session = function () { try { return localStorage.getItem(account); } catch (e) { return null; } };
+    var settings = window.KKChatSettings = window.KKChatSettings || {};
+    if (session()) settings.storeToken = session();
+    window.addEventListener("kk-account", function () {
+      var token = session();
+      if (token) api.identify({ storeToken: token });
+    });
+  }
   if (key) {
     var boot = function () {
       main = new Widget({ key: key, settings: window.KKChatSettings || {} });
       queue.forEach(function (q) {
         if (q[0] === "on") (main.listeners[q[1]] = main.listeners[q[1]] || []).push(q[2]);
         else if (q[0] === "show") setTimeout(function () { main.show(); }, 300);
-        else if (q[0] === "identify") main.settings.user = q[1];
+        else if (q[0] === "identify") main.identify(q[1]);
       });
     };
     if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);

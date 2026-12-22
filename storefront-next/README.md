@@ -95,6 +95,9 @@ Once on the server:
 ```bash
 sudo dnf install -y nodejs22          # Node.js 22 (node -v)
 SECRET=$(openssl rand -hex 32)
+# The secret sits in a file only root can read, not in the unit (anyone on the server can read those).
+sudo install -m 600 /dev/null /etc/kkbss-store-next.env
+echo "NEXTJS_STORE_SECRET=$SECRET" | sudo tee /etc/kkbss-store-next.env >/dev/null
 sudo tee /etc/systemd/system/kkbss-store-next.service >/dev/null <<EOF
 [Unit]
 Description=KK BSS Next.js storefront
@@ -104,10 +107,22 @@ After=network.target kkbss-api.service
 User=ec2-user
 WorkingDirectory=/home/ec2-user/kkbss/store-next
 Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1
-Environment=KK_API_URL=http://127.0.0.1:8000 NEXTJS_STORE_SECRET=$SECRET
+Environment=KK_API_URL=http://127.0.0.1:8000
+EnvironmentFile=/etc/kkbss-store-next.env
 Environment=NODE_OPTIONS=--max-old-space-size=192
 ExecStart=/usr/bin/node-22 server.js
 Restart=always
+# If this server is ever broken into, it can't write files, gain rights or see the API's settings.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+InaccessiblePaths=-/home/ec2-user/kkbss/backend -/home/ec2-user/kkbss-dev -/home/ec2-user/.ssh
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
 
 [Install]
 WantedBy=multi-user.target

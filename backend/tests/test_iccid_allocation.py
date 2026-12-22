@@ -19,7 +19,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy import select
+
 from app.core.ratelimit import RateLimiter
+from app.models import Customer, StoreOrder
+from app.services import customer_auth
 from tests.conftest import Session
 from tests.test_customers import _pay
 from tests.test_inventory import iccid
@@ -167,6 +171,25 @@ def _buy(admin: Session, shop: dict[str, Any], iso2: str, gb: int, esim: str | N
     return dict(o)
 
 
+def _order_signed_in(admin: Session, shop: dict[str, Any], oid: str, email: str) -> Any:
+    """The order page as `email`, signed in to the shop, sees it."""
+    app: Any = admin.client.app
+    with app.state.database.session() as db:
+        o = db.get(StoreOrder, oid)
+        me = db.scalar(
+            select(Customer).where(Customer.tenant_id == o.tenant_id, Customer.email == email)
+        )
+        if me is None:
+            me = Customer(tenant_id=o.tenant_id, email=email, extra={})
+            db.add(me)
+            db.flush()
+        token = customer_auth._new_session(db, me, o.tenant_id, None, None)
+        key = o.access_key
+        db.commit()
+    return admin.client.get(f"{STORE}/stores/{shop['slug']}/orders/{oid}", params={"key": key},
+                            headers={"Authorization": f"Bearer {token}"}).json()  # fmt: skip
+
+
 def _plans(order: dict[str, Any]) -> list[tuple[str, str]]:
     return [(p["countries"][0], p["data"]) for p in order["esim"]["plans"]]
 
@@ -216,8 +239,14 @@ def test_partner_a_one_supplier(admin: Session, stripe: FakeStripe) -> None:  # 
     q = _choice(admin, shop, "JP", 2)
     assert q["ask"] and len(q["esims"]) == 1 and q["esims"][0]["plans"] == 1
     o = _buy(admin, shop, "JP", 2, esim=_esim(q, 10001))
-    assert o["esim"]["iccid"] == sup(10001) and o["esim"]["added"] is True
-    assert _plans(o) == [("IN", "3 GB"), ("JP", "2 GB")]
+    # Added to an eSIM bought before: not signed in, only its last digits and the new plan show.
+    assert o["esim"]["iccid"] == "•••• " + sup(10001)[-6:] and o["esim"]["added"] is True
+    assert _plans(o) == [("JP", "2 GB")]
+    assert sup(10001) not in str(o)
+    full = _order_signed_in(admin, shop, o["id"], EMAIL)
+    assert full["esim"]["iccid"] == sup(10001)
+    assert _plans(full) == [("IN", "3 GB"), ("JP", "2 GB")]
+    assert _order_signed_in(admin, shop, o["id"], OTHER)["esim"]["iccid"].startswith("••••")
     assert _profile(admin, pid) == {sup(10001): [("IN", "3 GB"), ("JP", "2 GB")]}
 
     # Customer Q takes the other road: India 3 GB, then Japan 2 GB on a new eSIM: 2 eSIMs.
@@ -277,7 +306,7 @@ def test_partner_b_two_suppliers(admin: Session, stripe: FakeStripe) -> None:  #
     q = _choice(admin, shop, "US", 3)
     assert [e["iccid"] for e in q["esims"]] == ["•••• " + sup(10001)[-6:]]
     o = _buy(admin, shop, "US", 3, esim=_esim(q, 10001))
-    assert o["esim"]["added"] and _plans(o) == [("JP", "2 GB"), ("US", "3 GB")]
+    assert o["esim"]["added"] and _plans(o) == [("US", "3 GB")]
     assert _profile(admin, pid) == {
         sup(20001): [("AU", "3 GB")],
         sup(10001): [("JP", "2 GB"), ("US", "3 GB")],

@@ -100,6 +100,15 @@ docker compose up -d --build
 
 The app is on http://localhost:8080. Put it behind HTTPS before real use. Customer shops on their own domain or `<shop>.<STORE_DOMAIN>` are served on port 8081 (point that host name there), and on port 80 too: any address that isn't a shop's gets the admin app (the API answers 421 for it, see `frontend/nginx.conf`). `/s/<shop>/` always works on the app's own address.
 
+### What protects the shops
+
+- The Store API is public by design (a shop's prices are on its pages), but in a browser only the shop's own pages may call it; other websites are refused unless listed in `STORE_ALLOWED_ORIGINS`. Orders open only with their key, customer areas only with a signed-in session (7 days unused ends it).
+- A shop's own domain serves the shop only: the admin and partner APIs answer 404 there. `/openapi.json` and `/docs` are off when `APP_ENV=production`.
+- Every shop page carries a Content-Security-Policy that runs scripts only from the shop's own address. Templates that load scripts or fonts from other websites won't get them.
+- `tests/test_store_security.py` keeps the list of addresses that answer without a sign-in. A new public address fails the test until it is added there on purpose.
+- The server tells the API the address that really connected, so faked `X-Forwarded-For` headers don't get round the limits. Behind a CDN, see the note in `frontend/nginx.conf`.
+- HTTPS for shops on their own domains: `./deploy/live/shop-https.sh` (certificates by themselves, every 15 minutes).
+
 ### Shop customers and eSIM delivery
 
 What a shop asks its buyers (names, address, country, identity check, terms) is set per shop,
@@ -132,7 +141,8 @@ from in Storefronts > Customer data defaults > "Where the shops get the visitor'
   `uv run python -m app.cli geoip-update`. Behind the bundled nginx the real client IP is used.
 - **CDN header**: the CDN or proxy in front sends the country (Cloudflare's `CF-IPCountry` and
   others; the header names can be changed on the same page).
-- **CDN header, else IP lookup** (the default).
+- **IP lookup, else CDN header** (the default). Visitors can send such a header themselves, so
+  it only counts when their address isn't known. Behind a CDN, pick **CDN header**.
 
 On localhost there is no public IP to look up and no CDN, so set `GEO_TEST_COUNTRY=IN` (any ISO
 code, in `backend/.env` or the environment) to try the rules. Never set it in production.

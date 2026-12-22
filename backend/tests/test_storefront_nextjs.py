@@ -116,8 +116,17 @@ def test_nextjs_front_end(admin: Session, fake: FakeNext) -> None:
 
     # On its own domain: not sandboxed, links start at /.
     page = c.get("/_storefront/destinations", headers={"host": "shop.next.example"})
-    assert page.status_code == 200 and "content-security-policy" not in page.headers
+    assert page.status_code == 200 and "sandbox" not in page.headers["content-security-policy"]
     assert fake.calls[-1].headers["x-kk-base"] == "/"
+
+    # The Next.js server's own addresses are never passed on.
+    asked = len(fake.calls)
+    for path in ("_next/image?url=/x&w=64&q=75", "_next/data/b/index.json", "api/health",
+                 "%5Fnext/image", "x/%2e%2e/api/health", "__nextjs_font/x"):  # fmt: skip
+        assert c.get(f"/s/{slug}/{path}").status_code == 404, path
+        assert c.get(f"/_storefront/{path}", headers={"host": "shop.next.example"}).status_code \
+            == 404, path  # fmt: skip
+    assert len(fake.calls) == asked
 
     # The Next.js server's scripts and styles, under a path every shop address passes on.
     js = c.get(f"{STORE}/next/_next/static/chunks/app.js")

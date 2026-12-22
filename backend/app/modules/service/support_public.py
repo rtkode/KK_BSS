@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import DbDep, MailerDep, SettingsDep
 from app.models import ChatBot, Storefront, SupportCategory, SupportTicket, Tenant
 from app.services import service_bot as sb
+from app.services import store_security
 from app.services import support as svc
 
 router = APIRouter(tags=["chat"], include_in_schema=False)
@@ -62,7 +63,25 @@ def _brand(db: Session, tenant_id: Any, bot: ChatBot | None = None) -> dict[str,
 
 @router.get(f"{API}/page")
 def page() -> Response:
-    return FileResponse(PAGE, media_type="text/html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(
+        PAGE,
+        media_type="text/html",
+        headers={
+            "Cache-Control": "no-cache",
+            "Content-Security-Policy": store_security.page_csp(sandboxed=False),
+            # The address holds the ticket's key.
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
+@router.get(f"{API}/page.js")
+def page_script() -> Response:
+    return FileResponse(
+        PAGE.with_suffix(".js"),
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 def _bot(db: Session, key: str) -> ChatBot:
@@ -147,7 +166,7 @@ def raise_ticket(
 
 def _ticket(db: Session, number: str, k: str) -> SupportTicket:
     t = db.scalar(select(SupportTicket).where(SupportTicket.number == number.upper()))
-    if t is None or not secrets.compare_digest(t.access_key, k or ""):
+    if t is None or not secrets.compare_digest(t.access_key.encode(), (k or "").encode()):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     return t
 

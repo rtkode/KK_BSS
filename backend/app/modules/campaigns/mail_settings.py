@@ -210,14 +210,20 @@ def _private_ok(db: DbDep, settings: SettingsDep, ctx: SessionContext) -> bool:
     return mail.private_hosts_allowed(settings, t)
 
 
+def _saved(row: MarketingMailSettings | None) -> MailSettings | None:
+    """What _normalise needs to know about the saved server: its password and whose it is."""
+    if row is None or not row.password_enc:
+        return None
+    return MailSettings(host=row.host, username=row.username, password_enc=row.password_enc)
+
+
 @router.put("/server", response_model=MarketingMailOut)
 def save_server(
     form: SettingsForm, db: DbDep, settings: SettingsDep, meta: MetaDep, ctx: ManageCtx
 ) -> MarketingMailOut:
     """Marketing's own server. `enabled` off keeps the details but sends through the main one."""
     row = _row(db, ctx)
-    # only the saved password matters to _normalise
-    saved = MailSettings(password_enc=row.password_enc) if row and row.password_enc else None
+    saved = _saved(row)
     conn = _normalise(form, saved)
     try:
         mail.check_host(conn.host, allow_private=_private_ok(db, settings, ctx))
@@ -273,7 +279,7 @@ def remove_server(db: DbDep, meta: MetaDep, ctx: ManageCtx) -> MarketingMailOut:
 def test_server(form: SettingsForm, db: DbDep, settings: SettingsDep, ctx: ManageCtx) -> TestResult:
     """Connect and sign in with these settings (saved password used if none is entered)."""
     row = _row(db, ctx)
-    saved = MailSettings(password_enc=row.password_enc) if row and row.password_enc else None
+    saved = _saved(row)
     conn = _normalise(form, saved)
     if conn.password == "" and row is not None and row.password_enc:
         conn.password = mail.crypto(settings).decrypt(row.password_enc)

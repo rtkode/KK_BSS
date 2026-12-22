@@ -226,7 +226,7 @@ def check_captcha(settings: Settings, token: str | None, answer: str | None) -> 
             return False
         _used[token] = float(data["e"])
     return secrets.compare_digest(
-        str(data.get("a", "")).upper(), answer.strip().upper().replace(" ", "")
+        str(data.get("a", "")).upper().encode(), answer.strip().upper().replace(" ", "").encode()
     )
 
 

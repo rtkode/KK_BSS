@@ -126,8 +126,8 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
     if active is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_authenticated")
     if request.method not in SAFE_METHODS:
-        sent = request.headers.get("x-csrf-token", "")
-        if not secrets.compare_digest(sent, active.session.csrf_token):
+        sent = request.headers.get("x-csrf-token", "").encode()
+        if not secrets.compare_digest(sent, active.session.csrf_token.encode()):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf_failed")
     # Limit this request to the partners the user may work with (None: all below).
     partner_access.apply(db, active.user)

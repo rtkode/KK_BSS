@@ -3,6 +3,7 @@
 python -m app.cli migrate            apply database migrations and sync the catalog
 python -m app.cli reset-mfa EMAIL    clear a user's 2FA (they set it up again at next sign-in)
 python -m app.cli unlock EMAIL       clear a sign-in lockout
+python -m app.cli shop-domains       list the shops' own domains (deploy/live/shop-https.sh)
 python -m app.cli openapi [PATH]     write the OpenAPI schema (used to generate the web client)
 """
 
@@ -19,7 +20,7 @@ from app.core.config import Settings, get_settings
 from app.core.database import Database
 from app.core.instance import load_database_config
 from app.models import AuthSession, User
-from app.services import audit, security
+from app.services import audit, security, storefronts
 from app.services.bootstrap import bootstrap
 
 
@@ -49,6 +50,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser(
         "geoip-update", help="download the IP to country database for shop location checks"
     )
+    sub.add_parser("shop-domains", help="list the shops' own domains, one per line")
     args = parser.parse_args(argv)
 
     if args.cmd == "openapi":
@@ -71,6 +73,10 @@ def main(argv: list[str] | None = None) -> None:
         if args.cmd == "migrate":
             bootstrap(database.engine, db, settings)
             print("Database is up to date.")
+            return
+        if args.cmd == "shop-domains":
+            for name in storefronts.own_domains(db):
+                print(name)
             return
         if args.cmd == "two-factor":
             security.set_two_factor(db, args.state == "on")

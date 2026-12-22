@@ -194,7 +194,7 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert admin.client.get(f"/s/{slug}/", params={"preview": "forged"}).status_code == 404
     # Not framed, except a preview link the admin shows beside a setting (embed=1).
     assert page.headers["x-frame-options"] == "DENY"
-    assert "frame-ancestors" not in page.headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
     framed = admin.client.get(f"/s/{slug}/", params={"preview": token, "embed": "1"})
     assert "frame-ancestors 'self'" in framed.headers["content-security-policy"]
     assert "sandbox allow-scripts" in framed.headers["content-security-policy"]
@@ -248,7 +248,7 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
 
     # Its own domain, through the storefront server (picked by Host).
     page = c.get("/_storefront/", headers={"host": "shop.nova.example"})
-    assert page.status_code == 200 and "content-security-policy" not in page.headers
+    assert page.status_code == 200 and "sandbox" not in page.headers["content-security-policy"]
     data = json.loads(page.text.split('type="application/json">')[1].split("</script>")[0])
     assert data["api"] == f"{STORE}/stores/{slug}" and data["preview"] is None
     # Not a shop's address: 421, so the web server shows the admin app there instead.

@@ -30,10 +30,9 @@ site() {  # domain api web_dir tls(0/1)
   ssl_certificate_key $CERT/privkey.pem;
   ssl_protocols TLSv1.2 TLSv1.3;
   ssl_session_cache shared:kkbss_ssl:5m;
-  add_header Strict-Transport-Security \"max-age=31536000\" always;"
+  ssl_session_tickets off;"
   printf 'server {\n  %s\n  server_name %s;\n' "$listen" "$1"
-  [ "$4" = 0 ] && printf '  location /.well-known/acme-challenge/ { root %s; }\n' "$WEBROOT"
-  admin_block "$2" "$3"
+  if [ "$4" = 1 ]; then admin_block "$2" "$3" | with_hsts; else admin_block "$2" "$3"; fi
   printf '}\n\n'
 }
 

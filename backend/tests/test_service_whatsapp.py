@@ -13,8 +13,9 @@ from urllib.parse import parse_qsl
 
 import httpx
 import pytest
+from sqlalchemy import select
 
-from app.models import ChatConversation, ServiceWaAgent
+from app.models import ChatConversation, ServiceWaAgent, ServiceWhatsApp
 from app.models.base import utcnow
 from app.services import service_whatsapp as wa_svc
 from tests.conftest import Session
@@ -347,3 +348,25 @@ def test_twilio(admin: Session, fake: FakeProvider) -> None:
     assert msgs[-1]["body"] == "Hello from Twilio"
     r = acme.client.post(path, data=form, headers={"x-twilio-signature": "bad"})
     assert r.status_code == 401
+
+
+def test_unsigned_meta_messages_are_refused(admin: Session, fake: FakeProvider) -> None:
+    pid, acme = partner_with_admin(admin, "Unsigned")
+    _enable(admin, pid)
+    bot, wa = _setup(acme)
+    key = wa["webhook_url"].rsplit("/", 1)[1]
+    r = acme.client.post(f"{WA}/{key}", content=b"{}")
+    assert r.status_code == 401 and r.json()["detail"] == "bad_signature"
+    # WhatsApp can't be on without the secret that proves who is writing.
+    body = {"enabled": True, "provider": "meta", "phone_number_id": "1055",
+            "access_token": "t", "app_secret": ""}  # fmt: skip
+    r = acme.put(f"{API}/bots/{bot['id']}/whatsapp", json=body)
+    assert r.status_code == 422 and "app secret" in r.text
+    # One switched on before this rule, with no secret saved: its messages are refused.
+    app: Any = acme.client.app
+    with app.state.database.session() as db:
+        row = db.scalar(select(ServiceWhatsApp).where(ServiceWhatsApp.webhook_key == key))
+        row.app_secret_enc = None
+        db.commit()
+    r = acme.client.post(f"{WA}/{key}", content=b"{}")
+    assert r.status_code == 401 and r.json()["detail"] == "not_configured"

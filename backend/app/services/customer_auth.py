@@ -8,8 +8,9 @@ someone who bought before sees their eSIMs at once.
 - Codes: only an HMAC of the code is stored; 10 minutes, one use, 5 wrong tries, at most 5 codes
   per email per 15 minutes. Asking for a code never says whether the email is known.
 - Sessions: a random token the shop page keeps and sends as `Authorization: Bearer` (shop
-  pages can run sandboxed, where cookies don't work). Only its SHA-256 is stored; 30 days,
-  ended by signing out. A blocked customer can't sign in, and loses their sessions.
+  pages can run sandboxed, where cookies don't work). Only its SHA-256 is stored; 30 days
+  at most, 7 without a visit, ended by signing out. A blocked
+  customer can't sign in, and loses their sessions.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ CODE_TRIES = 5
 CODES_PER_WINDOW = 5
 WINDOW = timedelta(minutes=15)
 SESSION_DAYS = 30
+IDLE_DAYS = 7  # signed out after this long without a visit
 HANDOFF_HOURS = 2
 
 
@@ -80,11 +82,22 @@ def request_code(db: Session, settings: Settings, tenant_id: uuid.UUID, email: s
         tenant_id=tenant_id, email=email, code_hash=_code_hash(settings, tenant_id, email, code),
         ip=ip, created_at=now, expires_at=now + timedelta(minutes=CODE_MINUTES),
     ))  # fmt: skip
-    # Old rows are of no use to anyone.
-    db.execute(
-        delete(CustomerLoginCode).where(CustomerLoginCode.created_at < now - timedelta(days=2))
-    )
     db.flush()
+    # Old rows are of no use to anyone. Picked by id, leaving out those another request is
+    # already removing: a delete by date locks the newest rows too, so customers asking for a
+    # code at the same moment blocked each other.
+    old_ids = db.scalars(
+        select(CustomerLoginCode.id)
+        .where(CustomerLoginCode.created_at < now - timedelta(days=2))
+        .limit(200)
+    ).all()
+    if old_ids:
+        gone = db.scalars(
+            select(CustomerLoginCode.id)
+            .where(CustomerLoginCode.id.in_(old_ids))
+            .with_for_update(skip_locked=True)
+        ).all()
+        db.execute(delete(CustomerLoginCode).where(CustomerLoginCode.id.in_(gone)))
     return code
 
 
@@ -191,6 +204,8 @@ def current(db: Session, tenant_id: uuid.UUID, token: str | None) -> Customer | 
     s = db.get(CustomerSession, _token_hash(token))
     now = utcnow()
     if s is None or s.tenant_id != tenant_id or s.expires_at < now:
+        return None
+    if now - s.last_seen_at > timedelta(days=IDLE_DAYS):
         return None
     c = db.get(Customer, s.customer_id)
     if c is None or c.status == "blocked":

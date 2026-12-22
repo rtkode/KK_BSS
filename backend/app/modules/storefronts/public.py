@@ -24,8 +24,9 @@ Store API (`/store-api/v1/stores/<short name>/...`), public:
 - `GET  /domain-check?domain=`               200 when the domain is a shop's (for automatic
                                              certificates, e.g. Caddy's on-demand TLS "ask")
 
-A closed shop answers only with `?preview=<token>` from a preview link. Calls carry no cookies
-and are open to any origin (CORS *), so a template can live anywhere.
+A closed shop answers only with `?preview=<token>` from a preview link. Calls carry no cookies.
+In a browser only the shop's own pages may call it, and the websites in STORE_ALLOWED_ORIGINS
+(services/store_security).
 
 The template's pages are served at `/s/<short name>/` on the platform's address, and on the
 storefront server for shop domains (`/_storefront/...`, picked by Host; see frontend/nginx.conf).
@@ -64,7 +65,15 @@ from app.models import (
     StoreOrder,
     TokenSettings,
 )
-from app.services import customer_auth, customers, fulfilment, payments, tokens, wallets
+from app.services import (
+    customer_auth,
+    customers,
+    fulfilment,
+    payments,
+    store_security,
+    tokens,
+    wallets,
+)
 from app.services import promotions as promos
 from app.services import storefront_next as nxt
 from app.services import storefront_templates as tpl
@@ -76,9 +85,6 @@ log = logging.getLogger("app.store")
 STORE_API = "/store-api/v1"
 router = APIRouter(tags=["store"])
 
-PAGE_SANDBOX = (
-    "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
-)
 FILE_SANDBOX = "sandbox"
 Preview = Query(default=None, max_length=400)
 
@@ -92,6 +98,7 @@ class StoreQuoteIn(BaseModel):
     no_offer: bool = False
 
 
+PAYMENT_DOWN = "The payment page couldn't be opened. Please try again in a few minutes."
 NO_TOKENS = "Paying with tokens isn't available in this shop."
 
 
@@ -134,6 +141,7 @@ def _limit(request: Request, bucket: str = "store") -> None:
     limiter = {
         "quote": request.app.state.store_quote_limiter,
         "checkout": request.app.state.store_checkout_limiter,
+        "esim": request.app.state.store_esim_limiter,
     }.get(bucket, request.app.state.store_limiter)
     if not limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "rate_limited")
@@ -344,19 +352,33 @@ def _return_url(settings: Settings, request: Request, shop: svc.Shop, raw: str |
     return known[0]
 
 
-def _order_esim(db: Session, o: StoreOrder) -> dict[str, Any] | None:
-    """The eSIM the order's plan is on, once issued: its ICCID and every plan it carries."""
+def _signed_in_as(request: Request, db: Session, shop: svc.Shop, o: StoreOrder) -> bool:
+    """The caller is signed in as the customer the order is for."""
+    token = _bearer(request)
+    me = customer_auth.current(db, shop.tenant.id, token) if token else None
+    return me is not None and me.email == o.email
+
+
+def _order_esim(db: Session, o: StoreOrder, owner: bool) -> dict[str, Any] | None:
+    """The eSIM the order's plan is on, once issued: its ICCID and every plan it carries.
+
+    A plan can be bought for an eSIM someone already has knowing only their email, so for an
+    added plan only that customer, signed in, sees the full ICCID and the other plans."""
     s = db.scalar(select(CustomerService).where(CustomerService.order_id == o.id))
     sim = db.get(SimCard, s.sim_id) if s is not None and s.sim_id else None
     if s is None or sim is None:
         return None
-    return {**fulfilment.esim_out(db, sim), "this_plan": s.id,
-            "added": bool(o.target_sim_id) and o.target_sim_id == sim.id}  # fmt: skip
+    added = bool(o.target_sim_id) and o.target_sim_id == sim.id
+    out = {**fulfilment.esim_out(db, sim), "this_plan": s.id, "added": added}
+    if added and not owner:
+        out["iccid"] = _mask(out["iccid"])
+        out["plans"] = [p for p in out["plans"] if p["id"] == s.id]
+    return out
 
 
-def _order_out(o: StoreOrder, db: Session | None = None) -> dict[str, Any]:
+def _order_out(o: StoreOrder, db: Session, owner: bool) -> dict[str, Any]:
     return {
-        "esim": _order_esim(db, o) if db is not None and o.status == "paid" else None,
+        "esim": _order_esim(db, o, owner) if o.status == "paid" else None,
         "id": o.id, "number": o.number, "status": o.status, "fulfilment": o.fulfilment,
         "email": o.email, "plan_name": o.plan_name, "data": o.data_label,
         "validity_days": o.validity_days, "country": o.country_iso2,
@@ -387,7 +409,7 @@ def esim_choice(slug: str, body: EsimChoiceIn, request: Request, db: DbDep, sett
     Signed in as that email (Bearer), the full ICCIDs and the plans on each come back. Otherwise
     only the ICCIDs' last digits and how many plans each has, so an email alone tells little."""
     shop = _shop(request, db, settings, slug, preview)
-    _limit(request, "quote")
+    _limit(request, "esim")
     o = svc.Shelf.load(db, shop.tenant.id).offer(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -573,8 +595,9 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, [str(e)]) from None
     except payments.PaymentError as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, [f"The payment page couldn't be "
-                                                          f"opened: {e}"]) from None  # fmt: skip
+        # The provider's own words are for the shop's owner (the log), not the customer.
+        log.warning("Shop %s: the payment page couldn't be opened: %s", slug, e)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, [PAYMENT_DOWN]) from None
     db.commit()  # the order (and what it holds) exists before the customer can pay
     wallets.send_alerts(db, mailer.send)  # this sale took a wallet below its alert level
     return {"order_id": order.id, "key": order.access_key, "number": order.number,
@@ -591,13 +614,13 @@ def order_status(slug: str, order_id: str, request: Request, db: DbDep, settings
     shop = svc.by_slug(db, slug)
     o = db.get(StoreOrder, order_id[:36])
     if (shop is None or o is None or o.tenant_id != shop.tenant.id
-            or not hmac.compare_digest(o.access_key, key)):  # fmt: skip
+            or not hmac.compare_digest(o.access_key.encode(), key.encode())):  # fmt: skip
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     payments.sync_order(db, settings, o)
     wallets.send_alerts(db, mailer.send)
     if o.status == "paid" and o.fulfilment == "waiting":
         fulfilment.run(db, settings, mailer.send, mailer.fallback_url, order_id=o.id)
-    return _order_out(o, db)
+    return _order_out(o, db, _signed_in_as(request, db, shop, o))
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/media/{{name}}", include_in_schema=False)
@@ -659,6 +682,20 @@ h1{font-size:22px;margin:0 0 8px}p{color:#475569;margin:0}</style></head>
 </body></html>"""
 
 
+def _protect(headers: dict[str, str], request: Request, settings: Settings, shop: svc.Shop,
+             preview: str | None, sandboxed: bool) -> None:  # fmt: skip
+    """The page's security policy. The admin shows a preview link inside its own page (a
+    setting's live preview): only a valid preview link may be framed, and only by the
+    platform's own pages."""
+    embed = request.query_params.get("embed") == "1"
+    framed = embed and svc.check_preview(settings, preview, shop.tenant.id)
+    if framed:
+        headers["X-Frame-Options"] = "SAMEORIGIN"
+    headers["Content-Security-Policy"] = store_security.page_csp(
+        sandboxed=sandboxed, framed_by=settings.cors_origins if framed else None
+    )
+
+
 def _serve_next(request: Request, db: Session, settings: Settings, shop: svc.Shop, path: str,
                 *, sandboxed: bool) -> Response | None:  # fmt: skip
     """A Next.js shop's page, rendered by the Next.js storefront server; None when that server
@@ -668,6 +705,8 @@ def _serve_next(request: Request, db: Session, settings: Settings, shop: svc.Sho
     if not svc.visible(db, settings, shop, preview):
         return HTMLResponse(NOT_OPEN, status_code=404, headers=headers)
     slug = shop.tenant.slug
+    if not nxt.is_page(path):
+        return Response("Not found", status_code=404, media_type="text/plain", headers=headers)
     sent = {
         "x-kk-shop": slug,
         # Where the shop's links start on this address.
@@ -684,13 +723,7 @@ def _serve_next(request: Request, db: Session, settings: Settings, shop: svc.Sho
         headers["location"] = f"/s/{slug}{loc}"
     if (r.headers.get("content-type") or "").startswith("text/html"):
         headers["Cache-Control"] = "no-store"
-        csp = [PAGE_SANDBOX] if sandboxed else []
-        embed = request.query_params.get("embed") == "1"
-        if embed and svc.check_preview(settings, preview, shop.tenant.id):
-            csp.append("frame-ancestors " + " ".join(["'self'", *settings.cors_origins]))
-            headers["X-Frame-Options"] = "SAMEORIGIN"
-        if csp:
-            headers["Content-Security-Policy"] = "; ".join(csp)
+        _protect(headers, request, settings, shop, preview, sandboxed)
         bot = svc.chat_bot(db, shop.storefront)
         if bot is not None and r.status_code == 200:
             html = svc.inject(r.text, svc.chat_script(slug, bot))
@@ -742,15 +775,7 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
         head += svc.chat_script(shop.tenant.slug, bot)
     html = svc.inject(entry.read_text("utf-8"), head)
     headers["Cache-Control"] = "no-store"
-    csp = [PAGE_SANDBOX] if sandboxed else []
-    # The admin shows a preview link inside its own page (a setting's live preview); only a
-    # valid preview link may be framed, and only by the platform's own pages.
-    embed = request.query_params.get("embed") == "1"
-    if embed and svc.check_preview(settings, preview, shop.tenant.id):
-        csp.append("frame-ancestors " + " ".join(["'self'", *settings.cors_origins]))
-        headers["X-Frame-Options"] = "SAMEORIGIN"
-    if csp:
-        headers["Content-Security-Policy"] = "; ".join(csp)
+    _protect(headers, request, settings, shop, preview, sandboxed)
     return HTMLResponse(html, headers=headers)
 
 
@@ -788,8 +813,7 @@ def shop_by_host(path: str, request: Request, db: DbDep, settings: SettingsDep) 
     """Shops on their own domain or a STORE_DOMAIN sub-domain (the storefront server sends every
     request here, keeping the Host)."""
     _limit(request)
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host")
-    shop = svc.by_host(db, settings, host)
+    shop = svc.by_host(db, settings, request.headers.get("host"))
     if shop is None:
         # Not a shop's address (the admin site's own, say): 421 tells the web server in front
         # (frontend/nginx.conf, port 80) to serve the admin app instead. Shops' own errors

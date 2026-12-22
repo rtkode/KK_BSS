@@ -170,7 +170,7 @@ def verify_event(payload: bytes, header: str | None, secret: str,
     except ValueError:
         raise StripeError("Bad Stripe-Signature header.") from None
     expected = hmac.new(secret.encode(), f"{t}.".encode() + payload, hashlib.sha256).hexdigest()
-    if not any(hmac.compare_digest(expected, v) for v in parts.get("v1", [])):
+    if not any(hmac.compare_digest(expected.encode(), v.encode()) for v in parts.get("v1", [])):
         raise StripeError("The signature does not match.")
     if abs((now or time.time()) - t) > SIGNATURE_TOLERANCE:
         raise StripeError("The event is too old.")

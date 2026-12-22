@@ -139,6 +139,10 @@ def _normalise(form: SettingsForm, saved: MailSettings | None) -> mail.Connectio
     if password is not None and form.provider == "gmail":
         password = password.replace(" ", "")  # Google shows app passwords in groups of four
     if password is None and saved is not None and saved.password_enc:
+        # The saved password goes only to the server it was saved for: otherwise whoever may edit
+        # these settings could read it by naming a server of their own.
+        if (saved.host, saved.username) != (host, username):
+            raise _bad("Enter the password again: the server or the user name has changed.")
         password = ""  # marker: use the saved one (filled by the caller)
     return mail.Connection(str(host), int(port), str(security), username, password)
 

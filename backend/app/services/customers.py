@@ -220,8 +220,8 @@ def form_out(eff: Effective, db: Session) -> dict[str, Any]:
 
 # How the platform finds a shop visitor's country (Customers > Settings > Location source, platform
 # only; every shop uses it). ip: the visitor's address in the country database (services/geoip);
-# cdn: a header set by the CDN or proxy in front (Cloudflare's CF-IPCountry...); auto: the header
-# when there is one, else the IP.
+# cdn: a header set by the CDN or proxy in front (Cloudflare's CF-IPCountry...); auto: the IP,
+# and the header only when the IP's country isn't known (a visitor can send any header).
 GEO_KEY = "customers.geo_source"
 GEO_SOURCES = ("auto", "ip", "cdn")
 
@@ -274,13 +274,16 @@ def locate(db: Session, settings: Settings, headers: Any,
     if src.source == "ip":
         c = geoip.country(settings, ip)
         return (c, "ip") if c else (None, None)
+    # A visitor can send these headers too, so by default ("auto") their address decides and a
+    # header only fills in when the address isn't known. "cdn" trusts the header: pick it only
+    # with a CDN in front that sets it on every request.
+    if src.source == "auto" and (c := geoip.country(settings, ip)) is not None:
+        return c, "ip"
     for name in src.headers:
         v = (headers.get(name) or "").strip().upper() if name else ""
         # XX / T1 (Tor) and the like mean "unknown".
         if re.fullmatch(r"[A-Z]{2}", v) and v not in ("XX", "ZZ", "T1", "A1", "A2", "O1"):
             return v, name
-    if src.source == "auto" and (c := geoip.country(settings, ip)) is not None:
-        return c, "ip"
     return None, None
 
 

@@ -16,10 +16,8 @@ import { CountryPage } from "../components/Country";
 import { OrderPage } from "../components/Order";
 import { countrySlug } from "../themes/emosim/search";
 import { EmosimShop, emosimCountry, emosimPages, type EmosimData } from "../components/EmosimShop";
-import {
-  NotForUs, ctxOf, slugOf, storeApi,
-  type Ctx, type Destination, type Plan, type StoreInfo,
-} from "../lib/store";
+import { NotForUs, ctxOf, storeApi } from "../lib/server";
+import { slugOf, type Ctx, type Destination, type Plan, type StoreInfo } from "../lib/store";
 
 type View =
   | { kind: "home"; destinations: Destination[] }
