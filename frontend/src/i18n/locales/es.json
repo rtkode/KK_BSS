@@ -10647,7 +10647,16 @@
       "tele_ny_install": "Tele.com · Año Nuevo · Instalar 30%",
       "tele_ny_activate": "Tele.com · Año Nuevo · Activar 30%",
       "tele_ny_return": "Tele.com · Año Nuevo · Siguiente eSIM 25%",
-      "tele_ny_club": "Tele.com · Año Nuevo · Club de viajeros 25%"
+      "tele_ny_club": "Tele.com · Año Nuevo · Club de viajeros 25%",
+      "tele_eoy60_first": "Últimos 60 días · Compra tu primer eSIM · 50% DTO.",
+      "tele_eoy60_install": "Últimos 60 días · Instala tu eSIM · 30% DTO.",
+      "tele_eoy60_activate": "Últimos 60 días · Activa tu eSIM · 30% DTO.",
+      "tele_eoy60_return": "Últimos 60 días · Compra tu próximo eSIM · 25% DTO.",
+      "tele_eoy60_club": "Últimos 60 días · Compra tu próximo eSIM · 25% DTO.",
+      "tele_eoy120_first": "60–120 días · Compra tu primer eSIM · 30% DTO.",
+      "tele_eoy120_activate": "60–120 días · Activa tu eSIM · 25% DTO.",
+      "tele_eoy120_club": "60–120 días · Compra tu próximo eSIM · 20% DTO.",
+      "tele_eoy120p_first": "Más de 120 días · Compra tu primer eSIM · 50% DTO."
     },
     "starterHint": {
       "black_friday": "Noche: banner con destellos, tarjetas y código extra",
@@ -10701,7 +10710,16 @@
       "tele_ny_install": "Comprado sin instalar: pasos + código 30%, azul oscuro",
       "tele_ny_activate": "Instalado sin activar: burbujas de chat + código 30%, rosa claro",
       "tele_ny_return": "Usado una vez sin recompra: destinos, planes + código 25%, marrón oscuro",
-      "tele_ny_club": "Recompró al menos una vez: agradecimiento + código 25%, rojo claro"
+      "tele_ny_club": "Recompró al menos una vez: agradecimiento + código 25%, rojo claro",
+      "tele_eoy60_first": "Grupo: Registrado sin acción",
+      "tele_eoy60_install": "Grupo: Suscriptor (sin instalar)",
+      "tele_eoy60_activate": "Grupo: Suscriptor (instalado)",
+      "tele_eoy60_return": "Grupo: Lo usó pero nunca recargó / compró otra SIM",
+      "tele_eoy60_club": "Grupo: Recargó al menos una vez",
+      "tele_eoy120_first": "Grupo: Registrado",
+      "tele_eoy120_activate": "Grupo: Suscrito",
+      "tele_eoy120_club": "Grupo: Recargó al menos una vez",
+      "tele_eoy120p_first": "Grupo: Registrado"
     },
     "theme": {
       "studio": "Studio",
@@ -11186,7 +11204,8 @@
       "sale": "Ofertas",
       "holiday": "Festivos",
       "customer": "Momentos del cliente",
-      "basic": "Básicas"
+      "basic": "Básicas",
+      "tele_eoy": "Tele.com · Fin de año"
     },
     "mm": {
       "title": "Ajustes de correo",

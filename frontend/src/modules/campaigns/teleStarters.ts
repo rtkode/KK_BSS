@@ -126,15 +126,91 @@ const PLANS = (cta = "Buy"): Props[] => [
   { title: "USA", text: "Unlimited · 15 days", price: "€21", old_price: "€30", button_label: cta, button_url: "https://" },
 ];
 
-type Def = Omit<Starter, "design" | "group"> & { colour: TeleColour; mode: Mode; s?: Partial<DesignSettings>; blocks: (k: Kit) => Block[] };
+type Def = Omit<Starter, "design" | "group"> & { group?: Starter["group"]; colour: TeleColour; mode: Mode; s?: Partial<DesignSettings>; blocks: (k: Kit) => Block[] };
 
 const make = (d: Def): Starter => {
-  const { colour, mode, s, blocks, ...rest } = d;
+  const { colour, mode, s, blocks, group, ...rest } = d;
   const k = kit(colour, mode);
-  return { ...rest, group: "tele", design: () => ({ settings: settings(k, s), blocks: blocks(k) }) };
+  return { ...rest, group: group ?? "tele", design: () => ({ settings: settings(k, s), blocks: blocks(k) }) };
 };
 
 /* ── The templates ── */
+
+/* ── End of Year Reactivation (rajivt's campaign brief): one template per cohort record ── */
+
+type Eoy = {
+  key: string; colour: TeleColour; mode: Mode; off: string; subject: string; preheader: string;
+  message: string; cta: string; code: string; eyebrow: string; title: string; visual: (k: Kit) => Block[];
+};
+
+const EOY: Eoy[] = [
+  // Last 60 days
+  { key: "eoy60_first", colour: "green", mode: "light", off: "50% OFF", code: "EOY-FIRST50", eyebrow: "End of year offer", title: "50% off\nyour first eSIM.",
+    subject: "50% OFF your first eSIM — your next adventure starts here 🌍", preheader: "Say goodbye to expensive roaming and airport SIM hunting.",
+    message: "You've signed up, but your travel adventures haven't started yet! Let's change that. Get 50% OFF your first Tele.com eSIM and say goodbye to expensive roaming and airport SIM hunting. Your next adventure deserves better connectivity.",
+    cta: "Get 50% OFF", visual: () => [pic("tele/globe.gif", 36, { padding_top: 26 })] },
+  { key: "eoy60_install", colour: "blue", mode: "dark", off: "30% OFF", code: "EOY-INSTALL30", eyebrow: "End of year · 30% off", title: "Out of the\ndigital drawer.",
+    subject: "Get 30% OFF — install your Tele.com eSIM today", preheader: "Your eSIM is ready. Install it in a minute.",
+    message: "You already have your Tele.com eSIM. Now let's get it out of the digital drawer! Install your eSIM and get ready to connect wherever your travels take you. Here's 30% OFF to make your next trip even better.",
+    cta: "Install My eSIM", visual: (k) => [pic("tele/splash.gif", 60, { padding_top: 0, padding_bottom: 0 }), steps(k, ["Open the app", "Or the email with your QR code."], ["Scan or tap", "Install takes about a minute."], ["Ready to go", "Data switches on when you land."])] },
+  { key: "eoy60_activate", colour: "pink", mode: "light", off: "30% OFF", code: "EOY-ACTIVATE30", eyebrow: "End of year · 30% off", title: "One tap and\nyou're online.",
+    subject: "Your 30% OFF is waiting — activate your eSIM!", preheader: "It's installed. One tap and you're online.",
+    message: "Your eSIM is installed, but the adventure hasn't started yet. Activate your Tele.com eSIM and enjoy connectivity wherever you go. Here's 30% OFF your next purchase to get you moving!",
+    cta: "Activate My eSIM", visual: () => [block("chat", { messages: "Is my eSIM ready?\n> Installed ✅ Just activate it!\nAny end of year treat?\n> 30% OFF is waiting 🎉", left_color: B.beach2, left_text_color: B.black, right_color: TELE.pink.base, right_text_color: B.black, size: 20, padding_top: 26 })] },
+  { key: "eoy60_return", colour: "brown", mode: "dark", off: "25% OFF", code: "EOY-NEXT25", eyebrow: "End of year · 25% off", title: "Remember your\nlast trip?",
+    subject: "Get 25% OFF your next eSIM, traveller ✈️", preheader: "Another city or another continent? We're coming with you.",
+    message: "Remember your last trip with Tele.com? We'd love to be part of your next one too. Whether it's another city or another continent, stay connected without the roaming surprises. Enjoy 25% OFF your next eSIM.",
+    cta: "Get My Next eSIM", visual: () => [pic("tele/palm.gif", 30, { padding_top: 26 }), block("tags", { tags: "🇯🇵 Japan, 🇹🇭 Thailand, 🇦🇪 UAE, 🇺🇸 USA, 🇮🇹 Italy, 🇲🇽 Mexico", pill_color: B.beach9, pill_text_color: B.white, padding_top: 6 })] },
+  { key: "eoy60_club", colour: "red", mode: "light", off: "25% OFF", code: "EOY-CLUB25", eyebrow: "Tele.com travel club", title: "Where to\nnext?",
+    subject: "25% OFF your next eSIM — where are you off to next?", preheader: "A thank-you for the Tele.com travel club.",
+    message: "You're already part of the Tele.com travel club! So why stop now? Wherever the next adventure takes you, we've got your connectivity covered. Enjoy 25% OFF your next eSIM.",
+    cta: "Buy My Next eSIM", visual: () => [block("stats", { stats: "25% | off your next eSIM\n200+ | destinations\n24/7 | real-people support", box_background: TELE.red.light, number_color: B.black, label_color: B.black, size: 34, padding_top: 26 })] },
+  // 60–120 days
+  { key: "eoy120_first", colour: "blue", mode: "light", off: "30% OFF", code: "EOY-BACK30", eyebrow: "Still dreaming of a getaway?", title: "30% off\nyour first eSIM.",
+    subject: "Come back for 30% OFF your first eSIM 🌍", preheader: "A weekend escape or a trip around the world, we'll keep you connected.",
+    message: "Hey! It's been a while since you joined Tele.com. Still dreaming about your next getaway? Whether it's a weekend escape or a trip around the world, we're here to keep you connected. Come back and experience hassle-free travel connectivity.",
+    cta: "Explore eSIM Plans", visual: (k) => [pic("tele/globe.gif", 32, { padding_top: 26 }), cards(k, PLANS("Buy"), { padding_top: 4 })] },
+  { key: "eoy120_activate", colour: "pink", mode: "dark", off: "25% OFF", code: "EOY-CONNECT25", eyebrow: "Your eSIM is ready 👀", title: "Don't let it\ncollect dust.",
+    subject: "25% OFF to get you connected — your eSIM is ready 👀", preheader: "Install and activate it before your next trip.",
+    message: "You got your Tele.com eSIM, but we haven't seen you connect yet. Don't let your eSIM collect digital dust! Install and activate it before your next trip and enjoy connectivity without the roaming headaches.",
+    cta: "Activate My eSIM", visual: (k) => [dots("signal", "pink", { width: 150, padding_top: 30 }), steps(k, ["Install", "Scan the QR code in a minute."], ["Activate", "Switch it on in your phone's settings."], ["Travel", "Land and you're online."])] },
+  { key: "eoy120_club", colour: "green", mode: "dark", off: "20% OFF", code: "EOY-MISSYOU20", eyebrow: "We miss you", title: "Your next\nadventure?",
+    subject: "We saved you 20% OFF your next eSIM ✈️", preheader: "New destinations, new experiences. We're ready to go with you.",
+    message: "We miss being part of your adventures! New destinations, new experiences and plenty of pictures to share. Wherever you're heading next, Tele.com is ready to go with you. Here's a reason to come back.",
+    cta: "Shop eSIM Plans", visual: () => [pic("tele/palm.gif", 28, { padding_top: 26 }), block("tags", { tags: "🇵🇹 Portugal, 🇬🇷 Greece, 🇮🇩 Bali, 🇿🇦 South Africa, 🇰🇷 Korea", pill_color: B.beach9, pill_text_color: B.white, padding_top: 6 })] },
+  // 120 days+
+  { key: "eoy120p_first", colour: "red", mode: "dark", off: "50% OFF", code: "EOY-WELCOME50", eyebrow: "A welcome-back gift", title: "Hey stranger.\n50% off.",
+    subject: "A welcome-back gift: 50% OFF your first eSIM 🌍", preheader: "The world is still waiting to be explored.",
+    message: "Hey stranger! It's been a while since you joined Tele.com. The world is still waiting to be explored, and we've got your connectivity covered. Whether you're planning a beach escape, a city break or an adventure somewhere new, let's get you connected again. Come back with 50% OFF your first eSIM. Your next adventure starts here!",
+    cta: "Come Back & Get 50% OFF", visual: () => [pic("tele/globe.gif", 36, { padding_top: 26 }), pic("tele/heart.png", 12, { padding_top: 8, padding_bottom: 0 })] },
+];
+
+function steps(k: Kit, ...items: [string, string][]): Block {
+  return cards(k, items.map(([title, text], i) => ({ badge: `0${i + 1}`, badge_color: k.c.base, title, text })), { padding_top: 4 });
+}
+
+function eoyStarters(): Starter[] {
+  return EOY.map((e) => make({
+    key: `tele_${e.key}`, group: "tele_eoy", colour: e.colour, mode: e.mode, category: "offer", animated: false,
+    subject: e.subject, preheader: e.preheader,
+    blocks: (k) => {
+      const light = k.mode === "light";
+      const top = light
+        ? [panel(k, { eyebrow: e.eyebrow, title: e.title, subtitle: `${e.off} with your code below.`, button_label: e.cta, title_size: 54 }), ...e.visual(k)]
+        : [...e.visual(k).slice(0, 1), headline(k, e.title, e.eyebrow, { size: 50, padding_top: 14 })];
+      return [
+        header(k),
+        ...top,
+        headline(k, "Hi {{first_name|traveller}},", "", { size: 28, padding_top: light ? 14 : 4, padding_bottom: 0 }),
+        lead(k, e.message),
+        ...(light ? [] : e.visual(k).slice(1)),
+        code(k, { eyebrow: "Your code", code: `{{attr_offer_code|${e.code}}}`, title: e.off, expires: "Valid until 31 December", button_label: e.cta }),
+        stores(k),
+        footer(k),
+      ];
+    },
+  }));
+}
 
 export const TELE_STARTERS: Starter[] = [
   /* Green */
@@ -514,6 +590,7 @@ export const TELE_STARTERS: Starter[] = [
       footer(k, { align: "center" }),
     ],
   }),
+  ...eoyStarters(),
 ];
 
 /* ── Brand kit in the designer: ready-styled components and switching a design's colour ── */
@@ -613,3 +690,4 @@ export function rebrand(design: Design, colour: TeleColour, mode: Mode): Design 
     blocks: design.blocks.map((b) => ({ ...b, props: props(b.type, b.props) })),
   };
 }
+
