@@ -10508,7 +10508,16 @@
       "external": "Contactos externos",
       "externalManage": "Gestionar contactos externos",
       "externalHint": "Personas cargadas desde tu otro sistema, según dónde se quedaron. Elige una o más categorías, o a todos.",
-      "externalAll": "Todos los contactos externos"
+      "externalAll": "Todos los contactos externos",
+      "book": {
+        "title": "Crear la campaña sobre",
+        "internal": "Contactos internos",
+        "internalHint": "Tus propios contactos: clientes de la tienda, listas importadas y personas añadidas a mano.",
+        "external": "Contactos externos",
+        "externalHint": "Personas cargadas desde tu otro sistema (Contactos > Contactos externos).",
+        "all": "Ambos",
+        "allHint": "Contactos internos y externos juntos. Cada email recibe un solo correo."
+      }
     },
     "send": {
       "when": "¿Cuándo debe salir?",

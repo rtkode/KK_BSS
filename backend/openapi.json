@@ -37465,6 +37465,16 @@
             "type": "array",
             "maxItems": 5000,
             "title": "Contact Ids"
+          },
+          "contacts": {
+            "type": "string",
+            "enum": [
+              "all",
+              "internal",
+              "external"
+            ],
+            "title": "Contacts",
+            "default": "all"
           }
         },
         "type": "object",

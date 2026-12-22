@@ -10228,7 +10228,16 @@
       "external": "External contacts",
       "externalManage": "Manage external contacts",
       "externalHint": "People loaded from your other system, by where they stopped. Pick one or more categories, or everyone.",
-      "externalAll": "All external contacts"
+      "externalAll": "All external contacts",
+      "book": {
+        "title": "Build the campaign on",
+        "internal": "Internal contacts",
+        "internalHint": "Your own contacts: shop customers, imported lists and people added by hand.",
+        "external": "External contacts",
+        "externalHint": "People loaded from your other system (Contacts > External contacts).",
+        "all": "Both",
+        "allHint": "Internal and external contacts together. One email gets one mail."
+      }
     },
     "send": {
       "when": "When should it go out?",

@@ -65,7 +65,8 @@ function Editor({ c }: { c: CampaignOut | null }) {
     const aud = loadAudience(c?.audience as Partial<Audience> | undefined);
     return {
     name: c?.name ?? qs?.get("name") ?? "", template_id: c?.template_id ?? null, subject: c?.subject ?? "", preheader: c?.preheader ?? "",
-    from_name: c?.from_name ?? "", reply_to: c?.reply_to ?? "", audience: tag ? { ...aud, tags: [tag] } : aud,
+    from_name: c?.from_name ?? "", reply_to: c?.reply_to ?? "",
+    audience: tag ? { ...aud, tags: [tag], contacts: tag === "external" || tag.startsWith("ext.") ? "external" : aud.contacts } : aud,
     rate_per_minute: c?.rate_per_minute ?? 120, track_opens: c?.track_opens ?? true, track_clicks: c?.track_clicks ?? true,
     };
   });
@@ -324,7 +325,9 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
             </ul>
           </Box>
         )}
-        <ExternalBox sender={sender} tags={a.tags} onTags={(v) => setA({ tags: v })} />
+        <BookBox sender={sender} value={a.contacts}
+          onChange={(v) => setA(v === "internal" ? { contacts: v, tags: a.tags.filter((x) => x !== "external" && !x.startsWith("ext.")) } : { contacts: v })} />
+        {a.contacts !== "internal" && <ExternalBox sender={sender} tags={a.tags} onTags={(v) => setA({ tags: v })} />}
         {(segments.data?.length ?? 0) > 0 && (
           <Box title={t("campaigns.aud.data")} aside={<Link to="/campaigns/contacts?tab=data" className="text-xs font-medium text-brand hover:underline">{t("campaigns.aud.dataManage")}</Link>}>
             <p className="mb-3 text-sm text-slate-500">{t("campaigns.aud.dataHint")}</p>
@@ -852,6 +855,41 @@ function ExternalBox({ sender, tags, onTags }: { sender: string; tags: string[];
             </div>
           </div>
         ))}
+      </div>
+    </Box>
+  );
+}
+
+/** Audience: build the campaign on our own contacts, the external ones, or both. */
+function BookBox({ sender, value, onChange }: { sender: string; value: Audience["contacts"]; onChange: (v: Audience["contacts"]) => void }) {
+  const t = useT();
+  const fmt = useFmt();
+  const ext = useQuery({
+    queryKey: [...ckeys.all, "external", "summary", sender, "below"],
+    enabled: !!sender,
+    queryFn: () => call(api.GET("/api/v1/campaigns/external/summary", { params: { query: { tenant_id: sender, below: true } } })),
+  });
+  const opts: { v: Audience["contacts"]; title: string; text: string; n?: number }[] = [
+    { v: "internal", title: t("campaigns.aud.book.internal"), text: t("campaigns.aud.book.internalHint") },
+    { v: "external", title: t("campaigns.aud.book.external"), text: t("campaigns.aud.book.externalHint"), n: ext.data?.total },
+    { v: "all", title: t("campaigns.aud.book.all"), text: t("campaigns.aud.book.allHint") },
+  ];
+  return (
+    <Box title={t("campaigns.aud.book.title")}>
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
+        {opts.map((o) => {
+          const on = value === o.v;
+          return (
+            <button key={o.v} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.v)}
+              className={cx("rounded-xl p-3 text-left ring-1 transition", on ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200 hover:ring-slate-300")}>
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">{o.title}</span>
+                {o.n != null && <b className="font-display text-lg tabular-nums">{fmt.num(o.n)}</b>}
+              </span>
+              <span className={cx("mt-1 block text-xs", on ? "text-slate-300" : "text-slate-500")}>{o.text}</span>
+            </button>
+          );
+        })}
       </div>
     </Box>
   );

@@ -11684,6 +11684,12 @@ export interface components {
             languages?: string[];
             /** Contact Ids */
             contact_ids?: string[];
+            /**
+             * Contacts
+             * @default all
+             * @enum {string}
+             */
+            contacts: "all" | "internal" | "external";
         };
         /** AudienceEstimate */
         AudienceEstimate: {

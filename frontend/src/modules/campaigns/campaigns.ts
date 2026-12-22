@@ -181,7 +181,7 @@ export const THEMES: { key: string; settings: Partial<DesignSettings>; hero: [st
 ];
 
 export const defaultAudience = (): Audience => ({
-  tenant_ids: [], status: "all", customer: [], countries: [], tags: [], exclude_tags: [], sources: [], languages: [], contact_ids: [],
+  tenant_ids: [], status: "all", customer: [], countries: [], tags: [], exclude_tags: [], sources: [], languages: [], contact_ids: [], contacts: "all",
 });
 
 /** A browser-side CSV reader: handles quotes, commas, semicolons and tabs. */

@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from sqlalchemy import Select, and_, case, exists, func, insert, or_, select, text, update
@@ -195,6 +195,10 @@ class Audience(BaseModel):
     languages: list[str] = Field(default_factory=list, max_length=10)
     # Only these contacts (picked by hand); empty: everyone matching the rest.
     contact_ids: list[str] = Field(default_factory=list, max_length=5000)
+    # Which contacts the campaign is built on: "internal" our own (shop customers, imported,
+    # added by hand), "external" the people loaded from the other system (Contacts > External
+    # contacts, tag "external"), "all" both. A shop customer also in the external list is both.
+    contacts: Literal["all", "internal", "external"] = "all"
 
 
 def audience_scope(db: Session, sender: uuid.UUID, aud: Audience) -> list[uuid.UUID]:
@@ -231,6 +235,10 @@ def audience_query(db: Session, sender: uuid.UUID, aud: Audience) -> Select[Any]
         stmt = stmt.where(CampaignContact.language.in_(aud.languages))
     if aud.contact_ids:
         stmt = stmt.where(CampaignContact.id.in_(aud.contact_ids))
+    if aud.contacts == "internal":
+        stmt = stmt.where(CampaignContact.source != "external")
+    elif aud.contacts == "external":
+        stmt = stmt.where(_tag_filter(CampaignContact.tags, ["external"]))
     return stmt
 
 

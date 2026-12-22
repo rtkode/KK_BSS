@@ -201,3 +201,23 @@ def test_campaign_audience_sees_external_data(admin: Session) -> None:
     assert admin.get(f"{EXT}/summary", params={"tenant_id": own}).json()["total"] == 0
     est = admin.post(f"{API}/estimate", json={"audience": {"tags": ["ext.not_installed"]}})
     assert est.json()["matching"] == 2
+
+
+def test_campaign_on_internal_external_or_both(admin: Session) -> None:
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    acme.post(
+        f"{EXT}/import", files={"file": ("p.csv", FILE, "text/csv")}, data={"consent": "true"}
+    )
+    for e in ("own1@example.com", "own2@example.com"):
+        assert acme.post(f"{API}/contacts", json={"email": e}).status_code == 201
+
+    def n(**aud: Any) -> int:
+        r = acme.post(f"{API}/estimate", json={"audience": aud})
+        assert r.status_code == 200, r.text
+        return int(r.json()["matching"])
+
+    assert (n(), n(contacts="internal"), n(contacts="external")) == (8, 2, 6)
+    assert n(contacts="external", tags=["ext.not_installed"]) == 2
+    assert n(contacts="internal", tags=["ext.not_installed"]) == 0
+    assert acme.post(f"{API}/estimate", json={"audience": {"contacts": "x"}}).status_code == 422
