@@ -442,7 +442,9 @@
     "eb-garamond": "Timeless book serif",
     "libre-baskerville": "Stately and formal",
     "lora": "Balanced contemporary serif",
-    "merriweather": "Sturdy, readable serif"
+    "merriweather": "Sturdy, readable serif",
+    "funnel-sans": "Tele.com text font",
+    "tele-display": "Tele.com headline font"
   },
   "themes": {
     "standard": {
@@ -504,6 +506,14 @@
     "aurora": {
       "name": "Aurora",
       "description": "Indigo, teal and magenta light blended across the night."
+    },
+    "tele": {
+      "name": "Tele theme (light)",
+      "description": "The Tele.com look: black on white and beach grey, Tele Display headings and the five brand colours."
+    },
+    "tele_dark": {
+      "name": "Tele theme (dark)",
+      "description": "The Tele.com look on black, with Tele pink buttons and the five brand colours."
     }
   },
   "loginLayouts": {
@@ -538,6 +548,10 @@
     "horizon": {
       "name": "Horizon",
       "description": "A band in your brand colour with the card rising over it."
+    },
+    "tele": {
+      "name": "Tele login",
+      "description": "The Tele.com look: big headline and the dot globe. Has a light and a dark side."
     }
   },
   "appearance": {
@@ -10580,7 +10594,10 @@
       "storeLinksUnset": "No link yet: add your store links once in Marketing mail settings and every badge uses them.",
       "storeLinksOpen": "Open mail settings",
       "swatches": "Brand and email colours",
-      "swatchGroup": {"email": "In this email", "tele": "Tele.com colours"},
+      "swatchGroup": {
+        "email": "In this email",
+        "tele": "Tele.com colours"
+      },
       "brandColoursHint": "Switches the whole email to this brand colour, light or dark, with the brand fonts. Other brand colours you placed on purpose stay.",
       "mode_light": "Light",
       "mode_dark": "Dark",

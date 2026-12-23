@@ -8,6 +8,7 @@ import { keys, useMe } from "@/app/queries";
 import { LOGIN_LAYOUTS, THEMES, loginLayoutFor, themeDef, useThemePreview, type LoginLayout, type LightThemeId, type ThemeDef } from "@/app/themes";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
+import { DotGlobe } from "@/modules/auth/TeleAuth";
 import { LoginCustomizer, NO_CUSTOM, type LoginCustom } from "./LoginCustomizer";
 
 /** Settings > Appearance: pick a theme, fonts and how the sign-in page is laid out. */
@@ -241,9 +242,9 @@ export function ThemeThumb({ t }: { t: ThemeDef }) {
       <div style={{ fontFamily: fontDef(t.fonts.heading)?.stack ?? p.font, color: p.ink, fontSize: 14, fontWeight: fontDef(t.fonts.heading)?.category === "serif" ? 500 : 650, lineHeight: 1 }}>{tr("layout.dashboard")}</div>
       <div className="grid grid-cols-3 gap-1.5">
         {[0, 1, 2].map((i) => (
-          <div key={i} style={{ background: p.surface, border: `1px solid ${p.line}`, borderRadius: r, padding: 6 }} className="space-y-1">
-            {bar("60%", p.muted, 3)}
-            {bar("40%", p.ink, 5)}
+          <div key={i} style={{ background: p.tiles?.[i] ?? p.surface, border: `1px solid ${p.tiles?.[i] ?? p.line}`, borderRadius: r, padding: 6 }} className="space-y-1">
+            {bar("60%", p.tiles ? "rgba(0,0,0,.45)" : p.muted, 3)}
+            {bar("40%", p.tiles ? "#000" : p.ink, 5)}
           </div>
         ))}
       </div>
@@ -320,6 +321,18 @@ function LayoutThumb({ layout }: { layout: LoginLayout }) {
           <span className="absolute -right-2 top-4 h-12 w-12 rounded-full bg-purple-500/60 blur-lg" />
           <span className="absolute bottom-[-20px] left-8 h-12 w-12 rounded-full bg-teal-500/60 blur-lg" />
           <div className="relative">{box("rounded-lg bg-white shadow-lg")}</div>
+        </div>
+      );
+    case "tele":
+      return (
+        <div aria-hidden className={cx(base, "bg-white")}>
+          <div className="flex flex-1 flex-col justify-center gap-1 px-2">
+            <div className="h-1.5 w-8 rounded-sm bg-black" />
+            <div className="h-2.5 w-full rounded-full border border-[#e0e0da] bg-[#f5f5f3]" />
+            <div className="h-2.5 w-full rounded-full border border-[#e0e0da] bg-[#f5f5f3]" />
+            <div className="h-2.5 w-full rounded-full bg-black" />
+          </div>
+          <div className="m-1 flex flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#febfff]"><DotGlobe className="h-12 w-12" /></div>
         </div>
       );
     case "horizon":

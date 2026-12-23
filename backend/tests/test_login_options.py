@@ -271,3 +271,24 @@ def test_menu_colour_and_weight(admin: Session) -> None:
         admin.put(url, json={"menu_weight": "bold"}).json()["appearance"]["menu_weight"] == "bold"
     )
     admin.put(url, json={})
+
+
+def test_tele_themes_and_sign_in_page(admin: Session) -> None:
+    mine = f"{API}/auth/me/appearance"
+    # Tele has a light and a dark side for a person; an account's own look is the light one.
+    for theme, ink in (("tele", "jet"), ("tele_dark", "snow")):
+        r = admin.put(mine, json={"theme": theme, "font_color": ink, "menu_color": ink})
+        assert r.status_code == 200, r.text
+        assert r.json()["appearance"]["theme"] == theme
+    look = {
+        "theme": "tele",
+        "login_layout": "tele",
+        "font_body": "funnel-sans",
+        "font_heading": "tele-display",
+    }
+    r = admin.put(f"{API}/branding/appearance", json=look)
+    assert r.status_code == 200, r.text
+    public = admin.client.get(f"{API}/branding/public").json()
+    assert {k: public[k] for k in look} == look
+    r = admin.put(f"{API}/branding/appearance", json={"theme": "tele_dark"})
+    assert r.status_code == 422

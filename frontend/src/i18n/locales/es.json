@@ -442,7 +442,9 @@
     "eb-garamond": "Serif de libro atemporal",
     "libre-baskerville": "Solemne y formal",
     "lora": "Serif contemporánea y equilibrada",
-    "merriweather": "Serif robusta y legible"
+    "merriweather": "Serif robusta y legible",
+    "funnel-sans": "Fuente de texto de Tele.com",
+    "tele-display": "Fuente de títulos de Tele.com"
   },
   "themes": {
     "standard": {
@@ -504,6 +506,14 @@
     "aurora": {
       "name": "Aurora",
       "description": "Luz índigo, turquesa y magenta mezclada en la noche."
+    },
+    "tele": {
+      "name": "Tema Tele (claro)",
+      "description": "El estilo de Tele.com: negro sobre blanco y gris playa, títulos en Tele Display y los cinco colores de la marca."
+    },
+    "tele_dark": {
+      "name": "Tema Tele (oscuro)",
+      "description": "El estilo de Tele.com sobre negro, con botones rosa Tele y los cinco colores de la marca."
     }
   },
   "loginLayouts": {
@@ -538,6 +548,10 @@
     "horizon": {
       "name": "Horizonte",
       "description": "Una franja con tu color de marca y la tarjeta elevándose sobre ella."
+    },
+    "tele": {
+      "name": "Tele login",
+      "description": "El estilo de Tele.com: titular grande y el globo de puntos. Con versión clara y oscura."
     }
   },
   "appearance": {
@@ -10860,7 +10874,10 @@
       "storeLinksUnset": "Aún sin enlace: añade tus enlaces de tienda una vez en los ajustes de correo de marketing y todos los distintivos los usarán.",
       "storeLinksOpen": "Abrir ajustes de correo",
       "swatches": "Colores de marca y del correo",
-      "swatchGroup": {"email": "En este correo", "tele": "Colores de Tele.com"},
+      "swatchGroup": {
+        "email": "En este correo",
+        "tele": "Colores de Tele.com"
+      },
       "brandColoursHint": "Cambia todo el correo a este color de marca, claro u oscuro, con las fuentes de la marca. Los otros colores de marca que pusiste a propósito se mantienen.",
       "mode_light": "Claro",
       "mode_dark": "Oscuro",

@@ -32,6 +32,8 @@ export const FONTS: FontDef[] = [
   { id: "open-sans", name: "Open Sans", category: "sans", note: "Familiar and dependable", stack: `"Open Sans", ${SANS}` },
   { id: "roboto", name: "Roboto", category: "sans", note: "The Android standard", stack: `"Roboto", ${SANS}` },
   { id: "noto-sans", name: "Noto Sans", category: "sans", note: "Covers almost every language", stack: `"Noto Sans", ${SANS}` },
+  { id: "funnel-sans", name: "Funnel Sans", category: "sans", note: "Tele.com text font", stack: `"Funnel Sans", ${SANS}` },
+  { id: "tele-display", name: "Tele Display", category: "sans", note: "Tele.com headline font", stack: `"Tele Display", "Funnel Sans", ${SANS}` },
   { id: "playfair-display", name: "Playfair Display", category: "serif", note: "High-contrast luxury serif", stack: `"Playfair Display", ${SERIF}` },
   { id: "dm-serif-display", name: "DM Serif Display", category: "serif", note: "Bold editorial headlines", stack: `"DM Serif Display", ${SERIF}` },
   { id: "fraunces", name: "Fraunces", category: "serif", note: "Soft, characterful old-style", stack: `"Fraunces", ${SERIF}` },
@@ -41,6 +43,8 @@ export const FONTS: FontDef[] = [
   { id: "lora", name: "Lora", category: "serif", note: "Balanced contemporary serif", stack: `"Lora", ${SERIF}` },
   { id: "merriweather", name: "Merriweather", category: "serif", note: "Sturdy, readable serif", stack: `"Merriweather", ${SERIF}` },
 ]
+
+const teleDisplay = () => import("@/modules/campaigns/render").then((m) => m.loadBrandFont("tele-display"));
 
 /** [regular weight only (for previews), every weight the app uses]. */
 const LOADERS: Record<string, [() => Promise<unknown>, () => Promise<unknown>]> = {
@@ -66,6 +70,9 @@ const LOADERS: Record<string, [() => Promise<unknown>, () => Promise<unknown>]> 
   "open-sans": [() => import("@fontsource/open-sans/400.css"), () => Promise.all([import("@fontsource/open-sans/400.css"), import("@fontsource/open-sans/500.css"), import("@fontsource/open-sans/600.css"), import("@fontsource/open-sans/700.css")])],
   "roboto": [() => import("@fontsource/roboto/400.css"), () => Promise.all([import("@fontsource/roboto/400.css"), import("@fontsource/roboto/500.css"), import("@fontsource/roboto/600.css"), import("@fontsource/roboto/700.css")])],
   "noto-sans": [() => import("@fontsource/noto-sans/400.css"), () => Promise.all([import("@fontsource/noto-sans/400.css"), import("@fontsource/noto-sans/500.css"), import("@fontsource/noto-sans/600.css"), import("@fontsource/noto-sans/700.css")])],
+  "funnel-sans": [() => import("@fontsource/funnel-sans/400.css"), () => Promise.all([import("@fontsource/funnel-sans/400.css"), import("@fontsource/funnel-sans/500.css"), import("@fontsource/funnel-sans/600.css"), import("@fontsource/funnel-sans/700.css")])],
+  // Tele.com's own font isn't on npm: the app serves it, as for the campaign emails.
+  "tele-display": [teleDisplay, () => Promise.all([teleDisplay(), import("@fontsource/funnel-sans/600.css")])],
   "playfair-display": [() => import("@fontsource/playfair-display/400.css"), () => Promise.all([import("@fontsource/playfair-display/400.css"), import("@fontsource/playfair-display/500.css"), import("@fontsource/playfair-display/600.css"), import("@fontsource/playfair-display/700.css")])],
   "dm-serif-display": [() => import("@fontsource/dm-serif-display/400.css"), () => Promise.all([import("@fontsource/dm-serif-display/400.css")])],
   "fraunces": [() => import("@fontsource/fraunces/400.css"), () => Promise.all([import("@fontsource/fraunces/400.css"), import("@fontsource/fraunces/500.css"), import("@fontsource/fraunces/600.css"), import("@fontsource/fraunces/700.css")])],

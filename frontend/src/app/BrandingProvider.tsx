@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import type { Branding } from "@/api/client";
 import { fontDef, loadFont } from "./fonts";
 import { usePublicBranding, useSetupStatus } from "./queries";
-import { MENU_WEIGHTS, fontColorFor, menuMode, themeDef, themeMode, type AppearancePreview } from "./themes";
+import { MENU_WEIGHTS, fontColorFor, menuMode, themeDef, themeMode, type AppearancePreview, type ThemeDef } from "./themes";
 
 const DEFAULT_NAME = "KK BSS";
 
@@ -58,14 +58,23 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
   }, [body, heading]);
   useEffect(() => {
     const root = document.documentElement;
-    // On a dark theme a dark brand colour would vanish: use the theme's own accent instead.
-    const brand = b?.primary_color ?? "#1f1e1b";
-    root.style.setProperty("--brand-primary", mode === "dark" && !visibleOnDark(brand) ? theme.accent ?? "#3d6df5" : brand);
-    root.style.setProperty("--brand-accent", b?.accent_color ?? "#0f172a");
+    for (const [k, v] of Object.entries(brandColors(theme, b))) root.style.setProperty(k, v);
     document.title = b?.platform_name ?? DEFAULT_NAME;
     const icon = document.getElementById("favicon") as HTMLLinkElement | null;
     if (icon) icon.href = b?.favicon_url ?? "/favicon.svg";
-  }, [b, mode, theme.accent]);
+  }, [b, theme]);
+}
+
+/** The brand colours to paint with. A theme that is a brand's own look (Tele) brings its colours;
+ * otherwise they are the account's, except that a colour too dark to see on a dark theme gives way
+ * to that theme's accent. */
+export function brandColors(theme: ThemeDef, b: Branding | undefined): { "--brand-primary": string; "--brand-accent": string } {
+  const primary = b?.primary_color ?? "#1f1e1b";
+  const usable = themeMode(theme) === "light" || visibleOnDark(primary);
+  return {
+    "--brand-primary": theme.brand?.primary ?? (usable ? primary : theme.accent ?? "#3d6df5"),
+    "--brand-accent": theme.brand?.accent ?? b?.accent_color ?? "#0f172a",
+  };
 }
 
 /** True when a colour is light enough to stand out on a near-black page and still dark enough

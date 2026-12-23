@@ -5,12 +5,12 @@ import { createContext, useContext } from "react";
  * palette, fonts and corner radius (see the [data-theme] blocks in index.css), picks how the
  * menu is laid out, and suggests a sign-in page layout that the account can override.
  */
-export type LightThemeId = "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern";
+export type LightThemeId = "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele";
 /** Dark themes are a personal choice only (Profile > My appearance), never an account's look. */
-export type DarkThemeId = "navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora";
+export type DarkThemeId = "navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora" | "tele_dark";
 export type ThemeId = LightThemeId | DarkThemeId;
 export type ThemeMode = "light" | "dark";
-export type LoginLayout = "split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon";
+export type LoginLayout = "split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon" | "tele";
 export type NavStyle = "sidebar" | "sidebar-dark" | "sidebar-floating" | "topbar";
 
 export type ThemeDef<I extends ThemeId = ThemeId> = {
@@ -18,6 +18,8 @@ export type ThemeDef<I extends ThemeId = ThemeId> = {
   mode?: ThemeMode;
   /** Dark themes: the colour used for buttons and highlights when the brand colour is too dark to see. */
   accent?: string;
+  /** Themes that are a brand's own look (Tele): used instead of the account's brand colours. */
+  brand?: { primary: string; accent: string };
   name: string;
   description: string;
   nav: NavStyle;
@@ -25,7 +27,7 @@ export type ThemeDef<I extends ThemeId = ThemeId> = {
   /** The theme's own fonts (ids from fonts.ts); an account can swap either one. */
   fonts: { body: string; heading: string };
   /** Fixed colours for the little preview card (the live palette is in index.css). */
-  preview: { paper: string; gradient?: string; surface: string; line: string; ink: string; muted: string; nav: string; navInk: string; font: string; radius: number };
+  preview: { paper: string; gradient?: string; surface: string; line: string; ink: string; muted: string; nav: string; navInk: string; font: string; radius: number; tiles?: [string, string, string] };
 };
 
 export const THEMES: ThemeDef<LightThemeId>[] = [
@@ -82,6 +84,16 @@ export const THEMES: ThemeDef<LightThemeId>[] = [
     login: "split",
     fonts: { body: "figtree", heading: "sora" },
     preview: { paper: "#f6f7f9", surface: "#ffffff", line: "#e3e6eb", ink: "#0b0d12", muted: "#9aa1ad", nav: "#ffffff", navInk: "#4b5262", font: "system-ui, sans-serif", radius: 14 },
+  },
+  {
+    id: "tele",
+    brand: { primary: "#000000", accent: "#ff99f7" },
+    name: "Tele theme (light)",
+    description: "The Tele.com look: black on white and beach grey, Tele Display headings and the five brand colours.",
+    nav: "sidebar",
+    login: "tele",
+    fonts: { body: "funnel-sans", heading: "tele-display" },
+    preview: { paper: "#f5f5f3", surface: "#ffffff", line: "#e0e0da", ink: "#000000", muted: "#9a9a92", nav: "#ffffff", navInk: "#56564f", font: "system-ui, sans-serif", radius: 16, tiles: ["#9ffc8e", "#febfff", "#a2f2ee"] },
   },
 ];
 
@@ -159,6 +171,15 @@ export const DARK_THEMES: ThemeDef<DarkThemeId>[] = [
     fonts: { body: "urbanist", heading: "urbanist" },
     preview: { paper: "#3d1048", gradient: "linear-gradient(135deg, #2a2470 0%, #0f3d55 55%, #3d1048 100%)", surface: "#1a465d", line: "#517286", ink: "#edeef9", muted: "#7690a1", nav: "#373179", navInk: "#b6c2d0", font: "system-ui, sans-serif", radius: 14 },
   },
+  {
+    id: "tele_dark", mode: "dark", accent: "#ff99f7",
+    brand: { primary: "#ff99f7", accent: "#02c473" },
+    name: "Tele theme (dark)",
+    description: "The Tele.com look on black, with Tele pink buttons and the five brand colours.",
+    nav: "sidebar", login: "tele",
+    fonts: { body: "funnel-sans", heading: "tele-display" },
+    preview: { paper: "#000000", surface: "#191a17", line: "#32322e", ink: "#ffffff", muted: "#75756d", nav: "#000000", navInk: "#b4b4ab", font: "system-ui, sans-serif", radius: 16, tiles: ["#02c473", "#ff99f7", "#55e0e0"] },
+  },
 ];
 
 /**
@@ -208,6 +229,7 @@ export const LOGIN_LAYOUTS: { id: LoginLayout; name: string; description: string
   { id: "studio", name: "Dark studio", description: "Dark console with a faint grid and a bright accent." },
   { id: "aurora", name: "Aurora", description: "Slowly drifting colour on a night sky behind a white card." },
   { id: "horizon", name: "Horizon", description: "A band in your brand colour with the card rising over it." },
+  { id: "tele", name: "Tele login", description: "The Tele.com look: big headline and the dot globe. Has a light and a dark side." },
 ];
 
 export function themeDef(id: string | null | undefined): ThemeDef {

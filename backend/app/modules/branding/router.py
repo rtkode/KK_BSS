@@ -44,9 +44,9 @@ IMAGE_KINDS = {
     "login-background": "login_bg_file",
 }
 
-Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern"]
+Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern", "tele"]
 LoginLayout = Literal[
-    "split", "split_reverse", "centered", "glass", "paper", "studio", "aurora", "horizon"
+    "split", "split_reverse", "centered", "glass", "paper", "studio", "aurora", "horizon", "tele"
 ]
 # Web fonts the app ships with (frontend/src/app/fonts.ts keeps the same list).
 Font = Literal[
@@ -72,6 +72,8 @@ Font = Literal[
     "open-sans",
     "roboto",
     "noto-sans",
+    "funnel-sans",
+    "tele-display",
     "playfair-display",
     "dm-serif-display",
     "fraunces",

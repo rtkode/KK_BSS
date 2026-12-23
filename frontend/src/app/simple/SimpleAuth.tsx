@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ChartColumn, House, Package, Users, Wallet } from "lucide-react";
 import type { Branding } from "@/api/client";
-import { BrandMark, visibleOnDark } from "@/app/BrandingProvider";
+import { BrandMark, brandColors } from "@/app/BrandingProvider";
 import { AppVersion } from "@/app/version";
 import { themeDef, type DarkThemeId } from "@/app/themes";
 import { useT } from "@/i18n";
@@ -28,8 +28,7 @@ export function SimpleAuthLayout({ branding, title, subtitle, children, dark }: 
   const t = useT();
   const name = branding?.platform_name ?? "KK BSS";
   const th = dark ? themeDef(dark) : null;
-  const brand = branding?.primary_color;
-  const style = th && !(brand && visibleOnDark(brand)) ? ({ "--brand-primary": th.accent } as CSSProperties) : undefined;
+  const style = th ? (brandColors(th, branding) as CSSProperties) : undefined;
   // The account's sign-in changes (Settings > Appearance) apply here too: no box, the logo's
   // place and size, and a heading or line left off (the form then passes none).
   const c = branding?.login_custom;

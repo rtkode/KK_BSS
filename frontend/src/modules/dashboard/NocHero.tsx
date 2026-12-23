@@ -22,9 +22,10 @@ const JEWEL: Record<Tone, string> = { ok: "var(--s-ok)", warn: "var(--s-warn)", 
  */
 export const BANNER_STYLES = ["ivory", "pearl", "sage", "rose", "midnight", "mono"] as const;
 export type BannerStyle = (typeof BANNER_STYLES)[number];
-/** The banner a person gets until they pick one: ivory, or midnight on a dark theme. */
+/** The banner a person gets until they pick one: ivory, midnight on a dark theme,
+ * pearl on the Tele theme (index.css paints pearl and midnight in Tele's colours there). */
 export const defaultBanner = (theme: string | null | undefined): BannerStyle =>
-  themeMode(themeDef(theme)) === "dark" ? "midnight" : "ivory";
+  themeMode(themeDef(theme)) === "dark" ? "midnight" : theme === "tele" ? "pearl" : "ivory";
 /** Full shows the look's whole layout; compact folds it into one slim band. */
 export const BANNER_SIZES = ["full", "compact"] as const;
 export type BannerSize = (typeof BANNER_SIZES)[number];

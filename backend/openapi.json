@@ -36953,7 +36953,8 @@
               "classic",
               "elegant",
               "classy",
-              "modern"
+              "modern",
+              "tele"
             ],
             "title": "Theme"
           },
@@ -36969,7 +36970,8 @@
                   "paper",
                   "studio",
                   "aurora",
-                  "horizon"
+                  "horizon",
+                  "tele"
                 ]
               },
               {
@@ -37005,6 +37007,8 @@
                   "open-sans",
                   "roboto",
                   "noto-sans",
+                  "funnel-sans",
+                  "tele-display",
                   "playfair-display",
                   "dm-serif-display",
                   "fraunces",
@@ -37048,6 +37052,8 @@
                   "open-sans",
                   "roboto",
                   "noto-sans",
+                  "funnel-sans",
+                  "tele-display",
                   "playfair-display",
                   "dm-serif-display",
                   "fraunces",
@@ -40768,7 +40774,8 @@
               "classic",
               "elegant",
               "classy",
-              "modern"
+              "modern",
+              "tele"
             ],
             "title": "Theme"
           },
@@ -40784,7 +40791,8 @@
                   "paper",
                   "studio",
                   "aurora",
-                  "horizon"
+                  "horizon",
+                  "tele"
                 ]
               },
               {
@@ -40820,6 +40828,8 @@
                   "open-sans",
                   "roboto",
                   "noto-sans",
+                  "funnel-sans",
+                  "tele-display",
                   "playfair-display",
                   "dm-serif-display",
                   "fraunces",
@@ -40863,6 +40873,8 @@
                   "open-sans",
                   "roboto",
                   "noto-sans",
+                  "funnel-sans",
+                  "tele-display",
                   "playfair-display",
                   "dm-serif-display",
                   "fraunces",
@@ -65125,7 +65137,8 @@
                   "classic",
                   "elegant",
                   "classy",
-                  "modern"
+                  "modern",
+                  "tele"
                 ]
               },
               {
@@ -65139,7 +65152,8 @@
                   "teal",
                   "plum",
                   "wine",
-                  "aurora"
+                  "aurora",
+                  "tele_dark"
                 ]
               },
               {
@@ -65175,6 +65189,8 @@
                   "open-sans",
                   "roboto",
                   "noto-sans",
+                  "funnel-sans",
+                  "tele-display",
                   "playfair-display",
                   "dm-serif-display",
                   "fraunces",
@@ -65218,6 +65234,8 @@
                   "open-sans",
                   "roboto",
                   "noto-sans",
+                  "funnel-sans",
+                  "tele-display",
                   "playfair-display",
                   "dm-serif-display",
                   "fraunces",

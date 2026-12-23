@@ -215,7 +215,7 @@ function SideBar({ menu, account, branding, me, onSignOut, onSearch, style, coll
       )}>
       {/* Brand, and the button that folds the menu to icons */}
       <div className={cx("flex shrink-0 items-center gap-1", collapsed ? "h-[6.5rem] flex-col justify-center" : "h-14 justify-between pl-4 pr-2.5")}>
-        <div className={cx("min-w-0", dark && "[&_span]:text-white")}>
+        <div className={cx("min-w-0 [&_img]:max-w-full", dark && "[&_span]:text-white")}>
           {collapsed ? <BrandMarkSquare branding={branding} /> : <BrandMark branding={branding} />}
         </div>
         {onClose ? (

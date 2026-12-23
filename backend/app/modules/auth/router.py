@@ -157,7 +157,16 @@ HomeView = Literal["full", "simple", "cockpit"]
 HOME_VIEWS = get_args(HomeView)
 # Dark themes are a personal choice only; an account's own look stays one of the light themes.
 DarkTheme = Literal[
-    "navy", "royal", "graphite", "obsidian", "forest", "teal", "plum", "wine", "aurora"
+    "navy",
+    "royal",
+    "graphite",
+    "obsidian",
+    "forest",
+    "teal",
+    "plum",
+    "wine",
+    "aurora",
+    "tele_dark",
 ]
 # Text colours: dark inks for light themes, light inks for dark themes. The app only uses one
 # that suits the theme in effect, so text always stays readable.

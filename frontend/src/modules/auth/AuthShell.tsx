@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
-import { BrandMark, visibleOnDark } from "@/app/BrandingProvider";
+import { BrandMark, brandColors } from "@/app/BrandingProvider";
 import type { Branding, Schemas } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
 import { signinIsSimple, useSigninLook } from "@/app/signinLook";
@@ -12,6 +12,7 @@ import { cx } from "@/ui";
 import { AppVersion } from "@/app/version";
 import { useLocation } from "react-router-dom";
 import { useCancelSignIn } from "./cancelSignIn";
+import { TeleAuth } from "./TeleAuth";
 
 const FEATURES = [
   { key: "network", icon: NetworkIcon },
@@ -24,7 +25,7 @@ type Custom = Schemas["LoginCustom"];
 /**
  * Shared layout for every sign-in step. The account picks the style in Settings > Appearance:
  * form beside a showcase panel, a centered box, or one of the styled pages (glass, paper,
- * studio, aurora, horizon), and can change the frame, position, background and headline.
+ * studio, aurora, horizon, Tele login), and can change the frame, position, background and headline.
  */
 export function AuthShell({ title, subtitle, children: body }: { title?: string; subtitle?: string; children: ReactNode }) {
   const { data: branding } = usePublicBranding(true);
@@ -113,12 +114,15 @@ export function AuthLayout({ branding, layout, custom, title, subtitle, children
     </footer>
   );
 
+  // Tele login has its own light and dark sides, and takes the account's changes itself.
+  if (layout === "tele") {
+    return <TeleAuth {...{ branding, custom, name, H, form, trust, footer, contained }} dark={!!dark} />;
+  }
+
   if (dark) {
     // The account's look in the person's dark theme: its gradient, a glass card, the dark logo.
-    // A brand colour too dark to see on it gives way to the theme's accent, as in the app.
     const th = themeDef(dark);
-    const brand = branding?.primary_color;
-    const style = brand && visibleOnDark(brand) ? undefined : ({ "--brand-primary": th.accent } as CSSProperties);
+    const style = brandColors(th, branding) as CSSProperties;
     return (
       <div data-theme={th.id} data-mode="dark" style={style} className="text-slate-900">
         <div className={`app-canvas relative flex ${H} flex-col items-center overflow-hidden px-4 py-10 sm:px-6`}>
@@ -298,7 +302,7 @@ const AURORA_DECOR = (
 const BRAND_GRADIENT = "linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 80%, white), var(--brand-primary) 55%, color-mix(in srgb, var(--brand-primary) 65%, black))";
 const WHITE_CARD = "rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)]";
 
-const SKINS: Record<LoginLayout, Skin> = {
+const SKINS: Record<Exclude<LoginLayout, "tele">, Skin> = {
   split: { logo: "top_left", logoSize: "large", page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "left", headline: true },
   split_reverse: { logo: "top_left", logoSize: "large", page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "right", headline: true },
   centered: { logo: "above_form", logoSize: "large", page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false },
@@ -311,7 +315,7 @@ const SKINS: Record<LoginLayout, Skin> = {
 };
 
 function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }: {
-  branding?: Branding; layout: LoginLayout; custom: Custom; name: string; H: string; form: ReactNode; trust: ReactNode; footer: ReactNode;
+  branding?: Branding; layout: Exclude<LoginLayout, "tele">; custom: Custom; name: string; H: string; form: ReactNode; trust: ReactNode; footer: ReactNode;
 }) {
   const t = useT();
   const skin = SKINS[layout];

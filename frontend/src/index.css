@@ -1366,3 +1366,104 @@ fieldset:disabled input[role="switch"] + * { opacity: 0.55; }
   @media (min-width: 640px) { .simple-tile-small { min-height: 9.5rem; border-radius: 1.4rem; } }
   .simple-tile-small .simple-glow { width: 7rem; height: 7rem; right: -2.5rem; top: -2.5rem; }
 }
+
+/* ───────────── Tele theme and Tele login ─────────────
+ * The Tele.com look of the campaign templates (modules/campaigns/teleStarters.ts): black and
+ * white always, beach greys, one flat brand colour at a time, text only ever black or white,
+ * pill buttons and big round panels. At the end of the file so it wins over the shared rules.
+ */
+[data-theme="tele"] {
+  --color-slate-50: #f5f5f3; --color-slate-100: #eeeeea; --color-slate-200: #e0e0da; --color-slate-300: #cbcbc3; --color-slate-400: #92928a; --color-slate-500: #6b6b64; --color-slate-600: #4f4f49; --color-slate-700: #32322e; --color-slate-800: #191a17; --color-slate-900: #000000; --color-slate-950: #000000;
+  --color-paper: #f5f5f3; --color-ink: #000000; --tele-soft: #febfff;
+}
+[data-theme="tele_dark"] {
+  --color-slate-50: #242521; --color-slate-100: #2a2b27; --color-slate-200: #32322e; --color-slate-300: #4a4a44; --color-slate-400: #7d7d75; --color-slate-500: #a0a098; --color-slate-600: #b9b9b0; --color-slate-700: #cfcfc7; --color-slate-800: #eaebe6; --color-slate-900: #ffffff; --color-slate-950: #ffffff;
+  --color-paper: #000000; --color-ink: #ffffff; --color-surface: #191a17; --color-raise: #242521; --tele-soft: #3a2439;
+  --dark-gradient: none; --dark-accent: #ff99f7; --dark-glow: transparent;
+}
+[data-theme="tele"], [data-theme="tele_dark"] {
+  --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.375rem;
+  /* Module colours of the simple and cockpit layouts, in brand tones. */
+  --hue-indigo: #cd67cd; --hue-violet: #ff99f7; --hue-pink: #ff99f7; --hue-rose: #ff6661; --hue-orange: #ffa78a; --hue-amber: #ce9067;
+  --hue-emerald: #02c473; --hue-teal: #02a881; --hue-sky: #55e0e0; --hue-blue: #189fcc; --hue-slate: #92928a;
+}
+:is([data-theme="tele"], [data-theme="tele_dark"]) .app-canvas { background: var(--color-paper); }
+[data-theme="tele"] .sidebar-light { background: #ffffff; }
+[data-theme="tele_dark"] .sidebar-light { background: #000000; backdrop-filter: none; }
+
+/* Flat brand surfaces instead of glossy ones. */
+:is([data-theme="tele"], [data-theme="tele_dark"]) :is(.btn-primary, .brand-tile) { background: var(--brand-primary); box-shadow: none; }
+:is([data-theme="tele"], [data-theme="tele_dark"]) .btn-primary { border-radius: 9999px; font-weight: 600; }
+:is([data-theme="tele"], [data-theme="tele_dark"]) .brand-tile-soft { background: var(--tele-soft); color: var(--color-slate-900); box-shadow: none; }
+[data-theme="tele"] .btn-primary:hover { background: #32322e; }
+:is([data-theme="tele"], [data-theme="tele_dark"]) .brand-avatar { background: #ff99f7; color: #000000; }
+:is([data-theme="tele"], [data-theme="tele_dark"]) .shadow-card { box-shadow: none; }
+[data-theme="tele"] ::selection { background: #febfff; color: #000000; }
+[data-theme="tele"] .hero { background: #000000; box-shadow: none; }
+[data-theme="tele_dark"] .hero { background: #191a17; box-shadow: inset 0 0 0 1px #32322e; }
+
+/* The open page in the menu: pink, with black words on light and pink words on dark. */
+[data-theme="tele"] .sidebar-light :is(.menu-sub-on, .menu-row[aria-current="page"]) { background: #febfff; color: #000000; }
+[data-theme="tele_dark"] .sidebar-light :is(.menu-sub-on, .menu-row[aria-current="page"]) { background: #3a2439; color: #ff99f7; }
+
+/* Key figures: brand colours, black icons on them. */
+:is([data-theme="tele"], [data-theme="tele_dark"]) {
+  .kpi-indigo { --kpi: #cd67cd; } .kpi-violet { --kpi: #ff99f7; } .kpi-rose { --kpi: #ff6661; }
+  .kpi-orange { --kpi: #ffa78a; } .kpi-amber { --kpi: #ce9067; } .kpi-emerald { --kpi: #02c473; }
+  .kpi-teal { --kpi: #02a881; } .kpi-sky { --kpi: #55e0e0; } .kpi-blue { --kpi: #189fcc; }
+  .kpi-chip, .simple-badge, .cockpit-badge, .cockpit-rail-on .cockpit-rail-icon { color: #000000; background: var(--kpi, var(--hue)); box-shadow: none; }
+  .kpi-hero .kpi-value { color: var(--color-slate-900); }
+}
+
+/* Simple view and cockpit on the light side: the brand tones are too pale for words and thin
+   icons, so those are black and the colour goes behind them. */
+[data-theme="tele"] :is(.simple-go, .cockpit-more, .cockpit-open) { color: #000000; }
+[data-theme="tele"] :is(.cockpit-rail-icon, .cockpit-fly-icon) { color: #000000; background: color-mix(in oklab, var(--hue, var(--hue-slate)) 45%, white); }
+
+/* Tele pink is a light colour, so what sits on it is black. */
+@layer utilities {
+  :where([data-theme="tele_dark"]) :is(.bg-brand, .btn-primary, .brand-tile, [class~="bg-[var(--brand-primary)]"], [style*="--brand-primary"]).text-white,
+  :where([data-theme="tele_dark"]) :is(.simple-size-on, .simple-home-btn, .cockpit-home-dot),
+  :where([data-theme="tele_dark"]) :is(.bg-brand, .btn-primary, .brand-tile) .text-white:not([class*="bg-"]) { color: #000000; }
+}
+
+/* The dashboard banner looks these themes start with, in Tele's colours. */
+[data-theme="tele"] .salon[data-look="pearl"] {
+  --s-bg: #febfff; --s-shadow: none;
+  --s-text: #000000; --s-muted: #32322e; --s-faint: #6b4f6b; --s-accent: #000000; --s-icon: #000000;
+  --s-frame: transparent; --s-rule: rgba(0, 0, 0, 0.14); --s-run: #000000;
+  --s-medal: #ffffff; --s-medal-ring: transparent; --s-medal-glow: rgba(255, 255, 255, 0.35);
+  --s-btn: #000000; --s-btn-text: #ffffff; --s-btn-shadow: none;
+  --s-ok: #02a881; --s-warn: #ce9067; --s-bad: #d95677; --s-off: #92928a;
+}
+[data-theme="tele_dark"] .salon[data-look="midnight"] {
+  --s-bg: #191a17; --s-shadow: none;
+  --s-text: #ffffff; --s-muted: #b9b9b0; --s-faint: #8b8b84; --s-accent: #ff99f7; --s-icon: #febfff;
+  --s-frame: transparent; --s-rule: #32322e; --s-run: #febfff;
+  --s-medal: #000000; --s-medal-ring: #4a4a44; --s-medal-glow: transparent;
+  --s-btn: #ff99f7; --s-btn-text: #000000; --s-btn-shadow: none;
+  --s-ok: #02c473; --s-warn: #ffa78a; --s-bad: #ff6661; --s-off: #7d7d75; --s-grain: 0;
+}
+
+/* Tele login (modules/auth/TeleAuth.tsx). Its own fonts, whatever the account's theme uses. */
+.auth-tele {
+  --font-sans: "Funnel Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Tele Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display-weight: 600;
+  font-family: var(--font-sans);
+  background: #ffffff;
+}
+.auth-tele[data-theme="tele_dark"], .auth-tele[data-theme="tele_dark"] .auth-tele-page { background: #000000; }
+.auth-tele-page { background: #ffffff; }
+.auth-tele-panel { background: #febfff; color: #000000; }
+.auth-tele[data-theme="tele_dark"] .auth-tele-panel { background: #191a17; color: #ffffff; }
+.auth-tele-panel.is-plain { background: var(--color-slate-50); }
+.auth-tele-panel.has-own, .auth-tele[data-theme="tele_dark"] .auth-tele-panel.has-own { color: #ffffff; }
+.auth-tele-page.has-own ~ * footer * { color: rgba(255, 255, 255, 0.8); }
+.auth-tele-title { font-size: clamp(2.6rem, 4.4vw, 4.6rem); line-height: 1.02; letter-spacing: -0.025em; overflow-wrap: break-word; }
+.auth-tele-title-sm { font-size: clamp(2rem, 3.4vw, 3rem); }
+.auth-tele form input:not([type="checkbox"]):not([type="radio"]) { height: 3rem; border-radius: 1rem; background: var(--color-slate-50); }
+.auth-tele form button[type="submit"] { height: 3.1rem; }
+.auth-tele-dot { animation: auth-tele-blink 6.8s ease-in-out infinite; }
+@keyframes auth-tele-blink { 0%, 70%, 100% { opacity: 1; } 82%, 88% { opacity: 0.18; } }
+@media (prefers-reduced-motion: reduce) { .auth-tele-dot { animation: none; } }
