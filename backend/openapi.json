@@ -41359,8 +41359,17 @@
             },
             "type": "array",
             "maxItems": 5000,
-            "minItems": 1,
             "title": "Ids"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "action": {
             "type": "string",
@@ -41387,10 +41396,114 @@
         },
         "type": "object",
         "required": [
-          "ids",
           "action"
         ],
         "title": "BulkIn"
+      },
+      "BulkMatch": {
+        "properties": {
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q"
+          },
+          "subscribed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscribed"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "active",
+                  "expired",
+                  "customer",
+                  "inactive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shop",
+                  "import",
+                  "manual",
+                  "external"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "title": "BulkMatch",
+        "description": "Every contact matching the list filters (instead of picked ids)."
       },
       "BulkOut": {
         "properties": {

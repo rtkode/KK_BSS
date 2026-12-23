@@ -271,3 +271,45 @@ def test_bulk_actions_on_many_contacts_and_delete_external(admin: Session) -> No
     r = acme.post(f"{API}/contacts/delete-external")
     assert r.json() == {"count": 3, "kept": 1}
     assert acme.get(f"{API}/contacts").json()["total"] == 2
+
+
+def test_bulk_unsubscribe_leaves_contacts_out_of_campaigns(admin: Session) -> None:
+    """Picked contacts, or every contact matching the filters, set to No emails are left out of
+    a campaign's audience; tagging by filter works the same way."""
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    acme.post(
+        f"{EXT}/import", files={"file": ("p.csv", FILE, "text/csv")}, data={"consent": "true"}
+    )
+
+    def est() -> tuple[int, int]:
+        r = acme.post(f"{API}/estimate", json={"audience": {}})
+        assert r.status_code == 200, r.text
+        return r.json()["reachable"], r.json()["not_subscribed"]
+
+    assert est() == (6, 0)
+    one = acme.get(f"{API}/contacts").json()["items"][0]["id"]
+    r = acme.post(f"{API}/contacts/bulk", json={"ids": [one], "action": "unsubscribe"})
+    assert r.json() == {"changed": 1}
+    assert est() == (5, 1)
+
+    # Every contact matching a filter (no ids): ext.not_installed has 2 people.
+    r = acme.post(
+        f"{API}/contacts/bulk",
+        json={"match": {"tag": "ext.not_installed"}, "action": "unsubscribe"},
+    )
+    assert r.status_code == 200, r.text
+    n = r.json()["changed"]
+    assert n in (1, 2)  # the first one may already be off
+    assert est() == (6 - 1 - n, 1 + n)
+
+    r = acme.post(
+        f"{API}/contacts/bulk",
+        json={"match": {"source": "external"}, "action": "tag", "tag": "Wave1"},
+    )
+    assert r.json() == {"changed": 6}
+    assert acme.get(f"{API}/contacts", params={"tag": "wave1"}).json()["total"] == 6
+    assert acme.post(f"{API}/contacts/bulk", json={"action": "tag", "tag": "x"}).status_code in (
+        400,
+        422,
+    )

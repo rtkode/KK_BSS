@@ -38,7 +38,10 @@ export function ContactsPage() {
   const [source, setSource] = useState("");
   const [tag, setTag] = useState("");
   const [page, setPage] = useState(1);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPickedRaw] = useState<Set<string>>(new Set());
+  // true = every contact matching the filters, not just the ticked rows on this page
+  const [allMatch, setAllMatch] = useState(false);
+  const setPicked = (v: Set<string> | ((p: Set<string>) => Set<string>)) => { setAllMatch(false); setPickedRaw(v); };
   const [open, setOpen] = useState<string | null>(null);
   const [modal, setModal] = useState<"add" | "import" | "tag" | "unsub" | "delete" | "extDelete" | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -58,7 +61,12 @@ export function ContactsPage() {
 
   const bulk = useMutation({
     mutationFn: (b: { action: "tag" | "untag" | "unsubscribe" | "delete"; tag?: string }) =>
-      call(api.POST("/api/v1/campaigns/contacts/bulk", { body: { ids: [...picked], action: b.action, tag: b.tag ?? null } })),
+      call(api.POST("/api/v1/campaigns/contacts/bulk", { body: {
+        ...(allMatch
+          ? { ids: [], match: { tenant_id: tenant || null, q: q || null, subscribed: (subscribed || null) as never, state: (state || null) as never, source: (source || null) as never, tag: tag || null } }
+          : { ids: [...picked] }),
+        action: b.action, tag: b.tag ?? null,
+      } })),
     onSuccess: (d) => { setPicked(new Set()); setModal(null); changed(); setNotice({ tone: "success", text: t("campaigns.contacts.bulkDone", { count: d.changed }) }); },
     onError: (e) => setNotice({ tone: "error", text: e.message }),
   });
@@ -76,6 +84,7 @@ export function ContactsPage() {
   const items = list.data?.items ?? [];
   const allPicked = items.length > 0 && items.every((c) => picked.has(c.id));
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / SIZE));
+  const total = list.data?.total ?? 0;
   const exportUrl = `/api/v1/campaigns/contacts/export.csv${tenant ? `?tenant_id=${tenant}` : ""}`;
 
   return (
@@ -140,7 +149,10 @@ export function ContactsPage() {
 
           {picked.size > 0 && canEdit && (
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-brand/5 px-3 py-2 text-sm">
-              <b>{t("campaigns.contacts.picked", { count: picked.size })}</b>
+              <b>{allMatch ? t("campaigns.contacts.pickedAll", { count: total }) : t("campaigns.contacts.picked", { count: picked.size })}</b>
+              {!allMatch && allPicked && total > picked.size && (
+                <button className="text-xs font-medium text-brand hover:underline" onClick={() => setAllMatch(true)}>{t("campaigns.contacts.pickAll", { count: total })}</button>
+              )}
               <Button variant="secondary" className="!py-1 text-xs" onClick={() => setModal("tag")}><Tag className="size-3.5" />{t("campaigns.contacts.bulk.tag")}</Button>
               <Button variant="secondary" className="!py-1 text-xs" onClick={() => setModal("unsub")}><BellOff className="size-3.5" />{t("campaigns.contacts.bulk.unsubscribe")}</Button>
               <Button variant="secondary" className="!py-1 text-xs text-red-600" onClick={() => setModal("delete")}><Trash2 className="size-3.5" />{t("common.delete")}</Button>
@@ -216,7 +228,7 @@ export function ContactsPage() {
       {(modal === "unsub" || modal === "delete") && (
         <ConfirmBox
           title={modal === "unsub" ? t("campaigns.contacts.bulk.unsubscribe") : t("common.delete")}
-          text={t(modal === "unsub" ? "campaigns.contacts.confirmUnsub" : "campaigns.contacts.confirmDelete", { count: picked.size })}
+          text={t(modal === "unsub" ? "campaigns.contacts.confirmUnsub" : "campaigns.contacts.confirmDelete", { count: allMatch ? total : picked.size })}
           action={modal === "unsub" ? t("campaigns.contacts.bulk.unsubscribe") : t("common.delete")}
           danger={modal === "delete"} busy={bulk.isPending} onClose={() => setModal(null)}
           onOk={() => bulk.mutate({ action: modal === "unsub" ? "unsubscribe" : "delete" })}

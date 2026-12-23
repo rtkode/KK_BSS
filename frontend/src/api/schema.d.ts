@@ -12893,7 +12893,8 @@ export interface components {
         /** BulkIn */
         BulkIn: {
             /** Ids */
-            ids: string[];
+            ids?: string[];
+            match?: components["schemas"]["BulkMatch"] | null;
             /**
              * Action
              * @enum {string}
@@ -12901,6 +12902,26 @@ export interface components {
             action: "tag" | "untag" | "unsubscribe" | "delete";
             /** Tag */
             tag?: string | null;
+        };
+        /**
+         * BulkMatch
+         * @description Every contact matching the list filters (instead of picked ids).
+         */
+        BulkMatch: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Q */
+            q?: string | null;
+            /** Subscribed */
+            subscribed?: ("yes" | "no") | null;
+            /** State */
+            state?: ("none" | "active" | "expired" | "customer" | "inactive") | null;
+            /** Source */
+            source?: ("shop" | "import" | "manual" | "external") | null;
+            /** Tag */
+            tag?: string | null;
+            /** Country */
+            country?: string | null;
         };
         /** BulkOut */
         BulkOut: {

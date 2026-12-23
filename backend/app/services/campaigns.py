@@ -347,6 +347,44 @@ def unsubscribe(
     db.flush()
 
 
+def unsubscribe_many(db: Session, rows: list[tuple[str, uuid.UUID, str, str | None]]) -> int:
+    """Unsubscribe many contacts at once (admin action): rows are (contact id, account, email,
+    customer id) of subscribed contacts. Same effect as `unsubscribe` for each, in bulk."""
+    if not rows:
+        return 0
+    now = utcnow()
+    U = CampaignUnsubscribe
+    for i in range(0, len(rows), 2000):
+        part = rows[i : i + 2000]
+        have = {
+            (t, e)
+            for t, e in db.execute(
+                select(U.tenant_id, U.email).where(
+                    U.tenant_id.in_({r[1] for r in part}), U.email.in_({r[2] for r in part})
+                )
+            )
+        }
+        new = [
+            {"tenant_id": t, "email": e, "via": "admin", "reason": None, "created_at": now}
+            for _, t, e, _ in part
+            if (t, e) not in have
+        ]
+        if new:
+            db.execute(insert(U), new)
+        db.execute(
+            update(CampaignContact)
+            .where(CampaignContact.id.in_([r[0] for r in part]))
+            .values(subscribed=False, unsubscribed_at=now, unsubscribe_reason=None)
+        )
+        custs = [r[3] for r in part if r[3]]
+        if custs:
+            db.execute(
+                update(Customer).where(Customer.id.in_(custs)).values(marketing_opt_in=False)
+            )
+    db.flush()
+    return len(rows)
+
+
 def resubscribe(db: Session, *, sender: uuid.UUID, email: str) -> None:
     email = norm_email(email)
     for row in db.scalars(

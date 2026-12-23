@@ -11093,12 +11093,12 @@
       "picked_other": "{count} seleccionados",
       "bulk": {
         "tag": "Etiquetar",
-        "unsubscribe": "Dar de baja"
+        "unsubscribe": "Pasar a Sin correos"
       },
       "bulkDone_one": "{count} contacto cambiado.",
       "bulkDone_other": "{count} contactos cambiados.",
-      "confirmUnsub_one": "¿Dar de baja a {count} contacto? No recibirá campañas hasta que se suscriba de nuevo.",
-      "confirmUnsub_other": "¿Dar de baja a {count} contactos? No recibirán campañas hasta que se suscriban de nuevo.",
+      "confirmUnsub_one": "¿Pasar {count} contacto a Sin correos? Las campañas lo dejan fuera hasta que vuelva a suscribirse.",
+      "confirmUnsub_other": "¿Pasar {count} contactos a Sin correos? Las campañas los dejan fuera hasta que vuelvan a suscribirse.",
       "confirmDelete_one": "¿Eliminar {count} contacto? Los clientes de la tienda se conservan.",
       "confirmDelete_other": "¿Eliminar {count} contactos? Los clientes de la tienda se conservan.",
       "clear": "Quitar selección",
@@ -11163,7 +11163,11 @@
         "sure": "Entiendo que no se puede deshacer",
         "go": "Eliminar {count}",
         "done": "{count} contactos externos eliminados."
-      }
+      },
+      "pickAll_one": "Seleccionar el {count} contacto que coincide",
+      "pickAll_other": "Seleccionar los {count} contactos que coinciden",
+      "pickedAll_one": "{count} contacto seleccionado",
+      "pickedAll_other": "Los {count} contactos que coinciden están seleccionados"
     },
     "import": {
       "drop": "Suelta aquí un archivo CSV o haz clic para elegirlo",

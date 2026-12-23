@@ -10813,12 +10813,12 @@
       "picked_other": "{count} selected",
       "bulk": {
         "tag": "Tag",
-        "unsubscribe": "Unsubscribe"
+        "unsubscribe": "Set to No emails"
       },
       "bulkDone_one": "{count} contact changed.",
       "bulkDone_other": "{count} contacts changed.",
-      "confirmUnsub_one": "Unsubscribe {count} contact? They won't get campaigns until they subscribe again.",
-      "confirmUnsub_other": "Unsubscribe {count} contacts? They won't get campaigns until they subscribe again.",
+      "confirmUnsub_one": "Set {count} contact to No emails? Campaigns leave them out until they subscribe again.",
+      "confirmUnsub_other": "Set {count} contacts to No emails? Campaigns leave them out until they subscribe again.",
       "confirmDelete_one": "Delete {count} contact? Shop customers are kept.",
       "confirmDelete_other": "Delete {count} contacts? Shop customers are kept.",
       "clear": "Clear selection",
@@ -10883,7 +10883,11 @@
         "sure": "I understand this can't be undone",
         "go": "Delete {count}",
         "done": "{count} external contacts deleted."
-      }
+      },
+      "pickAll_one": "Select all {count} matching contact",
+      "pickAll_other": "Select all {count} matching contacts",
+      "pickedAll_one": "All {count} matching contact selected",
+      "pickedAll_other": "All {count} matching contacts selected"
     },
     "import": {
       "drop": "Drop a CSV file here or click to choose one",

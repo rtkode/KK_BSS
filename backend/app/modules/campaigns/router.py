@@ -550,8 +550,21 @@ class ImportOut(BaseModel):
     invalid: list[str]
 
 
+class BulkMatch(BaseModel):
+    """Every contact matching the list filters (instead of picked ids)."""
+
+    tenant_id: uuid.UUID | None = None
+    q: str | None = Field(None, max_length=100)
+    subscribed: Literal["yes", "no"] | None = None
+    state: Literal["none", "active", "expired", "customer", "inactive"] | None = None
+    source: Literal["shop", "import", "manual", "external"] | None = None
+    tag: str | None = Field(None, max_length=40)
+    country: str | None = Field(None, max_length=2)
+
+
 class BulkIn(BaseModel):
-    ids: list[str] = Field(min_length=1, max_length=5000)
+    ids: list[str] = Field(default_factory=list, max_length=5000)
+    match: BulkMatch | None = None
     action: Literal["tag", "untag", "unsubscribe", "delete"]
     tag: str | None = Field(None, max_length=40)
 
@@ -981,32 +994,58 @@ def import_contacts(
 
 @router.post("/contacts/bulk", response_model=BulkOut)
 def bulk(body: BulkIn, db: DbDep, meta: MetaDep, ctx: ContactsCtx) -> BulkOut:
-    scope = set(partners.descendants(db, ctx.user.tenant_id, include_self=True))
-    rows = [
-        c
-        for c in db.scalars(select(CampaignContact).where(CampaignContact.id.in_(body.ids)))
-        if c.tenant_id in scope
-    ]
+    C = CampaignContact
+    cols = select(C.id, C.tenant_id, C.email, C.customer_id, C.subscribed, C.tags, C.source)
+    if body.match is not None:
+        m = body.match
+        scope = _scope(db, ctx, m.tenant_id)
+        stmt = _contact_filter(
+            cols.where(C.tenant_id.in_(_in(scope))),
+            m.q,
+            m.subscribed,
+            m.state,
+            m.source,
+            m.tag,
+            m.country,
+        )
+        rows = list(db.execute(stmt).all())
+    elif body.ids:
+        scope = set(partners.descendants(db, ctx.user.tenant_id, include_self=True))
+        rows = [r for r in db.execute(cols.where(C.id.in_(body.ids))).all() if r.tenant_id in scope]
+    else:
+        raise _bad("Pick contacts first.")
     tag = (body.tag or "").strip().lower()
     if body.action in ("tag", "untag") and not tag:
         raise _bad("Choose a tag.")
+    now = utcnow()
     n = 0
-    for c in rows:
-        if body.action == "tag" and tag not in (c.tags or []):
-            c.tags = sorted({*(c.tags or []), tag})
-        elif body.action == "untag" and tag in (c.tags or []):
-            c.tags = [t for t in c.tags if t != tag]
-        elif body.action == "unsubscribe" and c.subscribed:
-            svc.unsubscribe(db, sender=c.tenant_id, email=c.email, via="admin", reason=None)
-        elif body.action == "delete":
-            if c.source == "shop":
-                continue  # shop customers come back from the shop: unsubscribe them instead
-            db.delete(c)
-        else:
-            continue
-        n += 1
+    if body.action in ("tag", "untag"):
+        changes = []
+        for r in rows:
+            have = list(r.tags or [])
+            if body.action == "tag" and tag not in have:
+                changes.append({"id": r.id, "tags": sorted({*have, tag}), "updated_at": now})
+            elif body.action == "untag" and tag in have:
+                changes.append(
+                    {"id": r.id, "tags": [t for t in have if t != tag], "updated_at": now}
+                )
+        for i in range(0, len(changes), 2000):
+            db.execute(update(C), changes[i : i + 2000])
+        n = len(changes)
+    elif body.action == "unsubscribe":
+        n = svc.unsubscribe_many(
+            db, [(r.id, r.tenant_id, r.email, r.customer_id) for r in rows if r.subscribed]
+        )
+    else:
+        # Shop customers come back from the shop: unsubscribe them instead.
+        ids = [r.id for r in rows if r.source != "shop"]
+        for i in range(0, len(ids), 2000):
+            part = ids[i : i + 2000]
+            db.execute(delete(ExternalContact).where(ExternalContact.contact_id.in_(part)))
+            db.execute(delete(C).where(C.id.in_(part)))
+        n = len(ids)
     db.flush()
-    # The audit row names the first contact; the full list goes in `after` (entity_id holds one id).
+    # The audit row names the first contact; the list goes in `after` (entity_id holds one id).
     _record(
         db,
         meta,
@@ -1014,7 +1053,12 @@ def bulk(body: BulkIn, db: DbDep, meta: MetaDep, ctx: ContactsCtx) -> BulkOut:
         f"campaigns.contact.bulk_{body.action}",
         "campaign_contact",
         rows[0].id if rows else "",
-        after={"count": n, "tag": tag or None, "ids": [c.id for c in rows[:200]]},
+        after={
+            "count": n,
+            "tag": tag or None,
+            "ids": [r.id for r in rows[:200]],
+            "match": body.match.model_dump(mode="json") if body.match else None,
+        },
     )
     # Save before answering: the page reloads the list as soon as it hears back.
     db.commit()
