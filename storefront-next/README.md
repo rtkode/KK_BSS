@@ -76,65 +76,29 @@ Without `NEXTJS_STORE_SECRET`, `npm run dev` opens a shop with `?shop=<short nam
 kit (`storefront-templates/_kit/*.tsx`) to `lib/kit/` and the Emosim files to `public/theme/emosim/`.
 After changing the Emosim template, rebuild its zip (as for the static shops), then rebuild this.
 
-## Running it on the EC2 server (no Docker)
+## Running it on the live server
 
-The live server (Amazon Linux 2023, about 1 GB of memory plus 2 GB swap) runs the API as the
-systemd service `kkbss-api`. The Next.js server adds one more service using about 80-120 MB.
-Build on the Mac (building on a 1 GB server is slow) and copy the result, like the admin app:
+Nothing to install by hand: every publish (`deploy/live/publish.sh`, "Publish" in the admin app)
+builds this folder on the Mac and installs it on the development site, and "Make live"
+(`promote.sh`) copies that same build to live. The first run also installs Node.js 22, makes the
+service and the secret, and writes `NEXTJS_STORE_URL` / `NEXTJS_STORE_SECRET` to the API's `.env`.
+See `deploy/live/store-next.sh`.
 
-```bash
-# On the Mac, in the repository
-cd storefront-next && npm ci && npm run build
-cp -r .next/static .next/standalone/.next/static
-cp -r public .next/standalone/public
-rsync -az --delete .next/standalone/ ec2-user@<server>:~/kkbss/store-next/
-```
+| | Service | Address | Folder |
+| --- | --- | --- | --- |
+| Live | `kkbss-store-next` | `127.0.0.1:3000` | `/opt/kkbss/store-next` |
+| Development | `kkbss-dev-store-next` | `127.0.0.1:3001` | `/opt/kkbss-dev/store-next` |
 
-Once on the server:
+Security: it listens on the server itself only; its user can't write files, read home folders or
+reach other machines; the secret sits in `/etc/<service>.env`, readable by root only. No nginx
+change is needed. Logs: `sudo journalctl -u kkbss-store-next -n 80`.
 
-```bash
-sudo dnf install -y nodejs22          # Node.js 22 (node -v)
-SECRET=$(openssl rand -hex 32)
-# The secret sits in a file only root can read, not in the unit (anyone on the server can read those).
-sudo install -m 600 /dev/null /etc/kkbss-store-next.env
-echo "NEXTJS_STORE_SECRET=$SECRET" | sudo tee /etc/kkbss-store-next.env >/dev/null
-sudo tee /etc/systemd/system/kkbss-store-next.service >/dev/null <<EOF
-[Unit]
-Description=KK BSS Next.js storefront
-After=network.target kkbss-api.service
+## Seeing that a shop runs on Next.js
 
-[Service]
-User=ec2-user
-WorkingDirectory=/home/ec2-user/kkbss/store-next
-Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1
-Environment=KK_API_URL=http://127.0.0.1:8000
-EnvironmentFile=/etc/kkbss-store-next.env
-Environment=NODE_OPTIONS=--max-old-space-size=192
-ExecStart=/usr/bin/node-22 server.js
-Restart=always
-# If this server is ever broken into, it can't write files, gain rights or see the API's settings.
-NoNewPrivileges=true
-PrivateTmp=true
-PrivateDevices=true
-ProtectSystem=strict
-ProtectHome=read-only
-InaccessiblePaths=-/home/ec2-user/kkbss/backend -/home/ec2-user/kkbss-dev -/home/ec2-user/.ssh
-ProtectKernelTunables=true
-ProtectControlGroups=true
-RestrictSUIDSGID=true
-CapabilityBoundingSet=
-
-[Install]
-WantedBy=multi-user.target
-EOF
-printf 'NEXTJS_STORE_URL=http://127.0.0.1:3000\nNEXTJS_STORE_SECRET=%s\n' "$SECRET" >> ~/kkbss/backend/.env
-sudo systemctl daemon-reload && sudo systemctl enable --now kkbss-store-next
-sudo systemctl restart kkbss-api
-curl -s http://127.0.0.1:3000/api/health      # {"ok":true}
-```
-
-(`node-22` is the binary name of the `nodejs22` package; use `which node-22 node` to check.)
-Port 3000 stays on 127.0.0.1: nothing outside the server reaches it. Updates: build and rsync
-again, then `sudo systemctl restart kkbss-store-next`.
+Open the shop, then the browser's "View page source": a Next.js page has
+`<script id="__NEXT_DATA__"` and scripts from `/store-api/v1/next/_next/static/`, and the countries
+and plans are already in the HTML. Or: `curl -s https://<shop address>/ | grep -c __NEXT_DATA__`
+(1 = Next.js, 0 = template). There is no `X-Powered-By: Next.js` header on purpose (it tells
+attackers what to try).
 
 With Docker instead: `docker compose --profile nextjs up -d` (see `docker-compose.yml`).

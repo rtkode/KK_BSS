@@ -20,6 +20,9 @@ const config = {
   output: "standalone",
   // Standalone output traces files from this folder only.
   outputFileTracingRoot: here,
+  // The picture resizer's library is never used (above), and it is built for the computer that runs
+  // the build (a Mac), not for the server: leave it out.
+  outputFileTracingExcludes: { "*": ["node_modules/sharp/**", "node_modules/@img/**"] },
   // Built with webpack (package.json): Turbopack adds an inline script to every page, which the
   // shops' Content-Security-Policy (no inline scripts) would block.
 };

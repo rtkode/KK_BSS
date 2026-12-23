@@ -13,8 +13,9 @@
 # deploy/live/publish.sh here, which copies this code to the live server and restarts it there.
 # "Run updates" (Settings) runs the server setup scripts listed in setup_script() below.
 #
-# Settings come from backend/.env (database, APP_SECRET_KEY, NEXTJS_STORE_URL and
-# NEXTJS_STORE_SECRET). Anything already listening on 8000, 5173 or 3000 is stopped first.
+# Settings come from backend/.env (database, APP_SECRET_KEY). The API is told where the Next.js
+# shop server is (NEXTJS_STORE_URL, NEXTJS_STORE_SECRET) without anything to set up.
+# Anything already listening on 8000, 5173 or 3000 is stopped first.
 set -uo pipefail
 
 BRANCH="${KK_BRANCH:-claude/project-thread-3pekhg}"
@@ -26,7 +27,7 @@ for a in "$@"; do
   case "$a" in
     --no-pull) PULL=0 ;;
     --quick) PULL=0; QUICK=1 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) echo "Unknown option: $a (try --help)"; exit 1 ;;
   esac
 done
@@ -175,16 +176,17 @@ run() {
 }
 
 start_servers() {
+  # The secret the API and the Next.js shop server share: made once for this computer.
+  [ -s "$DEV/next-secret" ] || (umask 077; openssl rand -hex 32 > "$DEV/next-secret")
   local secret
-  secret="$(grep -E '^NEXTJS_STORE_SECRET=' backend/.env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' || true)"
-  run api 32 bash -c "cd '$ROOT/backend' && DEV_TOOLS_DIR='$DEV' exec uv run uvicorn --factory app.main:factory --reload --port 8000"
+  secret="$(cat "$DEV/next-secret")"
+  run api 32 bash -c "cd '$ROOT/backend' && DEV_TOOLS_DIR='$DEV' NEXTJS_STORE_URL=http://127.0.0.1:3000 NEXTJS_STORE_SECRET='$secret' exec uv run uvicorn --factory app.main:factory --reload --port 8000"
   run admin 35 bash -c "cd '$ROOT/frontend' && exec npm run dev"
   if [ -d storefront-next/.next/standalone ]; then
     run next 36 bash -c "cd '$ROOT/storefront-next' && KK_API_URL=http://127.0.0.1:8000 NEXTJS_STORE_SECRET='$secret' exec npm start"
   else
     echo "Next.js shop server not built yet: run ./dev.sh without --quick once."
   fi
-  [ -n "$secret" ] || echo "Note: NEXTJS_STORE_SECRET isn't in backend/.env, so Next.js shops show their template."
 }
 
 trap 'trap - INT TERM EXIT; echo; echo "Stopping..."; rm -f "$DEV/status.json"; kill 0 2>/dev/null' INT TERM EXIT

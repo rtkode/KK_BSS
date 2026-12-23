@@ -8,6 +8,7 @@
 #     usage-file imports, support inbox) are OFF on development, so testing never emails real
 #     customers or imports supplier files twice. Switch any back on in its .env if needed.
 #   - nginx: DEV_DOMAIN goes to the development site (http; https.sh adds the certificate).
+#   - the first publish adds development's own Next.js shop server (store-next.sh).
 # Live is only read (a dump of its database and a copy of its folders).
 #
 # Needs in aws/live.conf: DEV_DOMAIN (and the LIVE_* settings). The MySQL root password is asked
@@ -62,6 +63,7 @@ rsync -a --exclude .venv --exclude __pycache__ --exclude /backups/ --exclude /pu
 sed -i -e "s#$HOME/$LIVE_DIR#$HOME/$DEV_DIR#g" \
   -e '/^DB_USER=/d;/^DB_PASSWORD=/d;/^DB_NAME=/d;/^SANDBOX_DB_NAME=/d;/^PUBLIC_BASE_URL=/d' \
   -e '/^CAMPAIGN_WORKER=/d;/^AUTOMATION_WORKER=/d;/^CDR_WORKER=/d;/^SERVICE_WORKER=/d' \
+  -e '/^NEXTJS_STORE_URL=/d;/^NEXTJS_STORE_SECRET=/d' \
   "$HOME/$DEV_DIR/.env"
 cat >> "$HOME/$DEV_DIR/.env" <<ENV
 # Development site (made by deploy/live/setup-dev.sh)

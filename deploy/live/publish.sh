@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Publish this computer's code: the admin app, the API and its database changes (migrations).
+# Publish this computer's code: the admin app, the API, its database changes (migrations) and the
+# Next.js shop server (installed on the first publish, see store-next.sh).
 # With a development site in aws/live.conf (DEV_DOMAIN) it goes to development only; check it
 # there, then ./deploy/live/promote.sh copies exactly that to live. Without one it goes to live.
 # Each site's data, settings (.env), uploads and shops stay as they are. Run it here
@@ -42,6 +43,8 @@ fail() { echo "Publish stopped: $1" >&2; status failed "" "$1"; exit 1; }
 [ -f "$CONF" ] || fail "No settings file aws/live.conf on this computer."
 # shellcheck source=deploy/live/env.sh
 . "$ROOT/deploy/live/env.sh" || fail "aws/live.conf is incomplete."
+# shellcheck source=deploy/live/store-next.sh
+. "$ROOT/deploy/live/store-next.sh"
 [ -f "$LIVE_KEY" ] || fail "The server key $LIVE_KEY isn't on this computer."
 
 # With a development site (DEV_DOMAIN in aws/live.conf) every publish goes there first; live
@@ -49,9 +52,11 @@ fail() { echo "Publish stopped: $1" >&2; status failed "" "$1"; exit 1; }
 if [ -n "$DEV_DOMAIN" ]; then
   SITE=development; B_DIR="$DEV_BACKEND_DIR"; W_DIR="$DEV_WEB_DIR"; SVC="$DEV_SERVICE"; API="$DEV_API"; URL="$DEV_URL"
   BACKUPS="kkbss-dev/publish-backups"
+  N_DIR="$DEV_NEXT_DIR"; N_SVC="$DEV_NEXT_SERVICE"; N_ADDR="$DEV_NEXT"
 else
   SITE=live; B_DIR="$LIVE_BACKEND_DIR"; W_DIR="$LIVE_WEB_DIR"; SVC="$LIVE_SERVICE"; API="$LIVE_API"; URL="$LIVE_URL"
   BACKUPS="kkbss/publish-backups"
+  N_DIR="$LIVE_NEXT_DIR"; N_SVC="$LIVE_NEXT_SERVICE"; N_ADDR="$LIVE_NEXT"
 fi
 TARGET_LABEL="$SITE ($URL)"
 
@@ -88,6 +93,9 @@ step "Building the admin app"
   || fail "Building the admin app failed (nothing was changed on the server)."
 [ -f frontend/dist/index.html ] || fail "The admin app build has no index.html."
 
+step "Building the Next.js shop server"
+next_build || fail "Building the Next.js shop server failed (nothing was changed on the server)."
+
 step "Backing up the $SITE database"
 remote "cd ~/$B_DIR && set -a && . ./.env && set +a && mkdir -p ~/$BACKUPS \
   && MYSQL_PWD=\"\$DB_PASSWORD\" mysqldump --single-transaction --no-tablespaces -h \"\${DB_HOST:-127.0.0.1}\" \
@@ -103,6 +111,12 @@ step "Updating packages and the database"
 remote "cd ~/$B_DIR && export PATH=\$HOME/.local/bin:\$HOME/.cargo/bin:\$PATH \
   && uv sync --no-dev --frozen && uv run python -m app.cli migrate" \
   || fail "Updating packages or the database on the server failed. A backup from just before is in ~/$BACKUPS."
+
+# A problem here doesn't stop the publish half-way: Next.js shops show their template meanwhile,
+# and the publish ends with the error.
+step "Installing the Next.js shop server"
+NEXT_OK=1
+{ next_upload "$N_DIR" && next_install "$N_DIR" "$N_SVC" "$N_ADDR" "$API" "$B_DIR"; } || NEXT_OK=0
 
 step "Restarting the API"
 remote "sudo systemctl restart $SVC" || fail "Restarting $SVC failed."
@@ -122,6 +136,9 @@ done
 echo
 # Which code this site runs, for promote.sh and the admin app's publish window.
 printf '%s\n%s\n' "$COMMIT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | remote "cat > ~/$B_DIR/.release" || true
+
+[ "$NEXT_OK" = 1 ] && next_check "$API" \
+  || fail "The app was published to the $SITE site, but its Next.js shop server isn't answering, so Next.js shops show their template. On the server: sudo journalctl -u $N_SVC -n 80"
 
 echo
 echo "Published $COMMIT to the $SITE site: $URL"

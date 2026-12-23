@@ -9,6 +9,8 @@
 #   DEV_DOMAIN=dev.telkolab.orexplay.com
 #   DEV_BACKEND_DIR=kkbss-dev/backend  DEV_WEB_DIR=/usr/share/nginx/kkbss-dev
 #   DEV_SERVICE=kkbss-dev-api       DEV_API=127.0.0.1:8001
+#   LIVE_NEXT_DIR, LIVE_NEXT_SERVICE, LIVE_NEXT and DEV_NEXT_...: the Next.js shop server of each
+#                                   site (store-next.sh); the defaults below fit
 #   ACME_EMAIL=you@example.com      (Let's Encrypt expiry warnings)
 # With DEV_DOMAIN set, publish.sh goes to development and promote.sh moves it to live.
 
@@ -23,6 +25,8 @@ CONF="${KK_LIVE_CONF:-$ROOT/aws/live.conf}"
 : "${DEV_DOMAIN:=}" "${LIVE_DOMAIN:=}"
 : "${DEV_BACKEND_DIR:=kkbss-dev/backend}" "${DEV_WEB_DIR:=/usr/share/nginx/kkbss-dev}"
 : "${DEV_SERVICE:=kkbss-dev-api}" "${DEV_API:=127.0.0.1:8001}"
+: "${LIVE_NEXT_DIR:=/opt/kkbss/store-next}" "${LIVE_NEXT_SERVICE:=kkbss-store-next}" "${LIVE_NEXT:=127.0.0.1:3000}"
+: "${DEV_NEXT_DIR:=/opt/kkbss-dev/store-next}" "${DEV_NEXT_SERVICE:=kkbss-dev-store-next}" "${DEV_NEXT:=127.0.0.1:3001}"
 if [ -z "${LIVE_URL:-}" ]; then
   if [ -n "$LIVE_DOMAIN" ]; then LIVE_URL="https://$LIVE_DOMAIN"; else LIVE_URL="http://$LIVE_HOST"; fi
 fi
