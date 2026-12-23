@@ -6,7 +6,7 @@ import {
   Palette, PanelTop, PanelBottom, Plus, Redo2, Save, Send, Share2, Smartphone, Monitor, Sparkles, Tag, Trash2, Type, Undo2, Upload, Users2,
   Video, XCircle, MousePointerClick, Clapperboard, ReceiptText, Grip, MessagesSquare, Hash, Tags, type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useMe } from "@/app/queries";
@@ -22,7 +22,7 @@ import {
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
-import { BRAND_PRESETS, TELE, TELE_COLOURS, brandBlocks, rebrand, teleKitOf, type TeleColour } from "./teleStarters";
+import { BRAND_PRESETS, TELE, TELE_COLOURS, TELE_SWATCHES, brandBlocks, rebrand, teleKitOf, type TeleColour } from "./teleStarters";
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   header: PanelTop, hero: Sparkles, heading: Heading, text: Type, image: ImageIcon, button: MousePointerClick, columns: Columns3,
@@ -169,9 +169,11 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
     update({ ...design, blocks: blocks.map((b) => (b.id === id ? { ...b, props: { ...b.props, ...props } } : b)) }, true);
   const setSettings = (s: Partial<DesignSettings>) => update({ ...design, settings: { ...design.settings, ...s } }, true);
 
+  const swatches = useMemo(() => swatchGroups(design), [design]);
   const status = saved.status;
   const willReset = canEdit && ["approved", "pending"].includes(status) && dirty;
   return (
+    <Swatches.Provider value={swatches}>
     <div className="-mt-2 space-y-3">
       {/* Top bar */}
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200/80" data-tour="designer-bar">
@@ -299,6 +301,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
       )}
       {modal === "reject" && <RejectModal busy={act.isPending} onClose={() => setModal(null)} onReject={(note) => act.mutate({ kind: "reject", note })} />}
     </div>
+    </Swatches.Provider>
   );
 }
 
@@ -658,6 +661,13 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
   const toggle = (k: string, d = false) => fields.push(f(k, <ToggleF label={L(k)} value={p[k] ?? d} onChange={set(k)} />));
   const image = (k = "image_url") => fields.push(f(k, <ImageF label={L(k)} value={p[k] ?? ""} onChange={set(k)} />));
   const select = (k: string, opts: [string, string][], d: string) => fields.push(f(k, <SelectF label={L(k)} value={String(p[k] ?? d)} options={opts} onChange={set(k)} />));
+  /** An extra line of words inside a box, with its own link, font, size, weight and colour. */
+  const noteFields = () => {
+    text("note", true);
+    if (!p.note) return;
+    url("note_link"); select("note_font", [["body", L("font_body")], ["heading", L("font_heading")]], "body"); range("note_size", 14, 10, 28);
+    select("note_weight", [["normal", L("weight_normal")], ["bold", L("weight_bold")]], "normal"); color("note_color");
+  };
   const anims = (keys: string[]): [string, string][] => keys.map((k) => [k, t(`campaigns.anim.${k}`)]);
   const plain = (k: string, max: number, multiline = false) => fields.push(f(k, <label className="block"><span className="mb-1 block text-xs font-medium text-slate-500">{L(k)}</span>
     {multiline
@@ -669,7 +679,9 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
     case "hero":
       text("eyebrow"); text("title", true); text("subtitle", true); range("title_size", 34, 18, 64);
       select("animate", anims(["none", "rise", "pop", "glow"]), "none");
-      text("button_label"); url("button_url"); select("button_style", BUTTON_STYLES.map((k) => [k, L(`style_${k}`)]), "solid"); select("button_animate", anims(["none", "pulse", "wiggle"]), "none"); color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
+      text("button_label"); url("button_url"); select("button_style", BUTTON_STYLES.map((k) => [k, L(`style_${k}`)]), "solid"); select("button_animate", anims(["none", "pulse", "wiggle"]), "none");
+      noteFields(); if (p.note) range("note_space", 16, 0, 60);
+      color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
       image(); select("layout", [["overlay", L("layout_overlay")], ["image_top", L("layout_image_top")]], "overlay"); toggle("overlay", true);
       range("min_height", 280, 120, 600); range("radius", 0, 0, 40); range("inset", 0, 0, 40); alignF("center"); break;
     case "heading": text("eyebrow"); color("eyebrow_color"); text("text"); select("level", [["1", "H1"], ["2", "H2"], ["3", "H3"]], "2"); range("size", 24, 14, 60); color("color"); alignF(); break;
@@ -683,7 +695,9 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
       select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
       text("expires");
       if (p.expires) { select("expires_font", [["body", L("font_body")], ["heading", L("font_heading")]], "body"); range("expires_size", 12, 10, 24); select("expires_weight", [["normal", L("weight_normal")], ["bold", L("weight_bold")]], "normal"); color("expires_color"); }
-      text("button_label"); url("button_url"); color("background"); color("accent"); color("border"); range("radius", 16, 0, 40); range("button_radius", 40, 0, 40); break;
+      noteFields();
+      text("button_label"); url("button_url"); color("background"); color("accent"); color("border"); range("radius", 16, 0, 40); range("button_radius", 40, 0, 40);
+      range("code_space", 0, 0, 60); range("expires_space", 10, 0, 60); range("note_space", 14, 0, 60); range("button_space", 14, 0, 60); break;
     case "summary": text("title"); plain("rows", 2000, true); plain("total", 200);
       fields.push(f("rowsHint", <p className="text-xs text-slate-500">{t("campaigns.designer.summaryHint")}</p>));
       color("box_background"); color("line_color"); range("radius", 8, 0, 40); break;
@@ -813,14 +827,56 @@ function UrlF({ label, value, onChange }: { label: string; value: string; onChan
   );
 }
 
+/** Colour groups offered under every colour picker: the email's own colours, then the brand's. */
+type SwatchGroup = { key: string; colours: string[] };
+const Swatches = createContext<SwatchGroup[]>([]);
+const HEX6 = /^#[0-9A-Fa-f]{6}$/;
+
+function swatchGroups(design: Design): SwatchGroup[] {
+  const seen = new Set<string>();
+  const add = (v: unknown) => { if (typeof v === "string" && HEX6.test(v)) seen.add(v.toUpperCase()); };
+  const s = design.settings;
+  [s.button_color, s.heading_color, s.text_color, s.link_color, s.content_background, s.background, s.button_text_color].forEach(add);
+  const walk = (v: unknown) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") Object.values(v).forEach(walk); else add(v); };
+  design.blocks.forEach((b) => walk(b.props));
+  return [{ key: "email", colours: [...seen].slice(0, 16) }, { key: "tele", colours: TELE_SWATCHES }];
+}
+
 export function ColorF({ label, value, onChange, clearable }: { label: string; value: string; onChange: (v: string) => void; clearable?: boolean }) {
-  const ok = /^#[0-9A-Fa-f]{6}$/.test(value);
+  const t = useT();
+  const groups = useContext(Swatches).filter((g) => g.colours.length);
+  const [open, setOpen] = useState(false);
+  const ok = HEX6.test(value);
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex-1 text-xs font-medium text-slate-500">{label}</span>
-      <input type="color" value={ok ? value : "#ffffff"} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-7 w-8 cursor-pointer rounded border border-slate-200 bg-white p-0.5" />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="auto" className="w-20 rounded-md border border-slate-300 px-1.5 py-1 font-mono text-xs" />
-      {clearable && value && <button type="button" onClick={() => onChange("")} className="text-xs text-slate-400 hover:text-slate-700">✕</button>}
+    <div>
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-xs font-medium text-slate-500">{label}</span>
+        {groups.length > 0 && (
+          <button type="button" title={t("campaigns.designer.swatches")} onClick={() => setOpen((o) => !o)}
+            className={cx("grid size-7 grid-cols-2 overflow-hidden rounded border p-0.5", open ? "border-slate-900" : "border-slate-200")}>
+            {(groups.at(-1)?.colours ?? []).filter((_, i) => [10, 13, 16, 19].includes(i)).map((c) => <span key={c} style={{ background: c }} />)}
+          </button>
+        )}
+        <input type="color" value={ok ? value : "#ffffff"} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-7 w-8 cursor-pointer rounded border border-slate-200 bg-white p-0.5" />
+        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="auto" className="w-20 rounded-md border border-slate-300 px-1.5 py-1 font-mono text-xs" />
+        {clearable && value && <button type="button" onClick={() => onChange("")} className="text-xs text-slate-400 hover:text-slate-700">✕</button>}
+      </div>
+      {open && (
+        <div className="mt-1.5 space-y-1.5 rounded-lg bg-slate-50 p-2 ring-1 ring-slate-200">
+          {groups.map((g) => (
+            <div key={g.key}>
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{t(`campaigns.designer.swatchGroup.${g.key}`)}</div>
+              <div className="flex flex-wrap gap-1">
+                {g.colours.map((c) => (
+                  <button key={c} type="button" title={c} onClick={() => { onChange(c); setOpen(false); }}
+                    className={cx("size-5 rounded ring-1 ring-slate-300 transition hover:scale-110", value.toUpperCase() === c && "ring-2 ring-slate-900 ring-offset-1")}
+                    style={{ background: c }} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

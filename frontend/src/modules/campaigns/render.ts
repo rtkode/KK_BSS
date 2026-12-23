@@ -259,6 +259,19 @@ export function inline(text: string, ctx: Ctx, color?: string): string {
   return out.replace(/\n/g, "<br>");
 }
 
+/** An extra line of words inside a box (code box, colour panel): its own font, size, weight,
+ *  colour and space above, and a link for the whole line (campaign_render._note). */
+function note(p: Props, ctx: Ctx, c: string, space: number): string {
+  const t = str(p, "note", "", 400);
+  if (!t) return "";
+  const nc = col(p, "note_color") ?? c;
+  const font = p.note_font === "heading" ? ctx.headingFont : ctx.font;
+  const h = p.note_link ? href(str(p, "note_link")) : null;
+  const words = inline(t, ctx, nc);
+  const body = h ? `<a href="${h}" style="color:${nc};text-decoration:${p.note_underline === false ? "none" : "underline"}">${words}</a>` : words;
+  return `<div style="margin-top:${num(p, "note_space", space, 0, 60)}px;font-family:${font};font-size:${num(p, "note_size", 14, 10, 28)}px;font-weight:${p.note_weight === "bold" ? 700 : 400};line-height:1.5;color:${nc}">${body}</div>`;
+}
+
 const btnStyle = (v: unknown) => ((BUTTON_STYLES as readonly unknown[]).includes(v) ? String(v) : "solid");
 
 function button(ctx: Ctx, label: string, url: string, o: { color: string; text: string; radius: number; align: string; full?: boolean; size?: string; anim?: string; style?: string }) {
@@ -329,6 +342,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
       const bcol = col(p, "button_color") ?? (c === "#FFFFFF" ? "#FFFFFF" : ctx.st.button_color);
       inner += button(ctx, label, url, { color: bcol, text: col(p, "button_text_color") ?? onColor(bcol), radius: num(p, "button_radius", 999, 0, 999), align: a, anim: animClass({ animate: p.button_animate }), style: btnStyle(p.button_style) });
     }
+    inner += note(p, ctx, c, 16);
     const side = ctx.st.padding + 8;
     const radius = num(p, "radius", 0, 0, 40);
     if (img && p.layout === "image_top") {
@@ -422,6 +436,8 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (p.eyebrow) parts.push(`<div style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:${accent}">${esc(str(p, "eyebrow", "", 60))}</div>`);
     if (p.title) parts.push(`<div style="font-family:${ctx.headingFont};font-size:${num(p, "title_size", 30, 16, 60)}px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${c};margin:6px 0">${inline(str(p, "title", "", 120), ctx)}</div>`);
     if (p.text) parts.push(`<div style="font-size:15px;line-height:1.5;color:${c};opacity:.85;margin-bottom:14px">${inline(str(p, "text", "", 400), ctx)}</div>`);
+    const codeSpace = num(p, "code_space", 0, 0, 60);
+    if (p.code && codeSpace) parts.push(`<div style="height:${codeSpace}px"></div>`);
     if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${esc(str(p, "code", "", 40))}${icon}</div>`);
     else if (p.code && p.code_style === "soft") parts.push(`<div${animClass(p)} style="display:inline-block;border-radius:8px;padding:12px 24px;font-family:${ctx.font};font-size:18px;font-weight:600;letter-spacing:3px;color:${accent};background:${accent}14">${esc(str(p, "code", "", 40))}${icon}</div>`);
     else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${esc(str(p, "code", "", 40))}${icon}</div>`);
@@ -430,9 +446,10 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
       const xc = col(p, "expires_color");
       const xf = p.expires_font === "heading" ? `font-family:${ctx.headingFont};` : "";
       const xw = p.expires_weight === "bold" ? "font-weight:700;" : "";
-      parts.push(`<div style="${xf}${xw}font-size:${num(p, "expires_size", 12, 10, 24)}px;color:${xc ?? c};${xc ? "" : "opacity:.7;"}margin-top:10px">${esc(str(p, "expires", "", 120))}</div>`);
+      parts.push(`<div style="${xf}${xw}font-size:${num(p, "expires_size", 12, 10, 24)}px;color:${xc ?? c};${xc ? "" : "opacity:.7;"}margin-top:${num(p, "expires_space", 10, 0, 60)}px">${esc(str(p, "expires", "", 120))}</div>`);
     }
-    if (p.button_label && p.button_url) parts.push('<div style="height:14px"></div>' + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: num(p, "button_radius", 999, 0, 999), align: "center" }));
+    parts.push(note(p, ctx, c, 14));
+    if (p.button_label && p.button_url) parts.push(`<div style="height:${num(p, "button_space", 14, 0, 60)}px"></div>` + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: num(p, "button_radius", 999, 0, 999), align: "center" }));
     const radius = num(p, "radius", 16, 0, 40);
     const border = col(p, "border");
     return wrap(`<div style="background:${bg};${border ? `border:1px solid ${border};` : ""}border-radius:${radius}px;padding:28px 24px;text-align:center;font-family:${ctx.font}">${parts.join("")}</div>`, { ...p, background: null }, ctx);

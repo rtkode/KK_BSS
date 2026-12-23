@@ -254,7 +254,7 @@ def problems(design: Design) -> list[str]:
     if not design.blocks:
         out.append("The design has no blocks yet.")
     for b in design.blocks:
-        for key in ("url", "button_url", "link", "app_store_url", "play_store_url"):
+        for key in ("url", "button_url", "link", "app_store_url", "play_store_url", "note_link"):
             v = b.props.get(key)
             if isinstance(v, str) and v.strip() and not _SAFE_URL.match(v.strip()):
                 out.append("A link isn't a full web address yet (like https://example.com).")
@@ -482,6 +482,27 @@ def _header(p: dict[str, Any], ctx: Ctx) -> str:
     return _wrap(f'<div style="text-align:{align}">{"".join(parts)}</div>', p, ctx, pad=(22, 14))
 
 
+def _note(p: dict[str, Any], ctx: Ctx, color: str, space: int) -> str:
+    """An extra line of words inside a box (code box, colour panel): its own font, size,
+    weight, colour and space above, and a link for the whole line (render.ts note)."""
+    text = _s(p, "note", "", 400)
+    if not text:
+        return ""
+    nc = _c(p, "note_color", None) or color
+    font = ctx.heading_font if p.get("note_font") == "heading" else ctx.font
+    href = _href(ctx, _s(p, "note_link")) if p.get("note_link") else None
+    words = inline(text, ctx, nc)
+    if href:
+        line = "none" if p.get("note_underline") is False else "underline"
+        words = f'<a href="{href}" style="color:{nc};text-decoration:{line}">{words}</a>'
+    return (
+        f'<div style="margin-top:{_n(p, "note_space", space, 0, 60)}px;font-family:{font};'
+        f"font-size:{_n(p, 'note_size', 14, 10, 28)}px;"
+        f"font-weight:{700 if p.get('note_weight') == 'bold' else 400};line-height:1.5;"
+        f'color:{nc}">{words}</div>'
+    )
+
+
 def _hero(p: dict[str, Any], ctx: Ctx) -> str:
     bg = _c(p, "background", None) or ctx.st.button_color
     color = _c(p, "text_color", None) or _on(bg)
@@ -526,6 +547,7 @@ def _hero(p: dict[str, Any], ctx: Ctx) -> str:
             anim=anim_class({"animate": p.get("button_animate")}),
             style=_style(p.get("button_style")),
         )
+    inner += _note(p, ctx, color, 16)
     side = ctx.st.padding + 8
     radius = _n(p, "radius", 0, 0, 40)
     if img and layout == "image_top":
@@ -802,6 +824,9 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
             f'<div style="font-size:15px;line-height:1.5;color:{color};opacity:.85;'
             f'margin-bottom:14px">{inline(_s(p, "text", "", 400), ctx)}</div>'
         )
+    code_space = _n(p, "code_space", 0, 0, 60)
+    if code and code_space:
+        parts.append(f'<div style="height:{code_space}px"></div>')
     if code:
         parts.append(
             (
@@ -827,12 +852,14 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
         x_weight = "font-weight:700;" if p.get("expires_weight") == "bold" else ""
         parts.append(
             f'<div style="{x_font}{x_weight}font-size:{_n(p, "expires_size", 12, 10, 24)}px;'
-            f'color:{x_color or color};{"" if x_color else "opacity:.7;"}margin-top:10px">'
+            f"color:{x_color or color};{'' if x_color else 'opacity:.7;'}"
+            f'margin-top:{_n(p, "expires_space", 10, 0, 60)}px">'
             f"{html.escape(_s(p, 'expires', '', 120))}</div>"
         )
+    parts.append(_note(p, ctx, color, 14))
     if p.get("button_label") and p.get("button_url"):
         parts.append(
-            '<div style="height:14px"></div>'
+            f'<div style="height:{_n(p, "button_space", 14, 0, 60)}px"></div>'
             + _button(
                 ctx,
                 _s(p, "button_label", "", 60),
@@ -1435,6 +1462,10 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
             out += [strip(_s(p, k)) for k in ("eyebrow", "title", "subtitle") if p.get(k)]
             if p.get("button_label") and p.get("button_url"):
                 out.append(f"{p['button_label']}: {p['button_url']}")
+            if p.get("note"):
+                out.append(
+                    strip(_s(p, "note")) + (f" ({p['note_link']})" if p.get("note_link") else "")
+                )
         elif b.type in ("heading", "text", "footer"):
             if p.get("text"):
                 out.append(strip(_s(p, "text")))
@@ -1456,6 +1487,10 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
                 out.append(f"Code: {p['code']}")
             if p.get("expires"):
                 out.append(_s(p, "expires"))
+            if p.get("note"):
+                out.append(
+                    strip(_s(p, "note")) + (f" ({p['note_link']})" if p.get("note_link") else "")
+                )
         elif b.type == "motion":
             out += [
                 strip(_s(p, k)).replace("\n", " ")

@@ -635,6 +635,12 @@ const HEX = /^#[0-9A-F]{6}$/i;
 const TIERS = ["light", "base", "dark"] as const;
 export const TELE_COLOURS = Object.keys(TELE) as TeleColour[];
 
+/** Every Tele.com colour for the designer's colour pickers: black, white, the greys, then each brand colour light to dark. */
+export const TELE_SWATCHES: string[] = [
+  B.black, B.white, B.beach1, B.beach2, B.beach3, B.beach4, B.beach6, B.beach7, B.beach9,
+  ...TELE_COLOURS.flatMap((c) => [TELE[c].light, TELE[c].base, TELE[c].dark]),
+];
+
 /** Which brand colour and mode a design is in: its most used brand colour (green when none),
  *  dark when the email's background is dark. */
 export function teleKitOf(design: Design): { colour: TeleColour; mode: Mode } {
