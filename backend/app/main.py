@@ -257,13 +257,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.database.dispose()
         app.state.sandbox_database.dispose()
 
+    show_docs = settings.app_env != "production" and not (
+        settings.public_base_url or ""
+    ).lower().startswith("https://")
     app = FastAPI(
         title="KK BSS API",
         version="0.1.0",
         lifespan=lifespan,
         # The API's own description is for developers, never published on a live server.
-        docs_url="/docs" if settings.app_env != "production" else None,
-        openapi_url="/openapi.json" if settings.app_env != "production" else None,
+        docs_url="/docs" if show_docs else None,
+        openapi_url="/openapi.json" if show_docs else None,
         redoc_url=None,
     )
     app.state.settings = settings

@@ -207,3 +207,9 @@ def test_api_description_is_not_published(tmp_path: Any, path: str) -> None:
 
     r = TestClient(app).get(path)
     assert r.status_code == 404
+    # A server whose .env was copied from a computer still doesn't show it.
+    dev = make_settings(tmp_path, with_db=False, app_env="development")
+    assert create_app(dev).docs_url == "/docs"
+    live = dev.model_copy(update={"public_base_url": "https://bss.example.com"})
+    app = create_app(live)
+    assert app.openapi_url is None and app.docs_url is None

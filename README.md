@@ -107,7 +107,7 @@ The app is on http://localhost:8080. Put it behind HTTPS before real use. Custom
 ### What protects the shops
 
 - The Store API is public by design (a shop's prices are on its pages), but in a browser only the shop's own pages may call it; other websites are refused unless listed in `STORE_ALLOWED_ORIGINS`. Orders open only with their key, customer areas only with a signed-in session (7 days unused ends it).
-- A shop's own domain serves the shop only: the admin and partner APIs answer 404 there. `/openapi.json` and `/docs` are off when `APP_ENV=production`.
+- A shop's own domain serves the shop only: the admin and partner APIs answer 404 there. `/openapi.json` and `/docs` are off when `APP_ENV=production` or `PUBLIC_BASE_URL` is https, and nginx answers 404 for them; they work on your own computer.
 - Every shop page carries a Content-Security-Policy that runs scripts only from the shop's own address. Templates that load scripts or fonts from other websites won't get them.
 - `tests/test_store_security.py` keeps the list of addresses that answer without a sign-in. A new public address fails the test until it is added there on purpose.
 - The server tells the API the address that really connected, so faked `X-Forwarded-For` headers don't get round the limits. Behind a CDN, see the note in `frontend/nginx.conf`.
