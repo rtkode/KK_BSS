@@ -26,6 +26,7 @@ from datetime import datetime
 from email.message import EmailMessage, MIMEPart
 from email.utils import formataddr, formatdate, make_msgid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import segno
 from sqlalchemy import select
@@ -50,6 +51,7 @@ from app.models import (
     UserStatus,
 )
 from app.models.base import utcnow
+from app.services import campaign_copy as copying
 from app.services import login_portal
 from app.services.mail_render import (
     LOCALIZED_LAYOUT_FIELDS,
@@ -68,6 +70,7 @@ log = logging.getLogger(__name__)
 
 GMAIL = {"host": "smtp.gmail.com", "port": 587, "security": "starttls"}
 TIMEOUT = 15
+COPY_ICON = copying.IconSpec(c="6B7280")
 LOCK_PNG = Path(__file__).resolve().parent.parent / "data" / "mail_lock.png"
 
 
@@ -202,6 +205,7 @@ class Rendered:
     logo: tuple[bytes, str] | None  # bytes and image subtype for the inline logo
     qr: bytes | None = None  # the eSIM QR code (PNG), inline as cid:qr
     lock: bytes | None = None  # the lock picture over a code email (PNG), inline as cid:lock
+    copy: bytes | None = None  # the copy icon beside a one-time code (PNG), inline as cid:copy
 
 
 def render_for(
@@ -251,6 +255,18 @@ def render_for(
         lock_src = ("data:image/png;base64," + base64.b64encode(lock).decode()
                     if logo_url is not None
                     else f"{site}/api/v1/c/b/mail/lock.png" if site else "cid:lock")  # fmt: skip
+    copy: tuple[str, str, str] | None = None
+    icon: bytes | None = None
+    code_site = site or _this_computer(values.get("login_url", ""))
+    link = copying.one_time_link(code_site or "", values.get("code", ""), language)
+    if lock is not None and link:
+        icon = copying.render(COPY_ICON)
+        if logo_url is not None:  # a preview
+            icon_src = "data:image/png;base64," + base64.b64encode(icon).decode()
+        else:
+            icon_src = f"{site}/api/v1/c/k.png?c={COPY_ICON.c}" if site else "cid:copy"
+        label = str(section(language, "campaigns").get("copy") or "Copy code")
+        copy = (icon_src, link, label)
     subject, html_body, text = render(
         layout,
         brand,
@@ -261,8 +277,19 @@ def render_for(
         values=values,
         qr_src=qr_src,
         lock_src=lock_src,
+        copy=copy,
     )
-    return Rendered(subject, html_body, text, logo, qr, lock)
+    return Rendered(subject, html_body, text, logo, qr, lock, icon)
+
+
+def _this_computer(url: str) -> str | None:
+    """The site of an address on this computer, else None. The address can come from the request
+    (its Host header), and a link that carries a secret code must never go to a site a stranger
+    named, so only the configured sites and this computer are used for it."""
+    parts = urlsplit(url)
+    if parts.scheme in ("http", "https") and parts.hostname in ("localhost", "127.0.0.1"):
+        return f"{parts.scheme}://{parts.netloc}"
+    return None
 
 
 def hosted_media_url(settings: Settings, name: str, site: str | None = None) -> str | None:
@@ -313,6 +340,11 @@ def build_message(
         html_part = msg.get_body(preferencelist=("html",))
         assert isinstance(html_part, MIMEPart)
         html_part.add_related(rendered.lock, maintype="image", subtype="png", cid="<lock>")
+    if rendered.copy is not None and "cid:copy" in rendered.html:
+        html_part = msg.get_body(preferencelist=("html",))
+        assert isinstance(html_part, MIMEPart)
+        html_part.add_related(rendered.copy, maintype="image", subtype="png", cid="<copy>",
+                              disposition="inline")  # fmt: skip
     return msg
 
 

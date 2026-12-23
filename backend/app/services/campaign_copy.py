@@ -75,9 +75,21 @@ def make(cache_dir: Path, spec: IconSpec) -> Path:
     return path
 
 
-# Served as its own file: the site's security rules allow only scripts from the site itself.
-SCRIPT = """(function () {
-  var b = document.getElementById("copy"), code = b.dataset.code;
+# What the emailed one-time codes are made of (sign-in, new device, confirming a clean-up).
+ONE_TIME = re.compile(r"[0-9]{4,10}")
+
+
+def one_time_link(site: str, code: str, language: str) -> str | None:
+    """The copy icon's link beside a one-time code. The code is secret, so it goes after the #:
+    browsers never send that part, so it can't reach a server, an access log, a referrer or
+    click tracking. None when there is no site to link to or it isn't a one-time code."""
+    if not site or not ONE_TIME.fullmatch(code):
+        return None
+    return f"{site.rstrip('/')}/api/v1/c/otp?l={language}#{code}"
+
+
+# Served as their own files: the site's security rules allow only scripts from the site itself.
+_COPY = """
   var said = document.getElementById("said");
   function done() { b.textContent = b.dataset.done; said.hidden = false; }
   function old() {
@@ -99,3 +111,19 @@ SCRIPT = """(function () {
   copy(false); // browsers that allow it copy at once; the others wait for the button
 })();
 """
+SCRIPT = (
+    """(function () {
+  var b = document.getElementById("copy"), code = b.dataset.code;"""
+    + _COPY
+)
+# Reads the one-time code from after the # and takes it out of the address bar at once.
+ONE_TIME_SCRIPT = (
+    """(function () {
+  var b = document.getElementById("copy"), code = location.hash.slice(1);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  if (!/^[0-9]{4,10}$/.test(code)) return;
+  document.getElementById("code").textContent = code;
+  document.querySelector(".card p").textContent = b.dataset.help;
+  document.getElementById("box").hidden = false;"""
+    + _COPY
+)

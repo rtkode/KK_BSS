@@ -138,6 +138,9 @@
     "copy_title": "Tu código",
     "copy_help": "Cópialo y pégalo al pagar.",
     "copy_done": "Copiado",
-    "copy_said": "El código está copiado. Pégalo al pagar."
+    "copy_said": "El código está copiado. Pégalo al pagar.",
+    "otp_help": "Cópialo y pégalo donde te lo pidieron. No lo compartas con nadie.",
+    "otp_said": "El código está copiado. Vuelve y pégalo.",
+    "otp_gone": "Vuelve a tu correo y toca otra vez el icono de copiar."
   }
 }
