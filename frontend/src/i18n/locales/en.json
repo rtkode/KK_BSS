@@ -14753,7 +14753,8 @@
     "toAuto": "Switch this order to automatic",
     "issueNow": "Issue now",
     "issued": "eSIM {iccid} issued and emailed to the customer.",
-    "why": "Why wasn't the eSIM issued?"
+    "why": "Why wasn't the eSIM issued?",
+    "held": "Already has eSIM {iccid} from order {order}. That one isn't this order's: {this} still needs its own eSIM."
   },
   "devSetup": {
     "title": "Run updates",
@@ -14847,6 +14848,17 @@
     "openStock": "Open this supplier's stock",
     "load": "Load eSIMs",
     "give": "Give stock to {account}",
-    "customer": "Open customer"
+    "customer": "Open customer",
+    "held": {
+      "title": "eSIMs this customer already has",
+      "note": "These came with the customer's other orders. Order {order} is a separate purchase, so it needs its own eSIM unless the plan can go on one of these.",
+      "why": {
+        "other_supplier": "From {supplier}. This plan is from {plan}, and an eSIM only works on its own supplier's network, so the plan can't go on it.",
+        "not_in_use": "No longer in use, so the plan can't go on it.",
+        "type": "A different stock type from the one this plan's catalogue needs ({type}).",
+        "kind": "Data only, and this plan has calls and texts.",
+        "not_chosen": "The plan could go on this eSIM, but the customer didn't choose it at checkout, so a new eSIM was ordered."
+      }
+    }
   }
 }

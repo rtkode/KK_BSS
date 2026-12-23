@@ -15334,7 +15334,8 @@
     "toAuto": "Pasar este pedido a automático",
     "issueNow": "Emitir ahora",
     "issued": "eSIM {iccid} emitida y enviada al cliente.",
-    "why": "¿Por qué no se emitió la eSIM?"
+    "why": "¿Por qué no se emitió la eSIM?",
+    "held": "Ya tiene la eSIM {iccid} del pedido {order}. Esa no es de este pedido: {this} todavía necesita su propia eSIM."
   },
   "devSetup": {
     "title": "Ejecutar actualizaciones",
@@ -15428,6 +15429,17 @@
     "openStock": "Abrir el stock de este proveedor",
     "load": "Cargar eSIMs",
     "give": "Dar stock a {account}",
-    "customer": "Abrir cliente"
+    "customer": "Abrir cliente",
+    "held": {
+      "title": "eSIM que este cliente ya tiene",
+      "note": "Llegaron con los otros pedidos del cliente. El pedido {order} es una compra aparte, así que necesita su propia eSIM salvo que el plan pueda ir en una de estas.",
+      "why": {
+        "other_supplier": "De {supplier}. Este plan es de {plan} y una eSIM solo funciona en la red de su propio proveedor, así que el plan no puede ir en ella.",
+        "not_in_use": "Ya no está en uso, así que el plan no puede ir en ella.",
+        "type": "Un tipo de stock distinto del que necesita el catálogo de este plan ({type}).",
+        "kind": "Solo datos, y este plan tiene llamadas y SMS.",
+        "not_chosen": "El plan podría ir en esta eSIM, pero el cliente no la eligió al pagar, así que se pidió una eSIM nueva."
+      }
+    }
   }
 }

@@ -36132,6 +36132,39 @@
               }
             ],
             "title": "Iccid"
+          },
+          "held_iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Iccid"
+          },
+          "held_order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Order"
+          },
+          "held_why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Why"
           }
         },
         "type": "object",
@@ -55347,6 +55380,13 @@
           "other_suppliers_available": {
             "type": "integer",
             "title": "Other Suppliers Available"
+          },
+          "customer_esims": {
+            "items": {
+              "$ref": "#/components/schemas/EsimHeld"
+            },
+            "type": "array",
+            "title": "Customer Esims"
           }
         },
         "type": "object",
@@ -55365,7 +55405,8 @@
           "steps",
           "issuable",
           "blocked_at",
-          "other_suppliers_available"
+          "other_suppliers_available",
+          "customer_esims"
         ],
         "title": "EsimDiagnosisOut"
       },
@@ -55399,6 +55440,70 @@
           "details"
         ],
         "title": "EsimDiagnosisStep"
+      },
+      "EsimHeld": {
+        "properties": {
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccid",
+          "msisdn",
+          "plan_name",
+          "order_number",
+          "supplier_name",
+          "chosen",
+          "why"
+        ],
+        "title": "EsimHeld"
       },
       "EstimateIn": {
         "properties": {

@@ -198,8 +198,11 @@ def _close(alarm: EsimAlarm, status: str, how: str, by: str | None, note: str | 
 
 def _settle(db: Session, alarm: EsimAlarm, order: StoreOrder, how: str, by: str | None) -> bool:
     """Close the alarm if its order no longer waits. True when it closed."""
+    s = db.scalar(select(CustomerService).where(CustomerService.order_id == order.id))
+    if order.status == "paid" and s is not None and s.sim_id and order.fulfilment != "delivered":
+        order.fulfilment = "delivered"  # the order's own eSIM was given: it no longer waits
+        order.fulfilment_note = None
     if order.status == "paid" and order.fulfilment == "delivered":
-        s = db.scalar(select(CustomerService).where(CustomerService.order_id == order.id))
         _close(alarm, "resolved", how, by, "eSIM issued and emailed to the customer.",
                s.iccid if s else None)  # fmt: skip
         alarm.service_id = alarm.service_id or (s.id if s else None)
@@ -313,6 +316,7 @@ def diagnose(db: Session, alarm: EsimAlarm) -> dict[str, Any]:
         "issuable": 0,
         "blocked_at": None,
         "other_suppliers_available": 0,
+        "customer_esims": customer_esims(db, order),
     }
     free = (SimCard.status == "available") & SimCard.tenant_id.is_(None)
     out["other_suppliers_available"] = int(db.scalar(
@@ -383,6 +387,57 @@ def diagnose(db: Session, alarm: EsimAlarm) -> dict[str, Any]:
     out["steps"] = [s.__dict__ for s in steps]
     out["issuable"] = prev
     out["blocked_at"] = next((s.key for s in steps if s.kept == 0), None)
+    return out
+
+
+def customer_esims(db: Session, order: StoreOrder | None) -> list[dict[str, Any]]:
+    """The eSIMs this customer already holds (from their other orders), and why this order's
+    plan can't go on each one (an eSIM only works on its own supplier's network, must still be
+    in use, be of the catalogue's stock type, and be full service for a plan with calls)."""
+    if order is None or not order.customer_id:
+        return []
+    rows = db.execute(
+        select(CustomerService, SimCard)
+        .join(SimCard, SimCard.id == CustomerService.sim_id)
+        .where(CustomerService.customer_id == order.customer_id,
+               CustomerService.order_id.is_distinct_from(order.id))
+        .order_by(CustomerService.issued_at.desc(), CustomerService.id)
+    ).all()  # fmt: skip
+    service = db.scalar(select(CustomerService).where(CustomerService.order_id == order.id))
+    supplier_id = (service.supplier_id if service else None) or order.supplier_id
+    kind = service.service if service else "data"
+    catalogue_id = (service.catalogue_id if service else None) or order.catalogue_id
+    supply_type = ful.supply_type_of(db, catalogue_id)
+    sids = {sim.supplier_id for _, sim in rows if sim.supplier_id}
+    names = {x.id: x.name for x in db.scalars(select(Supplier).where(Supplier.id.in_(sids)))} \
+        if sids else {}  # fmt: skip
+    orders = {o.id: o.number for o in db.scalars(select(StoreOrder).where(
+        StoreOrder.id.in_({cs.order_id for cs, _ in rows if cs.order_id})))}  # fmt: skip
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for cs, sim in rows:
+        if sim.id in seen:
+            continue  # several plans on one eSIM: list the eSIM once, with its latest plan
+        seen.add(sim.id)
+        if sim.supplier_id != supplier_id:
+            why = "other_supplier"
+        elif sim.status not in ful.IN_USE:
+            why = "not_in_use"
+        elif supply_type and sim.supply_type != supply_type:
+            why = "type"
+        elif kind == "full" and sim.service_type != "F":
+            why = "kind"
+        else:
+            why = "not_chosen"
+        out.append({
+            "iccid": sim.iccid, "msisdn": sim.msisdn, "plan_name": cs.plan_name,
+            "order_number": orders.get(cs.order_id or ""),
+            "supplier_name": names.get(sim.supplier_id or ""),
+            "chosen": bool(order.target_sim_id and order.target_sim_id == sim.id),
+            "why": why,
+        })  # fmt: skip
+        if len(out) >= 6:
+            break
     return out
 
 

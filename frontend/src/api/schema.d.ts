@@ -11274,6 +11274,12 @@ export interface components {
             resolved_by: string | null;
             /** Iccid */
             iccid: string | null;
+            /** Held Iccid */
+            held_iccid?: string | null;
+            /** Held Order */
+            held_order?: string | null;
+            /** Held Why */
+            held_why?: string | null;
         };
         /** AlarmsOut */
         AlarmsOut: {
@@ -17272,6 +17278,8 @@ export interface components {
             blocked_at: string | null;
             /** Other Suppliers Available */
             other_suppliers_available: number;
+            /** Customer Esims */
+            customer_esims: components["schemas"]["EsimHeld"][];
         };
         /** EsimDiagnosisStep */
         EsimDiagnosisStep: {
@@ -17283,6 +17291,23 @@ export interface components {
             lost: number;
             /** Details */
             details: components["schemas"]["EsimDiagnosisDetail"][];
+        };
+        /** EsimHeld */
+        EsimHeld: {
+            /** Iccid */
+            iccid: string;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Order Number */
+            order_number: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Chosen */
+            chosen: boolean;
+            /** Why */
+            why: string;
         };
         /** EstimateIn */
         EstimateIn: {

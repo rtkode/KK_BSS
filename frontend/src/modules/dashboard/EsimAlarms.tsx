@@ -246,6 +246,11 @@ function AlarmRow({ a, now, canManage }: { a: Alarm; now: number; canManage: boo
           {a.attempts > 0 && <> · {t("esimAlarm.attempts", { count: a.attempts })}</>}
           {a.customer_mailed_at ? <> · <span className="text-emerald-700">{t("esimAlarm.mailed", { ago: f.ago(a.customer_mailed_at) })}</span></> : null}
         </p>
+        {a.held_iccid && (
+          <p className="mt-0.5 text-xs text-slate-500" data-testid="esim-alarm-held">
+            {t("esimAlarm.held", { iccid: `…${a.held_iccid.slice(-6)}`, order: a.held_order ?? "", this: a.order_number })}
+          </p>
+        )}
         {msg && msg.text !== a.last_result && <p className={cx("mt-1 text-xs font-medium", msg.ok ? "text-emerald-700" : "text-red-700")}>{msg.text}</p>}
         <button type="button" onClick={() => setWhy(true)} data-testid="esim-why-open"
           className="group mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-red-50 px-2 py-1 text-left text-xs text-red-800 ring-1 ring-red-200 transition hover:bg-red-100">

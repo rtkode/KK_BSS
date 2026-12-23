@@ -208,3 +208,44 @@ def test_why_no_esim_was_issued(admin: Session, stripe: FakeStripe,  # noqa: F81
     d = admin.get(f"{ALARMS}/{a['id']}/diagnosis").json()
     assert d["issuable"] == 1 and d["blocked_at"] is None
     assert admin.post(f"{ALARMS}/{a['id']}/issue").json()["ok"] is True
+
+
+def test_esim_from_another_order_is_not_this_orders(admin: Session, stripe: FakeStripe,  # noqa: F811
+                                                    settings: Settings) -> None:  # fmt: skip
+    """A customer who already got an eSIM (an earlier order) buys again with no stock left: the
+    alarm is for the new order only, and shows the eSIM they hold so it isn't taken for this
+    order's. The new plan wasn't put on it because the customer didn't choose it at checkout."""
+    shop = _shop(admin)
+    first_iccid = iccid(31)
+    _sim(admin, shop["sid"], 31)
+    first = _buy(admin, shop)
+    assert admin.get(ALARMS).json()["open"] == []
+    second = _buy(admin, shop)
+    a = admin.get(ALARMS).json()["open"][0]
+    assert a["order_number"] == second["number"] != first["number"]
+    assert a["held_iccid"] == first_iccid and a["held_order"] == first["number"]
+    assert a["held_why"] == "not_chosen"
+    d = admin.get(f"{ALARMS}/{a['id']}/diagnosis").json()
+    assert [(e["iccid"], e["order_number"], e["why"], e["chosen"]) for e in d["customer_esims"]] \
+        == [(first_iccid, first["number"], "not_chosen", False)]  # fmt: skip
+
+
+def test_alarm_closes_when_its_order_has_its_esim(admin: Session, stripe: FakeStripe,  # noqa: F811
+                                                 settings: Settings) -> None:  # fmt: skip
+    """Belt and braces: if the order's own service holds an eSIM, the alarm closes as issued,
+    whatever the order's status says."""
+    from app.models import CustomerService, StoreOrder
+
+    shop = _shop(admin)
+    _buy(admin, shop)
+    a = admin.get(ALARMS).json()["open"][0]
+    sim = _sim(admin, shop["sid"], 41)
+    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+        s = db.scalar(select(CustomerService).where(CustomerService.order_id == a["order_id"]))
+        assert s is not None
+        s.sim_id, s.iccid = sim, iccid(41)
+        db.commit()
+    d = admin.get(ALARMS).json()
+    assert d["open"] == []
+    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+        assert db.get(StoreOrder, a["order_id"]).fulfilment == "delivered"  # type: ignore[union-attr]

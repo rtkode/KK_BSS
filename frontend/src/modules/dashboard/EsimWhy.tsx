@@ -42,6 +42,7 @@ export function EsimWhy({ alarmId, onClose }: { alarmId: string; onClose: () => 
       {d && (
         <div className="space-y-5" data-testid="esim-why">
           <Verdict d={d} />
+          {d.customer_esims.length > 0 && <Held d={d} />}
           <Needs d={d} />
           {d.supplier_id && <Funnel d={d} />}
           {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
@@ -79,6 +80,29 @@ const GHOST = "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs fon
 
 function typeName(t: ReturnType<typeof useT>, v: string | null | undefined) {
   return v ? t(`supply.types.${v}`) : "";
+}
+
+/** The eSIMs the customer already holds from other orders, and why this plan isn't on them: so an
+ * eSIM shown on the customer's page isn't taken for this order's. */
+function Held({ d }: { d: Diagnosis }) {
+  const t = useT();
+  return (
+    <section data-testid="esim-why-held">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("esimWhy.held.title")}</h3>
+      <p className="mt-1 text-xs text-slate-600">{t("esimWhy.held.note", { order: d.order_number })}</p>
+      <ul className="mt-2 divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">
+        {d.customer_esims.map((e) => (
+          <li key={e.iccid} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2 text-sm">
+            <span className="font-mono text-xs text-slate-900">{e.iccid}</span>
+            <span className="text-xs text-slate-600">{e.plan_name}{e.order_number ? ` · ${e.order_number}` : ""}{e.supplier_name ? ` · ${e.supplier_name}` : ""}</span>
+            <span className="basis-full text-xs text-slate-500">
+              {t(`esimWhy.held.why.${e.why}`, { supplier: e.supplier_name ?? "", plan: d.supplier_name ?? "", type: e.why === "type" ? typeName(t, d.supply_type) : "" })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /** The reason in one sentence, and what fixes it. */

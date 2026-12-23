@@ -78,6 +78,11 @@ class AlarmOut(BaseModel):
     resolved_how: str | None
     resolved_by: str | None
     iccid: str | None
+    # An eSIM the customer already holds from another order (open alarms only), so nobody
+    # mistakes it for this order's eSIM.
+    held_iccid: str | None = None
+    held_order: str | None = None
+    held_why: str | None = None
 
 
 class AlarmsOut(BaseModel):
@@ -114,6 +119,16 @@ class EsimDiagnosisStep(BaseModel):
     details: list[EsimDiagnosisDetail]
 
 
+class EsimHeld(BaseModel):
+    iccid: str
+    msisdn: str | None
+    plan_name: str
+    order_number: str | None
+    supplier_name: str | None
+    chosen: bool
+    why: str
+
+
 class EsimDiagnosisOut(BaseModel):
     alarm: AlarmOut
     order_number: str
@@ -130,6 +145,7 @@ class EsimDiagnosisOut(BaseModel):
     issuable: int
     blocked_at: str | None
     other_suppliers_available: int
+    customer_esims: list[EsimHeld]
 
 
 def _settings_out(db: DbDep, tenant_id: uuid.UUID) -> RescueSettingsOut:
@@ -155,6 +171,7 @@ def _out(db: DbDep, ctx: SessionContext, rows: list[EsimAlarm]) -> list[AlarmOut
         o = orders.get(a.order_id)
         if o is None:
             continue
+        held = svc.customer_esims(db, o)[:1] if a.status == "open" else []
         out.append(AlarmOut(
             id=a.id, status=a.status, reason=a.reason, mode=a.mode,
             tenant_id=a.tenant_id, account_name=names.get(a.tenant_id, ""),
@@ -167,6 +184,9 @@ def _out(db: DbDep, ctx: SessionContext, rows: list[EsimAlarm]) -> list[AlarmOut
             last_result=a.last_result, customer_mailed_at=a.customer_mailed_at,
             resolved_at=a.resolved_at, resolved_how=a.resolved_how, resolved_by=a.resolved_by,
             iccid=a.iccid,
+            held_iccid=held[0]["iccid"] if held else None,
+            held_order=held[0]["order_number"] if held else None,
+            held_why=held[0]["why"] if held else None,
         ))  # fmt: skip
     return out
 
