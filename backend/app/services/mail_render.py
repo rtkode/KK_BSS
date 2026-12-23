@@ -672,6 +672,7 @@ _BUTTON = "%%KK-BUTTON%%"
 _QR = "%%KK-QR%%"
 _SUBJECT = "%%KK-SUBJECT%%"
 _LOCK = "%%KK-LOCK%%"
+_COPY = "%%KK-COPY%%"
 
 # A paragraph that is only the one-time code, as written now ({{code}}) or in older wording
 # (**`{{code}}`**, `{{code}}`, ## {{code}}): shown large in a box.
@@ -806,9 +807,24 @@ def _code_box(st: Style) -> str:
         '<table role="presentation" cellpadding="0" cellspacing="0" align="center" '
         'style="margin:16px auto 32px auto;border-collapse:separate">'
         '<tr><td style="border:1px solid #E5E7EB;border-radius:16px;background:#FFFFFF;'
-        f"padding:20px 40px;font-family:{st.font};font-size:44px;line-height:1.1;"
+        f"padding:20px 28px;white-space:nowrap;font-family:{st.font};font-size:44px;"
+        "line-height:1.1;"
         f'font-weight:500;letter-spacing:2px;color:{st.text};text-align:center">'
-        "{{code}}</td></tr></table>"
+        f"{{{{code}}}}{_COPY}</td></tr></table>"
+    )
+
+
+def _copy_html(src: str, link: str, label: str) -> str:
+    """The small copy icon after the code. Mail apps run no scripts, so it opens a page that
+    copies the code (campaign_copy.one_time_link keeps the code out of what is sent there)."""
+    alt = html.escape(label, quote=True)
+    return (
+        f'<a href="{html.escape(link, quote=True)}" target="_blank" rel="noopener noreferrer" '
+        f'title="{alt}" style="display:inline-block;padding:6px 0 6px 14px;'
+        'vertical-align:middle;line-height:0;letter-spacing:0;text-decoration:none">'
+        f'<img src="{html.escape(src, quote=True)}" width="22" height="22" alt="{alt}" '
+        'style="display:inline-block;border:0;width:22px;height:22px;font-size:11px;'
+        'line-height:22px"></a>'
     )
 
 
@@ -871,10 +887,12 @@ def render(
     values: dict[str, str],
     qr_src: str | None = None,
     lock_src: str | None = None,
+    copy: tuple[str, str, str] | None = None,
 ) -> tuple[str, str, str]:
     """Return (subject, html, text) with every variable filled. qr_src: the eSIM QR code
     picture ("cid:qr" when sending, a data: address in previews) for a {{qr_code}} block.
-    lock_src: the lock picture over a message with a code box ("cid:lock" or a data: address)."""
+    lock_src: the lock picture over a message with a code box ("cid:lock" or a data: address).
+    copy: the copy icon after a boxed code, as (picture, link, label)."""
     primary = brand.primary_color
     st = Style(
         font=FONTS[layout.font_family][1],
@@ -914,6 +932,7 @@ def render(
         )
     content = content.replace(_QR, qr_html)
     content = content.replace(_LOCK, _lock_html(lock_src) if lock_src else "")
+    content = content.replace(_COPY, _copy_html(*copy) if copy else "")
     content_pad = "40px 32px 16px 32px" if has_code_box(body) else "32px"
 
     header_bg = layout.header_background or brand.accent_color

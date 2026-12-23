@@ -13,6 +13,9 @@
 - GET  /c/k?c=CODE           the page behind the copy icon beside a promo code: copies the code
 - GET  /c/k.js               that page's script
 - GET  /c/k.png?c=EA580C     the copy icon, in a colour
+- GET  /c/otp                the page behind the copy icon beside a one-time code; the code comes
+                             after the # and so never reaches this server
+- GET  /c/otp.js             that page's script
 - GET  /c/b/{brand}/{file}     a picture that ships with a ready-made template
 - GET  /c/f/{file}             a brand font file (Tele Display), for emails and the web view
 """
@@ -128,6 +131,45 @@ def copy_script() -> Response:
         copying.SCRIPT,
         media_type="text/javascript",
         headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.get("/otp.js")
+def one_time_script() -> Response:
+    return Response(
+        copying.ONE_TIME_SCRIPT,
+        media_type="text/javascript",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.get("/otp", response_class=HTMLResponse)
+def one_time_page(l: str = "en") -> HTMLResponse:  # noqa: E741
+    """Copies a one-time code in the browser. The page is the same for everybody: the code stays
+    in the part of the address that browsers don't send (see campaign_copy.one_time_link)."""
+    tx = svc.texts(normalize(l) or DEFAULT_LANGUAGE)
+
+    def t(key: str) -> str:
+        return html.escape(tx[key], quote=True)
+
+    form = (
+        '<div id="box" hidden><div id="code" style="font-size:34px;font-weight:600;'
+        "letter-spacing:4px;border:1px solid #E5E7EB;border-radius:14px;padding:18px;"
+        'margin:0 0 20px"></div>'
+        f'<button id="copy" type="button" data-done="{t("copy_done")}" '
+        f'data-help="{t("otp_help")}">{t("copy")}</button>'
+        f'<p id="said" role="status" hidden style="margin:16px 0 0">{t("otp_said")}</p></div>'
+        '<script src="otp.js"></script>'
+    )
+    return HTMLResponse(
+        _page(tx["copy_title"], tx["otp_gone"], form, "#0F172A"),
+        headers={
+            **NO_CACHE,
+            "X-Robots-Tag": "noindex",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; "
+            "style-src 'unsafe-inline'; frame-ancestors 'none'",
+        },
     )
 
 

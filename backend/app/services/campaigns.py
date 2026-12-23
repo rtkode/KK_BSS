@@ -80,6 +80,9 @@ TEXTS = {
     "copy_help": "Copy it, then paste it at checkout.",
     "copy_done": "Copied",
     "copy_said": "The code is copied. Paste it at checkout.",
+    "otp_help": "Copy it, then paste it where you were asked for it. Don't share it with anyone.",
+    "otp_said": "The code is copied. Go back and paste it.",
+    "otp_gone": "Go back to your email and tap the copy icon again.",
 }
 
 
