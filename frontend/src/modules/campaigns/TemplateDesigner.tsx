@@ -693,7 +693,7 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
       select("size", [["sm", L("size_sm")], ["md", L("size_md")], ["lg", L("size_lg")]], "md"); toggle("full_width");
       select("animate", anims(["none", "pulse", "wiggle"]), "none"); alignF("center"); break;
     case "columns": color("card_background"); color("card_border"); range("radius", 12, 0, 40); range("button_radius", 8, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
-    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("code_style", [["dashed", L("code_dashed")], ["line", L("code_line")], ["soft", L("code_soft")]], "dashed");
+    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("code_style", [["dashed", L("code_dashed")], ["line", L("code_line")], ["soft", L("code_soft")]], "dashed"); if (p.code) toggle("copy_icon", true);
       select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
       text("expires");
       if (p.expires) { select("expires_font", [["body", L("font_body")], ["heading", L("font_heading")]], "body"); range("expires_size", 12, 10, 24); select("expires_weight", [["normal", L("weight_normal")], ["bold", L("weight_bold")]], "normal"); color("expires_color"); }

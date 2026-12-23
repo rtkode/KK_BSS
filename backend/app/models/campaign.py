@@ -341,6 +341,10 @@ class MarketingMailSettings(TimestampMixin, Base):
     footer_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
     view_text: Mapped[str | None] = mapped_column(String(60), nullable=True)
     unsubscribe_text: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # Leave the "View in your browser" link out of the footer (unsubscribe always stays).
+    hide_view_link: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
 
 

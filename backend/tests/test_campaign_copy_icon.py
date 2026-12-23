@@ -63,3 +63,16 @@ def test_copy_page_shows_only_codes(client) -> None:  # type: ignore[no-untyped-
     assert client.get("/api/v1/c/k.js").headers["content-type"].startswith("text/javascript")
     assert client.get("/api/v1/c/k.png?c=0A7F5A").headers["content-type"] == "image/png"
     assert client.get("/api/v1/c/k.png?c=red").status_code == 422
+
+
+def test_copy_icon_can_be_switched_off_and_code_selects_whole() -> None:
+    from app.services import campaign_render as cr
+
+    def page(props: dict) -> str:
+        d = cr.Design.model_validate({"blocks": [{"id": "o", "type": "offer", "props": props}]})
+        return cr.render(d, subject="Hi", asset_base="https://app.example.com").html
+
+    on = page({"code": "HNY50"})
+    off = page({"code": "HNY50", "copy_icon": False})
+    assert "/api/v1/c/k" in on and "/api/v1/c/k" not in off
+    assert 'style="user-select:all;-webkit-user-select:all">HNY50</span>' in off

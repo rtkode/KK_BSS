@@ -54527,6 +54527,11 @@
               }
             ],
             "title": "Unsubscribe Text"
+          },
+          "hide_view_link": {
+            "type": "boolean",
+            "title": "Hide View Link",
+            "default": false
           }
         },
         "type": "object",
@@ -64122,6 +64127,11 @@
               }
             ],
             "title": "Unsubscribe Text"
+          },
+          "hide_view_link": {
+            "type": "boolean",
+            "title": "Hide View Link",
+            "default": false
           },
           "main": {
             "$ref": "#/components/schemas/MainValues"

@@ -112,12 +112,13 @@ function InUse({ m }: { m: MM }) {
 
 // ------------------------------------------------------------------ sender and brand
 
-type DForm = { brand_name: string; from_name: string; reply_to: string; support_email: string; address: string; website: string; app_store_url: string; play_store_url: string; footer_reason: string; view_text: string; unsubscribe_text: string };
+type DForm = { brand_name: string; from_name: string; reply_to: string; support_email: string; address: string; website: string; app_store_url: string; play_store_url: string; footer_reason: string; view_text: string; unsubscribe_text: string; hide_view_link: boolean };
 const toDForm = (m: MM): DForm => ({
   brand_name: m.brand_name ?? "", from_name: m.from_name ?? "", reply_to: m.reply_to ?? "",
   support_email: m.support_email ?? "", address: m.address ?? "", website: m.website ?? "",
   app_store_url: m.app_store_url ?? "", play_store_url: m.play_store_url ?? "",
   footer_reason: m.footer_reason ?? "", view_text: m.view_text ?? "", unsubscribe_text: m.unsubscribe_text ?? "",
+  hide_view_link: m.hide_view_link ?? false,
 });
 
 function BrandTab({ m, canEdit }: { m: MM; canEdit: boolean }) {
@@ -126,7 +127,7 @@ function BrandTab({ m, canEdit }: { m: MM; canEdit: boolean }) {
   const [f, setF] = useState<DForm>(() => toDForm(m));
   const save = useMutation({
     mutationFn: (body: DForm) => call(api.PUT("/api/v1/campaigns/mail-settings/details", {
-      body: Object.fromEntries(Object.entries(body).map(([k, v]) => [k, v.trim() || null])) as never,
+      body: Object.fromEntries(Object.entries(body).map(([k, v]) => [k, typeof v === "string" ? v.trim() || null : v])) as never,
     })),
     onSuccess: (r) => { qc.setQueryData(KEY, r); setF(toDForm(r)); },
   });
@@ -170,13 +171,19 @@ function BrandTab({ m, canEdit }: { m: MM; canEdit: boolean }) {
                 <span className="mt-1 block text-xs text-slate-500">{t("campaigns.mm.footerReasonHint", { tag: "{sender}" })}</span>
               </label>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("campaigns.mm.viewText")} maxLength={60} value={f.view_text} onChange={input("view_text")} placeholder={main.view_text} />
+                <div className="space-y-2">
+                  <Field label={t("campaigns.mm.viewText")} maxLength={60} value={f.view_text} onChange={input("view_text")} placeholder={main.view_text} disabled={f.hide_view_link} />
+                  <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" checked={f.hide_view_link} onChange={(e) => { setF({ ...f, hide_view_link: e.target.checked }); save.reset(); }} className="size-4 rounded border-slate-300" />
+                    {t("campaigns.mm.hideViewLink")}
+                  </label>
+                </div>
                 <Field label={t("campaigns.mm.unsubscribeText")} maxLength={60} value={f.unsubscribe_text} onChange={input("unsubscribe_text")} placeholder={main.unsubscribe_text} hint={t("campaigns.mm.unsubscribeHint")} />
               </div>
               <div className="rounded-lg bg-white px-3 py-3 text-center text-xs leading-relaxed text-slate-500 ring-1 ring-slate-200">
                 <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{t("campaigns.mm.footerPreview")}</div>
                 {(f.footer_reason.trim() || main.footer_reason).replaceAll("{sender}", f.brand_name.trim() || main.brand_name)}<br />
-                <span className="underline">{f.view_text.trim() || main.view_text}</span> &nbsp;·&nbsp; <span className="underline">{f.unsubscribe_text.trim() || main.unsubscribe_text}</span>
+                {!f.hide_view_link && <><span className="underline">{f.view_text.trim() || main.view_text}</span> &nbsp;·&nbsp; </>}<span className="underline">{f.unsubscribe_text.trim() || main.unsubscribe_text}</span>
               </div>
             </div>
           </fieldset>

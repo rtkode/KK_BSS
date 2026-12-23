@@ -17011,6 +17011,11 @@ export interface components {
             view_text?: string | null;
             /** Unsubscribe Text */
             unsubscribe_text?: string | null;
+            /**
+             * Hide View Link
+             * @default false
+             */
+            hide_view_link: boolean;
         };
         /** DeviceCodeSent */
         DeviceCodeSent: {
@@ -20124,6 +20129,11 @@ export interface components {
             view_text?: string | null;
             /** Unsubscribe Text */
             unsubscribe_text?: string | null;
+            /**
+             * Hide View Link
+             * @default false
+             */
+            hide_view_link: boolean;
             main: components["schemas"]["MainValues"];
             in_use: components["schemas"]["InUse"];
         };

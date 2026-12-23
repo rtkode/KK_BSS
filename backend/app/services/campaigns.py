@@ -444,7 +444,7 @@ def footer_texts(
     reason = b.footer_reason or tx["reason"]
     return {
         "reason_text": reason.replace("{sender}", name),
-        "view_text": b.view_text or tx["view"],
+        "view_text": "" if b.hide_view_link else (b.view_text or tx["view"]),
         "unsubscribe_text": b.unsubscribe_text or tx["unsubscribe"],
     }
 

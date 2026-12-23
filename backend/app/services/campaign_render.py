@@ -845,7 +845,11 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
                 f"font-weight:700;letter-spacing:4px;color:{accent};"
                 f'background:{"#FFFFFF" if color != "#FFFFFF" else "transparent"}">'
             )
-            + f'<span class="kk-code">{html.escape(code)}</span>{_copy_icon(code, accent, ctx)}</div>'
+            + '<span class="kk-code" style="user-select:all;-webkit-user-select:all">'
+            + f"{html.escape(code)}</span>"
+            # copy_icon off: the code alone; a long-press or double-click selects it whole.
+            + ("" if p.get("copy_icon") is False else _copy_icon(code, accent, ctx))
+            + "</div>"
         )
     if p.get("expires"):
         # The "Valid until" line: its own font (body or heading), size, weight and colour.
@@ -1416,9 +1420,13 @@ def render(
     legal = (
         f'<tr><td style="padding:18px 24px 6px 24px;font-family:{font};font-size:12px;'
         f'line-height:1.6;color:{muted};text-align:center">{reason}'
-        f'<a href="{{{{view_url}}}}" style="color:{muted};text-decoration:underline">'
-        f"{html.escape(view_text)}</a> &nbsp;·&nbsp; "
-        f'<a href="{{{{unsubscribe_url}}}}" style="color:{muted};text-decoration:underline">'
+        + (
+            f'<a href="{{{{view_url}}}}" style="color:{muted};text-decoration:underline">'
+            f"{html.escape(view_text)}</a> &nbsp;·&nbsp; "
+            if view_text  # empty: the account hid the "View in your browser" link
+            else ""
+        )
+        + f'<a href="{{{{unsubscribe_url}}}}" style="color:{muted};text-decoration:underline">'
         f"{html.escape(unsubscribe_text)}</a></td></tr>"
     )
     pixel = (
@@ -1527,7 +1535,8 @@ def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
             out.append(f"Video: {p['url']}")
         elif b.type == "image" and p.get("link"):
             out.append(f"{_s(p, 'alt', 'Link')}: {p['link']}")
-    out.append(f"--\n{view_text}: {{{{view_url}}}}\n{unsubscribe_text}: {{{{unsubscribe_url}}}}")
+    view = f"{view_text}: {{{{view_url}}}}\n" if view_text else ""
+    out.append(f"--\n{view}{unsubscribe_text}: {{{{unsubscribe_url}}}}")
     return "\n\n".join(x for x in out if x)
 
 

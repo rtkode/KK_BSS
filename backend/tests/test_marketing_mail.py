@@ -171,3 +171,19 @@ def test_footer_words_are_set_in_mail_settings(admin: Session, smtp: tuple[int, 
     assert "You get this because you travel with Tele.com." in body
     assert "Open online</a>" in body and "Stop these emails</a>" in body
     assert "/api/v1/c/u/" in body  # the unsubscribe link stays
+
+
+def test_view_link_can_be_hidden_but_unsubscribe_stays(
+    admin: Session, smtp: tuple[int, Inbox]  # noqa: F811
+) -> None:
+    port, inbox = smtp
+    setup_platform_mail(admin, port)
+    r = admin.put(f"{MM}/details", json={"hide_view_link": True, "view_text": "Open online"})
+    assert r.status_code == 200, r.text
+    assert r.json()["hide_view_link"] is True and r.json()["in_use"]["view_text"] == ""
+    _customer(admin, admin.get("/api/v1/auth/me").json()["tenant_id"], "ana@example.com", True)
+    _send(admin, admin, _approved(admin), "No view link")
+    msg = inbox.to("ana@example.com")[-1]
+    body = html_part(msg)
+    assert "Open online" not in body and "/api/v1/c/v/" not in body
+    assert "/api/v1/c/u/" in body  # unsubscribe always stays

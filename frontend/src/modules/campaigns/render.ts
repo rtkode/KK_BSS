@@ -428,7 +428,9 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -7px;width:calc(100% + 14px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [10, 10]);
   },
   offer(p, ctx) {
-    const icon = copyIcon(str(p, "code", "", 40), col(p, "accent") ?? "#EA580C", ctx);
+    // copy_icon off: the code alone; it is selected whole by a long-press or double-click either way.
+    const icon = p.copy_icon === false ? "" : copyIcon(str(p, "code", "", 40), col(p, "accent") ?? "#EA580C", ctx);
+    const codeText = `<span class="kk-code" style="user-select:all;-webkit-user-select:all">${esc(str(p, "code", "", 40))}</span>`;
     const bg = col(p, "background") ?? "#FFF7ED";
     const accent = col(p, "accent") ?? "#EA580C";
     const c = onColor(bg);
@@ -438,9 +440,9 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     if (p.text) parts.push(`<div style="font-size:15px;line-height:1.5;color:${c};opacity:.85;margin-bottom:14px">${inline(str(p, "text", "", 400), ctx)}</div>`);
     const codeSpace = num(p, "code_space", 0, 0, 60);
     if (p.code && codeSpace) parts.push(`<div style="height:${codeSpace}px"></div>`);
-    if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${esc(str(p, "code", "", 40))}${icon}</div>`);
-    else if (p.code && p.code_style === "soft") parts.push(`<div${animClass(p)} style="display:inline-block;border-radius:8px;padding:12px 24px;font-family:${ctx.font};font-size:18px;font-weight:600;letter-spacing:3px;color:${accent};background:${accent}14">${esc(str(p, "code", "", 40))}${icon}</div>`);
-    else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${esc(str(p, "code", "", 40))}${icon}</div>`);
+    if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${codeText}${icon}</div>`);
+    else if (p.code && p.code_style === "soft") parts.push(`<div${animClass(p)} style="display:inline-block;border-radius:8px;padding:12px 24px;font-family:${ctx.font};font-size:18px;font-weight:600;letter-spacing:3px;color:${accent};background:${accent}14">${codeText}${icon}</div>`);
+    else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${codeText}${icon}</div>`);
     if (p.expires) {
       // The "Valid until" line: its own font (body or heading), size, weight and colour.
       const xc = col(p, "expires_color");
