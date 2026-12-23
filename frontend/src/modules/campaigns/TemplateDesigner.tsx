@@ -21,6 +21,7 @@ import {
   ANIM_CSS, BADGE_THEMES, BRAND_FONTS, DEFAULT_SETTINGS, DOT_PALETTES, DOT_SHAPES, FONTS, WEB_FONTS, fontStack, loadBrandFont, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, LOGO_THEMES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
+  BOX_ROUNDS,
 } from "./render";
 import { BRAND_PRESETS, TELE, TELE_COLOURS, TELE_SWATCHES, brandBlocks, rebrand, teleKitOf, type TeleColour } from "./teleStarters";
 
@@ -692,7 +693,9 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
     case "button": text("label"); url("url"); select("style", BUTTON_STYLES.map((k) => [k, L(`style_${k}`)]), "solid"); color("color"); color("text_color"); range("radius", 10, 0, 40);
       select("size", [["sm", L("size_sm")], ["md", L("size_md")], ["lg", L("size_lg")]], "md"); toggle("full_width");
       select("animate", anims(["none", "pulse", "wiggle"]), "none"); alignF("center"); break;
-    case "columns": color("card_background"); color("card_border"); range("radius", 12, 0, 40); range("button_radius", 8, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
+    case "columns": color("card_background"); color("card_border"); range("radius", 12, 0, 40); range("button_radius", 8, 0, 40);
+      color("title_color"); color("text_color"); range("text_size", 14, 11, 22); color("button_color"); color("button_text_color"); range("image_pad", 0, 0, 40);
+      select("valign", [["top", L("valign_top")], ["middle", L("valign_middle")], ["bottom", L("valign_bottom")]], "top"); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
     case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("code_style", [["dashed", L("code_dashed")], ["line", L("code_line")], ["soft", L("code_soft")]], "dashed"); if (p.code) toggle("copy_icon", true);
       select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
       text("expires");
@@ -755,6 +758,21 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
       </div>
       <fieldset disabled={disabled} className="max-h-[calc(100vh-12rem)] space-y-3 overflow-y-auto p-4">
         {fields}
+        <details className="group rounded-xl bg-slate-50 p-3" open={!!p.box_color}>
+          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {L("box")}<ChevronDown className="size-4 transition group-open:rotate-180" />
+          </summary>
+          <div className="mt-3 space-y-3">
+            <p className="text-xs text-slate-500">{L("box_hint")}</p>
+            <ColorF label={L("box_color")} value={p.box_color ?? ""} onChange={set("box_color")} clearable />
+            {p.box_color && <>
+              <SelectF label={L("box_round")} value={String(p.box_round ?? "all")} options={BOX_ROUNDS.map((k): [string, string] => [k, L(`round_${k}`)])} onChange={set("box_round")} />
+              <RangeF label={L("box_radius")} value={Number(p.box_radius ?? 28)} min={0} max={48} unit="px" onChange={set("box_radius")} />
+              <RangeF label={L("box_padding")} value={Number(p.box_padding ?? 24)} min={0} max={120} unit="px" onChange={set("box_padding")} />
+              <RangeF label={L("box_inset")} value={Number(p.box_inset ?? 16)} min={0} max={60} unit="px" onChange={set("box_inset")} />
+            </>}
+          </div>
+        </details>
         <details className="group rounded-xl bg-slate-50 p-3" open={!!(p.background || p.hide_mobile || p.hide_desktop)}>
           <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
             {t("campaigns.designer.spacing")}<ChevronDown className="size-4 transition group-open:rotate-180" />
@@ -975,7 +993,7 @@ function ItemsF({ items, onChange }: { items: Props[]; onChange: (v: Props[]) =>
             <button type="button" onClick={(e) => { e.preventDefault(); onChange(items.filter((_, j) => j !== i)); }} className="text-slate-400 hover:text-red-600"><Trash2 className="size-3.5" /></button>
           </summary>
           <div className="mt-2 space-y-2">
-            <ImageF label={t("campaigns.prop.image_url")} value={it.image_url ?? ""} onChange={(v) => upd(i, "image_url", v)} />
+            <ImageF label={t("campaigns.prop.image_url")} value={it.image_url || (it.asset ? `/api/v1/c/b/${it.asset}` : "")} onChange={(v) => onChange(items.map((x, j) => (j === i ? { ...x, image_url: v, asset: v ? x.asset : "" } : x)))} />
             {(["badge", "title", "price", "old_price", "text", "button_label"] as const).map((k) => (
               <TagInput key={k} label={t(`campaigns.prop.${k}`)} value={it[k] ?? ""} multiline={k === "text"} onChange={(v) => upd(i, k, v)} />
             ))}

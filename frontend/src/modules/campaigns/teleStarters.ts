@@ -627,7 +627,52 @@ export const TELE_STARTERS: Starter[] = [
     ],
   }),
   ...eoyStarters(),
+  wrapup(),
 ];
+
+/* ── Premium: the 2026 travel wrap-up (rajivt's own design and pictures, data/brand/tele/wrapup-*) ── */
+
+function wrapup(): Starter {
+  const black = B.black, grey = "#C4C4BC", muted = "#65665E";
+  // The black panel at the top is three blocks sharing one box: rounded on top, plain, rounded below.
+  const hero = { box_color: black, box_radius: 28 };
+  const tile = (asset: string, alt: string, label: string, background: string) => ({ asset, alt, text: label, background });
+  const tiles = (items: Props[], p: Props = {}) =>
+    block("columns", { card_background: null, card_border: null, radius: 28, image_pad: 16, text_size: 16, text_color: muted, items, padding_top: 0, padding_bottom: 12, ...p });
+  return {
+    key: "tele_wrapup", group: "tele_premium", category: "announcement", animated: true,
+    subject: "A more connected world in 2026",
+    preheader: "200,000 SIMs, 1,000,000 GB of data and 190+ countries. Thank you for travelling with us.",
+    design: () => ({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        background: B.beach2, content_background: B.white, content_width: 600, radius: 32, padding: 16,
+        font: "funnel-sans", heading_font: "tele-display", heading_weight: 600, heading_spacing: -0.6,
+        font_size: 16, line_height: 1.5, heading_color: black, text_color: muted, link_color: black,
+        button_color: black, button_text_color: B.white, button_caps: false,
+      },
+      blocks: [
+        block("header", { asset: "tele/wrapup-logo.png", width: 160, align: "center", padding_top: 34, padding_bottom: 26 }),
+        block("image", { ...hero, box_round: "top", box_padding: 34, asset: "tele/wrapup-title.png", alt: "Our 2026 travel wrap-up. A more connected world in 2026", width: 100, link: "", padding_top: 44, padding_bottom: 4 }),
+        block("text", { ...hero, box_round: "none", box_padding: 104, text: "As 2026 comes to a close, a big thank you for travelling, exploring and staying connected with Tele.com around the world.", size: 17, color: grey, align: "center", padding_top: 16, padding_bottom: 0 }),
+        block("image", { ...hero, box_round: "bottom", box_padding: 2, asset: "tele/wrapup-2026.gif", alt: "2026", width: 100, link: "", padding_top: 0, padding_bottom: 24 }),
+        block("spacer", { height: 12 }),
+        tiles([tile("tele/wrapup-stat-sims.gif", "200,000", "SIMs", "#FFE9FE"), tile("tele/wrapup-stat-data.gif", "1,000,000", "GB of data", "#E0F8F8")]),
+        tiles([tile("tele/wrapup-stat-savings.gif", "$2,000,000", "USD in data cost savings for our customers", "#E9FFE5"), tile("tele/wrapup-stat-countries.gif", "190+", "countries connected", "#FFEEE8")]),
+        block("columns", {
+          box_color: black, box_radius: 28, box_padding: 24, valign: "middle", card_background: null, card_border: null, radius: 0, text_size: 17, text_color: grey,
+          button_color: B.white, button_text_color: black, button_radius: 999, padding_top: 24, padding_bottom: 0,
+          items: [
+            { asset: "tele/wrapup-ready.png", alt: "Ready for 2027?", text: "New destinations, new adventures and more ways to stay connected.", button_label: "Explore our plans", button_url: "https://" },
+            { asset: "tele/wrapup-suitcase.gif", alt: "A packed pink suitcase" },
+          ],
+        }),
+        block("image", { asset: "tele/wrapup-thanks.png", alt: "Thank you for being part of the Tele.com journey.", width: 72, link: "", padding_top: 56, padding_bottom: 4 }),
+        block("text", { text: "Wishing you a wonderful holiday season and a 2027 filled with new places, big plans and always-on connectivity.", size: 17, color: muted, align: "center", box_color: B.white, box_radius: 0, box_padding: 60, padding_top: 12, padding_bottom: 44 }),
+      ],
+    }),
+  };
+}
 
 /* ── Brand kit in the designer: ready-styled components and switching a design's colour ── */
 

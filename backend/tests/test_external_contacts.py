@@ -313,3 +313,27 @@ def test_bulk_unsubscribe_leaves_contacts_out_of_campaigns(admin: Session) -> No
         400,
         422,
     )
+
+
+def test_unsubscribe_or_delete_one_external_contact(admin: Session) -> None:
+    """External contacts tab: a row's contact can be set to No emails (stays, even after the
+    file is loaded again) or deleted (gone from both lists)."""
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    load = {"files": {"file": ("p.csv", FILE, "text/csv")}, "data": {"consent": "true"}}
+    acme.post(f"{EXT}/import", **load)  # type: ignore[arg-type]
+    rows = {r["email"]: r for r in acme.get(EXT).json()["items"]}
+    a, c = rows["a@example.com"], rows["c@example.com"]
+
+    r = acme.post(f"{API}/contacts/bulk", json={"ids": [a["contact_id"]], "action": "unsubscribe"})
+    assert r.json() == {"changed": 1}
+    r = acme.post(f"{API}/contacts/bulk", json={"ids": [c["contact_id"]], "action": "delete"})
+    assert r.json() == {"changed": 1}
+
+    rows = {r["email"]: r for r in acme.get(EXT).json()["items"]}
+    assert rows["a@example.com"]["subscribed"] is False and "c@example.com" not in rows
+    assert acme.get(f"{EXT}/summary").json()["total"] == 5
+
+    acme.post(f"{EXT}/import", data={"consent": "true", "mode": "update"}, files=load["files"])  # type: ignore[arg-type]
+    rows = {r["email"]: r for r in acme.get(EXT).json()["items"]}
+    assert rows["a@example.com"]["subscribed"] is False

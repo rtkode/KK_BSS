@@ -10409,6 +10409,7 @@
       "tele_compare": "Tele.com · Side-by-side",
       "tele_steps": "Tele.com · How it works",
       "tele_stack": "Tele.com · Colour stack",
+      "tele_wrapup": "Tele.com · 2026 travel wrap-up",
       "tele_ny_first": "Tele.com · New Year · First eSIM 50%",
       "tele_ny_install": "Tele.com · New Year · Install 30%",
       "tele_ny_activate": "Tele.com · New Year · Activate 30%",
@@ -10474,6 +10475,7 @@
       "tele_compare": "From the sales deck: two coloured cards compared",
       "tele_steps": "From the sales deck: step 01-02-03 cards, capabilities",
       "tele_stack": "From the brand: stacked colour bands, search pill",
+      "tele_wrapup": "Year in numbers: animated 2026, four stat tiles, Ready for 2027 panel",
       "tele_ny_first": "Signed up, no purchase yet: 50% off the first eSIM, green light",
       "tele_ny_install": "Bought, not installed: install steps + 30% code, blue dark",
       "tele_ny_activate": "Installed, not activated: chat bubbles + 30% code, pink light",
@@ -10679,6 +10681,24 @@
       "code_space": "Space above code",
       "expires_space": "Space above Valid until",
       "button_space": "Space above button",
+      "box": "Colour box",
+      "box_hint": "Puts this block in a rounded colour box. Give the blocks next to it the same colour, rounded on top and below, to make one panel.",
+      "box_color": "Box colour",
+      "box_round": "Round corners",
+      "round_all": "All corners",
+      "round_top": "Top only (first of a panel)",
+      "round_none": "None (middle of a panel)",
+      "round_bottom": "Bottom only (last of a panel)",
+      "box_radius": "Corner roundness",
+      "box_padding": "Space inside the box",
+      "box_inset": "Space beside the box",
+      "title_color": "Title colour",
+      "text_size": "Text size",
+      "image_pad": "Space around the picture",
+      "valign": "Line up cards",
+      "valign_top": "Top",
+      "valign_middle": "Middle",
+      "valign_bottom": "Bottom",
       "copy_icon": "Show copy icon",
       "expires_font": "Valid until font",
       "expires_size": "Valid until size",
@@ -11013,6 +11033,7 @@
       "wiggle": "Wiggle"
     },
     "starterGroup": {
+      "tele_premium": "Tele.com · Premium",
       "tele": "Tele.com",
       "sale": "Sales",
       "holiday": "Holidays",
@@ -11327,6 +11348,14 @@
         "d60_120": "61–120 days",
         "d120": "Over 120 days",
         "any": "Any time"
+      },
+      "act": {
+        "deleted_one": "{count} contact deleted.",
+        "deleted_other": "{count} contacts deleted.",
+        "unsubscribed_one": "{count} contact set to No emails.",
+        "unsubscribed_other": "{count} contacts set to No emails.",
+        "confirmDelete_one": "Delete {count} contact? It is removed from Contacts and External contacts. Loading the file again brings it back.",
+        "confirmDelete_other": "Delete {count} contacts? They are removed from Contacts and External contacts. Loading the file again brings them back."
       }
     },
     "dots": {
