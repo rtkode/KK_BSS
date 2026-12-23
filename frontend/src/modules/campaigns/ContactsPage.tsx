@@ -10,7 +10,7 @@ import { useT } from "@/i18n";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { CampaignData } from "./CampaignData";
-import { ExternalContacts } from "./ExternalContacts";
+import { ConfirmBox, ExternalContacts } from "./ExternalContacts";
 import { CustomerPill, EmailPill, STATE_STYLE } from "./StatusPills";
 import {
   CUSTOMER_STATES, IMPORT_CHUNK, IMPORT_FIELDS, IMPORT_MAX, attrKey, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
@@ -657,22 +657,6 @@ const Row = ({ k, v }: { k: string; v: string | null | undefined }) => (
     <dd className="truncate text-slate-800">{v || "—"}</dd>
   </>
 );
-
-/** In-app confirmation (no browser pop-up). */
-function ConfirmBox({ title, text, action, danger, busy, onOk, onClose }: {
-  title: string; text: string; action: string; danger?: boolean; busy?: boolean; onOk: () => void; onClose: () => void;
-}) {
-  const t = useT();
-  return (
-    <Modal title={title} onClose={onClose}>
-      <p className="text-sm text-slate-700">{text}</p>
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-        <Button variant={danger ? "danger" : "primary"} busy={busy} onClick={onOk}>{action}</Button>
-      </div>
-    </Modal>
-  );
-}
 
 type ExtQuery = { tenant_id?: string; q?: string; subscribed?: "yes" | "no"; tag?: string };
 

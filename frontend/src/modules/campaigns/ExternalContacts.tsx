@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  CheckCircle2, CopyCheck, Download, FileUp, Layers, Megaphone, Search, Smartphone, Trash2, UploadCloud, UserPlus, Users,
+  BellOff, CheckCircle2, CopyCheck, Download, FileUp, Layers, Megaphone, Search, Smartphone, Trash2, UploadCloud, UserPlus, Users,
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -63,6 +63,9 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
   const [page, setPage] = useState(1);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  // Picked rows: their campaign contact ids (contacts tab actions work on those).
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [ask, setAsk] = useState<{ action: "unsubscribe" | "delete"; ids: string[] } | null>(null);
 
   const summary = useQuery({
     queryKey: [...ckeys.all, "external", "summary", tenant],
@@ -81,10 +84,23 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
     onError: (e) => setNotice({ tone: "error", text: e.message }),
   });
 
+  const act = useMutation({
+    mutationFn: (b: { action: "unsubscribe" | "delete"; ids: string[] }) =>
+      call(api.POST("/api/v1/campaigns/contacts/bulk", { body: { ids: b.ids, action: b.action } })),
+    onSuccess: (d, b) => {
+      setAsk(null); setPicked(new Set()); changed();
+      setNotice({ tone: "success", text: t(b.action === "delete" ? "campaigns.ext.act.deleted" : "campaigns.ext.act.unsubscribed", { count: d.changed }) });
+    },
+    onError: (e) => { setAsk(null); setNotice({ tone: "error", text: e.message }); },
+  });
   const s = summary.data;
   const cats = s?.categories ?? [];
   const l = useExtLabels(cats);
-  const reset = (f: () => void) => { f(); setPage(1); };
+  const reset = (f: () => void) => { f(); setPage(1); setPicked(new Set()); };
+  const items = list.data?.items ?? [];
+  const pickable = items.filter((r) => r.contact_id).map((r) => r.contact_id!);
+  const allPicked = pickable.length > 0 && pickable.every((id) => picked.has(id));
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / SIZE));
   const multi = (accounts.data?.length ?? 0) > 1;
   const own = accounts.data?.find((a) => a.own)?.id ?? "";
@@ -191,10 +207,19 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
               </label>
               <span className="ml-auto text-sm text-slate-500">{t("campaigns.ext.count", { count: list.data?.total ?? 0 })}</span>
             </div>
+            {canEdit && picked.size > 0 && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-brand/5 px-3 py-2 text-sm">
+                <b>{t("campaigns.contacts.picked", { count: picked.size })}</b>
+                <Button variant="secondary" className="!py-1 text-xs" onClick={() => setAsk({ action: "unsubscribe", ids: [...picked] })}><BellOff className="size-3.5" />{t("campaigns.contacts.bulk.unsubscribe")}</Button>
+                <Button variant="secondary" className="!py-1 text-xs text-red-600" onClick={() => setAsk({ action: "delete", ids: [...picked] })}><Trash2 className="size-3.5" />{t("common.delete")}</Button>
+                <button className="ml-auto text-xs text-slate-500 hover:underline" onClick={() => setPicked(new Set())}>{t("campaigns.contacts.clear")}</button>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                   <tr>
+                    {canEdit && <th className="w-8 px-3 py-2"><input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(pickable))} /></th>}
                     <th className="px-3 py-2">{t("campaigns.ext.col.email")}</th>
                     <th className="px-3 py-2">{t("campaigns.ext.col.category")}</th>
                     <th className="px-3 py-2">{t("campaigns.ext.col.last")}</th>
@@ -202,12 +227,16 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
                     <th className="px-3 py-2">ICCID</th>
                     <th className="px-3 py-2">{t("campaigns.ext.col.rows")}</th>
                     {multi && <th className="px-3 py-2">{t("campaigns.account")}</th>}
+                    {canEdit && <th className="px-3 py-2" />}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {(list.data?.items ?? []).map((r) => <Row key={r.id} r={r} cats={cats} multi={multi} />)}
+                  {items.map((r) => (
+                    <Row key={r.id} r={r} cats={cats} multi={multi}
+                      edit={canEdit ? { picked: !!r.contact_id && picked.has(r.contact_id), toggle, ask: (action) => r.contact_id && setAsk({ action, ids: [r.contact_id] }) } : undefined} />
+                  ))}
                   {list.data && !list.data.items.length && (
-                    <tr><td colSpan={multi ? 7 : 6} className="px-3 py-10 text-center text-slate-500">{t("campaigns.ext.noMatch")}</td></tr>
+                    <tr><td colSpan={(multi ? 7 : 6) + (canEdit ? 2 : 0)} className="px-3 py-10 text-center text-slate-500">{t("campaigns.ext.noMatch")}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -250,6 +279,14 @@ export function ExternalContacts({ tenant, canEdit, canPlan }: { tenant: string;
         </section>
       )}
 
+      {ask && (
+        <ConfirmBox
+          title={ask.action === "delete" ? t("common.delete") : t("campaigns.contacts.bulk.unsubscribe")}
+          text={t(ask.action === "delete" ? "campaigns.ext.act.confirmDelete" : "campaigns.contacts.confirmUnsub", { count: ask.ids.length })}
+          action={ask.action === "delete" ? t("common.delete") : t("campaigns.contacts.bulk.unsubscribe")}
+          danger={ask.action === "delete"} busy={act.isPending} onClose={() => setAsk(null)} onOk={() => act.mutate(ask)}
+        />
+      )}
       {importing && (
         <ImportExternal tenant={target} accounts={accounts.data ?? []} cats={cats} hasPeople={(s?.total ?? 0) > 0}
           onClose={() => setImporting(false)}
@@ -271,11 +308,14 @@ function Big({ value, label, onClick, on }: { value: number; label: string; onCl
     : <div className="px-2 py-1 text-right">{body}</div>;
 }
 
-function Row({ r, cats, multi }: { r: ExtRow; cats: Category[]; multi: boolean }) {
+type RowEdit = { picked: boolean; toggle: (id: string) => void; ask: (action: "unsubscribe" | "delete") => void };
+
+function Row({ r, cats, multi, edit }: { r: ExtRow; cats: Category[]; multi: boolean; edit?: RowEdit }) {
   const t = useT();
   const l = useExtLabels(cats);
   return (
-    <tr className="hover:bg-slate-50/60">
+    <tr className="group/row hover:bg-slate-50/60">
+      {edit && <td className="px-3 py-2">{r.contact_id && <input type="checkbox" checked={edit.picked} onChange={() => edit.toggle(r.contact_id!)} />}</td>}
       <td className="px-3 py-2">
         <div className="font-medium text-slate-900">{r.email}</div>
         {r.subscribed != null && <div className="mt-0.5"><EmailPill on={r.subscribed} /></div>}
@@ -301,6 +341,20 @@ function Row({ r, cats, multi }: { r: ExtRow; cats: Category[]; multi: boolean }
         ) : <span className="text-xs text-slate-400">1</span>}
       </td>
       {multi && <td className="px-3 py-2 text-xs text-slate-500">{r.tenant_name}</td>}
+      {edit && (
+        <td className="whitespace-nowrap px-3 py-2 text-right">
+          {r.contact_id && (
+            <span className="inline-flex gap-1">
+              {r.subscribed && (
+                <button title={t("campaigns.contacts.bulk.unsubscribe")} onClick={() => edit.ask("unsubscribe")}
+                  className="rounded-lg p-1.5 text-slate-400 ring-1 ring-slate-200 hover:bg-amber-50 hover:text-amber-700"><BellOff className="size-4" /></button>
+              )}
+              <button title={t("common.delete")} onClick={() => edit.ask("delete")}
+                className="rounded-lg p-1.5 text-slate-400 ring-1 ring-slate-200 hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" /></button>
+            </span>
+          )}
+        </td>
+      )}
     </tr>
   );
 }
@@ -473,5 +527,21 @@ function Choice({ on, onClick, title, text }: { on: boolean; onClick: () => void
       <span className="flex items-center gap-1.5 text-sm font-medium text-slate-900">{on ? <CheckCircle2 className="size-4 text-brand" /> : <span className="size-4 rounded-full ring-1 ring-slate-300" />}{title}</span>
       <span className="mt-1 block text-xs text-slate-500">{text}</span>
     </button>
+  );
+}
+
+/** In-app confirmation (no browser pop-up). */
+export function ConfirmBox({ title, text, action, danger, busy, onOk, onClose }: {
+  title: string; text: string; action: string; danger?: boolean; busy?: boolean; onOk: () => void; onClose: () => void;
+}) {
+  const t = useT();
+  return (
+    <Modal title={title} onClose={onClose}>
+      <p className="text-sm text-slate-700">{text}</p>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant={danger ? "danger" : "primary"} busy={busy} onClick={onOk}>{action}</Button>
+      </div>
+    </Modal>
   );
 }

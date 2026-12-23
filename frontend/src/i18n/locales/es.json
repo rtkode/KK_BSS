@@ -10860,7 +10860,10 @@
       "storeLinksUnset": "Aún sin enlace: añade tus enlaces de tienda una vez en los ajustes de correo de marketing y todos los distintivos los usarán.",
       "storeLinksOpen": "Abrir ajustes de correo",
       "swatches": "Colores de marca y del correo",
-      "swatchGroup": {"email": "En este correo", "tele": "Colores de Tele.com"},
+      "swatchGroup": {
+        "email": "En este correo",
+        "tele": "Colores de Tele.com"
+      },
       "brandColoursHint": "Cambia todo el correo a este color de marca, claro u oscuro, con las fuentes de la marca. Los otros colores de marca que pusiste a propósito se mantienen.",
       "mode_light": "Claro",
       "mode_dark": "Oscuro",
@@ -11590,6 +11593,14 @@
         "d60_120": "61–120 días",
         "d120": "Más de 120 días",
         "any": "Cualquier momento"
+      },
+      "act": {
+        "deleted_one": "{count} contacto eliminado.",
+        "deleted_other": "{count} contactos eliminados.",
+        "unsubscribed_one": "{count} contacto pasado a Sin correos.",
+        "unsubscribed_other": "{count} contactos pasados a Sin correos.",
+        "confirmDelete_one": "¿Eliminar {count} contacto? Se quita de Contactos y de Contactos externos. Si vuelves a cargar el archivo, regresa.",
+        "confirmDelete_other": "¿Eliminar {count} contactos? Se quitan de Contactos y de Contactos externos. Si vuelves a cargar el archivo, regresan."
       }
     },
     "dots": {

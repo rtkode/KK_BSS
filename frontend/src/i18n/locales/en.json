@@ -10580,7 +10580,10 @@
       "storeLinksUnset": "No link yet: add your store links once in Marketing mail settings and every badge uses them.",
       "storeLinksOpen": "Open mail settings",
       "swatches": "Brand and email colours",
-      "swatchGroup": {"email": "In this email", "tele": "Tele.com colours"},
+      "swatchGroup": {
+        "email": "In this email",
+        "tele": "Tele.com colours"
+      },
       "brandColoursHint": "Switches the whole email to this brand colour, light or dark, with the brand fonts. Other brand colours you placed on purpose stay.",
       "mode_light": "Light",
       "mode_dark": "Dark",
@@ -11310,6 +11313,14 @@
         "d60_120": "61–120 days",
         "d120": "Over 120 days",
         "any": "Any time"
+      },
+      "act": {
+        "deleted_one": "{count} contact deleted.",
+        "deleted_other": "{count} contacts deleted.",
+        "unsubscribed_one": "{count} contact set to No emails.",
+        "unsubscribed_other": "{count} contacts set to No emails.",
+        "confirmDelete_one": "Delete {count} contact? It is removed from Contacts and External contacts. Loading the file again brings it back.",
+        "confirmDelete_other": "Delete {count} contacts? They are removed from Contacts and External contacts. Loading the file again brings them back."
       }
     },
     "dots": {
