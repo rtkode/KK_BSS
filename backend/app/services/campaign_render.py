@@ -326,6 +326,8 @@ class Ctx:
     logo_dark_url: str | None = None  # the account's logo for dark themes
     copy_text: str = "Copy code"
     lang: str = "en"
+    # The account's own store links (Marketing > Mail settings), for badges without a link.
+    store_urls: dict[str, str] = field(default_factory=dict)
 
 
 LOGO_THEMES = ("auto", "light", "dark")
@@ -1261,6 +1263,11 @@ def _apps(p: dict[str, Any], ctx: Ctx) -> str:
             f'height:{height}px;border:0">'
         )
         link = _href(ctx, _s(p, f"{key}_url"))
+        if link is None:
+            # The account's own link, not counted as a click link: it may be set or changed
+            # while a campaign is sending, which must not shift the campaign's link numbers.
+            own = safe_url(ctx.store_urls.get(key, ""))
+            link = html.escape(own, quote=True) if own else None
         if link:
             img = f'<a href="{link}" style="text-decoration:none">{img}</a>'
         badges.append(f'<span style="display:inline-block;margin:4px 5px">{img}</span>')
@@ -1368,6 +1375,7 @@ def render(
     lang: str = "en",
     asset_base: str = "",
     copy_text: str = "Copy code",
+    store_urls: dict[str, str] | None = None,
 ) -> Rendered:
     """The page with merge tags left in. With track_links, every link becomes {{__link_N}} and
     the original addresses are returned in order, for fill() to point at the click tracker."""
@@ -1392,6 +1400,7 @@ def render(
         logo_dark_url=logo_dark_url,
         copy_text=copy_text,
         lang=lang,
+        store_urls=store_urls or {},
     )
     rows = "".join(RENDERERS[b.type](b.props, ctx) for b in design.blocks)
     muted = _muted(st.background)

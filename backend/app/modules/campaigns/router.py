@@ -1360,6 +1360,10 @@ class CampaignTemplateOut(TemplateRow):
     tags_used: list[str]
     logo_url: str | None = Field(None, description="The account's logo, for light templates.")
     logo_dark_url: str | None = Field(None, description="The account's logo for dark templates.")
+    store_urls: dict[str, str] = Field(
+        default_factory=dict,
+        description="The account's App Store / Google Play links, for badges without their own.",
+    )
 
 
 class TemplateList(BaseModel):
@@ -1510,6 +1514,7 @@ def _tpl_out(db: Session, ctx: SessionContext, t: CampaignTemplate) -> CampaignT
         tags_used=sorted(cr.used_tags(design, t.subject)),
         logo_url=logos[0],
         logo_dark_url=logos[1],
+        store_urls=svc.store_urls(db, t.tenant_id),
     )
 
 

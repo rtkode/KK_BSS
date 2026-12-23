@@ -435,6 +435,12 @@ def brand_logos(db: Session, tenant_id: uuid.UUID, base: str = "") -> tuple[str 
     return url(b.logo_file), url(b.logo_dark_file)
 
 
+def store_urls(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
+    """The account's App Store and Google Play links, for badges that have none of their own."""
+    b = marketing_mail.brand(db, tenant_id)
+    return {"app_store": b.app_store_url, "play_store": b.play_store_url}
+
+
 def brand_values(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
     """Merge tag values from the marketing brand beyond name and support email."""
     b = marketing_mail.brand(db, tenant_id)
@@ -467,6 +473,7 @@ def preview_html(
         reason_text=tx["reason"].format(sender=name),
         lang=lang,
         asset_base=base,
+        store_urls=store_urls(db, tenant_id),
     )
     sample = {**cr.sample_values(name, support), **brand_values(db, tenant_id)}
     return cr.fill(page.html, {**sample, **(values or {})})
@@ -619,6 +626,7 @@ class Pages:
             reason_text=tx["reason"].format(sender=name),
             lang=lang,
             asset_base=base,
+            store_urls=store_urls(db, c.tenant_id),
         )
 
     def page(self, r: CampaignRecipient, contact: CampaignContact | None) -> tuple[str, str, str]:

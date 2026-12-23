@@ -333,6 +333,9 @@ class MarketingMailSettings(TimestampMixin, Base):
     support_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     address: Mapped[str | None] = mapped_column(String(300), nullable=True)
     website: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # App Store / Google Play badges link here when the block has no link of its own.
+    app_store_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    play_store_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
 
 

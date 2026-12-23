@@ -53,6 +53,8 @@ class Brand:
     support_email: str
     address: str
     website: str
+    app_store_url: str = ""
+    play_store_url: str = ""
 
 
 def own(db: Session, tenant_id: uuid.UUID) -> MarketingMailSettings | None:
@@ -120,4 +122,6 @@ def brand(db: Session, tenant_id: uuid.UUID) -> Brand:
         support_email=mine("support_email") or (b.support_email if b else None) or "",
         address=mine("address") or "",
         website=mine("website") or "",
+        app_store_url=mine("app_store_url") or "",
+        play_store_url=mine("play_store_url") or "",
     )

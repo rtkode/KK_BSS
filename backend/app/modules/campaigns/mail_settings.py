@@ -64,6 +64,8 @@ class InUse(BaseModel):
     support_email: str | None
     address: str | None
     website: str | None
+    app_store_url: str | None
+    play_store_url: str | None
     own: list[str]  # fields taken from marketing's own settings
 
 
@@ -90,6 +92,8 @@ class MarketingMailOut(BaseModel):
     support_email: str | None
     address: str | None
     website: str | None
+    app_store_url: str | None
+    play_store_url: str | None
     main: MainValues
     in_use: InUse
 
@@ -138,6 +142,8 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
             "support_email",
             "address",
             "website",
+            "app_store_url",
+            "play_store_url",
         )
         if has(f)
     ]
@@ -154,6 +160,8 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         support_email=brand.support_email or None,
         address=brand.address or None,
         website=brand.website or None,
+        app_store_url=brand.app_store_url or None,
+        play_store_url=brand.play_store_url or None,
         own=own,
     )
     return MarketingMailOut(
@@ -177,6 +185,8 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         support_email=row.support_email if row else None,
         address=row.address if row else None,
         website=row.website if row else None,
+        app_store_url=row.app_store_url if row else None,
+        play_store_url=row.play_store_url if row else None,
         main=mains,
         in_use=in_use,
     )
@@ -324,6 +334,17 @@ class DetailsForm(BaseModel):
     support_email: EmailStr | None = None
     address: str | None = Field(default=None, max_length=300)
     website: str | None = Field(default=None, max_length=300)
+    app_store_url: str | None = Field(default=None, max_length=500)
+    play_store_url: str | None = Field(default=None, max_length=500)
+
+
+def _store_link(v: str | None, what: str) -> str | None:
+    v = (v or "").strip() or None
+    if v and not v.startswith(("http://", "https://")):
+        v = "https://" + v
+    if v and cr.safe_url(v) is None:
+        raise _bad(f"The {what} link isn't a valid web address.")
+    return v
 
 
 @router.put("/details", response_model=MarketingMailOut)
@@ -333,6 +354,8 @@ def save_details(form: DetailsForm, db: DbDep, meta: MetaDep, ctx: ManageCtx) ->
         website = "https://" + website
     if website and cr.safe_url(website) is None:
         raise _bad("The website isn't a valid web address.")
+    app_store = _store_link(form.app_store_url, "App Store")
+    play_store = _store_link(form.play_store_url, "Google Play")
     row = _row(db, ctx, create=True)
     assert row is not None
 
@@ -345,6 +368,8 @@ def save_details(form: DetailsForm, db: DbDep, meta: MetaDep, ctx: ManageCtx) ->
     row.support_email = clean(form.support_email)
     row.address = clean(form.address)
     row.website = website
+    row.app_store_url = app_store
+    row.play_store_url = play_store
     row.updated_by = ctx.user.id
     db.flush()
     _audit(db, meta, ctx, "marketing_mail.details_saved", **form.model_dump(mode="json"))

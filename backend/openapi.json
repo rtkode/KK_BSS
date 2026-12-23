@@ -43590,6 +43590,14 @@
             ],
             "title": "Logo Dark Url",
             "description": "The account's logo for dark templates."
+          },
+          "store_urls": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Store Urls",
+            "description": "The account's App Store / Google Play links, for badges without their own."
           }
         },
         "type": "object",
@@ -54459,6 +54467,30 @@
               }
             ],
             "title": "Website"
+          },
+          "app_store_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Store Url"
+          },
+          "play_store_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Play Store Url"
           }
         },
         "type": "object",
@@ -59677,6 +59709,28 @@
             ],
             "title": "Website"
           },
+          "app_store_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Store Url"
+          },
+          "play_store_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Play Store Url"
+          },
           "own": {
             "items": {
               "type": "string"
@@ -59697,6 +59751,8 @@
           "support_email",
           "address",
           "website",
+          "app_store_url",
+          "play_store_url",
           "own"
         ],
         "title": "InUse",
@@ -63946,6 +64002,28 @@
             ],
             "title": "Website"
           },
+          "app_store_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Store Url"
+          },
+          "play_store_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Play Store Url"
+          },
           "main": {
             "$ref": "#/components/schemas/MainValues"
           },
@@ -63975,6 +64053,8 @@
           "support_email",
           "address",
           "website",
+          "app_store_url",
+          "play_store_url",
           "main",
           "in_use"
         ],

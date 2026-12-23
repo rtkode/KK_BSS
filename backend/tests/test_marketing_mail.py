@@ -111,3 +111,35 @@ def test_partner_never_uses_the_marketing_brand_above(admin: Session) -> None:
     r = acme.put(f"{MM}/details", json={"brand_name": "Acme Offers"})
     assert r.status_code == 200 and r.json()["in_use"]["brand_name"] == "Acme Offers"
     assert admin.get(MM).json()["in_use"]["brand_name"] == "KK Deals"
+
+
+def test_store_links_are_set_once_in_mail_settings(admin: Session) -> None:
+    """App Store / Google Play badges without their own link use the links saved in Marketing >
+    Mail settings; a badge's own link wins. The saved links aren't click-counted links."""
+    from app.services import campaign_render as cr
+
+    r = admin.put(f"{MM}/details", json={"app_store_url": "apps.apple.com/app/tele"})
+    assert r.status_code == 200, r.text
+    m = r.json()
+    assert m["app_store_url"] == "https://apps.apple.com/app/tele"
+    assert m["play_store_url"] is None and "app_store_url" in m["in_use"]["own"]
+    # The page sends the whole form; a link that isn't a web address is refused.
+    bad = {"app_store_url": "https://apps.apple.com/app/tele", "play_store_url": "https://a b"}
+    assert admin.put(f"{MM}/details", json=bad).status_code in (400, 422)
+
+    design = cr.Design.model_validate(
+        {
+            "blocks": [
+                {"id": "a", "type": "apps", "props": {"play_store_url": "https://own.example/p"}}
+            ]
+        }
+    )
+    urls = {"app_store": "https://apps.apple.com/app/tele", "play_store": "https://saved.example"}
+    page = cr.render(design, subject="Hi", track_links=True, store_urls=urls)
+    assert 'href="https://apps.apple.com/app/tele"' in page.html  # saved link, not tracked
+    assert "saved.example" not in page.html  # the badge's own link wins
+    assert page.links == ["https://own.example/p"]
+
+    tpl = _approved(admin)
+    got = admin.get(f"{API}/templates/{tpl['id']}").json()
+    assert got["store_urls"] == {"app_store": "https://apps.apple.com/app/tele", "play_store": ""}

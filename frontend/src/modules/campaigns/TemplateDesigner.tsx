@@ -174,6 +174,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
   const willReset = canEdit && ["approved", "pending"].includes(status) && dirty;
   return (
     <Swatches.Provider value={swatches}>
+    <StoreLinks.Provider value={tpl.store_urls ?? {}}>
     <div className="-mt-2 space-y-3">
       {/* Top bar */}
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200/80" data-tour="designer-bar">
@@ -263,7 +264,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
         {/* Canvas */}
         <Canvas design={design} device={device} selected={selected} onSelect={setSelected} canEdit={canEdit}
           onDropNew={(type, i) => insert(block(type), i)} onDropPreset={(key, i) => insertMany(brandBlocks(key, design), i)} onMove={move} onRemove={remove} onDup={dup}
-          brandName={tpl.tenant_name} logoUrl={tpl.logo_url ? absolute(tpl.logo_url) : null} logoDarkUrl={tpl.logo_dark_url ? absolute(tpl.logo_dark_url) : null} />
+          brandName={tpl.tenant_name} logoUrl={tpl.logo_url ? absolute(tpl.logo_url) : null} logoDarkUrl={tpl.logo_dark_url ? absolute(tpl.logo_dark_url) : null} storeUrls={tpl.store_urls ?? {}} />
 
         {/* Right: the selected block's settings */}
         <aside className="h-fit rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 lg:sticky lg:top-4" data-tour="designer-inspector">
@@ -301,6 +302,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
       )}
       {modal === "reject" && <RejectModal busy={act.isPending} onClose={() => setModal(null)} onReject={(note) => act.mutate({ kind: "reject", note })} />}
     </div>
+    </StoreLinks.Provider>
     </Swatches.Provider>
   );
 }
@@ -516,10 +518,10 @@ const absolute = (url: string) => (url.startsWith("/") ? `${window.location.orig
 
 /* ── Canvas ── */
 
-function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onDropPreset, onMove, onRemove, onDup, brandName, logoUrl, logoDarkUrl }: {
+function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onDropPreset, onMove, onRemove, onDup, brandName, logoUrl, logoDarkUrl, storeUrls }: {
   design: Design; device: Device; selected: string | null; onSelect: (id: string | null) => void; canEdit: boolean;
   onDropNew: (t: BlockType, index: number) => void; onDropPreset: (key: string, index: number) => void; onMove: (id: string, to: number) => void; onRemove: (id: string) => void; onDup: (id: string) => void;
-  brandName: string; logoUrl: string | null; logoDarkUrl: string | null;
+  brandName: string; logoUrl: string | null; logoDarkUrl: string | null; storeUrls: Record<string, string>;
 }) {
   const t = useT();
   const [drop, setDrop] = useState<Drop>(null);
@@ -569,7 +571,7 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onDrop
                   className={cx("group relative cursor-pointer outline-offset-[-2px] transition", selected === b.id ? "outline outline-2 outline-brand" : "hover:outline hover:outline-2 hover:outline-brand/40", hidden && "opacity-35")}>
                   {b.type === "html" ? <HtmlFrame html={String(b.props.html ?? "")} /> : b.type === "motion" ? <MotionRow b={b} st={st} /> : (
                     <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
-                      <tbody dangerouslySetInnerHTML={{ __html: blockHtml(b, st, { brandName, values, logoUrl, logoDarkUrl }) }} />
+                      <tbody dangerouslySetInnerHTML={{ __html: blockHtml(b, st, { brandName, values, logoUrl, logoDarkUrl, storeUrls }) }} />
                     </table>
                   )}
                   <span className={cx("absolute left-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-medium text-white", selected === b.id ? "block" : "hidden group-hover:block")}>
@@ -730,6 +732,7 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
     case "apps":
       toggle("show_app_store", true); if (p.show_app_store !== false) url("app_store_url");
       toggle("show_play_store", true); if (p.show_play_store !== false) url("play_store_url");
+      fields.push(f("storeHint", <StoreHint p={p} />));
       select("theme", BADGE_THEMES.map((k) => [k, L(`badge_${k}`)]), "auto"); range("height", 40, 28, 64); color("background"); alignF("center"); break;
     case "divider": color("color"); range("thickness", 1, 1, 8); range("width", 100, 10, 100, "%"); select("style", [["solid", L("style_solid")], ["dashed", L("style_dashed")], ["dotted", L("style_dotted")]], "solid"); break;
     case "spacer": range("height", 24, 4, 160); break;
@@ -830,6 +833,8 @@ function UrlF({ label, value, onChange }: { label: string; value: string; onChan
 /** Colour groups offered under every colour picker: the email's own colours, then the brand's. */
 type SwatchGroup = { key: string; colours: string[] };
 const Swatches = createContext<SwatchGroup[]>([]);
+/** The account's App Store / Google Play links from Marketing > Mail settings. */
+const StoreLinks = createContext<Record<string, string>>({});
 const HEX6 = /^#[0-9A-Fa-f]{6}$/;
 
 function swatchGroups(design: Design): SwatchGroup[] {
@@ -840,6 +845,21 @@ function swatchGroups(design: Design): SwatchGroup[] {
   const walk = (v: unknown) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") Object.values(v).forEach(walk); else add(v); };
   design.blocks.forEach((b) => walk(b.props));
   return [{ key: "email", colours: [...seen].slice(0, 16) }, { key: "tele", colours: TELE_SWATCHES }];
+}
+
+/** Under the store badges: which links come from Marketing > Mail settings when left empty. */
+function StoreHint({ p }: { p: Record<string, unknown> }) {
+  const t = useT();
+  const urls = useContext(StoreLinks);
+  const missing = (["app_store", "play_store"] as const).filter((k) => p[`show_${k}`] !== false && !safeUrl(String(p[`${k}_url`] ?? "")));
+  if (!missing.length) return null;
+  const unset = missing.filter((k) => !urls[k]);
+  return (
+    <p className={cx("rounded-lg px-2.5 py-2 text-xs", unset.length ? "bg-amber-50 text-amber-800" : "bg-slate-50 text-slate-600")}>
+      {t(unset.length ? "campaigns.designer.storeLinksUnset" : "campaigns.designer.storeLinksFromSettings")}{" "}
+      <Link to="/campaigns/mail-settings" className="font-medium underline">{t("campaigns.designer.storeLinksOpen")}</Link>
+    </p>
+  );
 }
 
 export function ColorF({ label, value, onChange, clearable }: { label: string; value: string; onChange: (v: string) => void; clearable?: boolean }) {

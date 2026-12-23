@@ -13622,6 +13622,13 @@ export interface components {
              * @description The account's logo for dark templates.
              */
             logo_dark_url?: string | null;
+            /**
+             * Store Urls
+             * @description The account's App Store / Google Play links, for badges without their own.
+             */
+            store_urls?: {
+                [key: string]: string;
+            };
         };
         /** CampaignTestIn */
         CampaignTestIn: {
@@ -16994,6 +17001,10 @@ export interface components {
             address?: string | null;
             /** Website */
             website?: string | null;
+            /** App Store Url */
+            app_store_url?: string | null;
+            /** Play Store Url */
+            play_store_url?: string | null;
         };
         /** DeviceCodeSent */
         DeviceCodeSent: {
@@ -18688,6 +18699,10 @@ export interface components {
             address: string | null;
             /** Website */
             website: string | null;
+            /** App Store Url */
+            app_store_url: string | null;
+            /** Play Store Url */
+            play_store_url: string | null;
             /** Own */
             own: string[];
         };
@@ -20063,6 +20078,10 @@ export interface components {
             address: string | null;
             /** Website */
             website: string | null;
+            /** App Store Url */
+            app_store_url: string | null;
+            /** Play Store Url */
+            play_store_url: string | null;
             main: components["schemas"]["MainValues"];
             in_use: components["schemas"]["InUse"];
         };

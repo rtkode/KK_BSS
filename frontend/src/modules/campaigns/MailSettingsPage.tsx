@@ -112,10 +112,11 @@ function InUse({ m }: { m: MM }) {
 
 // ------------------------------------------------------------------ sender and brand
 
-type DForm = { brand_name: string; from_name: string; reply_to: string; support_email: string; address: string; website: string };
+type DForm = { brand_name: string; from_name: string; reply_to: string; support_email: string; address: string; website: string; app_store_url: string; play_store_url: string };
 const toDForm = (m: MM): DForm => ({
   brand_name: m.brand_name ?? "", from_name: m.from_name ?? "", reply_to: m.reply_to ?? "",
   support_email: m.support_email ?? "", address: m.address ?? "", website: m.website ?? "",
+  app_store_url: m.app_store_url ?? "", play_store_url: m.play_store_url ?? "",
 });
 
 function BrandTab({ m, canEdit }: { m: MM; canEdit: boolean }) {
@@ -147,6 +148,8 @@ function BrandTab({ m, canEdit }: { m: MM; canEdit: boolean }) {
               <Field label={t("mail.replyTo")} type="email" value={f.reply_to} onChange={input("reply_to")} placeholder={main.reply_to ?? "offers@yourcompany.com"} hint={t("campaigns.mm.replyToHint")} />
               <Field label={t("campaigns.mm.supportEmail")} type="email" value={f.support_email} onChange={input("support_email")} placeholder={main.support_email ?? "help@yourcompany.com"} hint={t("campaigns.mm.tagHint", { tag: "{{support_email}}" })} />
               <Field label={t("campaigns.mm.website")} maxLength={300} value={f.website} onChange={input("website")} placeholder="https://yourcompany.com" hint={t("campaigns.mm.tagHint", { tag: "{{website}}" })} />
+              <Field label={t("campaigns.mm.appStore")} maxLength={500} value={f.app_store_url} onChange={input("app_store_url")} placeholder="https://apps.apple.com/app/..." hint={t("campaigns.mm.storeHint")} />
+              <Field label={t("campaigns.mm.playStore")} maxLength={500} value={f.play_store_url} onChange={input("play_store_url")} placeholder="https://play.google.com/store/apps/details?id=..." hint={t("campaigns.mm.storeHint")} />
             </div>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-slate-700">{t("campaigns.mm.address")}</span>

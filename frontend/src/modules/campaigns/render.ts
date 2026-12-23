@@ -172,7 +172,7 @@ function lum(c: string) {
 const muted = (bg: string) => (lum(bg) > 140 ? "#64748B" : "#CBD5E1");
 export const onColor = (bg: string) => (lum(bg) > 160 ? "#0F172A" : "#FFFFFF");
 
-type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; logoDarkUrl: string | null; assetBase: string };
+type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; logoDarkUrl: string | null; assetBase: string; storeUrls: Record<string, string> };
 
 export const LOGO_THEMES = ["auto", "light", "dark"] as const;
 
@@ -555,7 +555,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const badges = STORE_BADGES.filter(([key]) => p[`show_${key}`] !== false).map(([key, file, w, alt]) => {
       const width = Math.round((w * height) / 40);
       let img = `<img src="${base}/api/v1/c/b/stores/${file}-${theme}.png" width="${width}" height="${height}" alt="${alt}" style="display:inline-block;width:${width}px;height:${height}px;border:0">`;
-      const h = href(str(p, `${key}_url`));
+      const h = href(str(p, `${key}_url`)) ?? href(ctx.storeUrls[key] ?? "");
       if (h) img = `<a href="${h}" style="text-decoration:none">${img}</a>`;
       return `<span style="display:inline-block;margin:4px 5px">${img}</span>`;
     });
@@ -603,14 +603,15 @@ function placeholder(kind: string) {
   return `<div style="height:110px;border:2px dashed #CBD5E1;border-radius:12px;background:#F8FAFC;display:flex;align-items:center;justify-content:center;font-size:28px;color:#94A3B8">${label}</div>`;
 }
 
-export type RenderOpts = { brandName?: string; logoUrl?: string | null; logoDarkUrl?: string | null; values?: Record<string, string>; assetBase?: string; still?: boolean };
+/** storeUrls: the account's App Store / Google Play links (Marketing > Mail settings), for badges without their own. */
+export type RenderOpts = { brandName?: string; logoUrl?: string | null; logoDarkUrl?: string | null; values?: Record<string, string>; assetBase?: string; still?: boolean; storeUrls?: Record<string, string> };
 
 const SYSTEM_FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 function ctxFor(st: DesignSettings, o: RenderOpts): Ctx {
   const font = fontStack(st.font) ?? SYSTEM_FONT;
   const assetBase = o.assetBase ?? (typeof window !== "undefined" ? window.location.origin : "");
-  return { st, font, headingFont: fontStack(st.heading_font ?? st.font) ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, logoDarkUrl: o.logoDarkUrl ?? null, assetBase };
+  return { st, font, headingFont: fontStack(st.heading_font ?? st.font) ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, logoDarkUrl: o.logoDarkUrl ?? null, assetBase, storeUrls: o.storeUrls ?? {} };
 }
 
 /** One block as table rows (for the designer canvas). */
