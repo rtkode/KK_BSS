@@ -111,3 +111,49 @@ def test_big_numbers_and_tags():
     assert page.html.count("border-radius:999px;background:#000000") == 4
     assert "color:#FFFFFF" in page.html and "&lt;b&gt;" in page.html
     assert "200+ destinations" in page.text and "France · Italy · Japan · <b>" in page.text
+
+
+def test_colour_box_and_card_options() -> None:
+    from app.services import campaign_render as cr
+
+    d = cr.Design.model_validate(
+        {
+            "blocks": [
+                {
+                    "id": "a",
+                    "type": "text",
+                    "props": {
+                        "text": "Hi",
+                        "box_color": "#000000",
+                        "box_round": "top",
+                        "box_padding": 40,
+                    },
+                },
+                {
+                    "id": "b",
+                    "type": "columns",
+                    "props": {
+                        "text_color": "#C4C4BC",
+                        "button_color": "#FFFFFF",
+                        "image_pad": 16,
+                        "valign": "middle",
+                        "items": [
+                            {
+                                "asset": "tele/wrapup-ready.png",
+                                "text": "Go",
+                                "button_label": "Plans",
+                                "button_url": "https://x.example",
+                            }
+                        ],
+                    },
+                },
+            ]
+        }
+    )
+    html = cr.render(d, subject="x", asset_base="https://app.example.com").html
+    assert 'class="kk-box" style="background:#000000;border-radius:28px 28px 0 0' in html
+    assert "padding:6px 40px 6px 40px" in html
+    assert "https://app.example.com/api/v1/c/b/tele/wrapup-ready.png" in html
+    assert 'valign="middle"' in html and "color:#C4C4BC" in html
+    for f in ("wrapup-2026.gif", "wrapup-title.png", "wrapup-suitcase.gif", "wrapup-stat-sims.gif"):
+        assert (cr.BRAND_ASSET_DIR / "tele" / f).is_file()

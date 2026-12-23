@@ -436,10 +436,30 @@ def _wrap(
         hide_style = "display:none;max-height:0;overflow:hidden;mso-hide:all;"
     cls = f' class="{" ".join(classes)}"' if classes else ""
     bg_style = f"background:{bg};" if bg else ""
+    box = _c(props, "box_color", None)
+    if box:
+        # A rounded colour box around the block; blocks in a row with the same box (rounded at the
+        # top of the first, the bottom of the last) read as one panel.
+        r = _n(props, "box_radius", 28, 0, 48)
+        round_ = props.get("box_round") if props.get("box_round") in BOX_ROUNDS else "all"
+        corners = {"all": f"{r}px", "top": f"{r}px {r}px 0 0", "bottom": f"0 0 {r}px {r}px"}.get(
+            round_, "0"
+        )
+        inset = _n(props, "box_inset", side, 0, 60)
+        inside = _n(props, "box_padding", 24, 0, 120)
+        return (
+            f'<tr{cls}><td class="kk-pad" style="{hide_style}{bg_style}padding:0 {inset}px">'
+            f'<div class="kk-box" style="background:{box};border-radius:{corners};overflow:hidden;'
+            f'padding:{top}px {inside}px {bottom}px {inside}px">{inner}</div></td></tr>'
+        )
     return (
         f'<tr{cls}><td class="kk-pad" style="{hide_style}{bg_style}padding:{top}px {side}px '
         f'{bottom}px {side}px">{inner}</td></tr>'
     )
+
+
+# Which corners of a block's colour box are round: one box alone, or the top/middle/bottom of a panel.
+BOX_ROUNDS = ("all", "top", "none", "bottom")
 
 
 # ---------------------------------------------------------------- blocks
@@ -699,19 +719,36 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
     radius = _n(p, "radius", 12, 0, 40)
     border = _c(p, "card_border", None)
     btn_radius = _n(p, "button_radius", 8, 0, 999)
+    # Own colours for words and buttons (cards on a dark box), text size, room around the picture.
+    title_c = _c(p, "title_color", None) or ctx.st.heading_color
+    text_c = _c(p, "text_color", None) or ctx.st.text_color
+    btn_c = _c(p, "button_color", None) or ctx.st.button_color
+    btn_ink = _c(p, "button_text_color", None) or (
+        _on(btn_c) if _c(p, "button_color", None) else ctx.st.button_text_color
+    )
+    text_size = _n(p, "text_size", 14, 11, 22)
+    img_pad = _n(p, "image_pad", 0, 0, 40)
+    valign = p.get("valign") if p.get("valign") in ("top", "middle", "bottom") else "top"
     cells = []
     for it in items:
         parts = []
-        src = safe_url(_s(it, "image_url"))
+        item_bg = _c(it, "background", None) or card_bg
+        src = safe_url(_s(it, "image_url") or asset_url(it, ctx))
         if src and not src.startswith("{{"):
-            parts.append(
+            r = 0 if img_pad else radius
+            low = 0 if item_bg or border else r
+            alt = _s(it, "alt", "", 200) or _s(it, "title", "", 120)
+            img = (
                 f'<img src="{html.escape(src, quote=True)}" width="100%" alt="'
-                f'{html.escape(_s(it, "title", "", 120), quote=True)}" style="display:block;'
-                f"width:100%;height:auto;border:0;border-radius:{radius}px {radius}px"
-                f' {0 if card_bg else radius}px {0 if card_bg else radius}px">'
+                f'{html.escape(alt, quote=True)}" style="display:block;'
+                f'width:100%;height:auto;border:0;border-radius:{r}px {r}px {low}px {low}px">'
+            )
+            parts.append(
+                f'<div style="padding:{img_pad}px {img_pad}px 0 {img_pad}px">{img}</div>'
+                if img_pad
+                else img
             )
         inner = ""
-        item_bg = _c(it, "background", None) or card_bg
         badge_bg = _c(it, "badge_color", None) or ctx.st.button_color
         badge_ink = _on(badge_bg) if it.get("badge_color") else ctx.st.button_text_color
         if it.get("badge"):
@@ -725,8 +762,8 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
         if it.get("title"):
             inner += (
                 f'<div style="font-family:{ctx.heading_font};font-size:17px;font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;'
-                f'color:{ctx.st.heading_color};margin:0 0 6px 0">'
-                f"{inline(_s(it, 'title', '', 120), ctx)}</div>"
+                f'color:{title_c};margin:0 0 6px 0">'
+                f"{inline(_s(it, 'title', '', 120), ctx, title_c)}</div>"
             )
         if it.get("price"):
             inner += (
@@ -743,28 +780,34 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
             )
         if it.get("text"):
             inner += (
-                f'<div style="font-family:{ctx.font};font-size:14px;line-height:1.5;'
-                f'color:{ctx.st.text_color};margin:0 0 12px 0">{inline(_s(it, "text", "", 600), ctx)}</div>'
+                f'<div style="font-family:{ctx.font};font-size:{text_size}px;line-height:1.5;'
+                f'color:{text_c};margin:0 0 12px 0">{inline(_s(it, "text", "", 600), ctx, text_c)}</div>'
             )
         if it.get("button_label") and it.get("button_url"):
             inner += _button(
                 ctx,
                 _s(it, "button_label", "", 40),
                 _s(it, "button_url"),
-                color=ctx.st.button_color,
-                text=ctx.st.button_text_color,
+                color=btn_c,
+                text=btn_ink,
                 radius=btn_radius,
                 align="left",
                 size="sm",
             )
         if inner:
-            pad = "14px 14px 16px 14px" if item_bg or border else "12px 0 0 0"
+            side = img_pad or 14
+            pad = (
+                f"{4 if img_pad else 14}px {side}px {side if img_pad else 16}px {side}px"
+                if item_bg or border
+                else "12px 0 0 0"
+            )
             parts.append(f'<div style="padding:{pad}">{inner}</div>')
         bg = f"background:{item_bg};border-radius:{radius}px;" if item_bg else ""
         if border:
             bg += f"border:1px solid {border};border-radius:{radius}px;"
         cells.append(
-            f'<td class="kk-col" width="{width}%" valign="top" style="padding:0 {gap // 2}px">'
+            f'<td class="kk-col" width="{width}%" valign="{valign}" '
+            f'style="padding:0 {gap // 2}px;vertical-align:{valign}">'
             f'<div style="{bg}overflow:hidden">{"".join(parts)}</div></td>'
         )
     table = (
@@ -1446,7 +1489,8 @@ a{{color:{st.link_color}}}
 {ANIM_CSS}
 @media only screen and (max-width:{st.content_width + 20}px){{
  .kk-wrap{{width:100%!important}} .kk-col{{display:block!important;width:100%!important;padding:0 0 16px 0!important}}
- .kk-pad{{padding-left:18px!important;padding-right:18px!important}} .kk-hide-m{{display:none!important}}
+ .kk-pad{{padding-left:18px!important;padding-right:18px!important}}
+ .kk-box{{padding-left:16px!important;padding-right:16px!important}} .kk-hide-m{{display:none!important}}
  .kk-code{{letter-spacing:1px!important}}
  .kk-hide-d,.kk-hide-d td{{display:table-cell!important;max-height:none!important;overflow:visible!important}}
 }}

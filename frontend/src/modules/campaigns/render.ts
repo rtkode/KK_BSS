@@ -295,8 +295,20 @@ function wrap(inner: string, p: Props, ctx: Ctx, pad: [number, number] = [12, 12
   const top = num(p, "padding_top", pad[0], 0, 120);
   const bottom = num(p, "padding_bottom", pad[1], 0, 120);
   const s = side ?? ctx.st.padding;
+  const box = col(p, "box_color");
+  if (box) {
+    // A rounded colour box around the block; blocks in a row with the same box (rounded at the top
+    // of the first, the bottom of the last) read as one panel (campaign_render._wrap).
+    const r = num(p, "box_radius", 28, 0, 48), round = BOX_ROUNDS.includes(p.box_round) ? p.box_round : "all";
+    const corners = round === "all" ? `${r}px` : round === "top" ? `${r}px ${r}px 0 0` : round === "bottom" ? `0 0 ${r}px ${r}px` : "0";
+    const inset = num(p, "box_inset", s, 0, 60), inside = num(p, "box_padding", 24, 0, 120);
+    return `<tr><td class="kk-pad" style="${bg ? `background:${bg};` : ""}padding:0 ${inset}px"><div class="kk-box" style="background:${box};border-radius:${corners};overflow:hidden;padding:${top}px ${inside}px ${bottom}px ${inside}px">${inner}</div></td></tr>`;
+  }
   return `<tr><td class="kk-pad" style="${bg ? `background:${bg};` : ""}padding:${top}px ${s}px ${bottom}px ${s}px">${inner}</td></tr>`;
 }
+
+/** Which corners of a block's colour box are round (one box alone, or the top/middle/bottom of a panel). */
+export const BOX_ROUNDS = ["all", "top", "none", "bottom"];
 
 const ASSET_NAME = /^[a-z0-9-]+\/[a-z0-9_-]+\.(png|gif|jpg)$/;
 
@@ -408,22 +420,32 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const border = col(p, "card_border");
     const btnRadius = num(p, "button_radius", 8, 0, 999);
     const m = muted(ctx.st.content_background);
+    // Own colours for words and buttons (cards on a dark box), the text size, and room around the picture.
+    const titleC = col(p, "title_color") ?? ctx.st.heading_color, textC = col(p, "text_color") ?? ctx.st.text_color;
+    const btnC = col(p, "button_color") ?? ctx.st.button_color, btnInk = col(p, "button_text_color") ?? (col(p, "button_color") ? onColor(btnC) : ctx.st.button_text_color);
+    const textSize = num(p, "text_size", 14, 11, 22), imgPad = num(p, "image_pad", 0, 0, 40);
+    const valign = ["top", "middle", "bottom"].includes(p.valign) ? p.valign : "top";
     const cells = items.map((it) => {
       const parts: string[] = [];
-      const src = safeUrl(str(it, "image_url"));
-      if (src && !src.startsWith("{{")) parts.push(`<img src="${esc(src)}" width="100%" alt="${esc(str(it, "title", "", 120))}" style="display:block;width:100%;height:auto;border:0;border-radius:${radius}px ${radius}px ${cardBg ? 0 : radius}px ${cardBg ? 0 : radius}px">`);
-      let inner = "";
+      const src = safeUrl(str(it, "image_url") || assetUrl(it, ctx));
       const itemBg = col(it, "background") ?? cardBg;
+      if (src && !src.startsWith("{{")) {
+        const r = imgPad ? 0 : radius, low = itemBg || border ? 0 : r;
+        const img = `<img src="${esc(src)}" width="100%" alt="${esc(str(it, "alt", "", 200) || str(it, "title", "", 120))}" style="display:block;width:100%;height:auto;border:0;border-radius:${r}px ${r}px ${low}px ${low}px">`;
+        parts.push(imgPad ? `<div style="padding:${imgPad}px ${imgPad}px 0 ${imgPad}px">${img}</div>` : img);
+      }
+      let inner = "";
       const badgeBg = col(it, "badge_color") ?? ctx.st.button_color;
       const badgeInk = col(it, "badge_color") ? onColor(badgeBg) : ctx.st.button_text_color;
       if (it.badge) inner += `<div style="display:inline-block;font-family:${ctx.font};font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:${radius ? 99 : 2}px;background:${badgeBg};color:${badgeInk};margin-bottom:8px">${esc(str(it, "badge", "", 30))}</div>`;
-      if (it.title) inner += `<div style="font-family:${ctx.headingFont};font-size:17px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${ctx.st.heading_color};margin:0 0 6px 0">${inline(str(it, "title", "", 120), ctx)}</div>`;
+      if (it.title) inner += `<div style="font-family:${ctx.headingFont};font-size:17px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${titleC};margin:0 0 6px 0">${inline(str(it, "title", "", 120), ctx, titleC)}</div>`;
       if (it.price) inner += `<div style="font-family:${ctx.font};font-size:20px;font-weight:800;color:${ctx.st.button_color};margin:0 0 6px 0">${esc(str(it, "price", "", 40))}${it.old_price ? ` <span style="font-size:13px;color:${m};text-decoration:line-through;font-weight:400">${esc(str(it, "old_price", "", 40))}</span>` : ""}</div>`;
-      if (it.text) inner += `<div style="font-family:${ctx.font};font-size:14px;line-height:1.5;color:${ctx.st.text_color};margin:0 0 12px 0">${inline(str(it, "text", "", 600), ctx)}</div>`;
-      if (it.button_label && it.button_url) inner += button(ctx, str(it, "button_label", "", 40), str(it, "button_url"), { color: ctx.st.button_color, text: ctx.st.button_text_color, radius: btnRadius, align: "left", size: "sm" });
-      if (inner) parts.push(`<div style="padding:${itemBg || border ? "14px 14px 16px 14px" : "12px 0 0 0"}">${inner}</div>`);
+      if (it.text) inner += `<div style="font-family:${ctx.font};font-size:${textSize}px;line-height:1.5;color:${textC};margin:0 0 12px 0">${inline(str(it, "text", "", 600), ctx, textC)}</div>`;
+      if (it.button_label && it.button_url) inner += button(ctx, str(it, "button_label", "", 40), str(it, "button_url"), { color: btnC, text: btnInk, radius: btnRadius, align: "left", size: "sm" });
+      const side = imgPad || 14;
+      if (inner) parts.push(`<div style="padding:${itemBg || border ? `${imgPad ? 4 : 14}px ${side}px ${imgPad ? side : 16}px ${side}px` : "12px 0 0 0"}">${inner}</div>`);
       const bg = (itemBg ? `background:${itemBg};border-radius:${radius}px;` : "") + (border ? `border:1px solid ${border};border-radius:${radius}px;` : "");
-      return `<td class="kk-col" width="${width}%" valign="top" style="padding:0 7px"><div style="${bg}overflow:hidden">${parts.join("")}</div></td>`;
+      return `<td class="kk-col" width="${width}%" valign="${valign}" style="padding:0 7px;vertical-align:${valign}"><div style="${bg}overflow:hidden">${parts.join("")}</div></td>`;
     });
     return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -7px;width:calc(100% + 14px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [10, 10]);
   },
