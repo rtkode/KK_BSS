@@ -435,6 +435,20 @@ def brand_logos(db: Session, tenant_id: uuid.UUID, base: str = "") -> tuple[str 
     return url(b.logo_file), url(b.logo_dark_file)
 
 
+def footer_texts(
+    db: Session, tenant_id: uuid.UUID, tx: dict[str, str], name: str
+) -> dict[str, str]:
+    """The footer words of campaign emails: the account's own (Marketing > Mail settings), else
+    the default in its language. The links themselves are always there."""
+    b = marketing_mail.brand(db, tenant_id)
+    reason = b.footer_reason or tx["reason"]
+    return {
+        "reason_text": reason.replace("{sender}", name),
+        "view_text": b.view_text or tx["view"],
+        "unsubscribe_text": b.unsubscribe_text or tx["unsubscribe"],
+    }
+
+
 def store_urls(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
     """The account's App Store and Google Play links, for badges that have none of their own."""
     b = marketing_mail.brand(db, tenant_id)
@@ -467,10 +481,8 @@ def preview_html(
         brand_name=name,
         logo_url=logo,
         logo_dark_url=logo_dark,
-        unsubscribe_text=tx["unsubscribe"],
-        view_text=tx["view"],
         copy_text=tx["copy"],
-        reason_text=tx["reason"].format(sender=name),
+        **footer_texts(db, tenant_id, tx, name),
         lang=lang,
         asset_base=base,
         store_urls=store_urls(db, tenant_id),
@@ -620,10 +632,8 @@ class Pages:
             logo_dark_url=logo_dark,
             track_links=c.track_clicks and tracking,
             open_pixel=c.track_opens and tracking,
-            unsubscribe_text=tx["unsubscribe"],
-            view_text=tx["view"],
             copy_text=tx["copy"],
-            reason_text=tx["reason"].format(sender=name),
+            **footer_texts(db, c.tenant_id, tx, name),
             lang=lang,
             asset_base=base,
             store_urls=store_urls(db, c.tenant_id),

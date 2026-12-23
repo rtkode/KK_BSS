@@ -17005,6 +17005,12 @@ export interface components {
             app_store_url?: string | null;
             /** Play Store Url */
             play_store_url?: string | null;
+            /** Footer Reason */
+            footer_reason?: string | null;
+            /** View Text */
+            view_text?: string | null;
+            /** Unsubscribe Text */
+            unsubscribe_text?: string | null;
         };
         /** DeviceCodeSent */
         DeviceCodeSent: {
@@ -18703,6 +18709,21 @@ export interface components {
             app_store_url: string | null;
             /** Play Store Url */
             play_store_url: string | null;
+            /**
+             * Reason Text
+             * @default
+             */
+            reason_text: string;
+            /**
+             * View Text
+             * @default
+             */
+            view_text: string;
+            /**
+             * Unsubscribe Text
+             * @default
+             */
+            unsubscribe_text: string;
             /** Own */
             own: string[];
         };
@@ -19983,6 +20004,21 @@ export interface components {
             logo_dark_url: string | null;
             /** Support Email */
             support_email: string | null;
+            /**
+             * Footer Reason
+             * @default
+             */
+            footer_reason: string;
+            /**
+             * View Text
+             * @default
+             */
+            view_text: string;
+            /**
+             * Unsubscribe Text
+             * @default
+             */
+            unsubscribe_text: string;
         };
         /** MakeIn */
         MakeIn: {
@@ -20082,6 +20118,12 @@ export interface components {
             app_store_url: string | null;
             /** Play Store Url */
             play_store_url: string | null;
+            /** Footer Reason */
+            footer_reason?: string | null;
+            /** View Text */
+            view_text?: string | null;
+            /** Unsubscribe Text */
+            unsubscribe_text?: string | null;
             main: components["schemas"]["MainValues"];
             in_use: components["schemas"]["InUse"];
         };

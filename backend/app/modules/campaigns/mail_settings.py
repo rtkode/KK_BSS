@@ -49,6 +49,10 @@ class MainValues(BaseModel):
     logo_url: str | None
     logo_dark_url: str | None
     support_email: str | None
+    # The default footer words, in the account's language
+    footer_reason: str = ""
+    view_text: str = ""
+    unsubscribe_text: str = ""
 
 
 class InUse(BaseModel):
@@ -66,6 +70,9 @@ class InUse(BaseModel):
     website: str | None
     app_store_url: str | None
     play_store_url: str | None
+    reason_text: str = ""  # the footer words in use, brand name filled in
+    view_text: str = ""
+    unsubscribe_text: str = ""
     own: list[str]  # fields taken from marketing's own settings
 
 
@@ -94,6 +101,9 @@ class MarketingMailOut(BaseModel):
     website: str | None
     app_store_url: str | None
     play_store_url: str | None
+    footer_reason: str | None = None
+    view_text: str | None = None
+    unsubscribe_text: str | None = None
     main: MainValues
     in_use: InUse
 
@@ -125,6 +135,12 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         logo_dark_url=media_url(b.logo_dark_file if b else None),
         support_email=b.support_email if b else None,
     )
+    tx = svc.texts(svc.account_language(db, tid))
+    mains.footer_reason, mains.view_text, mains.unsubscribe_text = (
+        tx["reason"],
+        tx["view"],
+        tx["unsubscribe"],
+    )
     sender = marketing_mail.sender(db, tid)
     brand = marketing_mail.brand(db, tid)
 
@@ -144,6 +160,9 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
             "website",
             "app_store_url",
             "play_store_url",
+            "footer_reason",
+            "view_text",
+            "unsubscribe_text",
         )
         if has(f)
     ]
@@ -162,6 +181,7 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         website=brand.website or None,
         app_store_url=brand.app_store_url or None,
         play_store_url=brand.play_store_url or None,
+        **svc.footer_texts(db, tid, tx, brand.name),
         own=own,
     )
     return MarketingMailOut(
@@ -187,6 +207,9 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         website=row.website if row else None,
         app_store_url=row.app_store_url if row else None,
         play_store_url=row.play_store_url if row else None,
+        footer_reason=row.footer_reason if row else None,
+        view_text=row.view_text if row else None,
+        unsubscribe_text=row.unsubscribe_text if row else None,
         main=mains,
         in_use=in_use,
     )
@@ -336,6 +359,9 @@ class DetailsForm(BaseModel):
     website: str | None = Field(default=None, max_length=300)
     app_store_url: str | None = Field(default=None, max_length=500)
     play_store_url: str | None = Field(default=None, max_length=500)
+    footer_reason: str | None = Field(default=None, max_length=300)
+    view_text: str | None = Field(default=None, max_length=60)
+    unsubscribe_text: str | None = Field(default=None, max_length=60)
 
 
 def _store_link(v: str | None, what: str) -> str | None:
@@ -370,6 +396,9 @@ def save_details(form: DetailsForm, db: DbDep, meta: MetaDep, ctx: ManageCtx) ->
     row.website = website
     row.app_store_url = app_store
     row.play_store_url = play_store
+    row.footer_reason = clean(form.footer_reason)
+    row.view_text = clean(form.view_text)
+    row.unsubscribe_text = clean(form.unsubscribe_text)
     row.updated_by = ctx.user.id
     db.flush()
     _audit(db, meta, ctx, "marketing_mail.details_saved", **form.model_dump(mode="json"))

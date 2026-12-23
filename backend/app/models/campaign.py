@@ -336,6 +336,11 @@ class MarketingMailSettings(TimestampMixin, Base):
     # App Store / Google Play badges link here when the block has no link of its own.
     app_store_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     play_store_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Footer words of campaign emails (empty: the default in the account's language). The
+    # view-in-browser and unsubscribe links always stay; only their words change.
+    footer_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    view_text: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    unsubscribe_text: Mapped[str | None] = mapped_column(String(60), nullable=True)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
 
 

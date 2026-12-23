@@ -143,3 +143,31 @@ def test_store_links_are_set_once_in_mail_settings(admin: Session) -> None:
     tpl = _approved(admin)
     got = admin.get(f"{API}/templates/{tpl['id']}").json()
     assert got["store_urls"] == {"app_store": "https://apps.apple.com/app/tele", "play_store": ""}
+
+
+def test_footer_words_are_set_in_mail_settings(admin: Session, smtp: tuple[int, Inbox]) -> None:  # noqa: F811
+    """The footer's words come from Marketing > Mail settings; the links always stay."""
+    port, inbox = smtp
+    setup_platform_mail(admin, port)
+    m = admin.get(MM).json()
+    assert "{sender}" in m["main"]["footer_reason"] and m["main"]["unsubscribe_text"]
+    r = admin.put(
+        f"{MM}/details",
+        json={
+            "brand_name": "Tele.com",
+            "footer_reason": "You get this because you travel with {sender}.",
+            "view_text": "Open online",
+            "unsubscribe_text": "Stop these emails",
+        },
+    )
+    assert r.status_code == 200, r.text
+    use = r.json()["in_use"]
+    assert use["reason_text"] == "You get this because you travel with Tele.com."
+    assert use["unsubscribe_text"] == "Stop these emails"
+
+    _customer(admin, admin.get("/api/v1/auth/me").json()["tenant_id"], "ana@example.com", True)
+    _send(admin, admin, _approved(admin), "Footer words")
+    body = html_part(inbox.to("ana@example.com")[-1])
+    assert "You get this because you travel with Tele.com." in body
+    assert "Open online</a>" in body and "Stop these emails</a>" in body
+    assert "/api/v1/c/u/" in body  # the unsubscribe link stays

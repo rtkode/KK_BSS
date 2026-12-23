@@ -54491,6 +54491,42 @@
               }
             ],
             "title": "Play Store Url"
+          },
+          "footer_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footer Reason"
+          },
+          "view_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Text"
+          },
+          "unsubscribe_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsubscribe Text"
           }
         },
         "type": "object",
@@ -59731,6 +59767,21 @@
             ],
             "title": "Play Store Url"
           },
+          "reason_text": {
+            "type": "string",
+            "title": "Reason Text",
+            "default": ""
+          },
+          "view_text": {
+            "type": "string",
+            "title": "View Text",
+            "default": ""
+          },
+          "unsubscribe_text": {
+            "type": "string",
+            "title": "Unsubscribe Text",
+            "default": ""
+          },
           "own": {
             "items": {
               "type": "string"
@@ -63605,6 +63656,21 @@
               }
             ],
             "title": "Support Email"
+          },
+          "footer_reason": {
+            "type": "string",
+            "title": "Footer Reason",
+            "default": ""
+          },
+          "view_text": {
+            "type": "string",
+            "title": "View Text",
+            "default": ""
+          },
+          "unsubscribe_text": {
+            "type": "string",
+            "title": "Unsubscribe Text",
+            "default": ""
           }
         },
         "type": "object",
@@ -64023,6 +64089,39 @@
               }
             ],
             "title": "Play Store Url"
+          },
+          "footer_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footer Reason"
+          },
+          "view_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Text"
+          },
+          "unsubscribe_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsubscribe Text"
           },
           "main": {
             "$ref": "#/components/schemas/MainValues"
