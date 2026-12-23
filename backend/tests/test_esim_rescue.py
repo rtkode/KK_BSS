@@ -173,3 +173,38 @@ def _dt(v: str) -> Any:
     from datetime import datetime
 
     return datetime.fromisoformat(v.replace("Z", "+00:00")).replace(tzinfo=None)
+
+
+def test_why_no_esim_was_issued(admin: Session, stripe: FakeStripe,  # noqa: F811
+                                settings: Settings) -> None:  # fmt: skip
+    from app.models import SimCard
+
+    shop = _shop(admin)
+    _buy(admin, shop)
+    a = admin.get(ALARMS).json()["open"][0]
+    d = admin.get(f"{ALARMS}/{a['id']}/diagnosis").json()
+    assert d["supplier_id"] == shop["sid"] and d["service"] == "data"
+    assert d["steps"][0] == {"key": "supplier", "kept": 0, "lost": 0, "details": []}
+    assert d["blocked_at"] == "supplier" and d["issuable"] == 0
+
+    # One eSIM without an activation code, one expired: both are the supplier's, neither can go.
+    r = admin.post("/api/v1/inventory/sims", json={
+        "iccid": iccid(7), "supplier_id": shop["sid"], "form_factor": "esim",
+        "service_type": "D"})  # fmt: skip
+    assert r.status_code == 201, r.text
+    old = _sim(admin, shop["sid"], 8)
+    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+        db.execute(update(SimCard).where(SimCard.id == old)
+                   .values(expires_on=utcnow().date() - timedelta(days=1)))  # fmt: skip
+        db.commit()
+    d = admin.get(f"{ALARMS}/{a['id']}/diagnosis").json()
+    steps = {s["key"]: s for s in d["steps"]}
+    assert steps["supplier"]["kept"] == 2 and steps["free"]["kept"] == 2
+    assert steps["expiry"]["lost"] == 1 and steps["code"]["lost"] == 1
+    assert d["blocked_at"] == "code" and d["issuable"] == 0
+
+    # A good one: the check says it can go, and Issue now gives it.
+    _sim(admin, shop["sid"], 9)
+    d = admin.get(f"{ALARMS}/{a['id']}/diagnosis").json()
+    assert d["issuable"] == 1 and d["blocked_at"] is None
+    assert admin.post(f"{ALARMS}/{a['id']}/issue").json()["ok"] is True

@@ -100,6 +100,38 @@ class IssueOut(BaseModel):
     alarm: AlarmOut
 
 
+class EsimDiagnosisDetail(BaseModel):
+    key: str
+    count: int
+    account_id: str | None = None
+    account_name: str | None = None
+
+
+class EsimDiagnosisStep(BaseModel):
+    key: str
+    kept: int
+    lost: int
+    details: list[EsimDiagnosisDetail]
+
+
+class EsimDiagnosisOut(BaseModel):
+    alarm: AlarmOut
+    order_number: str
+    plan_name: str
+    seller_id: str
+    seller_name: str
+    own_account: bool
+    supplier_id: str | None
+    supplier_name: str | None
+    service: str
+    supply_type: str | None
+    chain: list[str]
+    steps: list[EsimDiagnosisStep]
+    issuable: int
+    blocked_at: str | None
+    other_suppliers_available: int
+
+
 def _settings_out(db: DbDep, tenant_id: uuid.UUID) -> RescueSettingsOut:
     eff = svc.settings_for(db, tenant_id)
     src = db.get(Tenant, eff.from_tenant_id) if eff.from_tenant_id and not eff.own else None
@@ -249,3 +281,13 @@ def issue_now(alarm_id: str, db: DbDep, meta: MetaDep, settings: SettingsDep,
     else:
         msg = a.last_result or "Still no matching eSIM in stock. Load stock and try again."
     return IssueOut(ok=ok, message=msg, alarm=_out(db, ctx, [a])[0])
+
+
+@router.get("/{alarm_id}/diagnosis", response_model=EsimDiagnosisOut)
+def diagnosis(alarm_id: str, db: DbDep, ctx: ViewCtx) -> EsimDiagnosisOut:
+    """Why the eSIM wasn't issued: the eSIM the plan needs and the supplier's eSIMs checked one
+    rule at a time, so the step that leaves none is the reason."""
+    a = _alarm(db, ctx, alarm_id)
+    d = svc.diagnose(db, a)
+    return EsimDiagnosisOut(alarm=_out(db, ctx, [a])[0],
+                        own_account=a.tenant_id == ctx.user.tenant_id, **d)  # fmt: skip

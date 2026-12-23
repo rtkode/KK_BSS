@@ -14752,7 +14752,8 @@
     "toManual": "Switch this order to manual",
     "toAuto": "Switch this order to automatic",
     "issueNow": "Issue now",
-    "issued": "eSIM {iccid} issued and emailed to the customer."
+    "issued": "eSIM {iccid} issued and emailed to the customer.",
+    "why": "Why wasn't the eSIM issued?"
   },
   "devSetup": {
     "title": "Run updates",
@@ -14784,5 +14785,68 @@
     "failed": "{command} didn't finish. The messages below say why.",
     "failedAny": "The run didn't finish. The messages below say why.",
     "output": "Output"
+  },
+  "esimWhy": {
+    "title": "Why the eSIM wasn't issued · {order}",
+    "titleShort": "Why the eSIM wasn't issued",
+    "needs": "The eSIM this plan needs",
+    "none": "None",
+    "need": {
+      "supplier": "Supplier",
+      "type": "Stock type",
+      "kind": "eSIM kind",
+      "plan": "Plan",
+      "full": "Full service (calls and texts)",
+      "data": "Data only (any eSIM)"
+    },
+    "order": "Taken from, in this order:",
+    "freeStock": "Free platform stock",
+    "check": "{supplier} eSIMs, checked one rule at a time",
+    "step": {
+      "supplier": "{supplier} eSIMs in the system",
+      "free": "Free to give (not with a customer)",
+      "owner": "In {seller}'s stock, an account above it, or free stock",
+      "type": "{type} stock",
+      "kind": "Can carry this plan",
+      "expiry": "Not expired",
+      "code": "Have an activation code (for the QR code)"
+    },
+    "lost": {
+      "taken": "{count} held for a customer",
+      "status": "{count} {status}",
+      "account": "{count} belong to {account}",
+      "type": "{count} are {type} stock",
+      "kind": "{count} are data only",
+      "expired": "{count} expired",
+      "noCode": "{count} have no activation code"
+    },
+    "reason": {
+      "supplier": "There are no {supplier} eSIMs in the system at all.",
+      "free": "Every {supplier} eSIM is already given out.",
+      "owner": "The free {supplier} eSIMs belong to other accounts, not to {seller} or an account above it.",
+      "type": "None of the free {supplier} eSIMs are {type} stock, which this plan's catalogue needs.",
+      "kind": "This plan has calls and texts, and the free {supplier} eSIMs are data only.",
+      "expiry": "Every {supplier} eSIM that would fit has expired.",
+      "code": "The {supplier} eSIMs that would fit have no activation code, so no QR code can be sent.",
+      "ok": "{count} eSIM(s) fit this plan now.",
+      "unknown": "The stock looks fine, but the last try didn't go through."
+    },
+    "fix": {
+      "supplier": "Load {supplier} eSIMs into stock, then press Issue now (or wait for the timer).",
+      "free": "Load more {supplier} eSIMs, then press Issue now (or wait for the timer).",
+      "owner": "Give {seller} some of those eSIMs (or withdraw them from the account holding them), then press Issue now.",
+      "type": "Load {type} eSIMs from {supplier}, or correct the stock type of the ones you have.",
+      "kind": "Load full-service {supplier} eSIMs, then press Issue now.",
+      "expiry": "Load fresh {supplier} eSIMs, then press Issue now.",
+      "code": "Add the activation codes to those eSIMs in stock (or load them again with codes), then press Issue now.",
+      "ok": "Press Issue now to give one to the customer, or wait for the timer.",
+      "unknown": "Press Issue now to try again. If it fails again, open the customer to check the order."
+    },
+    "otherSuppliers": "There are {others} free eSIMs from other suppliers, but an eSIM only works on its own supplier's network, so they can't be used for this plan.",
+    "lastTry": "Last try: {result} ({attempts} tries so far)",
+    "openStock": "Open this supplier's stock",
+    "load": "Load eSIMs",
+    "give": "Give stock to {account}",
+    "customer": "Open customer"
   }
 }

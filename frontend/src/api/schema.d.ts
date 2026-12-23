@@ -9982,6 +9982,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/esim-alarms/{alarm_id}/diagnosis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diagnosis
+         * @description Why the eSIM wasn't issued: the eSIM the plan needs and the supplier's eSIMs checked one
+         *     rule at a time, so the step that leaves none is the reason.
+         */
+        get: operations["diagnosis_api_v1_esim_alarms__alarm_id__diagnosis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service/flows": {
         parameters: {
             query?: never;
@@ -17208,6 +17229,60 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** EsimDiagnosisDetail */
+        EsimDiagnosisDetail: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+            /** Account Id */
+            account_id?: string | null;
+            /** Account Name */
+            account_name?: string | null;
+        };
+        /** EsimDiagnosisOut */
+        EsimDiagnosisOut: {
+            alarm: components["schemas"]["AlarmOut"];
+            /** Order Number */
+            order_number: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Seller Id */
+            seller_id: string;
+            /** Seller Name */
+            seller_name: string;
+            /** Own Account */
+            own_account: boolean;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Service */
+            service: string;
+            /** Supply Type */
+            supply_type: string | null;
+            /** Chain */
+            chain: string[];
+            /** Steps */
+            steps: components["schemas"]["EsimDiagnosisStep"][];
+            /** Issuable */
+            issuable: number;
+            /** Blocked At */
+            blocked_at: string | null;
+            /** Other Suppliers Available */
+            other_suppliers_available: number;
+        };
+        /** EsimDiagnosisStep */
+        EsimDiagnosisStep: {
+            /** Key */
+            key: string;
+            /** Kept */
+            kept: number;
+            /** Lost */
+            lost: number;
+            /** Details */
+            details: components["schemas"]["EsimDiagnosisDetail"][];
         };
         /** EstimateIn */
         EstimateIn: {
@@ -49941,6 +50016,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diagnosis_api_v1_esim_alarms__alarm_id__diagnosis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alarm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsimDiagnosisOut"];
                 };
             };
             /** @description Validation Error */

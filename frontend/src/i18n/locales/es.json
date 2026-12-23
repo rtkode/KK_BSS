@@ -15333,7 +15333,8 @@
     "toManual": "Pasar este pedido a manual",
     "toAuto": "Pasar este pedido a automático",
     "issueNow": "Emitir ahora",
-    "issued": "eSIM {iccid} emitida y enviada al cliente."
+    "issued": "eSIM {iccid} emitida y enviada al cliente.",
+    "why": "¿Por qué no se emitió la eSIM?"
   },
   "devSetup": {
     "title": "Ejecutar actualizaciones",
@@ -15365,5 +15366,68 @@
     "failed": "{command} no terminó. Los mensajes de abajo dicen por qué.",
     "failedAny": "La ejecución no terminó. Los mensajes de abajo dicen por qué.",
     "output": "Salida"
+  },
+  "esimWhy": {
+    "title": "Por qué no se emitió la eSIM · {order}",
+    "titleShort": "Por qué no se emitió la eSIM",
+    "needs": "La eSIM que necesita este plan",
+    "none": "Ninguno",
+    "need": {
+      "supplier": "Proveedor",
+      "type": "Tipo de stock",
+      "kind": "Tipo de eSIM",
+      "plan": "Plan",
+      "full": "Servicio completo (llamadas y SMS)",
+      "data": "Solo datos (cualquier eSIM)"
+    },
+    "order": "Se toma de, en este orden:",
+    "freeStock": "Stock libre de la plataforma",
+    "check": "eSIMs de {supplier}, revisadas regla por regla",
+    "step": {
+      "supplier": "eSIMs de {supplier} en el sistema",
+      "free": "Libres para dar (no están con un cliente)",
+      "owner": "En el stock de {seller}, de una cuenta superior o libres",
+      "type": "Stock {type}",
+      "kind": "Pueden llevar este plan",
+      "expiry": "Sin caducar",
+      "code": "Con código de activación (para el QR)"
+    },
+    "lost": {
+      "taken": "{count} reservadas para un cliente",
+      "status": "{count} {status}",
+      "account": "{count} son de {account}",
+      "type": "{count} son stock {type}",
+      "kind": "{count} son solo datos",
+      "expired": "{count} caducadas",
+      "noCode": "{count} sin código de activación"
+    },
+    "reason": {
+      "supplier": "No hay ninguna eSIM de {supplier} en el sistema.",
+      "free": "Todas las eSIMs de {supplier} ya están entregadas.",
+      "owner": "Las eSIMs libres de {supplier} son de otras cuentas, no de {seller} ni de una cuenta superior.",
+      "type": "Ninguna eSIM libre de {supplier} es stock {type}, que es lo que necesita el catálogo de este plan.",
+      "kind": "Este plan tiene llamadas y SMS, y las eSIMs libres de {supplier} son solo datos.",
+      "expiry": "Todas las eSIMs de {supplier} que servirían han caducado.",
+      "code": "Las eSIMs de {supplier} que servirían no tienen código de activación, así que no se puede enviar el QR.",
+      "ok": "{count} eSIM(s) sirven para este plan ahora.",
+      "unknown": "El stock parece correcto, pero el último intento no funcionó."
+    },
+    "fix": {
+      "supplier": "Carga eSIMs de {supplier} en el stock y pulsa Emitir ahora (o espera al temporizador).",
+      "free": "Carga más eSIMs de {supplier} y pulsa Emitir ahora (o espera al temporizador).",
+      "owner": "Da a {seller} algunas de esas eSIMs (o retíralas de la cuenta que las tiene) y pulsa Emitir ahora.",
+      "type": "Carga eSIMs {type} de {supplier} o corrige el tipo de stock de las que tienes.",
+      "kind": "Carga eSIMs de servicio completo de {supplier} y pulsa Emitir ahora.",
+      "expiry": "Carga eSIMs nuevas de {supplier} y pulsa Emitir ahora.",
+      "code": "Añade los códigos de activación a esas eSIMs en el stock (o cárgalas de nuevo con códigos) y pulsa Emitir ahora.",
+      "ok": "Pulsa Emitir ahora para dar una al cliente o espera al temporizador.",
+      "unknown": "Pulsa Emitir ahora para reintentar. Si vuelve a fallar, abre el cliente para revisar el pedido."
+    },
+    "otherSuppliers": "Hay {others} eSIMs libres de otros proveedores, pero una eSIM solo funciona en la red de su proveedor, así que no sirven para este plan.",
+    "lastTry": "Último intento: {result} ({attempts} intentos)",
+    "openStock": "Abrir el stock de este proveedor",
+    "load": "Cargar eSIMs",
+    "give": "Dar stock a {account}",
+    "customer": "Abrir cliente"
   }
 }

@@ -26,15 +26,23 @@ import logging
 import threading
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import case, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import Database
-from app.models import CustomerService, EsimAlarm, EsimRescueSettings, StoreOrder
+from app.models import (
+    CustomerService,
+    EsimAlarm,
+    EsimRescueSettings,
+    SimCard,
+    StoreOrder,
+    Supplier,
+    Tenant,
+)
 from app.models.base import utcnow
 from app.models.esim_rescue import RESCUE_MODES
 from app.services import fulfilment as ful
@@ -258,6 +266,124 @@ def set_mode(db: Session, alarm: EsimAlarm, mode: str) -> None:
     if mode == "auto" and alarm.due_at < utcnow():
         alarm.due_at = utcnow()
     db.flush()
+
+
+# ---------------------------------------------------------------- why no eSIM was issued
+
+
+@dataclass
+class Step:
+    """One check an eSIM must pass, in the order fulfilment.find_sim applies them: `kept` are
+    the eSIMs still in the running after it, `lost` the ones it rules out (with why)."""
+
+    key: str
+    kept: int
+    lost: int
+    details: list[dict[str, Any]]
+
+
+def diagnose(db: Session, alarm: EsimAlarm) -> dict[str, Any]:
+    """Why the order's eSIM couldn't be issued: the eSIM the plan needs, and the supplier's eSIMs
+    checked one rule at a time (free to give, in the seller's stock or an account above it,
+    the catalogue's type, data-only or full service, not expired, with an activation code),
+    so the step where the count drops to 0 is the reason."""
+    order = db.get(StoreOrder, alarm.order_id)
+    service = db.scalar(select(CustomerService).where(CustomerService.order_id == alarm.order_id))
+    supplier_id = service.supplier_id if service else None
+    supplier_id = supplier_id or (order.supplier_id if order else None)
+    kind = service.service if service else "data"
+    catalogue_id = service.catalogue_id if service else None
+    catalogue_id = catalogue_id or (order.catalogue_id if order else None)
+    supply_type = ful.supply_type_of(db, catalogue_id)
+    owners = ful._owners(db, alarm.tenant_id)
+    chain_ids = [o for o in owners if o is not None]
+    names = {t.id: t.name for t in db.scalars(select(Tenant).where(Tenant.id.in_(chain_ids)))}
+    supplier = db.get(Supplier, supplier_id) if supplier_id else None
+    out: dict[str, Any] = {
+        "order_number": order.number if order else "",
+        "plan_name": order.plan_name if order else "",
+        "seller_id": str(alarm.tenant_id),
+        "seller_name": names.get(alarm.tenant_id, ""),
+        "supplier_id": supplier_id,
+        "supplier_name": supplier.name if supplier else None,
+        "service": kind,
+        "supply_type": supply_type,
+        "chain": [names.get(o, "") for o in chain_ids],
+        "steps": [],
+        "issuable": 0,
+        "blocked_at": None,
+        "other_suppliers_available": 0,
+    }
+    free = (SimCard.status == "available") & SimCard.tenant_id.is_(None)
+    out["other_suppliers_available"] = int(db.scalar(
+        select(func.count()).where(SimCard.form_factor == "esim", free,
+                                   *([SimCard.supplier_id != supplier_id] if supplier_id else []))
+    ) or 0)  # fmt: skip
+    if not supplier_id:
+        out["blocked_at"] = "supplier"
+        return out
+    today = date.today()
+    has_code = func.json_contains(SimCard.secret_fields, '"activation_code"') == 1
+    expired = case((SimCard.expires_on.is_not(None) & (SimCard.expires_on < today), 1), else_=0)
+    rows = db.execute(
+        select(SimCard.status, SimCard.tenant_id.is_(None), SimCard.partner_id,
+               SimCard.service_type, SimCard.supply_type, expired,
+               case((has_code, 1), else_=0), func.count())
+        .where(SimCard.supplier_id == supplier_id, SimCard.form_factor == "esim")
+        .group_by(SimCard.status, SimCard.tenant_id.is_(None), SimCard.partner_id,
+                  SimCard.service_type, SimCard.supply_type, expired,
+                  case((has_code, 1), else_=0))
+    ).all()  # fmt: skip
+    in_chain = set(chain_ids)
+    kinds = ("F",) if kind == "full" else ("D", "F")
+    total = sum(int(r[-1]) for r in rows)
+    checks = ("free", "owner", "type", "kind", "expiry", "code")
+    lost: dict[str, dict[Any, int]] = {k: {} for k in checks}
+    kept_after: dict[str, int] = {}
+    left = [(r[0], bool(r[1]), r[2], r[3], r[4], int(r[5]), int(r[6]), int(r[7])) for r in rows]
+
+    def cut(key: str, bad: Any, label: Any) -> None:
+        nonlocal left
+        keep = []
+        for r in left:
+            if bad(r):
+                lbl = label(r)
+                lost[key][lbl] = lost[key].get(lbl, 0) + r[-1]
+            else:
+                keep.append(r)
+        left = keep
+        kept_after[key] = sum(r[-1] for r in left)
+
+    cut("free", lambda r: not (r[0] == "available" and r[1]),
+        lambda r: r[0] if r[0] != "available" else "taken")
+    cut("owner", lambda r: not (r[2] is None or r[2] in in_chain), lambda r: r[2])
+    if supply_type:
+        cut("type", lambda r: r[4] != supply_type, lambda r: r[4])
+    else:
+        kept_after["type"] = kept_after["owner"]
+    cut("kind", lambda r: r[3] not in kinds, lambda r: r[3])
+    cut("expiry", lambda r: r[5] == 1, lambda r: "expired")
+    cut("code", lambda r: r[6] == 0, lambda r: "no_code")
+    others = {pid for pid in lost["owner"] if pid is not None}
+    other_names = {t.id: t.name for t in db.scalars(select(Tenant).where(Tenant.id.in_(others)))} \
+        if others else {}  # fmt: skip
+    steps = [Step("supplier", total, 0, [])]
+    prev = total
+    for key in checks:
+        kept = kept_after[key]
+        details: list[dict[str, Any]] = []
+        for lbl, n in sorted(lost[key].items(), key=lambda x: -x[1]):
+            d: dict[str, Any] = {"key": str(lbl), "count": n}
+            if key == "owner":
+                d = {"key": "account", "count": n, "account_id": str(lbl),
+                     "account_name": other_names.get(lbl, "")}  # fmt: skip
+            details.append(d)
+        steps.append(Step(key, kept, prev - kept, details[:8]))
+        prev = kept
+    out["steps"] = [s.__dict__ for s in steps]
+    out["issuable"] = prev
+    out["blocked_at"] = next((s.key for s in steps if s.kept == 0), None)
+    return out
 
 
 # ---------------------------------------------------------------- the worker's round

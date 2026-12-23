@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, CardSim, Hand, Mail, MailX, Settings2, ShieldCheck, Timer, Zap } from "lucide-react";
+import { BellRing, CardSim, CircleHelp, Hand, Mail, MailX, Settings2, ShieldCheck, Timer, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { CountUp } from "@/app/CountUp";
 import { useT } from "@/i18n";
 import { Spinner, cx } from "@/ui";
+import { EsimWhy } from "./EsimWhy";
 import { useFmt } from "./widgets";
 
 type Out = Schemas["AlarmsOut"];
@@ -188,6 +189,7 @@ function AlarmRow({ a, now, canManage }: { a: Alarm; now: number; canManage: boo
   const f = useFmt();
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [why, setWhy] = useState(false);
   const issue = useMutation({
     mutationFn: () => call(api.POST("/api/v1/esim-alarms/{alarm_id}/issue", { params: { path: { alarm_id: a.id } } })),
     onSuccess: (r) => {
@@ -243,9 +245,15 @@ function AlarmRow({ a, now, canManage }: { a: Alarm; now: number; canManage: boo
           {t("esimAlarm.waiting", { time: clock(waited) })}
           {a.attempts > 0 && <> · {t("esimAlarm.attempts", { count: a.attempts })}</>}
           {a.customer_mailed_at ? <> · <span className="text-emerald-700">{t("esimAlarm.mailed", { ago: f.ago(a.customer_mailed_at) })}</span></> : null}
-          {a.last_result && <> · <span className="text-red-700">{a.last_result}</span></>}
         </p>
-        {msg && <p className={cx("mt-1 text-xs font-medium", msg.ok ? "text-emerald-700" : "text-red-700")}>{msg.text}</p>}
+        {msg && msg.text !== a.last_result && <p className={cx("mt-1 text-xs font-medium", msg.ok ? "text-emerald-700" : "text-red-700")}>{msg.text}</p>}
+        <button type="button" onClick={() => setWhy(true)} data-testid="esim-why-open"
+          className="group mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-red-50 px-2 py-1 text-left text-xs text-red-800 ring-1 ring-red-200 transition hover:bg-red-100">
+          <CircleHelp className="size-3.5 shrink-0" />
+          {a.last_result && <span className="truncate">{a.last_result}</span>}
+          <span className="shrink-0 font-semibold underline decoration-red-300 underline-offset-2 group-hover:decoration-red-600">{t("esimAlarm.why")}</span>
+        </button>
+        {why && <EsimWhy alarmId={a.id} onClose={() => setWhy(false)} />}
       </div>
       {canManage && (
         <div className="flex shrink-0 items-center gap-2">

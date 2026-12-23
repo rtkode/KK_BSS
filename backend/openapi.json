@@ -31918,6 +31918,49 @@
         }
       }
     },
+    "/api/v1/esim-alarms/{alarm_id}/diagnosis": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Diagnosis",
+        "description": "Why the eSIM wasn't issued: the eSIM the plan needs and the supplier's eSIMs checked one\nrule at a time, so the step that leaves none is the reason.",
+        "operationId": "diagnosis_api_v1_esim_alarms__alarm_id__diagnosis_get",
+        "parameters": [
+          {
+            "name": "alarm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alarm Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EsimDiagnosisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/service/flows": {
       "get": {
         "tags": [
@@ -55169,6 +55212,193 @@
           "email"
         ],
         "title": "EsimChoiceIn"
+      },
+      "EsimDiagnosisDetail": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "EsimDiagnosisDetail"
+      },
+      "EsimDiagnosisOut": {
+        "properties": {
+          "alarm": {
+            "$ref": "#/components/schemas/AlarmOut"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "seller_id": {
+            "type": "string",
+            "title": "Seller Id"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "own_account": {
+            "type": "boolean",
+            "title": "Own Account"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "supply_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Type"
+          },
+          "chain": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chain"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/EsimDiagnosisStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "issuable": {
+            "type": "integer",
+            "title": "Issuable"
+          },
+          "blocked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked At"
+          },
+          "other_suppliers_available": {
+            "type": "integer",
+            "title": "Other Suppliers Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alarm",
+          "order_number",
+          "plan_name",
+          "seller_id",
+          "seller_name",
+          "own_account",
+          "supplier_id",
+          "supplier_name",
+          "service",
+          "supply_type",
+          "chain",
+          "steps",
+          "issuable",
+          "blocked_at",
+          "other_suppliers_available"
+        ],
+        "title": "EsimDiagnosisOut"
+      },
+      "EsimDiagnosisStep": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept"
+          },
+          "lost": {
+            "type": "integer",
+            "title": "Lost"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/EsimDiagnosisDetail"
+            },
+            "type": "array",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kept",
+          "lost",
+          "details"
+        ],
+        "title": "EsimDiagnosisStep"
       },
       "EstimateIn": {
         "properties": {
