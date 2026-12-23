@@ -711,7 +711,9 @@ def _protect(headers: dict[str, str], request: Request, settings: Settings, shop
     if framed:
         headers["X-Frame-Options"] = "SAMEORIGIN"
     headers["Content-Security-Policy"] = store_security.page_csp(
-        sandboxed=sandboxed, framed_by=settings.cors_origins if framed else None
+        sandboxed=sandboxed,
+        framed_by=settings.cors_origins if framed else None,
+        origin=store_security.page_origin(request),
     )
 
 

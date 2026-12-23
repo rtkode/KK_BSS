@@ -94,12 +94,20 @@ def test_security_headers(admin: Session) -> None:
     for page in (c.get(f"/s/{slug}/"), c.get("/_storefront/", headers={"host": DOMAIN})):
         assert page.status_code == 200, page.text
         csp = page.headers["content-security-policy"]
-        assert "script-src 'self';" in csp and "object-src 'none'" in csp
-        assert "frame-ancestors 'none'" in csp and "base-uri 'self'" in csp
+        rules = {r.split()[0]: set(r.split()[1:]) for r in csp.split("; ")}
+        for rule in ("script-src", "base-uri", "form-action", "connect-src"):
+            assert "'self'" in rules[rule] and rules[rule] <= {"'self'", "http://testserver"}, csp
+        assert "object-src 'none'" in csp and "frame-ancestors 'none'" in csp
         assert page.headers["x-frame-options"] == "DENY"
         assert page.headers["x-content-type-options"] == "nosniff"
         assert "camera=()" in page.headers["permissions-policy"]
         assert "strict-transport-security" not in page.headers  # plain http
+    # Safari matches 'self' with nothing on a sandboxed page: its address is written out too.
+    csp = c.get(f"/s/{slug}/").headers["content-security-policy"]
+    for rule in ("connect-src", "form-action", "script-src"):
+        assert f"{rule} 'self' http://testserver;" in csp, csp
+    odd = c.get(f"/s/{slug}/", headers={"host": "x;script-src *"})
+    assert "script-src *" not in odd.headers.get("content-security-policy", "")
     api = c.get(f"{STORE}/stores/{slug}")
     assert api.headers["content-security-policy"].startswith("default-src 'none'")
     admin_api = c.get("/api/v1/health").headers  # nginx leaves these to the API

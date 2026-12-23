@@ -288,3 +288,5 @@ installs (or upgrades) on start-up unless `INSTALL_BUILTIN_TEMPLATES=false`.
 On the platform's own address (`/s/<shop>/`) the page runs in a CSP sandbox with an opaque
 origin, so template code can never use an admin's session. On the sub-domain or the shop's own
 domain it is served normally; those hosts never carry admin cookies.
+Safari matches `'self'` in the policy with nothing on a sandboxed page, so the page's own address is
+written out next to it (`store_security.page_csp`); keep that when changing the policy.

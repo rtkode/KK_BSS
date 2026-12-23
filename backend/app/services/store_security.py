@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import contextlib
+import re
 import threading
 import time
 from urllib.parse import urlsplit
@@ -54,14 +55,29 @@ SHOP_PATHS = ("/store-api/", "/s/", "/_storefront")
 # Admin API addresses that stay open on a shop's domain: pictures and links in emails.
 _OPEN_ON_SHOPS = ("/api/v1/media/", "/api/v1/c/")
 _CLOSED_ON_SHOPS = ("/api/", "/partner-api/")
+_HOST = re.compile(r"[a-z0-9.-]+(:\d{1,5})?")
 _LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
 
-def page_csp(*, sandboxed: bool, framed_by: list[str] | None = None) -> str:
-    """`framed_by`: who may show the page in a frame (a preview link inside the admin)."""
+def page_origin(request: Request) -> str | None:
+    """The address the page is opened at, as a policy source ("https://shop.example")."""
+    host = (request.headers.get("host") or "").strip().lower()
+    return f"{request.url.scheme}://{host}" if _HOST.fullmatch(host) else None
+
+
+def page_csp(
+    *, sandboxed: bool, framed_by: list[str] | None = None, origin: str | None = None
+) -> str:
+    """`framed_by`: who may show the page in a frame (a preview link inside the admin).
+    `origin` (sandboxed pages): the page's own address, written out next to every 'self'. A
+    sandboxed page has no origin, and Safari then matches 'self' with nothing: its calls to the
+    Store API and the form that keeps the customer signed in were refused."""
+    page = _PAGE
+    if sandboxed and origin:
+        page = tuple(p.replace("'self'", f"'self' {origin}") for p in _PAGE)
     parts = [SANDBOX] if sandboxed else []
     ancestors = " ".join(["'self'", *framed_by]) if framed_by is not None else "'none'"
-    return "; ".join([*parts, *_PAGE, f"frame-ancestors {ancestors}"])
+    return "; ".join([*parts, *page, f"frame-ancestors {ancestors}"])
 
 
 def add_headers(request: Request, response: Response) -> None:
