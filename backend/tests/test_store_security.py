@@ -3,6 +3,7 @@ security headers of its pages, and which addresses need no sign-in at all."""
 
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
 from typing import Any
 
@@ -147,6 +148,56 @@ def test_customer_sessions_end_when_unused(admin: Session) -> None:
         assert customer_auth.current(db, tid, token) is None
 
 
+def test_a_refresh_keeps_the_customer_signed_in(
+    admin: Session,
+    stripe: Any,  # noqa: F811
+) -> None:
+    """Sandboxed shop pages have no storage: a cookie for the shop's pages remembers them."""
+    shop = _shop(admin)
+    slug = shop["slug"]
+    app: Any = admin.client.app
+    from fastapi.testclient import TestClient
+
+    with app.state.database.session() as db:
+        sf = db.scalar(select(Storefront).where(Storefront.tenant_id == uuid.UUID(shop["pid"])))
+        assert sf is not None
+        sf.domain = DOMAIN
+        tid = sf.tenant_id
+        me = Customer(tenant_id=tid, email="stay@example.com", extra={})
+        db.add(me)
+        db.flush()
+        token = customer_auth._new_session(db, me, tid, None, None)
+        db.commit()
+    c = TestClient(app)
+    page, keep = f"/s/{slug}/", f"/s/{slug}/signed-in"
+    null = {"origin": "null"}
+    assert "kk-signed-in" not in c.get(page).text
+    # Another website can't sign a visitor in, and a made-up session is not kept.
+    evil = {"origin": "https://evil.example"}
+    assert c.post(keep, data={"token": token}, headers=evil).status_code == 403
+    assert c.post(keep, data={"token": "made-up"}, headers=null).status_code == 204
+    assert "kk-signed-in" not in c.get(page).text
+
+    r = c.post(keep, data={"token": token}, headers=null)
+    assert r.status_code == 204
+    cookie = r.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=lax" in cookie and f"path=/s/{slug}/;" in cookie
+    r = c.get(page)
+    assert f'<meta name="kk-signed-in" content="{token}"' in r.text
+    assert r.headers["cache-control"] == "no-store"
+    # The Store API takes no cookie; the shop's own domain has storage and needs none.
+    assert c.get(f"{STORE}/stores/{slug}/account").status_code == 401
+    own = c.get("/_storefront/", headers={"host": DOMAIN, "cookie": f"kk_shop_session={token}"})
+    assert own.status_code == 200 and "kk-signed-in" not in own.text
+
+    # Signed out: forgotten at once, and the old session is no use even if the cookie stayed.
+    auth = {"authorization": f"Bearer {token}"}
+    assert c.post(f"{STORE}/stores/{slug}/account/sign-out", headers=auth).status_code < 300
+    assert "kk-signed-in" not in c.get(page).text
+    c.post(keep, data={"token": ""}, headers=null)
+    assert "kk_shop_session" not in c.cookies
+
+
 def test_rate_limiter_forgets_old_callers() -> None:
     limiter = RateLimiter(2, window_seconds=0.01)
     for i in range(500):
@@ -166,7 +217,7 @@ PUBLIC = {
     "/api/v1/auth/login/code", "/api/v1/auth/captcha", "/api/v1/auth/lock/check",
     "/api/v1/auth/lock", "/api/v1/branding/public", "/api/v1/health", "/api/v1/media/{name}",
     "/api/v1/license/check", "/api/v1/license/redeem", "/api/v1/system/database/job",
-    "/s/{slug}", "/s/{slug}/{path:path}", "/_storefront/{path:path}",
+    "/s/{slug}", "/s/{slug}/signed-in", "/s/{slug}/{path:path}", "/_storefront/{path:path}",
 }  # fmt: skip
 PUBLIC_UNDER = ("/api/v1/c/", "/store-api/v1/")
 SIGNED_IN = {

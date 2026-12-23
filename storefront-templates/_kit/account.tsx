@@ -116,6 +116,45 @@ export type Account = {
 const memory = new Map<string, string>();
 const keyOf = (slug: string) => `kk-account:${slug}`;
 
+/** On the platform's address (/s/<shop>/) the page is sandboxed: nothing it stores survives a
+ *  refresh. The server keeps the sign-in in a cookie of the shop's pages instead, and hands it
+ *  back in a tag on the next page load. */
+const sandboxPath = (() => {
+  if (typeof window === "undefined") return null;
+  try {
+    void window.localStorage;
+    return null;
+  } catch {
+    return window.location.pathname.match(/^\/s\/[^/]+\//)?.[0] ?? null;
+  }
+})();
+
+let kept: { token: string; email: string | null } | null = (() => {
+  if (!sandboxPath) return null;
+  const tag = document.querySelector<HTMLMetaElement>('meta[name="kk-signed-in"]');
+  const found = tag?.content ? { token: tag.content, email: tag.dataset.email ?? null } : null;
+  tag?.remove();
+  return found;
+})();
+
+/** Remember (or, with null, forget) the sign-in for the next page load. A form, since a sandboxed
+ *  page's own calls can't set cookies; the server answers "no content", so the page stays. */
+function keepSignedIn(token: string | null) {
+  kept = null;
+  if (!sandboxPath || window.top !== window) return;
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = `${sandboxPath}signed-in`;
+  form.hidden = true;
+  const field = document.createElement("input");
+  field.name = "token";
+  field.value = token ?? "";
+  form.append(field);
+  document.body.append(form);
+  form.submit();
+  form.remove();
+}
+
 function readToken(slug: string): string | null {
   try {
     const v = window.localStorage.getItem(keyOf(slug));
@@ -123,7 +162,7 @@ function readToken(slug: string): string | null {
   } catch {
     /* storage blocked (sandboxed page): memory only */
   }
-  return memory.get(slug) ?? null;
+  return memory.get(slug) ?? kept?.token ?? null;
 }
 
 function writeToken(slug: string, token: string | null) {
@@ -133,7 +172,7 @@ function writeToken(slug: string, token: string | null) {
     if (token) window.localStorage.setItem(keyOf(slug), token);
     else window.localStorage.removeItem(keyOf(slug));
   } catch {
-    /* storage blocked */
+    keepSignedIn(token); // storage blocked
   }
   window.dispatchEvent(new Event("kk-account"));
 }
@@ -248,7 +287,7 @@ export function signedInEmail(slug: string): string | null {
   try {
     return window.localStorage.getItem(`${keyOf(slug)}:email`);
   } catch {
-    return memory.get(`${slug}:email`) ?? null;
+    return memory.get(`${slug}:email`) ?? kept?.email ?? null;
   }
 }
 

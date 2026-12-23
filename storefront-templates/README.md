@@ -163,6 +163,11 @@ Send the session token as `Authorization: Bearer <token>` (no cookies: the shop 
 sandboxed frame). Codes last 10 minutes, allow 5 wrong tries, and at most 5 are sent per email in
 15 minutes; a session lasts 30 days.
 
+A sandboxed page (`/s/<shop>/`) has no storage, so a refresh would sign the customer out. The kit
+(`_kit/account.tsx`) posts the session as a form to `/s/<shop>/signed-in`, which keeps it in an
+HttpOnly cookie sent only to that shop's pages and answers 204 (the page stays). The next page load
+carries `<meta name="kk-signed-in" content="<token>" data-email="...">` while the session is valid.
+
 | Call | Returns |
 | --- | --- |
 | `POST {api}/account/code` `{email}` | `{sent: true}` (always, so it never says whether an email has an account) |

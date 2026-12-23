@@ -1,7 +1,7 @@
 {
   "key": "studio",
   "name": "Studio",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Build your own shop by drag and drop: 30 blocks (hero, destinations, plans, offers, wallet, reviews, questions…), your own pages, colours and fonts. Starts from a Travel, Operator or Minimal layout.",
   "author": "KK BSS",
   "entry": "index.html",

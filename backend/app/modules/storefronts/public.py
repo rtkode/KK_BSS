@@ -31,7 +31,8 @@ In a browser only the shop's own pages may call it, and the websites in STORE_AL
 The template's pages are served at `/s/<short name>/` on the platform's address, and on the
 storefront server for shop domains (`/_storefront/...`, picked by Host; see frontend/nginx.conf).
 On the platform's address the page runs sandboxed (CSP `sandbox`), so a template can never act
-with an admin's session there.
+with an admin's session there. Such a page has no storage: a signed-in customer is kept in an
+HttpOnly cookie for that shop's pages only (`keep_signed_in`), never sent to the Store API.
 """
 
 from __future__ import annotations
@@ -39,10 +40,11 @@ from __future__ import annotations
 import hmac
 import logging
 from decimal import Decimal
+from html import escape
 from pathlib import PurePosixPath
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Form, HTTPException, Query, Request, status
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -86,6 +88,8 @@ STORE_API = "/store-api/v1"
 router = APIRouter(tags=["store"])
 
 FILE_SANDBOX = "sandbox"
+# Keeps a customer signed in on a sandboxed shop page (see keep_signed_in).
+SIGNED_IN_COOKIE = "kk_shop_session"
 Preview = Query(default=None, max_length=400)
 
 
@@ -682,6 +686,21 @@ h1{font-size:22px;margin:0 0 8px}p{color:#475569;margin:0}</style></head>
 </body></html>"""
 
 
+def _keep_cookie(slug: str) -> dict[str, Any]:
+    """HttpOnly, and only for this shop's pages: the Store API never sees it."""
+    return {"key": SIGNED_IN_COOKIE, "path": f"/s/{slug}/", "httponly": True, "samesite": "lax"}
+
+
+def _signed_in(request: Request, db: Session, shop: svc.Shop) -> str:
+    """The signed-in customer for a sandboxed shop page, as an inert tag the shop kit reads
+    (_kit/account.tsx): the page has no storage of its own to remember them after a refresh."""
+    token = request.cookies.get(SIGNED_IN_COOKIE)
+    me = customer_auth.current(db, shop.tenant.id, token)
+    if token is None or me is None:
+        return ""
+    return f'<meta name="kk-signed-in" content="{escape(token)}" data-email="{escape(me.email)}">'
+
+
 def _protect(headers: dict[str, str], request: Request, settings: Settings, shop: svc.Shop,
              preview: str | None, sandboxed: bool) -> None:  # fmt: skip
     """The page's security policy. The admin shows a preview link inside its own page (a
@@ -724,10 +743,13 @@ def _serve_next(request: Request, db: Session, settings: Settings, shop: svc.Sho
     if (r.headers.get("content-type") or "").startswith("text/html"):
         headers["Cache-Control"] = "no-store"
         _protect(headers, request, settings, shop, preview, sandboxed)
-        bot = svc.chat_bot(db, shop.storefront)
-        if bot is not None and r.status_code == 200:
-            html = svc.inject(r.text, svc.chat_script(slug, bot))
-            return HTMLResponse(html, status_code=r.status_code, headers=headers)
+        if r.status_code == 200:
+            bot = svc.chat_bot(db, shop.storefront)
+            head = _signed_in(request, db, shop) if sandboxed else ""
+            if bot is not None:
+                head += svc.chat_script(slug, bot)
+            if head:
+                return HTMLResponse(svc.inject(r.text, head), headers=headers)
     return Response(r.content, status_code=r.status_code, headers=headers)
 
 
@@ -770,6 +792,8 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
     info = svc.store_info(db, settings, shop, base, draft=_draft(settings, shop, preview, asked))
     ok_preview = preview if preview and not svc.is_open(db, shop) else None
     head = svc.config_script(info, base, ok_preview)
+    if sandboxed:
+        head += _signed_in(request, db, shop)
     bot = svc.chat_bot(db, shop.storefront)
     if bot is not None:
         head += svc.chat_script(shop.tenant.slug, bot)
@@ -798,6 +822,31 @@ def next_files(path: str, request: Request, settings: SettingsDep) -> Response:
 def shop_root(slug: str, request: Request) -> RedirectResponse:
     q = request.url.query
     return RedirectResponse(f"/s/{slug}/" + (f"?{q}" if q else ""), status_code=307)
+
+
+@router.post("/s/{slug}/signed-in", include_in_schema=False)
+def keep_signed_in(slug: str, request: Request, db: DbDep, settings: SettingsDep,
+                   token: Annotated[str, Form(max_length=200)] = "") -> Response:  # fmt: skip
+    """A sandboxed shop page can't store anything, so a refresh would sign its customer out. The
+    page posts the session here as a form (a page load, the only way it may set a cookie); the
+    204 leaves the page as it is, and the next page load signs the customer in again. An empty
+    token forgets them."""
+    _limit(request)
+    # Not another website's form signing someone in to an account of its own.
+    if not store_security.origin_allowed(settings, request):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "origin_not_allowed")
+    shop = svc.by_slug(db, slug)
+    if shop is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    r = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    cookie = _keep_cookie(slug)
+    secure = request.url.scheme == "https"
+    if token and customer_auth.current(db, shop.tenant.id, token) is not None:
+        r.set_cookie(**cookie, value=token, secure=secure,
+                     max_age=customer_auth.SESSION_DAYS * 86400)  # fmt: skip
+    else:
+        r.delete_cookie(**cookie, secure=secure)
+    return r
 
 
 @router.get("/s/{slug}/{path:path}", include_in_schema=False)
