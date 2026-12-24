@@ -12,7 +12,7 @@ import { cx } from "@/ui";
 import { AppVersion } from "@/app/version";
 import { useLocation } from "react-router-dom";
 import { useCancelSignIn } from "./cancelSignIn";
-import { TeleAuth } from "./TeleAuth";
+import { TeleAuth, customFor } from "./TeleAuth";
 
 const FEATURES = [
   { key: "network", icon: NetworkIcon },
@@ -42,9 +42,10 @@ export function AuthShell({ title, subtitle, children: body }: { title?: string;
       </>
     );
   }
+  const layout = loginLayoutFor(branding?.theme, branding?.login_layout);
   return (
     <>
-      <AuthLayout branding={branding} layout={loginLayoutFor(branding?.theme, branding?.login_layout)} custom={branding?.login_custom ?? null}
+      <AuthLayout branding={branding} layout={layout} custom={customFor(branding?.login_custom ?? null, layout)}
         title={title} subtitle={subtitle} dark={dark}>
         {children}
       </AuthLayout>

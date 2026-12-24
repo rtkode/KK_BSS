@@ -63433,6 +63433,18 @@
             "type": "boolean",
             "title": "Message Hidden",
             "default": false
+          },
+          "made_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "tele"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made For"
           }
         },
         "type": "object",

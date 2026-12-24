@@ -11,7 +11,7 @@ import { Alert, Button, Card, Field, cx } from "@/ui";
 export type LoginCustom = Schemas["LoginCustom"];
 export const NO_CUSTOM: LoginCustom = {
   frame: "style", position: "style", background: "style", headline: "style", logo_position: "style", logo_size: "style",
-  heading: null, message: null, button: null, heading_hidden: false, message_hidden: false,
+  heading: null, message: null, button: null, heading_hidden: false, message_hidden: false, made_for: null,
 };
 type Choice = "frame" | "position" | "background" | "headline" | "logo_position" | "logo_size";
 type Wording = "heading" | "message" | "button";
@@ -39,7 +39,7 @@ export function LoginCustomizer({ branding, layout, custom, onChange, onBranding
   branding: Branding; layout: LoginLayout; custom: LoginCustom; onChange: (c: LoginCustom) => void; onBranding: (b: Branding) => void; canEdit: boolean;
 }) {
   const t = useT();
-  const changed = Object.values(custom).some((v) => v !== "style" && v !== null && v !== "" && v !== undefined && v !== false);
+  const changed = Object.entries(custom).some(([k, v]) => k !== "made_for" && v !== "style" && v !== null && v !== "" && v !== undefined && v !== false);
   const text = loginText({ platform_name: branding.platform_name, login_custom: custom }, t);
   return (
     <Card title={t("customizer.title")} actions={changed && canEdit ? (

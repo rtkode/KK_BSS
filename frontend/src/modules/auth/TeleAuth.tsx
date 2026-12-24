@@ -2,9 +2,22 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { Branding, Schemas } from "@/api/client";
 import { BrandMark, brandColors } from "@/app/BrandingProvider";
 import { loadFont } from "@/app/fonts";
-import { themeDef } from "@/app/themes";
+import { themeDef, type LoginLayout } from "@/app/themes";
 import { useT } from "@/i18n";
 import { cx } from "@/ui";
+
+type Custom = Schemas["LoginCustom"];
+const OWN_ARRANGEMENT = { frame: "style", position: "style", background: "style", headline: "style", logo_position: "style", logo_size: "style" } as const;
+
+/**
+ * The account's changes that fit the sign-in style in use. Tele login is a composed page, so an
+ * arrangement picked for another style (say centered on plain white) would wipe its look: it takes
+ * only the arrangement picked for it, and the others don't take Tele's. The wording always stays.
+ */
+export function customFor<C extends Custom | null>(custom: C, layout: LoginLayout): C {
+  if (!custom || (custom.made_for === "tele") === (layout === "tele")) return custom;
+  return { ...custom, ...OWN_ARRANGEMENT, made_for: layout === "tele" ? "tele" : null };
+}
 
 /**
  * "Tele login": the Tele.com look of the campaign templates as a sign-in page. The form sits on
@@ -15,7 +28,7 @@ import { cx } from "@/ui";
  * from Settings > Appearance on both its light and dark side.
  */
 export function TeleAuth({ branding, custom, name, H, form, trust, footer, contained, dark }: {
-  branding?: Branding; custom: Schemas["LoginCustom"] | null; name: string; H: string;
+  branding?: Branding; custom: Custom | null; name: string; H: string;
   form: ReactNode; trust: ReactNode; footer: ReactNode; contained?: boolean; dark: boolean;
 }) {
   const t = useT();

@@ -19943,6 +19943,8 @@ export interface components {
              * @default false
              */
             message_hidden: boolean;
+            /** Made For */
+            made_for?: "tele" | null;
         };
         /** LoginForm */
         LoginForm: {

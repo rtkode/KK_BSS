@@ -101,6 +101,9 @@ class LoginCustom(BaseModel):
     # Leave the heading or the line under it off the sign-in form altogether.
     heading_hidden: bool = False
     message_hidden: bool = False
+    # "tele" when the arrangement was picked for Tele login. That page brings its own, so choices
+    # made earlier for another style don't carry over to it (the wording does).
+    made_for: Literal["tele"] | None = None
 
     @field_validator("heading", "message", "button", mode="before")
     @classmethod
@@ -110,7 +113,9 @@ class LoginCustom(BaseModel):
         return v
 
     def is_default(self) -> bool:
-        return all(v in ("style", None, False) for v in self.model_dump().values())
+        return all(
+            v in ("style", None, False) for v in self.model_dump(exclude={"made_for"}).values()
+        )
 
 
 class BrandingOut(BaseModel):

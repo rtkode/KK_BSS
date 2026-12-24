@@ -9,6 +9,7 @@ import { LOGIN_LAYOUTS, THEMES, loginLayoutFor, themeDef, useThemePreview, type 
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { DotGlobe } from "@/modules/auth/TeleAuth";
+import { customFor } from "@/modules/auth/TeleAuth";
 import { LoginCustomizer, NO_CUSTOM, type LoginCustom } from "./LoginCustomizer";
 
 /** Settings > Appearance: pick a theme, fonts and how the sign-in page is laid out. */
@@ -26,6 +27,7 @@ export function AppearancePage() {
   // null = the theme's own font.
   const [fontBody, setFontBody] = useState<string | null>(null);
   const [fontHeading, setFontHeading] = useState<string | null>(null);
+  // As picked; `fitted` below is what the chosen sign-in style takes of it.
   const [custom, setCustom] = useState<LoginCustom>(NO_CUSTOM);
   const reset = (b: Branding) => {
     setCustom(b.login_custom ?? NO_CUSTOM);
@@ -56,9 +58,11 @@ export function AppearancePage() {
 
   const effective = loginLayoutFor(theme, layout);
   const saved = branding.data;
+  const fitted = customFor(custom, effective);
+  const savedCustom = customFor(saved.login_custom ?? NO_CUSTOM, loginLayoutFor(saved.theme, saved.login_layout));
   const dirty = theme !== themeDef(saved.theme).id || layout !== (saved.login_layout ?? null)
     || fontBody !== (saved.font_body ?? null) || fontHeading !== (saved.font_heading ?? null)
-    || JSON.stringify(custom) !== JSON.stringify(saved.login_custom ?? NO_CUSTOM);
+    || JSON.stringify(fitted) !== JSON.stringify(savedCustom);
   const updateBranding = (b: Branding) => {
     // A new photo is saved straight away; keep any unsaved choices on screen.
     qc.setQueryData(keys.branding, b);
@@ -74,7 +78,7 @@ export function AppearancePage() {
         actions={canEdit ? (
           <>
             {dirty && <Button variant="secondary" onClick={() => reset(saved)}>{t("common.discard")}</Button>}
-            <Button busy={save.isPending} disabled={!dirty} onClick={() => save.mutate({ theme, login_layout: layout, font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, login_custom: custom })}>{t("appearance.save")}</Button>
+            <Button busy={save.isPending} disabled={!dirty} onClick={() => save.mutate({ theme, login_layout: layout, font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, login_custom: fitted })}>{t("appearance.save")}</Button>
           </>
         ) : undefined}
       />
@@ -138,7 +142,8 @@ export function AppearancePage() {
       </div>
 
       <div className="mt-6">
-        <LoginCustomizer branding={saved} layout={effective} custom={custom} onChange={setCustom} onBranding={updateBranding} canEdit={canEdit} />
+        <LoginCustomizer branding={saved} layout={effective} custom={fitted}
+          onChange={(c) => setCustom({ ...c, made_for: effective === "tele" ? "tele" : null })} onBranding={updateBranding} canEdit={canEdit} />
       </div>
     </>
   );

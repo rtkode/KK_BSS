@@ -290,5 +290,14 @@ def test_tele_themes_and_sign_in_page(admin: Session) -> None:
     assert r.status_code == 200, r.text
     public = admin.client.get(f"{API}/branding/public").json()
     assert {k: public[k] for k in look} == look
+    # Changes picked for Tele login say so; the mark alone is not a change.
+    for custom, kept in (
+        ({"position": "right", "made_for": "tele"}, True),
+        ({"made_for": "tele"}, False),
+    ):
+        r = admin.put(f"{API}/branding/appearance", json={**look, "login_custom": custom})
+        assert r.status_code == 200, r.text
+        saved = admin.client.get(f"{API}/branding/public").json()["login_custom"]
+        assert (saved or {}).get("made_for") == ("tele" if kept else None)
     r = admin.put(f"{API}/branding/appearance", json={"theme": "tele_dark"})
     assert r.status_code == 422
