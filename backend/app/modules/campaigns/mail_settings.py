@@ -105,6 +105,7 @@ class MarketingMailOut(BaseModel):
     view_text: str | None = None
     unsubscribe_text: str | None = None
     hide_view_link: bool = False
+    hide_reason: bool = False
     main: MainValues
     in_use: InUse
 
@@ -212,6 +213,7 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         view_text=row.view_text if row else None,
         unsubscribe_text=row.unsubscribe_text if row else None,
         hide_view_link=bool(row and row.hide_view_link),
+        hide_reason=bool(row and row.hide_reason),
         main=mains,
         in_use=in_use,
     )
@@ -365,6 +367,7 @@ class DetailsForm(BaseModel):
     view_text: str | None = Field(default=None, max_length=60)
     unsubscribe_text: str | None = Field(default=None, max_length=60)
     hide_view_link: bool = False  # the unsubscribe link can't be hidden
+    hide_reason: bool = False  # leave out "You are receiving this email ..."
 
 
 def _store_link(v: str | None, what: str) -> str | None:
@@ -403,6 +406,7 @@ def save_details(form: DetailsForm, db: DbDep, meta: MetaDep, ctx: ManageCtx) ->
     row.view_text = clean(form.view_text)
     row.unsubscribe_text = clean(form.unsubscribe_text)
     row.hide_view_link = form.hide_view_link
+    row.hide_reason = form.hide_reason
     row.updated_by = ctx.user.id
     db.flush()
     _audit(db, meta, ctx, "marketing_mail.details_saved", **form.model_dump(mode="json"))

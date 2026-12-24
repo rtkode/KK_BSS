@@ -17016,6 +17016,11 @@ export interface components {
              * @default false
              */
             hide_view_link: boolean;
+            /**
+             * Hide Reason
+             * @default false
+             */
+            hide_reason: boolean;
         };
         /** DeviceCodeSent */
         DeviceCodeSent: {
@@ -20134,6 +20139,11 @@ export interface components {
              * @default false
              */
             hide_view_link: boolean;
+            /**
+             * Hide Reason
+             * @default false
+             */
+            hide_reason: boolean;
             main: components["schemas"]["MainValues"];
             in_use: components["schemas"]["InUse"];
         };

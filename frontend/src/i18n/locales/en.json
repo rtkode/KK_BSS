@@ -11080,6 +11080,7 @@
       "unsubscribeHint": "The unsubscribe link is always in the email (the law asks for it); only its words change.",
       "footerPreview": "Preview",
       "hideViewLink": "Hide the \"View in your browser\" link",
+      "hideReason": "Hide the \"why you get this\" line",
       "storeHint": "The App Store / Google Play badges in every template link here, unless a badge has its own link.",
       "addressPlaceholder": "Company name, street, city, country",
       "addressHint": "Many countries' anti-spam laws ask marketing email to show one. Put {tag} in your footer.",

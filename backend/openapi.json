@@ -54544,6 +54544,11 @@
             "type": "boolean",
             "title": "Hide View Link",
             "default": false
+          },
+          "hide_reason": {
+            "type": "boolean",
+            "title": "Hide Reason",
+            "default": false
           }
         },
         "type": "object",
@@ -64143,6 +64148,11 @@
           "hide_view_link": {
             "type": "boolean",
             "title": "Hide View Link",
+            "default": false
+          },
+          "hide_reason": {
+            "type": "boolean",
+            "title": "Hide Reason",
             "default": false
           },
           "main": {

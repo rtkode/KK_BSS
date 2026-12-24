@@ -439,11 +439,12 @@ def footer_texts(
     db: Session, tenant_id: uuid.UUID, tx: dict[str, str], name: str
 ) -> dict[str, str]:
     """The footer words of campaign emails: the account's own (Marketing > Mail settings), else
-    the default in its language. The links themselves are always there."""
+    the default in its language. The reason line and the view link can be hidden; the
+    unsubscribe link is always there."""
     b = marketing_mail.brand(db, tenant_id)
     reason = b.footer_reason or tx["reason"]
     return {
-        "reason_text": reason.replace("{sender}", name),
+        "reason_text": "" if b.hide_reason else reason.replace("{sender}", name),
         "view_text": "" if b.hide_view_link else (b.view_text or tx["view"]),
         "unsubscribe_text": b.unsubscribe_text or tx["unsubscribe"],
     }

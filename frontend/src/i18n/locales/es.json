@@ -11360,6 +11360,7 @@
       "unsubscribeHint": "El enlace para darse de baja siempre está en el correo (lo exige la ley); solo cambia su texto.",
       "footerPreview": "Vista previa",
       "hideViewLink": "Ocultar el enlace «Ver en el navegador»",
+      "hideReason": "Ocultar la línea «por qué recibes este correo»",
       "storeHint": "Los distintivos de App Store / Google Play de todas las plantillas enlazan aquí, salvo que tengan su propio enlace.",
       "addressPlaceholder": "Empresa, calle, ciudad, país",
       "addressHint": "Las leyes antispam de muchos países piden que el correo de marketing la muestre. Pon {tag} en tu pie.",

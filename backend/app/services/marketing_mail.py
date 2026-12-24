@@ -59,6 +59,7 @@ class Brand:
     view_text: str = ""
     unsubscribe_text: str = ""
     hide_view_link: bool = False
+    hide_reason: bool = False
 
 
 def own(db: Session, tenant_id: uuid.UUID) -> MarketingMailSettings | None:
@@ -132,4 +133,5 @@ def brand(db: Session, tenant_id: uuid.UUID) -> Brand:
         view_text=mine("view_text") or "",
         unsubscribe_text=mine("unsubscribe_text") or "",
         hide_view_link=bool(row is not None and row.hide_view_link),
+        hide_reason=bool(row is not None and row.hide_reason),
     )

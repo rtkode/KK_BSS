@@ -345,6 +345,10 @@ class MarketingMailSettings(TimestampMixin, Base):
     hide_view_link: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # Leave the "You are receiving this email from ... because ..." line out of the footer.
+    hide_reason: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
 
 

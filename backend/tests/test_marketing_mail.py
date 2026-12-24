@@ -187,3 +187,23 @@ def test_view_link_can_be_hidden_but_unsubscribe_stays(
     body = html_part(msg)
     assert "Open online" not in body and "/api/v1/c/v/" not in body
     assert "/api/v1/c/u/" in body  # unsubscribe always stays
+
+
+def test_reason_line_can_be_hidden_but_unsubscribe_stays(
+    admin: Session, smtp: tuple[int, Inbox]  # noqa: F811
+) -> None:
+    port, inbox = smtp
+    setup_platform_mail(admin, port)
+    form = {"hide_reason": True, "footer_reason": "You get this from {sender}."}
+    r = admin.put(f"{MM}/details", json=form)
+    assert r.status_code == 200, r.text
+    assert r.json()["hide_reason"] is True and r.json()["in_use"]["reason_text"] == ""
+    _customer(admin, admin.get("/api/v1/auth/me").json()["tenant_id"], "ana@example.com", True)
+    _send(admin, admin, _approved(admin), "No reason line")
+    body = html_part(inbox.to("ana@example.com")[-1])
+    assert "You get this from" not in body and "You are receiving" not in body
+    assert "/api/v1/c/u/" in body and "/api/v1/c/v/" in body  # links stay
+    # Off again: the line is back.
+    r = admin.put(f"{MM}/details", json={"footer_reason": "You get this from {sender}."})
+    assert r.json()["hide_reason"] is False
+    assert r.json()["in_use"]["reason_text"].startswith("You get this from")
