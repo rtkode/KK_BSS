@@ -57,16 +57,29 @@ export function TeleAuth({ branding, custom, name, H, form, trust, footer, conta
         centered && "relative overflow-hidden")}>
       {centered && (
         <div aria-hidden className={cx("auth-tele-page absolute inset-0", panel && "has-own")} style={panel}>
-          {background === "tele" && <DotGlobe live className="absolute -right-[22vmin] -top-[16vmin] h-[74vmin] w-[74vmin]" />}
+          {background === "tele" && <DotGlobe live className="absolute -right-[22vmin] -top-[16vmin] hidden h-[74vmin] w-[74vmin] lg:block" />}
         </div>
       )}
       <div className={cx("relative flex flex-col px-6 py-8 sm:px-10", H, !centered && "lg:min-h-0 lg:overflow-y-auto lg:px-14", position === "right" && "lg:order-2")}>
         <header className={cx("flex min-h-12", logoAt === "top_center" && "justify-center")}>
           {(logoAt === "top_left" || logoAt === "top_center") && mark}
         </header>
-        <main className="flex flex-1 flex-col items-center justify-center py-12">
+        {/* Phones and small tablets: the colour panel sits above the form instead of beside it. */}
+        {!centered && (
+          <div className={cx("auth-tele-panel relative -mx-3 mt-6 flex min-h-52 shrink-0 flex-col justify-center overflow-hidden rounded-[28px] p-6 sm:min-h-64 sm:p-10 lg:hidden",
+            panel && "has-own", background === "plain" && "is-plain")} style={panel}>
+            {!photo && <DotGlobe live white={background === "brand"} className="absolute -bottom-6 -right-14 h-48 w-48 sm:-bottom-12 sm:-right-6 sm:h-72 sm:w-72" />}
+            {headline && (
+              <div className={cx("relative", !photo && "max-w-[56%]")}>
+                <h2 className="auth-tele-title auth-tele-title-phone font-display">{branding?.login_title ?? name}</h2>
+                <p className="mt-3 text-[0.94rem] leading-snug opacity-75">{branding?.login_subtitle ?? t("auth.tagline")}</p>
+              </div>
+            )}
+          </div>
+        )}
+        <main className={cx("flex flex-1 flex-col items-center justify-center", centered ? "py-12" : "py-8 lg:py-12")}>
+          {centered && background === "tele" && <DotGlobe live className="mb-6 h-28 w-28 shrink-0 lg:hidden" />}
           {centered && (panel ? <div className="text-white">{words}</div> : words)}
-          <div className={cx("w-full max-w-[380px] pb-6", centered ? "hidden" : "lg:hidden")}><DotGlobe live className="h-24 w-24" /></div>
           {box}
         </main>
         {footer}
