@@ -23,8 +23,13 @@ def upgrade() -> None:
     op.create_table(
         "reseller_voucher_prints",
         sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("reseller_id", sa.BINARY(16), sa.ForeignKey("tenants.id", ondelete="CASCADE"),
-                  nullable=False, index=True),
+        sa.Column(
+            "reseller_id",
+            sa.BINARY(16),
+            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column("printed_by_tenant", sa.BINARY(16), nullable=True),
         sa.Column("printed_by", sa.String(254), nullable=True),
         sa.Column("template", sa.String(20), nullable=False),

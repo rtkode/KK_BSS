@@ -1010,8 +1010,8 @@ def bulk(body: BulkIn, db: DbDep, meta: MetaDep, ctx: ContactsCtx) -> BulkOut:
         )
         rows = list(db.execute(stmt).all())
     elif body.ids:
-        scope = set(partners.descendants(db, ctx.user.tenant_id, include_self=True))
-        rows = [r for r in db.execute(cols.where(C.id.in_(body.ids))).all() if r.tenant_id in scope]
+        mine = set(partners.descendants(db, ctx.user.tenant_id, include_self=True))
+        rows = [r for r in db.execute(cols.where(C.id.in_(body.ids))).all() if r.tenant_id in mine]
     else:
         raise _bad("Pick contacts first.")
     tag = (body.tag or "").strip().lower()

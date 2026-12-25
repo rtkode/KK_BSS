@@ -395,9 +395,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "mvno",
         "Set up suppliers' MVNO packages and roaming costs (platform only)",
     ),
-    PermissionDef(
-        "mvno.rates", "mvno", "Build the MVNO rate cards partners below you buy at"
-    ),
+    PermissionDef("mvno.rates", "mvno", "Build the MVNO rate cards partners below you buy at"),
     PermissionDef(
         "mvno.stock", "mvno", "Load MVNO SIMs and phone numbers and give them to partners"
     ),
