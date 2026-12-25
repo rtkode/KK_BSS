@@ -8,7 +8,7 @@ import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } f
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
 import "@kit/esim.css";
-import { MobileArrival, MobilePlansPage, MobilePlansTeaser, mobileTab, sellsTravel } from "@kit/mvno";
+import { MobileArrival, MobilePlansPage, MobilePlansSection, mobileTab, sellsTravel } from "@kit/mvno";
 import "@kit/mvno.css";
 import {
   checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, planTokens, search, startCheckout, testMode, tokenInfo,
@@ -137,8 +137,6 @@ function Home() {
         <Visual />
       </section>
 
-      <MobilePlansTeaser info={store.mvno} href="#/mobile" className="pill small" />
-
       {picks.length > 0 && (
         <section className="section">
           <div className="wrap">
@@ -149,6 +147,8 @@ function Home() {
           </div>
         </section>
       )}
+
+      <MobilePlansSection info={store.mvno} client={accountClient} href="#/mobile" className="pill" />
 
       {highlights.length > 0 && (
         <section className="section surface">

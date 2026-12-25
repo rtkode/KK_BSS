@@ -24,7 +24,7 @@ import { NotForUs, ctxOf, storeApi } from "../lib/server";
 import { slugOf, type Ctx, type Destination, type Plan, type StoreInfo } from "../lib/store";
 
 type View =
-  | { kind: "home"; destinations: Destination[] }
+  | { kind: "home"; destinations: Destination[]; mobile: MobileShelf | null }
   | { kind: "destinations"; destinations: Destination[] }
   | { kind: "country"; country: Destination; plans: Plan[] }
   | { kind: "order" }
@@ -46,7 +46,7 @@ export default function ShopPage({ ctx, store, view }: Props) {
   const meta = metaOf(store, view);
   return (
     <Layout ctx={ctx} store={store} meta={meta}>
-      {view.kind === "home" && <Home ctx={ctx} store={store} destinations={view.destinations} />}
+      {view.kind === "home" && <Home ctx={ctx} store={store} destinations={view.destinations} mobile={view.mobile} />}
       {view.kind === "destinations" && <DestinationsPage ctx={ctx} store={store} destinations={view.destinations} />}
       {view.kind === "country" && <CountryPage ctx={ctx} store={store} country={view.country} plans={view.plans} />}
       {view.kind === "order" && <OrderPage ctx={ctx} store={store} />}
@@ -148,7 +148,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, 
       return { props: { ctx, store, view: { kind: "missing" } } };
     }
     const mobileHome = first === "" && !sellsTravel(store.mvno);
-    if (first === "mobile" || mobileHome) data.mobile = await storeApi<MobileShelf>(ctx, "/mvno");
+    if (store.mvno && (first === "mobile" || first === "")) data.mobile = await storeApi<MobileShelf>(ctx, "/mvno");
     if ((first === "" && !mobileHome) || first === "destinations" || first === "checkout") {
       data.destinations = (await storeApi<Destination[]>(ctx, "/destinations")) ?? [];
     }
@@ -174,7 +174,10 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, 
   } else if (store.mvno && store.accounts && first === "account" && parts.length === 1) {
     view = { kind: "account" };
   } else if (parts.length === 0) {
-    view = { kind: "home", destinations: (await storeApi<Destination[]>(ctx, "/destinations")) ?? [] };
+    view = {
+      kind: "home", destinations: (await storeApi<Destination[]>(ctx, "/destinations")) ?? [],
+      mobile: store.mvno ? await storeApi<MobileShelf>(ctx, "/mvno") : null,
+    };
   } else if (first === "destinations" && parts.length === 1) {
     view = { kind: "destinations", destinations: (await storeApi<Destination[]>(ctx, "/destinations")) ?? [] };
   } else if (first === "order" && parts.length === 1) {

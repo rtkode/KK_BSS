@@ -85,7 +85,7 @@ function sayError(client: AccountClient, e: unknown, fallback: string): string {
 function hereUrl(): string {
   const url = new URL(window.location.href);
   url.hash = "";
-  for (const k of ["subscription", "skey", "charge", "card", "cancelled", "order", "key", "topup", "resume"]) url.searchParams.delete(k);
+  for (const k of ["subscription", "skey", "charge", "card", "cancelled", "order", "key", "topup", "resume", "plan"]) url.searchParams.delete(k);
   return url.toString();
 }
 
@@ -129,6 +129,15 @@ export function MobilePlansPage({ client, classes, brand, onAccount, initial = n
     }).catch(() => on && setError(true));
     return () => { on = false; };
   }, [client, initial]);
+  // Opened from a plan on the front page: straight to that plan.
+  useEffect(() => {
+    const id = askedPlan();
+    const asked = id ? shelf?.plans?.find((p) => p.id === id) : undefined;
+    if (!asked) return;
+    setPick(asked);
+    setTerm(startTermOf([asked]));
+    window.scrollTo(0, 0);
+  }, [shelf]);
   const places = useMemo(() => [...new Set((shelf?.plans ?? []).map((p) => placeText(p, shelf?.countries)))], [shelf]);
 
   if (error) return <div className="kk-mob"><p className="kk-mob-muted">The plans couldn’t be loaded. Please try again.</p></div>;
@@ -160,38 +169,45 @@ export function MobilePlansPage({ client, classes, brand, onAccount, initial = n
         </div>
       )}
       <div className="kk-mob-grid">
-        {shown.map((p) => {
-          const price = p.prices[term];
-          const save = term > 1 && p.prices["1"] ? Math.floor((1 - price / (p.prices["1"] * term)) * 100) : 0;
-          const data = dataText(p);
-          return (
-            <article key={p.id} className={`kk-mob-card${p.popular ? " is-top" : ""}`}>
-              {p.popular && <span className="kk-mob-flag">Most popular</span>}
-              <h2>{p.name}</h2>
-              <p className="kk-mob-muted">{p.tagline || placeText(p, shelf.countries)}</p>
-              <p className="kk-mob-data">{data ?? (p.voice_unlimited ? "Unlimited" : `${p.voice_minutes ?? 0} min`)}<small>{data ? "data a month" : "calls a month"}</small></p>
-              <Includes f={p} skipData />
-              <p className="kk-mob-muted kk-mob-small">Works in {placeText(p, shelf.countries)}</p>
-              <div className="kk-mob-foot">
-                {price == null ? <p className="kk-mob-muted">Not sold for {termText(term)}.</p> : (
-                  <>
-                    <p className="kk-mob-price"><strong>{cash(term > 1 ? price / term : price, shelf.currency)}</strong> a month</p>
-                    <p className="kk-mob-muted kk-mob-small">{term > 1 ? `${cash(price, shelf.currency)} ${everyText(term)}` : "Paid monthly. Cancel any time."}{save > 0 && <b className="kk-mob-save">Save {save}%</b>}</p>
-                  </>
-                )}
-                <button type="button" className={classes.button} disabled={price == null} onClick={() => { setPick(p); window.scrollTo(0, 0); }}>Choose</button>
-              </div>
-            </article>
-          );
-        })}
+        {shown.map((p) => (
+          <OfferCard key={p.id} shelf={shelf} p={p} term={term} action={(sold) => (
+            <button type="button" className={classes.button} disabled={!sold} onClick={() => { setPick(p); window.scrollTo(0, 0); }}>Choose</button>
+          )} />
+        ))}
       </div>
       {shelf.roaming.length > 0 && <Roaming shelf={shelf} />}
     </div>
   );
 }
 
+function OfferCard({ shelf, p, term, action }: { shelf: MobileShelf; p: MobilePlan; term: Term; action: (sold: boolean) => ReactNode }) {
+  const price = p.prices[term];
+  const save = term > 1 && p.prices["1"] ? Math.floor((1 - price / (p.prices["1"] * term)) * 100) : 0;
+  const data = dataText(p);
+  return (
+    <article className={`kk-mob-card${p.popular ? " is-top" : ""}`}>
+      {p.popular && <span className="kk-mob-flag">Most popular</span>}
+      <h3>{p.name}</h3>
+      <p className="kk-mob-muted">{p.tagline || placeText(p, shelf.countries)}</p>
+      <p className="kk-mob-data">{data ?? (p.voice_unlimited ? "Unlimited" : `${p.voice_minutes ?? 0} min`)}<small>{data ? "data a month" : "calls a month"}</small></p>
+      <Includes f={p} skipData />
+      <p className="kk-mob-muted kk-mob-small">Works in {placeText(p, shelf.countries)}</p>
+      <div className="kk-mob-foot">
+        {price == null ? <p className="kk-mob-muted">Not sold for {termText(term)}.</p> : (
+          <>
+            <p className="kk-mob-price"><strong>{cash(term > 1 ? price / term : price, shelf.currency)}</strong> a month</p>
+            <p className="kk-mob-muted kk-mob-small">{term > 1 ? `${cash(price, shelf.currency)} ${everyText(term)}` : "Paid monthly. Cancel any time."}{save > 0 && <b className="kk-mob-save">Save {save}%</b>}</p>
+          </>
+        )}
+        {action(price != null)}
+      </div>
+    </article>
+  );
+}
+
 /** Monthly when it is sold, else the shortest that is. */
-const startTerm = (s: MobileShelf | null): Term => { const sold = termsOf(s?.plans ?? []); return sold.includes(1) ? 1 : (sold[0] ?? 1); };
+const startTermOf = (plans: MobilePlan[]): Term => { const sold = termsOf(plans); return sold.includes(1) ? 1 : (sold[0] ?? 1); };
+const startTerm = (s: MobileShelf | null) => startTermOf(s?.plans ?? []);
 const termsOf = (plans: MobilePlan[]): Term[] => ([1, 3, 6, 12] as Term[]).filter((n) => plans.some((p) => p.prices[n] != null));
 
 /** What use outside the plan's countries costs. Its own section: it is billed on top of the plan. */
@@ -242,17 +258,51 @@ function Roaming({ shelf }: { shelf: MobileShelf }) {
   );
 }
 
-/** A line on the shop's front page that leads to the mobile plans. */
-export function MobilePlansTeaser({ info, href, className }: { info: MvnoInfo | null | undefined; href: string; className?: string }) {
-  if (!info) return null;
+const HOME_PLANS = 3;
+
+/** The mobile plans on the shop's front page: a section of its own among the travel ones. Draws
+ *  nothing when the shop has no mobile plans. `href` is the plans page; a plan's button opens it
+ *  on that plan (`?plan=`, see `askedPlan`). */
+export function MobilePlansSection({ info, client, href, className, initial = null }: {
+  info: MvnoInfo | null | undefined; client: AccountClient; href: string; className: string; initial?: MobileShelf | null;
+}) {
+  const [shelf, setShelf] = useState<MobileShelf | null>(initial);
+  const sells = !!info;
+  useEffect(() => {
+    if (!sells || !client.live || initial) return;
+    let on = true;
+    client.call<MobileShelf>("/mvno").then((s) => on && setShelf(s)).catch(() => undefined);
+    return () => { on = false; };
+  }, [client, initial, sells]);
+  if (!info || (shelf && !shelf.open)) return null;
+  const plans = shelf?.plans ?? [];
+  // The popular ones first when there are more than fit.
+  const shown = plans.length > HOME_PLANS ? [...plans].sort((a, b) => Number(b.popular) - Number(a.popular)).slice(0, HOME_PLANS) : plans;
   return (
-    <div className="kk-mob-tease-wrap">
-      <a className="kk-mob-tease" href={href}>
-        <span><strong>{info.title || "Mobile plans"}</strong><small>A number that’s yours, with data, calls and texts every month.</small></span>
-        <span className={className ?? "kk-mob-tease-go"}>See plans</span>
-      </a>
-    </div>
+    <section className="kk-mob-sec" id="mobile-plans">
+      <div className="kk-mob">
+        <header className="kk-mob-head">
+          <h2>{info.title || "Mobile plans"}</h2>
+          <p>{shelf?.intro || "A number that’s yours, with data, calls and texts every month."}</p>
+        </header>
+        {shown.length > 0 && (
+          <div className="kk-mob-grid">
+            {shown.map((p) => (
+              <OfferCard key={p.id} shelf={shelf!} p={p} term={startTermOf([p])}
+                action={() => <a className={className} href={`${href}${href.includes("?") ? "&" : "?"}plan=${encodeURIComponent(p.id)}`}>Choose</a>} />
+            ))}
+          </div>
+        )}
+        <p className="kk-mob-more"><a href={href}>{plans.length > HOME_PLANS ? `See all ${plans.length} mobile plans` : "See mobile plans in full"} ›</a></p>
+      </div>
+    </section>
   );
+}
+
+/** The plan a front page button asked for: "#/mobile?plan=<id>", or "/mobile?plan=<id>". */
+function askedPlan(): string | null {
+  const inHash = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("plan");
+  return inHash ?? new URLSearchParams(window.location.search).get("plan");
 }
 
 /* ------------------------------------------------------------------ subscribing */

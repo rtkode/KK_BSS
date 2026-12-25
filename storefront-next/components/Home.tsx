@@ -1,7 +1,11 @@
 import { flag, href, money, slugOf, text, type Ctx, type Destination, type StoreInfo } from "../lib/store";
+import type { MobileShelf } from "@kit/mvno";
+import { MobileSection } from "./Mobile";
 import { Search } from "./Search";
 
-export function Home({ ctx, store, destinations }: { ctx: Ctx; store: StoreInfo; destinations: Destination[] }) {
+export function Home({ ctx, store, destinations, mobile }: {
+  ctx: Ctx; store: StoreInfo; destinations: Destination[]; mobile: MobileShelf | null;
+}) {
   const popular = destinations.filter((d) => d.popular);
   const shown = (popular.length >= 4 ? popular : [...popular, ...destinations.filter((d) => !d.popular)]).slice(0, 12);
   const cheapest = destinations.reduce<number | null>((m, d) => (d.from_price != null && (m == null || d.from_price < m) ? d.from_price : m), null);
@@ -34,6 +38,7 @@ export function Home({ ctx, store, destinations }: { ctx: Ctx; store: StoreInfo;
           </ul>
         )}
       </section>
+      <MobileSection ctx={ctx} store={store} shelf={mobile} />
       <section className="wrap steps">
         <h2>How it works</h2>
         <ol>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CustomerArea, type AccountClient } from "@kit/account";
-import { MobileArrival, MobilePlansPage, mobileTab, sellsTravel, type MobileShelf } from "@kit/mvno";
+import { MobileArrival, MobilePlansPage, MobilePlansSection, mobileTab, sellsTravel, type MobileShelf } from "@kit/mvno";
 import { href, type Ctx, type StoreInfo } from "../lib/store";
 
 const CLASSES = { button: "btn", ghost: "btn ghost" };
@@ -48,6 +48,11 @@ export function MobilePage({ ctx, store, shelf }: { ctx: Ctx; store: StoreInfo; 
     <MobilePlansPage client={client} classes={CLASSES} initial={shelf}
       brand={{ name: store.name, support_email: store.support_email }} onAccount={() => toMyPlan(ctx)} />
   );
+}
+
+/** The same plans as a section on the home page, below the destinations. */
+export function MobileSection({ ctx, store, shelf }: { ctx: Ctx; store: StoreInfo; shelf: MobileShelf | null }) {
+  return <MobilePlansSection info={store.mvno} client={useClient(ctx)} href={href(ctx, "mobile")} className="btn" initial={shelf} />;
 }
 
 /** The customer area. Drawn in the browser: it depends on who is signed in there. */

@@ -33,6 +33,7 @@ from app.models import (
     MvnoRoamingRate,
     MvnoSettings,
     MvnoSubscription,
+    PartnerCatalogue,
     Supplier,
     Tenant,
     TenantProfile,
@@ -607,12 +608,18 @@ def offers(db: Session, tenant: Tenant, book: Book | None = None) -> list[Offer]
 
 def shop_info(db: Session, tenant: Tenant) -> dict[str, Any] | None:
     """What a shop's front page needs to know: null when there are no MVNO plans to sell. `travel`
-    is false for a shop that only sells MVNO, so it opens with these plans."""
+    is false for a shop that only sells MVNO, so it opens with these plans. A partner whose
+    travel catalogues have been on sale keeps its travel home page whatever its business types
+    say: MVNO plans are added to a shop, they never take its place."""
     if not offers(db, tenant):
         return None
     cat = db.get(MvnoCatalogue, tenant.id)
     kinds = btypes.types_of(db.get(TenantProfile, tenant.id))
-    return {"title": cat.title if cat else None, "travel": "travel" in kinds}
+    travel = "travel" in kinds or db.scalar(
+        select(PartnerCatalogue.id).where(
+            PartnerCatalogue.tenant_id == tenant.id, PartnerCatalogue.status != "draft").limit(1)
+    ) is not None  # fmt: skip
+    return {"title": cat.title if cat else None, "travel": travel}
 
 
 def roaming_prices(db: Session, tenant: Tenant, supplier_id: str, currency: str,

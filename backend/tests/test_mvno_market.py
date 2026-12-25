@@ -8,8 +8,10 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from sqlalchemy import update
 
 from app.core.config import Settings
+from app.models import PartnerCatalogue
 from tests.conftest import Session
 from tests.mvno_helpers import (
     API,
@@ -274,6 +276,28 @@ def test_either_or_both(admin: Session, stripe: Provider) -> None:
         "code": d["profile"]["code"]})  # fmt: skip
     assert r.status_code == 200, r.text
     assert admin.get(f"{API}/plans", params={"tenant_id": pid}).status_code == 409
+
+
+def test_mobile_plans_never_replace_the_travel_home_page(
+    admin: Session, stripe: Provider,
+) -> None:  # fmt: skip
+    """A partner with travel plans on sale keeps its travel shop, also when its business types
+    say MVNO only: the mobile plans are an extra section."""
+    shop = market(admin, sims=0)
+    pid, info = shop["pid"], f"{STORE}/stores/{shop['slug']}"
+    assert admin.client.get(info).json()["mvno"]["travel"] is True
+    d = admin.get(f"{PARTNERS}/{pid}").json()
+    r = admin.put(f"{PARTNERS}/{pid}/basics", json={
+        "business_types": ["mvno", "retail"], "name": d["name"],
+        "code": d["profile"]["code"]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert admin.client.get(info).json()["mvno"]["travel"] is True
+    assert admin.client.get(f"{info}/destinations").json()
+    # Without any travel catalogue the shop does open with the mobile plans.
+    with admin.client.app.state.database.session() as s:  # type: ignore[attr-defined]
+        s.execute(update(PartnerCatalogue).values(status="draft"))
+        s.commit()
+    assert admin.client.get(info).json()["mvno"]["travel"] is False
 
 
 def test_reminder_rules(admin: Session, stripe: Provider) -> None:

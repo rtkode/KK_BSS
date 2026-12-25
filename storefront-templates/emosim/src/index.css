@@ -2788,5 +2788,7 @@ footer nav a {
 /* mobile plans with a permanent number (../_kit/mvno.tsx) */
 .topbar-link { color: inherit; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
 @media (max-width: 640px) { .topbar-end { gap: 8px; flex: none; } .topbar-link { font-size: 13px; } .topbar-end .login-button { padding: 0 12px; font-size: 14px; white-space: nowrap; } }
+/* No room beside the name on a phone: the plans are a section of the home page and in the footer. */
+@media (max-width: 480px) { .topbar-link { display: none; } }
 .topbar-link:hover { text-decoration: underline; }
-.mobile-page .kk-mob { font-family: "Montserrat:Regular", "Montserrat", sans-serif; }
+.mobile-page .kk-mob, .kk-mob-sec .kk-mob { font-family: "Montserrat:Regular", "Montserrat", sans-serif; }

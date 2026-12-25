@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
 import { money, useRoute } from "@kit/shop";
 import { OffersLookPreview } from "@kit/offers";
 import "@kit/offers.css";
@@ -16,8 +16,7 @@ import {
   AccountCta, Catalogues, Continents, CountryPlans, DestinationList, Destinations, Offers, Plans, SearchBlock, Wallet,
 } from "./blocks/shop";
 import { Contact, Countdown, Cta, Faq, Features, Logos, Stats, Steps, Testimonials } from "./blocks/trust";
-import { MobilePlansTeaser } from "@kit/mvno";
-import { Account, Arrival, Checkout, Mobile, NotFound, OrderPage } from "./pages";
+import { Account, Arrival, Checkout, Mobile, MobileSection, NotFound, OrderPage } from "./pages";
 
 const VIEWS: Record<string, BlockView> = {
   announcement: Announcement, header: Header, footer: Footer,
@@ -28,6 +27,8 @@ const VIEWS: Record<string, BlockView> = {
 };
 /** Blocks drawn edge to edge (their own inner width). */
 const FULL = new Set(["announcement", "header", "footer"]);
+/** Blocks that list travel plans. */
+const SELLS = new Set(["destinations", "continents", "plans", "catalogues", "destination_list", "country_plans"]);
 
 const published = shopLayout();
 
@@ -63,8 +64,8 @@ export default function App() {
 
   return (
     <Shell layout={layout} page={page} country={country}>
-      {page ? <Blocks layout={layout} area="page" blocks={page.blocks} page={page} country={country} /> : system}
-      {!inBuilder && !first && page && <MobilePlansTeaser info={store.mvno} href="#/mobile" className="btn" />}
+      {page ? <Blocks layout={layout} area="page" blocks={page.blocks} page={page} country={country}
+        after={!inBuilder && !first ? <MobileSection /> : null} /> : system}
       {!inBuilder && <Arrival />}
     </Shell>
   );
@@ -91,25 +92,32 @@ function Shell({ layout, page, country, children }: { layout: Layout; page: Page
   );
 }
 
-function Blocks({ layout, area, blocks, page, country }: { layout: Layout; area: Area; blocks: Block[]; page: Page | null; country: string | null }) {
+function Blocks({ layout, area, blocks, page, country, after = null }: {
+  layout: Layout; area: Area; blocks: Block[]; page: Page | null; country: string | null;
+  /** Shown below the last block that sells travel plans, or at the end when there is none. */
+  after?: ReactNode;
+}) {
   const env = useMemo(() => ({ layout, area, page, country }), [layout, area, page, country]);
   const shown = blocks.filter((x) => inBuilder || !x.hidden);
   if (inBuilder && shown.length === 0) {
     return <div className={`kkb-empty-area area-${area}`} data-kk-block={`__empty-${area}`} data-kk-area={area} data-kk-type="">{area === "page" ? "Drag blocks here" : ""}</div>;
   }
+  const lastShop = shown.map((x) => SELLS.has(x.type)).lastIndexOf(true);
+  const sells = lastShop < 0 ? shown.length - 1 : lastShop;
   return (
     <EnvCtx.Provider value={env}>
-      {shown.map((block) => {
+      {shown.map((block, i) => {
         const View = VIEWS[block.type];
-        if (!View || !spec.blocks.some((s) => s.type === block.type)) return null;
-        return (
-          <Section key={block.id} block={block} area={area} layout={layout} inner={!FULL.has(block.type)}
+        const section = !View || !spec.blocks.some((s) => s.type === block.type) ? null : (
+          <Section block={block} area={area} layout={layout} inner={!FULL.has(block.type)}
             as={block.type === "header" ? "header" : block.type === "footer" ? "footer" : "section"}
             extraClass={`blk-${block.type}${block.type === "header" && block.props.transparent ? " see-through" : ""}`}>
             {FULL.has(block.type) ? <div className="sec-in"><View b={block} /></div> : <View b={block} />}
           </Section>
         );
+        return <Fragment key={block.id}>{section}{i === sells && after}</Fragment>;
       })}
+      {shown.length === 0 && after}
     </EnvCtx.Provider>
   );
 }

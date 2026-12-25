@@ -11,7 +11,7 @@ import HeroVisual from "./HeroVisual";
 import { ShopLogo } from "./Brand";
 import { ASSETS, accountClient, go, href, live, setting, store } from "./store";
 import { WalletChip } from "@kit/account";
-import { MobileArrival, MobilePlansPage, MobilePlansTeaser, sellsTravel, type MobileShelf } from "@kit/mvno";
+import { MobileArrival, MobilePlansPage, MobilePlansSection, sellsTravel, type MobileShelf } from "@kit/mvno";
 
 const A = `${ASSETS}assets/`;
 
@@ -638,8 +638,8 @@ function Page({ route, mounted }: { route: Route; mounted: boolean }) {
         <Header mounted={mounted} />
       </div>
       <Hero />
-      <MobilePlansTeaser info={store.mvno} href={href("#/mobile")} />
       {setting("show_audiences", true) && <AudienceSection />}
+      <MobilePlansSection info={store.mvno} client={accountClient} href={href("#/mobile")} className="auth-submit" initial={mobileShelf} />
       {setting("show_steps", true) && <HowItWorks />}
       {setting("show_faq", true) && <FAQ />}
       {setting("show_contact", true) && <Contact />}

@@ -1,13 +1,13 @@
 /* Mobile plans with a permanent number (_kit/mvno.tsx). Colours come from the same variables as
    the customer area (_kit/account.css), which this needs too. */
-.kk-mob, .kk-mob-tease-wrap, .kk-mob-mine {
+.kk-mob, .kk-mob-mine {
   --mob-accent: var(--kk-acc-accent, #0a66ff); --mob-ink: var(--kk-acc-ink, #1d1d1f); --mob-muted: var(--kk-acc-muted, #6e6e73);
   --mob-line: var(--kk-acc-line, #e5e5ea); --mob-card: var(--kk-acc-card, #fff); --mob-soft: color-mix(in srgb, var(--mob-ink) 5%, var(--mob-card));
   color: var(--mob-ink); box-sizing: border-box;
 }
-.kk-mob *, .kk-mob-tease-wrap *, .kk-mob-mine * { box-sizing: border-box; }
+.kk-mob *, .kk-mob-mine * { box-sizing: border-box; }
 .kk-mob { max-width: 1120px; margin: 0 auto; padding: 56px 20px 88px; text-align: left; }
-.kk-mob h1, .kk-mob h2, .kk-mob p { margin: 0; }
+.kk-mob h1, .kk-mob h2, .kk-mob h3, .kk-mob p { margin: 0; }
 .kk-mob-head { text-align: center; max-width: 640px; margin: 0 auto 32px; }
 .kk-mob-head h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; color: inherit; }
 .kk-mob-head p { margin-top: 14px; font-size: 18px; line-height: 1.5; color: var(--mob-muted); }
@@ -27,7 +27,7 @@
 .kk-mob-skel { height: 380px; animation: kk-mob-pulse 1.4s ease-in-out infinite; }
 @keyframes kk-mob-pulse { 50% { opacity: .5; } }
 .kk-mob-flag { position: absolute; top: -13px; left: 26px; background: var(--mob-accent); color: #fff; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 5px 12px; }
-.kk-mob-card h2 { font-size: 19px; line-height: 1.3; font-weight: 700; color: inherit; }
+.kk-mob-card h3 { font-size: 19px; line-height: 1.3; font-weight: 700; color: inherit; }
 .kk-mob-data { margin: 22px 0 14px !important; font-size: 46px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .kk-mob-data small { display: block; margin-top: 8px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--mob-muted); }
 .kk-mob-inc { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; font-size: 15px; }
@@ -100,12 +100,11 @@
 .kk-mob-panel > p { margin: 14px 0; }
 .kk-mob-panel > .kk-mob-seg { margin-bottom: 16px; }
 
-.kk-mob-tease-wrap { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
-.kk-mob-tease { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px; border-radius: 22px; background: var(--mob-card); border: 1px solid var(--mob-line); color: var(--mob-ink); text-decoration: none; text-align: left; transition: box-shadow .25s; }
-.kk-mob-tease:hover { box-shadow: 0 16px 40px -18px rgba(0, 0, 0, .25); }
-.kk-mob-tease strong { display: block; font-size: 20px; letter-spacing: -.01em; }
-.kk-mob-tease small { display: block; margin-top: 4px; font-size: 15px; color: var(--mob-muted); }
-.kk-mob-tease-go { font-weight: 600; color: var(--mob-accent); }
+.kk-mob-sec .kk-mob { padding-top: 72px; padding-bottom: 72px; }
+.kk-mob-sec .kk-mob-head h2 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; letter-spacing: -.02em; font-weight: 700; color: inherit; }
+.kk-mob-sec .kk-mob-foot > a { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 16px; text-align: center; text-decoration: none; }
+.kk-mob-more { text-align: center; margin-top: 28px !important; }
+.kk-mob-more a { color: var(--mob-accent); font-weight: 600; text-decoration: none; }
 
 @media (max-width: 860px) {
   .kk-mob-buy { grid-template-columns: minmax(0, 1fr); }
@@ -122,7 +121,7 @@
   .kk-mob-table th { grid-column: 1 / -1; }
   .kk-mob-table td::before { content: attr(data-k); display: block; font-size: 12px; color: var(--mob-muted); }
 }
-@media (prefers-reduced-motion: reduce) { .kk-mob-card, .kk-mob-skel, .kk-mob-tease { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kk-mob-card, .kk-mob-skel { transition: none; animation: none; } }
 
 /* Form fields look the same here in every template, whatever its own checkout does. */
 .kk-mob .field, .kk-mob-panel .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; min-width: 0; font-size: 14px; }

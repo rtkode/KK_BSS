@@ -8,7 +8,7 @@ import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } f
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
 import "@kit/esim.css";
-import { MobileArrival, MobilePlansPage, mobileTab, sellsTravel } from "@kit/mvno";
+import { MobileArrival, MobilePlansPage, MobilePlansSection, mobileTab, sellsTravel } from "@kit/mvno";
 import "@kit/mvno.css";
 import {
   checkoutOpen, countryPlans, customerForm, extras, flagUrl, getVisitor, money, startCheckout, testMode, tokenInfo,
@@ -169,6 +169,9 @@ export function Mobile() {
     </Frame>
   );
 }
+
+/** The same plans as a section below the home page's own blocks. */
+export const MobileSection = () => <MobilePlansSection info={store.mvno} client={accountClient} href="#/mobile" className="btn" />;
 
 export const Arrival = () => <MobileArrival client={accountClient} classes={mobileClasses} onAccount={openMobile} />;
 

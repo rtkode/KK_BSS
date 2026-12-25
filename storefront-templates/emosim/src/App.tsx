@@ -8,7 +8,7 @@ import { OffersLookPreview } from "@kit/offers";
 import "@kit/offers.css";
 import { formatPrice, offersLook } from "./plans";
 import { WalletChip } from "@kit/account";
-import { MobileArrival, MobilePlansPage, MobilePlansTeaser, sellsTravel } from "@kit/mvno";
+import { MobileArrival, MobilePlansPage, MobilePlansSection, sellsTravel } from "@kit/mvno";
 import "@kit/mvno.css";
 
 /** Back from the payment page with ?order=&key= (and &cancelled=1): open the order page. */
@@ -637,8 +637,8 @@ function Page() {
         <Header />
       </div>
       <Hero />
-      <MobilePlansTeaser info={store.mvno} href="#/mobile" />
       {setting("show_audiences", true) && <AudienceSection />}
+      <MobilePlansSection info={store.mvno} client={accountClient} href="#/mobile" className="auth-submit" />
       {setting("show_steps", true) && <HowItWorks />}
       {setting("show_faq", true) && <FAQ />}
       {setting("show_contact", true) && <Contact />}
