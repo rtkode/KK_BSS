@@ -16613,24 +16613,27 @@ export interface components {
             /** Events */
             events: number;
         };
-        /** DashboardOut */
+        /**
+         * DashboardOut
+         * @description A part is null when the caller has no right to it.
+         */
         DashboardOut: {
             /**
              * Generated At
              * Format: date-time
              */
             generated_at: string;
-            partners: components["schemas"]["PartnersOut"];
-            users: components["schemas"]["UsersOut"];
-            suppliers: components["schemas"]["SuppliersOut"];
-            inventory: components["schemas"]["InventoryOut"];
-            database: components["schemas"]["DatabaseOut"];
-            api: components["schemas"]["ApiOut"];
-            mail: components["schemas"]["MailOut"];
+            partners: components["schemas"]["PartnersOut"] | null;
+            users: components["schemas"]["UsersOut"] | null;
+            suppliers: components["schemas"]["SuppliersOut"] | null;
+            inventory: components["schemas"]["InventoryOut"] | null;
+            database: components["schemas"]["DatabaseOut"] | null;
+            api: components["schemas"]["ApiOut"] | null;
+            mail: components["schemas"]["MailOut"] | null;
             /** Events */
             events: components["schemas"]["EventOut"][];
             /** Activity */
-            activity: components["schemas"]["ActivityOut"][];
+            activity: components["schemas"]["ActivityOut"][] | null;
         };
         /** DataSettings */
         DataSettings: {

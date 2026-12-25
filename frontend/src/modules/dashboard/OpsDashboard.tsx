@@ -6,12 +6,13 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useCurrentBranding } from "@/app/queries";
 import { useRefreshPage } from "@/app/RefreshButton";
 import { api, call, type Me, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
 import { CommerceSection } from "./CommerceSection";
-import { NocHero, defaultBanner, type BannerSize, type BannerStyle, type Light } from "./NocHero";
+import { NocHero, bannerOf, type Light, type Station } from "./NocHero";
 import { Columns, Dot, Kpi, Panel, Ring, Split, TONE, useFmt, type Tone } from "./widgets";
 
 type D = Schemas["DashboardOut"];
@@ -23,10 +24,11 @@ const STATUS_COLORS: Record<string, string> = {
 const BRAND = "var(--brand-primary)";
 
 
-/** Live view of the platform for the Super Admin: network, stock, partners and system health. */
+/** Live view of the platform for its own people: network, stock, partners and system health. */
 export function OpsDashboard({ me }: { me: Me }) {
   const t = useT();
   const fmt = useFmt();
+  const { data: branding } = useCurrentBranding();
   const q = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => call(api.GET("/api/v1/dashboard")),
@@ -41,30 +43,32 @@ export function OpsDashboard({ me }: { me: Me }) {
 
   const lights = systemLights(d, t, fmt);
   const worst: Tone = lights.some((l) => l.tone === "bad") ? "bad" : lights.some((l) => l.tone === "warn") ? "warn" : "ok";
-  const inv = d.inventory;
-  const available = inv.by_status.available ?? 0;
-  const live = (inv.by_status.active ?? 0) + (inv.by_status.assigned ?? 0);
-  const errRate = d.api.requests_24h ? (100 * d.api.errors_24h) / d.api.requests_24h : 0;
+  // Each part is there only if this person has the right to it.
+  const { inventory: inv, suppliers: sup, partners: par, users, api: calls, database: db, activity: log } = d;
+  const available = inv?.by_status.available ?? 0;
+  const live = (inv?.by_status.active ?? 0) + (inv?.by_status.assigned ?? 0);
+  const errRate = calls?.requests_24h ? (100 * calls.errors_24h) / calls.requests_24h : 0;
+  const can = (p: string) => me.permissions.includes(p);
+  const stations: Station[] = [
+    ...(sup ? [{ key: "suppliers", icon: Truck, to: "/suppliers", value: fmt.num(sup.active), label: t("dashboard.ops.station.suppliers"),
+      sub: t("dashboard.ops.station.suppliersSub", { countries: sup.countries, networks: sup.networks }),
+      tone: sup.active ? lightTone(lights, "suppliers") : "off" as const }] : []),
+    ...(inv ? [{ key: "stock", icon: CardSim, to: "/inventory", value: fmt.compact(available), label: t("dashboard.ops.station.stock"),
+      sub: t("dashboard.ops.station.stockSub", { esim: fmt.compact(inv.by_form.esim ?? 0), psim: fmt.compact(inv.by_form.psim ?? 0) }),
+      tone: lightTone(lights, "stock") }] : []),
+    ...(par ? [{ key: "partners", icon: Building2, to: "/network", value: fmt.num(par.active), label: t("dashboard.ops.station.partners"),
+      sub: t("dashboard.ops.station.partnersSub", { onboarding: par.onboarding, live: par.live_api }),
+      tone: par.active ? "ok" as const : "off" as const }] : []),
+    ...(inv ? [{ key: "service", icon: Signal, to: "/inventory", value: fmt.compact(live), label: t("dashboard.ops.station.service"),
+      sub: t("dashboard.ops.station.serviceSub", { activated: inv.activated_24h }),
+      tone: live ? "ok" as const : "off" as const }] : []),
+  ];
 
   return (
     <div className="space-y-5">
-      <NocHero look={(me.appearance?.dashboard_style as BannerStyle | null | undefined) ?? defaultBanner(me.appearance?.theme)} size={(me.appearance?.dashboard_size as BannerSize | null | undefined) ?? "full"} name={me.full_name.split(" ")[0] ?? ""} overall={worst} quick={QUICK} updated={fmt.time(d.generated_at)}
+      <NocHero {...bannerOf(me, branding?.theme)} name={me.full_name.split(" ")[0] ?? ""} overall={worst} quick={QUICK.filter((x) => can(x.need))} updated={fmt.time(d.generated_at)}
         fetching={q.isFetching || refreshing} onRefresh={() => { setRefreshing(true); void refreshPage().finally(() => setRefreshing(false)); }}
-        health={lights.filter((l) => ["db", "api", "mail"].includes(l.key))}
-        stations={[
-          { key: "suppliers", icon: Truck, to: "/suppliers", value: fmt.num(d.suppliers.active), label: t("dashboard.ops.station.suppliers"),
-            sub: t("dashboard.ops.station.suppliersSub", { countries: d.suppliers.countries, networks: d.suppliers.networks }),
-            tone: d.suppliers.active ? lightTone(lights, "suppliers") : "off" },
-          { key: "stock", icon: CardSim, to: "/inventory", value: fmt.compact(available), label: t("dashboard.ops.station.stock"),
-            sub: t("dashboard.ops.station.stockSub", { esim: fmt.compact(inv.by_form.esim ?? 0), psim: fmt.compact(inv.by_form.psim ?? 0) }),
-            tone: lightTone(lights, "stock") },
-          { key: "partners", icon: Building2, to: "/network", value: fmt.num(d.partners.active), label: t("dashboard.ops.station.partners"),
-            sub: t("dashboard.ops.station.partnersSub", { onboarding: d.partners.onboarding, live: d.partners.live_api }),
-            tone: d.partners.active ? "ok" : "off" },
-          { key: "service", icon: Signal, to: "/inventory", value: fmt.compact(live), label: t("dashboard.ops.station.service"),
-            sub: t("dashboard.ops.station.serviceSub", { activated: inv.activated_24h }),
-            tone: live ? "ok" : "off" },
-        ]} />
+        health={lights.filter((l) => ["db", "api", "mail"].includes(l.key))} stations={stations} />
 
       {/* KPIs */}
       <section className="space-y-3">
@@ -73,18 +77,18 @@ export function OpsDashboard({ me }: { me: Me }) {
         <span className="text-xs text-slate-400">{t("dashboard.ops.kpiNote")}</span>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-        <Kpi icon={Building2} hue="indigo" label={t("dashboard.ops.kpi.partners")} value={fmt.num(d.partners.active)} to="/network"
-          sub={<>{t("dashboard.ops.kpi.partnersSub", { total: d.partners.total, onboarding: d.partners.onboarding })}{d.partners.new_24h > 0 && <b className="ml-1 text-emerald-700">+{d.partners.new_24h}</b>}</>} />
-        <Kpi icon={Truck} hue="sky" label={t("dashboard.ops.kpi.suppliers")} value={fmt.num(d.suppliers.active)} to="/suppliers"
-          sub={t("dashboard.ops.kpi.suppliersSub", { total: d.suppliers.total, s2p: d.suppliers.s2p })} />
-        <Kpi icon={Globe2} hue="teal" label={t("dashboard.ops.kpi.coverage")} value={fmt.num(d.suppliers.countries)} to="/suppliers/rates"
-          sub={t("dashboard.ops.kpi.coverageSub", { networks: fmt.num(d.suppliers.networks) })} />
-        <Kpi icon={CardSim} hue="emerald" label={t("dashboard.ops.kpi.stock")} value={fmt.compact(available)} to="/inventory"
-          sub={t("dashboard.ops.kpi.stockSub", { total: fmt.compact(inv.total), esim: fmt.compact(inv.by_form.esim ?? 0), psim: fmt.compact(inv.by_form.psim ?? 0) })} />
-        <Kpi icon={Signal} hue="violet" label={t("dashboard.ops.kpi.live")} value={fmt.compact(live)} to="/inventory"
-          sub={t("dashboard.ops.kpi.liveSub", { activated: inv.activated_24h, assigned: inv.assigned_24h })} />
-        <Kpi icon={Users} hue="amber" label={t("dashboard.ops.kpi.users")} value={fmt.num(d.users.online)} to="/users"
-          sub={t("dashboard.ops.kpi.usersSub", { logins: d.users.logins_24h, total: d.users.active })} />
+        {par && <Kpi icon={Building2} hue="indigo" label={t("dashboard.ops.kpi.partners")} value={fmt.num(par.active)} to="/network"
+          sub={<>{t("dashboard.ops.kpi.partnersSub", { total: par.total, onboarding: par.onboarding })}{par.new_24h > 0 && <b className="ml-1 text-emerald-700">+{par.new_24h}</b>}</>} />}
+        {sup && <Kpi icon={Truck} hue="sky" label={t("dashboard.ops.kpi.suppliers")} value={fmt.num(sup.active)} to="/suppliers"
+          sub={t("dashboard.ops.kpi.suppliersSub", { total: sup.total, s2p: sup.s2p })} />}
+        {sup && <Kpi icon={Globe2} hue="teal" label={t("dashboard.ops.kpi.coverage")} value={fmt.num(sup.countries)} to="/suppliers/rates"
+          sub={t("dashboard.ops.kpi.coverageSub", { networks: fmt.num(sup.networks) })} />}
+        {inv && <Kpi icon={CardSim} hue="emerald" label={t("dashboard.ops.kpi.stock")} value={fmt.compact(available)} to="/inventory"
+          sub={t("dashboard.ops.kpi.stockSub", { total: fmt.compact(inv.total), esim: fmt.compact(inv.by_form.esim ?? 0), psim: fmt.compact(inv.by_form.psim ?? 0) })} />}
+        {inv && <Kpi icon={Signal} hue="violet" label={t("dashboard.ops.kpi.live")} value={fmt.compact(live)} to="/inventory"
+          sub={t("dashboard.ops.kpi.liveSub", { activated: inv.activated_24h, assigned: inv.assigned_24h })} />}
+        {users && <Kpi icon={Users} hue="amber" label={t("dashboard.ops.kpi.users")} value={fmt.num(users.online)} to="/users"
+          sub={t("dashboard.ops.kpi.usersSub", { logins: users.logins_24h, total: users.active })} />}
       </div>
       </section>
 
@@ -92,7 +96,7 @@ export function OpsDashboard({ me }: { me: Me }) {
 
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">
-          <Panel icon={Activity} title={t("dashboard.ops.simActivity")} note={t("dashboard.ops.last14")} action={{ label: t("dashboard.ops.openInventory"), to: "/inventory" }}>
+          {inv && <Panel icon={Activity} title={t("dashboard.ops.simActivity")} note={t("dashboard.ops.last14")} action={{ label: t("dashboard.ops.openInventory"), to: "/inventory" }}>
             <Columns ariaLabel={t("dashboard.ops.simActivity")} points={inv.trend} label={(p) => fmt.day(String(p.day))}
               series={[{ key: "added", label: t("dashboard.ops.added"), color: BRAND }, { key: "activated", label: t("dashboard.ops.activated"), color: "#10b981" }]} />
             <div className="mt-5 grid gap-5 border-t border-slate-100 pt-4 md:grid-cols-[1.4fr_1fr]">
@@ -110,42 +114,42 @@ export function OpsDashboard({ me }: { me: Me }) {
                 ]} />
               </div>
             </div>
-          </Panel>
+          </Panel>}
 
           <div className="grid gap-5 md:grid-cols-2">
-            <Panel icon={Server} title={t("dashboard.ops.api")} note={t("dashboard.ops.last24")} action={{ label: t("dashboard.ops.keys"), to: "/api-keys" }}>
+            {calls && <Panel icon={Server} title={t("dashboard.ops.api")} note={t("dashboard.ops.last24")} action={{ label: t("dashboard.ops.keys"), to: "/api-keys" }}>
               <div className="mb-4 grid grid-cols-3 gap-2 text-center">
-                <Mini label={t("dashboard.ops.requests")} value={fmt.compact(d.api.requests_24h)} />
-                <Mini label={t("dashboard.ops.errorRate")} value={`${errRate.toFixed(errRate && errRate < 1 ? 2 : 1)}%`} tone={d.api.errors_24h ? "bad" : "ok"} />
-                <Mini label={t("dashboard.ops.avgTime")} value={d.api.avg_ms != null ? `${Math.round(d.api.avg_ms)} ms` : "—"} />
+                <Mini label={t("dashboard.ops.requests")} value={fmt.compact(calls.requests_24h)} />
+                <Mini label={t("dashboard.ops.errorRate")} value={`${errRate.toFixed(errRate && errRate < 1 ? 2 : 1)}%`} tone={calls.errors_24h ? "bad" : "ok"} />
+                <Mini label={t("dashboard.ops.avgTime")} value={calls.avg_ms != null ? `${Math.round(calls.avg_ms)} ms` : "—"} />
               </div>
-              <Columns stacked height={96} ariaLabel={t("dashboard.ops.api")} points={d.api.hourly} label={(p) => fmt.hour(String(p.at))}
+              <Columns stacked height={96} ariaLabel={t("dashboard.ops.api")} points={calls.hourly} label={(p) => fmt.hour(String(p.at))}
                 series={[{ key: "ok", label: t("dashboard.ops.ok"), color: BRAND }, { key: "errors", label: t("dashboard.ops.failed"), color: "#ef4444" }]} />
               <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
-                <KeyRound className="h-3.5 w-3.5" /> {t("dashboard.ops.keysSub", { live: d.api.live_keys, sandbox: d.api.sandbox_keys })}
-                <span className="ml-auto">{t("dashboard.ops.lastCall", { ago: fmt.ago(d.api.last_request_at) })}</span>
+                <KeyRound className="h-3.5 w-3.5" /> {t("dashboard.ops.keysSub", { live: calls.live_keys, sandbox: calls.sandbox_keys })}
+                <span className="ml-auto">{t("dashboard.ops.lastCall", { ago: fmt.ago(calls.last_request_at) })}</span>
               </p>
-            </Panel>
+            </Panel>}
 
-            <Panel icon={Database} title={t("dashboard.ops.db")} note={`MySQL ${d.database.version}`} action={{ label: t("dashboard.ops.open"), to: "/settings/database" }}>
+            {db && <Panel icon={Database} title={t("dashboard.ops.db")} note={`MySQL ${db.version}`} action={{ label: t("dashboard.ops.open"), to: "/settings/database" }}>
               <div className="flex items-center gap-4">
-                <Ring value={d.database.score} tone={dbTone(d.database.status)} />
+                <Ring value={db.score} tone={dbTone(db.status)} />
                 <div className="min-w-0">
-                  <p className={cx("text-sm font-semibold", TONE[dbTone(d.database.status)].text)}>{t(`dashboard.ops.dbStatus.${d.database.status}`)}</p>
+                  <p className={cx("text-sm font-semibold", TONE[dbTone(db.status)].text)}>{t(`dashboard.ops.dbStatus.${db.status}`)}</p>
                   <p className="mt-0.5 text-xs text-slate-500">{t("dashboard.ops.dbScore")}</p>
-                  {d.database.open_alerts > 0 && (
-                    <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700"><AlertTriangle className="h-3 w-3" /> {t("dashboard.ops.dbAlerts", { count: d.database.open_alerts })}</p>
+                  {db.open_alerts > 0 && (
+                    <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700"><AlertTriangle className="h-3 w-3" /> {t("dashboard.ops.dbAlerts", { count: db.open_alerts })}</p>
                   )}
                 </div>
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                <Fact label={t("dashboard.ops.qps")} value={d.database.qps != null ? d.database.qps.toFixed(1) : "—"} />
-                <Fact label={t("dashboard.ops.latency")} value={d.database.avg_latency_ms != null ? `${d.database.avg_latency_ms.toFixed(1)} ms` : "—"} />
-                <Fact label={t("dashboard.ops.connections")} value={d.database.connections != null ? `${d.database.connections} / ${d.database.max_connections ?? "—"}` : "—"} />
-                <Fact label={t("dashboard.ops.size")} value={fmt.bytes(d.database.size_bytes)} />
-                <Fact wide label={t("dashboard.ops.backup")} value={d.database.last_backup_at ? fmt.ago(d.database.last_backup_at) : t("dashboard.ops.never")} tone={backupTone(d.database.last_backup_at)} />
+                <Fact label={t("dashboard.ops.qps")} value={db.qps != null ? db.qps.toFixed(1) : "—"} />
+                <Fact label={t("dashboard.ops.latency")} value={db.avg_latency_ms != null ? `${db.avg_latency_ms.toFixed(1)} ms` : "—"} />
+                <Fact label={t("dashboard.ops.connections")} value={db.connections != null ? `${db.connections} / ${db.max_connections ?? "—"}` : "—"} />
+                <Fact label={t("dashboard.ops.size")} value={fmt.bytes(db.size_bytes)} />
+                <Fact wide label={t("dashboard.ops.backup")} value={db.last_backup_at ? fmt.ago(db.last_backup_at) : t("dashboard.ops.never")} tone={backupTone(db.last_backup_at)} />
               </dl>
-            </Panel>
+            </Panel>}
           </div>
         </div>
 
@@ -164,22 +168,22 @@ export function OpsDashboard({ me }: { me: Me }) {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
-        <Panel icon={Network} title={t("dashboard.ops.network")} action={{ label: t("dashboard.ops.rateCards"), to: "/suppliers/rates" }}>
+        {sup && <Panel icon={Network} title={t("dashboard.ops.network")} action={{ label: t("dashboard.ops.rateCards"), to: "/suppliers/rates" }}>
           <div className="grid grid-cols-2 gap-2">
-            <Tile icon={Truck} value={d.suppliers.active} label={t("dashboard.ops.activeSuppliers")} sub={t("dashboard.ops.drafts", { count: d.suppliers.draft })} to="/suppliers" />
-            <Tile icon={Layers} value={d.suppliers.s2p} label={t("dashboard.ops.s2pProviders")} sub={t("dashboard.ops.profiles", { count: d.suppliers.profiles })} to="/s2p" />
-            <Tile icon={Coins} value={d.suppliers.with_rates} label={t("dashboard.ops.withRates")} sub={t("dashboard.ops.scheduled", { count: d.suppliers.changes_scheduled })} to="/suppliers/rates" />
-            <Tile icon={AlertTriangle} value={d.suppliers.rate_gaps} label={t("dashboard.ops.gaps")} sub={t("dashboard.ops.gapsSub")} to="/suppliers/rates" warn={d.suppliers.rate_gaps > 0} />
+            <Tile icon={Truck} value={sup.active} label={t("dashboard.ops.activeSuppliers")} sub={t("dashboard.ops.drafts", { count: sup.draft })} to="/suppliers" />
+            <Tile icon={Layers} value={sup.s2p} label={t("dashboard.ops.s2pProviders")} sub={t("dashboard.ops.profiles", { count: sup.profiles })} to="/s2p" />
+            <Tile icon={Coins} value={sup.with_rates} label={t("dashboard.ops.withRates")} sub={t("dashboard.ops.scheduled", { count: sup.changes_scheduled })} to="/suppliers/rates" />
+            <Tile icon={AlertTriangle} value={sup.rate_gaps} label={t("dashboard.ops.gaps")} sub={t("dashboard.ops.gapsSub")} to="/suppliers/rates" warn={sup.rate_gaps > 0} />
           </div>
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
             <Cloud className="h-3.5 w-3.5" /> {t("dashboard.ops.links")}
-            {Object.keys(d.suppliers.connections).length === 0
+            {Object.keys(sup.connections).length === 0
               ? <span>{t("dashboard.ops.noLinks")}</span>
-              : Object.entries(d.suppliers.connections).map(([env, n]) => <span key={env} className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">{env} · {n}</span>)}
+              : Object.entries(sup.connections).map(([env, n]) => <span key={env} className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">{env} · {n}</span>)}
           </p>
-        </Panel>
+        </Panel>}
 
-        <Panel icon={Boxes} title={t("dashboard.ops.stockWatch")} action={{ label: t("dashboard.ops.openInventory"), to: "/inventory" }}>
+        {inv && <Panel icon={Boxes} title={t("dashboard.ops.stockWatch")} action={{ label: t("dashboard.ops.openInventory"), to: "/inventory" }}>
           {inv.low.length === 0 ? (
             <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-3 text-sm text-emerald-800"><CircleCheck className="h-4 w-4" /> {t("dashboard.ops.stockOk")}</div>
           ) : (
@@ -201,12 +205,12 @@ export function OpsDashboard({ me }: { me: Me }) {
             <Mini label={t("dashboard.ops.activated24")} value={fmt.num(inv.activated_24h)} />
             <Mini label={t("dashboard.ops.expiring")} value={fmt.num(inv.expiring)} tone={inv.expiring ? "warn" : undefined} />
           </div>
-        </Panel>
+        </Panel>}
 
-        <Panel icon={History} title={t("dashboard.ops.activity")} action={{ label: t("dashboard.ops.auditLog"), to: "/audit" }} className="lg:col-span-2 xl:col-span-1">
-          {d.activity.length === 0 ? <p className="text-sm text-slate-500">{t("dashboard.ops.noActivity")}</p> : (
+        {log && <Panel icon={History} title={t("dashboard.ops.activity")} action={{ label: t("dashboard.ops.auditLog"), to: "/audit" }} className="lg:col-span-2 xl:col-span-1">
+          {log.length === 0 ? <p className="text-sm text-slate-500">{t("dashboard.ops.noActivity")}</p> : (
             <ol className="relative space-y-3 border-l border-slate-200 pl-4">
-              {d.activity.map((a, i) => (
+              {log.map((a, i) => (
                 <li key={i} className="relative">
                   <span className="absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full bg-slate-300 ring-2 ring-white" />
                   <p className="truncate text-sm text-slate-800">{humanize(a.action)}</p>
@@ -215,16 +219,16 @@ export function OpsDashboard({ me }: { me: Me }) {
               ))}
             </ol>
           )}
-        </Panel>
+        </Panel>}
       </div>
     </div>
   );
 }
 
-const QUICK: { key: string; to: string; icon: LucideIcon }[] = [
-  { key: "sims", to: "/inventory", icon: Upload },
-  { key: "partner", to: "/network/new", icon: Plus },
-  { key: "supplier", to: "/suppliers/new", icon: Truck },
+const QUICK: { key: string; to: string; icon: LucideIcon; need: string }[] = [
+  { key: "sims", to: "/inventory", icon: Upload, need: "inventory.manage" },
+  { key: "partner", to: "/network/new", icon: Plus, need: "tenants.manage" },
+  { key: "supplier", to: "/suppliers/new", icon: Truck, need: "suppliers.manage" },
 ];
 
 function humanize(action: string) {
@@ -240,24 +244,35 @@ const backupTone = (at: string | null | undefined): Tone | undefined => {
 };
 
 function systemLights(d: D, t: ReturnType<typeof useT>, fmt: ReturnType<typeof useFmt>): Light[] {
-  const out = d.inventory.low.filter((x) => x.state === "out").length;
-  const low = d.inventory.low.length - out;
-  const errRate = d.api.requests_24h ? d.api.errors_24h / d.api.requests_24h : 0;
-  const links = Object.values(d.suppliers.connections).reduce((a, n) => a + n, 0);
-  return [
-    { key: "db", icon: HardDrive, to: "/settings/database", tone: dbTone(d.database.status),
-      text: d.database.score != null ? `${t(`dashboard.ops.dbStatus.${d.database.status}`)} · ${d.database.score}` : t(`dashboard.ops.dbStatus.${d.database.status}`) },
-    { key: "api", icon: Server, to: "/api-keys",
-      tone: d.api.requests_24h === 0 ? "off" : errRate > 0.05 ? "bad" : d.api.errors_24h ? "warn" : "ok",
-      text: d.api.requests_24h === 0 ? t("dashboard.ops.noTraffic") : t("dashboard.ops.calls", { count: fmt.compact(d.api.requests_24h) }) },
-    { key: "suppliers", icon: Cloud, to: "/suppliers", tone: links ? "ok" : "off",
-      text: links ? t("dashboard.ops.linksN", { count: links }) : t("dashboard.ops.noLinks") },
-    { key: "stock", icon: CardSim, to: "/inventory", tone: out ? "bad" : low ? "warn" : "ok",
-      text: out ? t("dashboard.ops.outN", { count: out }) : low ? t("dashboard.ops.lowN", { count: low }) : t("dashboard.ops.healthy") },
-    { key: "mail", icon: Mail, to: "/settings/mail",
-      tone: !d.mail.enabled ? "off" : d.mail.last_test_ok === false ? "bad" : "ok",
-      text: !d.mail.enabled ? t("dashboard.ops.off") : d.mail.last_test_ok === false ? t("dashboard.ops.failing") : t("dashboard.ops.healthy") },
-  ];
+  const { database: db, inventory: inv, suppliers: sup, api: calls, mail } = d;
+  const lights: Light[] = [];
+  if (db) {
+    const status = t(`dashboard.ops.dbStatus.${db.status}`);
+    lights.push({ key: "db", icon: HardDrive, to: "/settings/database", tone: dbTone(db.status), text: db.score != null ? `${status} · ${db.score}` : status });
+  }
+  if (calls) {
+    const errRate = calls.requests_24h ? calls.errors_24h / calls.requests_24h : 0;
+    lights.push({ key: "api", icon: Server, to: "/api-keys",
+      tone: calls.requests_24h === 0 ? "off" : errRate > 0.05 ? "bad" : calls.errors_24h ? "warn" : "ok",
+      text: calls.requests_24h === 0 ? t("dashboard.ops.noTraffic") : t("dashboard.ops.calls", { count: fmt.compact(calls.requests_24h) }) });
+  }
+  if (sup) {
+    const links = Object.values(sup.connections).reduce((a, n) => a + n, 0);
+    lights.push({ key: "suppliers", icon: Cloud, to: "/suppliers", tone: links ? "ok" : "off",
+      text: links ? t("dashboard.ops.linksN", { count: links }) : t("dashboard.ops.noLinks") });
+  }
+  if (inv) {
+    const out = inv.low.filter((x) => x.state === "out").length;
+    const low = inv.low.length - out;
+    lights.push({ key: "stock", icon: CardSim, to: "/inventory", tone: out ? "bad" : low ? "warn" : "ok",
+      text: out ? t("dashboard.ops.outN", { count: out }) : low ? t("dashboard.ops.lowN", { count: low }) : t("dashboard.ops.healthy") });
+  }
+  if (mail) {
+    lights.push({ key: "mail", icon: Mail, to: "/settings/mail",
+      tone: !mail.enabled ? "off" : mail.last_test_ok === false ? "bad" : "ok",
+      text: !mail.enabled ? t("dashboard.ops.off") : mail.last_test_ok === false ? t("dashboard.ops.failing") : t("dashboard.ops.healthy") });
+  }
+  return lights;
 }
 
 const LEVEL: Record<string, { icon: LucideIcon; cls: string }> = {

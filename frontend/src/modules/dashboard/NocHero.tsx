@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { getLanguage, useT } from "@/i18n";
 import { cx } from "@/ui";
+import type { Me } from "@/api/client";
 import type { Tone } from "./widgets";
 import { themeDef, themeMode } from "@/app/themes";
 
@@ -26,13 +27,21 @@ export type BannerStyle = (typeof BANNER_STYLES)[number];
  * pearl on the Tele theme (index.css paints pearl and midnight in Tele's colours there). */
 export const defaultBanner = (theme: string | null | undefined): BannerStyle =>
   themeMode(themeDef(theme)) === "dark" ? "midnight" : theme === "tele" ? "pearl" : "ivory";
+/** The look and size this person picked; the default look follows the theme they see (their own,
+ * else the account's), as My appearance shows it. */
+export const bannerOf = (me: Me, accountTheme: string | null | undefined): { look: BannerStyle; size: BannerSize } => ({
+  look: (me.appearance?.dashboard_style as BannerStyle | null | undefined) ?? defaultBanner(me.appearance?.theme ?? accountTheme),
+  size: (me.appearance?.dashboard_size as BannerSize | null | undefined) ?? "full",
+});
 /** Full shows the look's whole layout; compact folds it into one slim band. */
 export const BANNER_SIZES = ["full", "compact"] as const;
 export type BannerSize = (typeof BANNER_SIZES)[number];
 
 type Props = {
-  look?: BannerStyle; size?: BannerSize; name: string; overall: Tone; stations: Station[]; health: Light[]; quick: Quick[];
+  look?: BannerStyle; size?: BannerSize; name: string; overall?: Tone; stations: Station[]; health: Light[]; quick: Quick[];
   updated: string; fetching: boolean; onRefresh: () => void;
+  /** Left out: the platform's wording. `status` replaces the system status line (null: none). */
+  eyebrow?: string; caption?: string; status?: string | null;
 };
 
 export function NocHero(p: Props) {
@@ -62,8 +71,8 @@ function Chain(p: Props) {
         <Intro {...p} />
         <QuickRow quick={p.quick} />
       </div>
-      <div className="mt-9">
-        <Caption>{t("dashboard.ops.chain")}</Caption>
+      {p.stations.length > 0 && <div className="mt-9">
+        <Caption>{p.caption ?? t("dashboard.ops.chain")}</Caption>
         <ol className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-[auto_minmax(2rem,1fr)_auto_minmax(2rem,1fr)_auto_minmax(2rem,1fr)_auto] md:items-start md:gap-y-0">
           {p.stations.map((s, i) => (
             <Fragment key={s.key}>
@@ -89,7 +98,7 @@ function Chain(p: Props) {
             </Fragment>
           ))}
         </ol>
-      </div>
+      </div>}
       <HealthRow {...p} className="mt-8 border-t border-[var(--s-rule)] pt-4" />
     </>
   );
@@ -109,7 +118,7 @@ function Tiles(p: Props) {
           <Refresh {...p} />
         </div>
       </div>
-      <ol className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ol className={cx("grid grid-cols-2 gap-3 lg:grid-cols-4", p.stations.length > 0 && "mt-8")}>
         {p.stations.map((s) => (
           <li key={s.key}>
             <Link to={s.to} className="salon-tile group relative block overflow-hidden rounded-2xl p-4 transition hover:-translate-y-0.5">
@@ -135,9 +144,9 @@ function Editorial(p: Props) {
       <div className="flex flex-col">
         <Intro {...p} large />
         <QuickRow quick={p.quick} className="mt-6" />
-        <ul className="mt-7 space-y-2 border-t border-[var(--s-rule)] pt-4 text-sm">
+        {p.health.length > 0 && <ul className="mt-7 space-y-2 border-t border-[var(--s-rule)] pt-4 text-sm">
           {p.health.map((l) => <li key={l.key}><HealthItem l={l} /></li>)}
-        </ul>
+        </ul>}
         <Refresh {...p} className="mt-3 self-start" />
       </div>
       <ol className="grid grid-cols-2 self-center">
@@ -165,7 +174,7 @@ function Rings(p: Props) {
     <div className="flex flex-col items-center text-center">
       <Intro {...p} center />
       <QuickRow quick={p.quick} className="mt-5 justify-center" />
-      <ol className="mt-9 grid w-full grid-cols-2 gap-y-8 md:grid-cols-4">
+      <ol className={cx("grid w-full grid-cols-2 justify-center gap-y-8 md:grid-cols-[repeat(auto-fit,minmax(0,14rem))]", p.stations.length > 0 && "mt-9")}>
         {p.stations.map((s) => (
           <li key={s.key}>
             <Link to={s.to} className="group flex flex-col items-center">
@@ -184,7 +193,7 @@ function Rings(p: Props) {
         {p.health.map((l) => <HealthItem key={l.key} l={l} />)}
       </div>
       <Refresh {...p} className="mt-3" />
-      <span className="sr-only">{t("dashboard.ops.chain")}</span>
+      <span className="sr-only">{p.caption ?? t("dashboard.ops.chain")}</span>
     </div>
   );
 }
@@ -198,13 +207,15 @@ function Route(p: Props) {
         <Intro {...p} large />
         <QuickRow quick={p.quick} className="mt-6" />
         <div className="mt-auto pt-8">
-          <Caption>{t("dashboard.ops.systemsLabel")}</Caption>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">{p.health.map((l) => <HealthItem key={l.key} l={l} />)}</div>
+          {p.health.length > 0 && <>
+            <Caption>{t("dashboard.ops.systemsLabel")}</Caption>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">{p.health.map((l) => <HealthItem key={l.key} l={l} />)}</div>
+          </>}
           <Refresh {...p} className="mt-3" />
         </div>
       </div>
-      <div>
-        <Caption>{t("dashboard.ops.chain")}</Caption>
+      {p.stations.length > 0 && <div>
+        <Caption>{p.caption ?? t("dashboard.ops.chain")}</Caption>
         <ol className="relative">
           <svg aria-hidden className="absolute bottom-7 left-[27px] top-7 w-1 overflow-visible" preserveAspectRatio="none" viewBox="0 0 2 100">
             <line x1="1" y1="0" x2="1" y2="100" stroke="var(--s-accent)" strokeOpacity="0.35" strokeWidth="1" vectorEffect="non-scaling-stroke" />
@@ -223,7 +234,7 @@ function Route(p: Props) {
             </li>
           ))}
         </ol>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -240,11 +251,13 @@ function Compact(p: Props) {
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="font-display text-[1.4rem] font-normal leading-tight text-[var(--s-text)]">{t(hello, { name: p.name })}</h1>
           <span className="inline-flex items-center gap-2 text-sm text-[var(--s-muted)]">
-            <span className="relative flex h-3.5 w-3.5 items-center justify-center self-center">
-              <span className="salon-breathe absolute inset-0 rounded-full" style={{ background: JEWEL[p.overall] }} />
-              <span className="relative h-1.5 w-1.5 rounded-full" style={{ background: JEWEL[p.overall] }} />
-            </span>
-            {t(`dashboard.ops.overall.${p.overall}`)}
+            {p.overall ? <>
+              <span className="relative flex h-3.5 w-3.5 items-center justify-center self-center">
+                <span className="salon-breathe absolute inset-0 rounded-full" style={{ background: JEWEL[p.overall] }} />
+                <span className="relative h-1.5 w-1.5 rounded-full" style={{ background: JEWEL[p.overall] }} />
+              </span>
+              {t(`dashboard.ops.overall.${p.overall}`)}
+            </> : [p.eyebrow, p.status].filter(Boolean).join(" · ")}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -252,8 +265,8 @@ function Compact(p: Props) {
           <Refresh {...p} />
         </div>
       </div>
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[var(--s-rule)] pt-3.5">
-        <ol className="flex flex-wrap items-center gap-x-5 gap-y-3" aria-label={t("dashboard.ops.chain")}>
+      {(p.stations.length > 0 || p.health.length > 0) && <div className="mt-3.5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[var(--s-rule)] pt-3.5">
+        <ol className="flex flex-wrap items-center gap-x-5 gap-y-3" aria-label={p.caption ?? t("dashboard.ops.chain")}>
           {p.stations.map((s, i) => (
             <Fragment key={s.key}>
               {i > 0 && p.look === "ivory" && <li aria-hidden className="hidden h-px w-5 bg-[var(--s-accent)] opacity-50 sm:block" />}
@@ -264,7 +277,7 @@ function Compact(p: Props) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs lg:ml-auto">
           {p.health.map((l) => <HealthItem key={l.key} l={l} />)}
         </div>
-      </div>
+      </div>}
     </>
   );
 }
@@ -318,7 +331,7 @@ function MiniStation({ s, look }: { s: Station; look: BannerStyle }) {
 
 /* ---------------------------------------------------------------- shared pieces */
 
-function Intro({ name, overall, large, center }: Props & { large?: boolean; center?: boolean }) {
+function Intro({ name, overall, eyebrow, status, large, center }: Props & { large?: boolean; center?: boolean }) {
   const t = useT();
   const h = new Date().getHours();
   const hello = h < 12 ? "dashboard.morning" : h < 18 ? "dashboard.afternoon" : "dashboard.evening";
@@ -326,20 +339,21 @@ function Intro({ name, overall, large, center }: Props & { large?: boolean; cent
     <div className={cx("min-w-0", center && "flex flex-col items-center")}>
       <p className="flex items-center gap-3 text-[0.68rem] font-medium uppercase tracking-[0.32em] text-[var(--s-accent)]">
         <span className="h-px w-8 bg-gradient-to-r from-transparent to-[var(--s-accent)]" />
-        {t("dashboard.ops.title")}
+        {eyebrow ?? t("dashboard.ops.title")}
         {center && <span className="h-px w-8 bg-gradient-to-l from-transparent to-[var(--s-accent)]" />}
       </p>
       <h1 className={cx("font-display mt-3 font-normal leading-[1.08] tracking-[-0.01em] text-[var(--s-text)]", large ? "text-[2.6rem]" : "text-[2.2rem]")}>{t(hello, { name })}</h1>
       <p className={cx("mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--s-muted)]", center && "justify-center")}>
         {new Date().toLocaleDateString(getLanguage(), { weekday: "long", day: "numeric", month: "long" })}
-        <span className="h-1 w-1 rounded-full bg-[var(--s-accent)]" />
-        <span className="inline-flex items-center gap-2 text-[var(--s-text)]">
+        {(overall || status) && <span className="h-1 w-1 rounded-full bg-[var(--s-accent)]" />}
+        {!overall && status && <span className="text-[var(--s-text)]">{status}</span>}
+        {overall && <span className="inline-flex items-center gap-2 text-[var(--s-text)]">
           <span className="relative flex h-4 w-4 items-center justify-center">
             <span className="salon-breathe absolute inset-0 rounded-full" style={{ background: JEWEL[overall] }} />
             <span className="relative h-1.5 w-1.5 rounded-full" style={{ background: JEWEL[overall] }} />
           </span>
           {t(`dashboard.ops.overall.${overall}`)}
-        </span>
+        </span>}
       </p>
     </div>
   );

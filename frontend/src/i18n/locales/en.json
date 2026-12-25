@@ -884,17 +884,6 @@
     "on": "On",
     "later": "Later",
     "jumpBack": "Jump back in",
-    "showDetails": "Show account details",
-    "backToGreeting": "Back to the greeting",
-    "signedInAs": "Signed in as",
-    "account": "Account",
-    "twoFactor": "Two-factor",
-    "offForEveryone": "Off for everyone",
-    "onForYou": "On for you",
-    "notSetUp": "Not set up",
-    "modulesOnLabel": "Modules on",
-    "yourRole": "Your role",
-    "localTime": "Local time",
     "ops": {
       "title": "Network operations",
       "overall": {
@@ -1135,6 +1124,16 @@
       "noGateway": "{count} open shops can't take payment",
       "latest": "Latest payments",
       "lastN": "last {count}"
+    },
+    "home": {
+      "caption": "Your account today",
+      "sales": "Sales today",
+      "salesSub": "{count} orders today",
+      "stock": "SIMs available",
+      "stockSub": "of {total} given to you",
+      "serviceSub": "with customers",
+      "shops": "Shops taking payment",
+      "shopsSub": "of {open} open"
     }
   },
   "viewOnly": {
@@ -5161,7 +5160,8 @@
         "name": "Full",
         "text": "Every chart and panel, on a longer page."
       }
-    }
+    },
+    "bannerFull": "The banner shows on the full dashboard, so picking one switches your dashboard to Full."
   },
   "s2p": {
     "countries_one": "{count} country",

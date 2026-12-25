@@ -7,6 +7,7 @@ import { keys, useCurrentBranding, useMe } from "@/app/queries";
 import { DARK_THEMES, MENU_WEIGHTS, THEMES, fontColorFor, fontColorsFor, menuMode, themeDef, themeMode, useThemePreview, type MenuWeight, type ThemeDef, type ThemeId, type ThemeMode } from "@/app/themes";
 import { useT } from "@/i18n";
 import { FontPicker, FontSample, ThemeThumb } from "@/modules/branding/AppearancePage";
+import { dashViewOf, opsDashboard } from "@/modules/dashboard/dashView";
 import { BANNER_SIZES, BANNER_STYLES, defaultBanner, type BannerSize, type BannerStyle } from "@/modules/dashboard/NocHero";
 import { Check, LayoutDashboard, Moon, ShoppingBag, Sun, Users } from "lucide-react";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
@@ -94,6 +95,9 @@ export function MyAppearancePage() {
   const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null && layout === null && tileSize === null && dashView === null;
   const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size, layout, tile_size: tileSize, dashboard_view: dashView, dashboard_hidden: saved.dashboard_hidden ?? null };
   const bannerDefault = defaultBanner(shownTheme);
+  // The key view has no banner: picking one opens the dashboard that shows it.
+  const hasViews = opsDashboard(me);
+  const showBanner = () => { if (hasViews) setDashView("full"); };
   const themeCard = (th: ThemeDef) => (
     <button key={th.id} type="button" role="radio" aria-checked={theme === th.id} onClick={() => pickTheme(th.id)}
       className={cx("rounded-xl border bg-white p-3 text-left transition",
@@ -229,15 +233,15 @@ export function MyAppearancePage() {
           </div>
         </Card>
       </div>
-      {me.tenant_type === "platform" && me.permissions.includes("platform.settings.view") && (
+      {hasViews && (
         <div className="mt-6">
           <Card title={t("myAppearance.dashView.title")}>
             <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.dashView.intro")}</p>
             <div role="radiogroup" aria-label={t("myAppearance.dashView.title")} className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
               {(["key", "full"] as const).map((id) => {
-                const on = (dashView ?? "key") === id;
+                const on = (dashView ?? dashViewOf({ ...me, appearance: { ...me.appearance, dashboard_view: null } })) === id;
                 return (
-                  <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setDashView(id === "key" ? null : id)}
+                  <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setDashView(id)}
                     className={cx("flex items-center gap-3 rounded-xl border bg-white p-3 text-left transition", on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
                     <DashThumb view={id} />
                     <span className="min-w-0">
@@ -253,12 +257,12 @@ export function MyAppearancePage() {
       )}
       <div className="mt-6">
         <Card title={t("myAppearance.banner")}>
-          <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.bannerIntro")}</p>
+          <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.bannerIntro")}{hasViews && ` ${t("myAppearance.bannerFull")}`}</p>
           <div role="radiogroup" aria-label={t("myAppearance.banner")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
             {BANNER_STYLES.map((id) => {
               const on = (look ?? bannerDefault) === id;
               return (
-                <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setLook(id === bannerDefault ? null : id)}
+                <button key={id} type="button" role="radio" aria-checked={on} onClick={() => { setLook(id === bannerDefault ? null : id); showBanner(); }}
                   className={cx("flex flex-col rounded-xl border bg-white p-2.5 text-left transition", on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
                   <BannerThumb look={id} />
                   <div className="mt-2.5 px-0.5 font-medium text-slate-900">{t(`myAppearance.looks.${id}.name`)}</div>
@@ -273,7 +277,7 @@ export function MyAppearancePage() {
               {BANNER_SIZES.map((id) => {
                 const on = (size ?? "full") === id;
                 return (
-                  <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setSize(id === "full" ? null : id)}
+                  <button key={id} type="button" role="radio" aria-checked={on} onClick={() => { setSize(id === "full" ? null : id); showBanner(); }}
                     className={cx("flex items-center gap-3 rounded-xl border bg-white p-3 text-left transition", on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
                     <SizeThumb size={id} look={look ?? bannerDefault} />
                     <span className="min-w-0">

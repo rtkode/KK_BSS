@@ -42,7 +42,7 @@ export function SuppliersPage() {
   const me = useMe().data;
   const can = (perm: string) => !!me?.permissions.includes(perm);
   const ops = useQuery({ queryKey: ["dashboard"], queryFn: () => call(api.GET("/api/v1/dashboard")),
-    enabled: me?.tenant_type === "platform" && can("platform.settings.view") });
+    enabled: me?.tenant_type === "platform" && can("suppliers.view") });
   const stock = useQuery({ queryKey: invKeys.summary, queryFn: () => call(api.GET("/api/v1/inventory/summary")), enabled: can("inventory.view") });
   // Available SIMs per supplier, and its days left at the current pace (the lowest of its kinds).
   const stockOf = useMemo(() => {

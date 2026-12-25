@@ -884,17 +884,6 @@
     "on": "Activado",
     "later": "Más adelante",
     "jumpBack": "Retoma donde lo dejaste",
-    "showDetails": "Mostrar los datos de la cuenta",
-    "backToGreeting": "Volver al saludo",
-    "signedInAs": "Sesión iniciada como",
-    "account": "Cuenta",
-    "twoFactor": "Dos pasos",
-    "offForEveryone": "Desactivado para todos",
-    "onForYou": "Activado para ti",
-    "notSetUp": "Sin configurar",
-    "modulesOnLabel": "Módulos activos",
-    "yourRole": "Tu rol",
-    "localTime": "Hora local",
     "ops": {
       "title": "Operaciones de red",
       "overall": {
@@ -1135,6 +1124,16 @@
       "noGateway": "{count} tiendas abiertas no pueden cobrar",
       "latest": "Últimos pagos",
       "lastN": "últimos {count}"
+    },
+    "home": {
+      "caption": "Tu cuenta hoy",
+      "sales": "Ventas de hoy",
+      "salesSub": "{count} pedidos hoy",
+      "stock": "SIM disponibles",
+      "stockSub": "de {total} asignadas a ti",
+      "serviceSub": "con clientes",
+      "shops": "Tiendas que cobran",
+      "shopsSub": "de {open} abiertas"
     }
   },
   "viewOnly": {
@@ -5441,7 +5440,8 @@
         "name": "Completo",
         "text": "Todos los gráficos y paneles, en una página más larga."
       }
-    }
+    },
+    "bannerFull": "El banner aparece en el panel completo, así que al elegir uno tu panel pasa a Completo."
   },
   "s2p": {
     "countries_one": "{count} país",

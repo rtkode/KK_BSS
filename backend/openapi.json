@@ -53363,25 +53363,74 @@
             "title": "Generated At"
           },
           "partners": {
-            "$ref": "#/components/schemas/PartnersOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnersOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "users": {
-            "$ref": "#/components/schemas/UsersOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsersOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "suppliers": {
-            "$ref": "#/components/schemas/SuppliersOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuppliersOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "inventory": {
-            "$ref": "#/components/schemas/InventoryOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "database": {
-            "$ref": "#/components/schemas/DatabaseOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "api": {
-            "$ref": "#/components/schemas/ApiOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "mail": {
-            "$ref": "#/components/schemas/MailOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MailOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "events": {
             "items": {
@@ -53391,10 +53440,17 @@
             "title": "Events"
           },
           "activity": {
-            "items": {
-              "$ref": "#/components/schemas/ActivityOut"
-            },
-            "type": "array",
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ActivityOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Activity"
           }
         },
@@ -53411,7 +53467,8 @@
           "events",
           "activity"
         ],
-        "title": "DashboardOut"
+        "title": "DashboardOut",
+        "description": "A part is null when the caller has no right to it."
       },
       "DataSettings": {
         "properties": {

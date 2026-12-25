@@ -10,9 +10,9 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import func, select, text
+from sqlalchemy import ColumnElement, func, select, text
 
-from app.core.deps import DbDep, SessionContext, require
+from app.core.deps import DbDep, SessionContext, require_any
 from app.models import (
     ApiCredential,
     ApiRequestLog,
@@ -39,6 +39,7 @@ from app.modules.inventory.router import summary as stock_summary
 from app.modules.suppliers.rates import rates_overview
 from app.modules.suppliers.router import _platform
 from app.services import db_monitor as mon
+from app.services.tenancy import limit_for, visible_tenant_ids
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -49,13 +50,19 @@ TREND_DAYS = 14
 ROUTINE = ("auth.login", "auth.logout", "auth.mfa_passed", "auth.login_code_sent")
 
 
-def _admin(
-    ctx: Annotated[SessionContext, Depends(require("platform.settings.view"))], db: DbDep
+# Any of these opens the platform dashboard; each part then follows its own right, so a person
+# with a custom role sees the same dashboard as the super admin, less what they can't open.
+SETTINGS = "platform.settings.view"
+OPENS = (SETTINGS, "tenants.view", "suppliers.view", "inventory.view")
+
+
+def _staff(
+    ctx: Annotated[SessionContext, Depends(require_any(*OPENS))], db: DbDep
 ) -> SessionContext:
     return _platform(db, ctx)
 
 
-AdminCtx = Annotated[SessionContext, Depends(_admin)]
+StaffCtx = Annotated[SessionContext, Depends(_staff)]
 
 
 class PartnersOut(BaseModel):
@@ -173,26 +180,31 @@ class ActivityOut(BaseModel):
 
 
 class DashboardOut(BaseModel):
+    """A part is null when the caller has no right to it."""
+
     generated_at: datetime
-    partners: PartnersOut
-    users: UsersOut
-    suppliers: SuppliersOut
-    inventory: InventoryOut
-    database: DatabaseOut
-    api: ApiOut
-    mail: MailOut
+    partners: PartnersOut | None
+    users: UsersOut | None
+    suppliers: SuppliersOut | None
+    inventory: InventoryOut | None
+    database: DatabaseOut | None
+    api: ApiOut | None
+    mail: MailOut | None
     events: list[EventOut]
-    activity: list[ActivityOut]
+    activity: list[ActivityOut] | None
 
 
 def _count(db: DbDep, stmt: Any) -> int:
     return int(db.scalar(stmt) or 0)
 
 
-def _partners(db: DbDep, since: datetime) -> PartnersOut:
+def _partners(db: DbDep, ctx: SessionContext, since: datetime) -> PartnersOut:
+    # Someone limited to some partners counts only those.
+    mine = [Tenant.type != TenantType.PLATFORM,
+            Tenant.id.in_(visible_tenant_ids(db, ctx.user.tenant_id))]  # fmt: skip
     rows = db.execute(
         select(Tenant.type, Tenant.status, func.count())
-        .where(Tenant.type != TenantType.PLATFORM)
+        .where(*mine)
         .group_by(Tenant.type, Tenant.status)
     ).all()
     st: Counter[str] = Counter()
@@ -207,9 +219,9 @@ def _partners(db: DbDep, since: datetime) -> PartnersOut:
         suspended=st[TenantStatus.SUSPENDED],
         resellers=resellers,
         live_api=_count(db, select(func.count()).select_from(Tenant).where(
-            Tenant.type != TenantType.PLATFORM, Tenant.live_api_approved_at.is_not(None))),
+            *mine, Tenant.live_api_approved_at.is_not(None))),
         new_24h=_count(db, select(func.count()).select_from(Tenant).where(
-            Tenant.type != TenantType.PLATFORM, Tenant.created_at >= since)),
+            *mine, Tenant.created_at >= since)),
     )  # fmt: skip
 
 
@@ -374,15 +386,27 @@ def _mail(db: DbDep, ctx: SessionContext) -> MailOut:
     return MailOut(enabled=m.enabled, last_test_ok=m.last_test_ok, last_test_at=m.last_test_at)
 
 
-def _events(db: DbDep, now: datetime, since: datetime, inv: InventoryOut,
-            api: ApiOut, users: UsersOut) -> list[EventOut]:  # fmt: skip
+# Changes worth a line in the feed: the right that shows them, how they look, and their text.
+NOTABLE = {
+    "partner.activated": ("tenants.view", "success", "partner_activated"),
+    "partner.onboarding_started": ("tenants.view", "info", "partner_onboarding"),
+    "tenant.suspended": ("tenants.view", "warning", "partner_suspended"),
+    "tenant.live_api_approved": ("tenants.view", "success", "partner_live"),
+    "supplier.created": ("suppliers.view", "info", "supplier_created"),
+    "supplier.rates.published": ("suppliers.view", "success", "rates_published"),
+    "partner.stock_allocated": ("inventory.view", "info", "stock_allocated"),
+}
+
+
+def _log_scope(db: DbDep, ctx: SessionContext) -> list[ColumnElement[bool]]:
+    """The change log rows the caller may see: as on the audit log page."""
+    if SETTINGS in ctx.permissions:
+        return []
+    return [AuditLog.tenant_id.in_(visible_tenant_ids(db, ctx.user.tenant_id))]
+
+
+def _stock_events(db: DbDep, now: datetime, since: datetime, inv: InventoryOut) -> list[EventOut]:
     ev: list[EventOut] = []
-    for a in db.scalars(select(DbAlert).where(DbAlert.opened_at >= since)
-                        .order_by(DbAlert.opened_at.desc()).limit(10)):  # fmt: skip
-        ev.append(EventOut(at=a.opened_at, level=a.severity, kind="db_alert",
-                           params={"message": a.message,
-                                   "state": "resolved" if a.resolved_at else "open"},
-                           link="/settings/database"))  # fmt: skip
     for s in inv.low:
         ev.append(EventOut(at=now, level="critical" if s.state == "out" else "warning",
                            kind=f"stock_{s.state}",
@@ -398,13 +422,11 @@ def _events(db: DbDep, now: datetime, since: datetime, inv: InventoryOut,
         ev.append(EventOut(at=b.created_at, level="success", kind="sims_loaded",
                            params={"count": b.loaded, "supplier": sup.name if sup else ""},
                            link="/inventory"))  # fmt: skip
-    if api.errors_24h:
-        ev.append(EventOut(at=api.last_request_at or now, level="critical", kind="api_errors",
-                           params={"count": api.errors_24h}, link="/api-keys"))  # fmt: skip
-    if users.failed_24h:
-        ev.append(EventOut(at=now, level="warning" if users.failed_24h >= 5 else "info",
-                           kind="failed_logins", params={"count": users.failed_24h},
-                           link="/audit"))  # fmt: skip
+    return ev
+
+
+def _contract_events(db: DbDep, now: datetime) -> list[EventOut]:
+    ev: list[EventOut] = []
     soon = date.today() + timedelta(days=30)
     for sp in db.scalars(select(Supplier).where(
             Supplier.kind != PROFILE, Supplier.status == "active",
@@ -413,17 +435,35 @@ def _events(db: DbDep, now: datetime, since: datetime, inv: InventoryOut,
         ev.append(EventOut(at=now, level="warning", kind="contract_ending",
                            params={"supplier": sp.name, "date": sp.contract_end.isoformat()},
                            link=f"/suppliers/{sp.id}"))  # fmt: skip
-    notable = {
-        "partner.activated": ("success", "partner_activated"),
-        "partner.onboarding_started": ("info", "partner_onboarding"),
-        "tenant.suspended": ("warning", "partner_suspended"),
-        "tenant.live_api_approved": ("success", "partner_live"),
-        "supplier.created": ("info", "supplier_created"),
-        "supplier.rates.published": ("success", "rates_published"),
-        "partner.stock_allocated": ("info", "stock_allocated"),
-    }
+    return ev
+
+
+def _events(db: DbDep, ctx: SessionContext, now: datetime, since: datetime,
+            inv: InventoryOut | None, api: ApiOut | None, users: UsersOut | None,
+            ) -> list[EventOut]:  # fmt: skip
+    """What happened in the last 24 hours, from the areas the caller may see."""
+    ev: list[EventOut] = []
+    if SETTINGS in ctx.permissions:
+        for a in db.scalars(select(DbAlert).where(DbAlert.opened_at >= since)
+                            .order_by(DbAlert.opened_at.desc()).limit(10)):  # fmt: skip
+            ev.append(EventOut(at=a.opened_at, level=a.severity, kind="db_alert",
+                               params={"message": a.message,
+                                       "state": "resolved" if a.resolved_at else "open"},
+                               link="/settings/database"))  # fmt: skip
+    if inv is not None:
+        ev += _stock_events(db, now, since, inv)
+    if api is not None and api.errors_24h:
+        ev.append(EventOut(at=api.last_request_at or now, level="critical", kind="api_errors",
+                           params={"count": api.errors_24h}, link="/api-keys"))  # fmt: skip
+    if users is not None and users.failed_24h and "audit.view" in ctx.permissions:
+        ev.append(EventOut(at=now, level="warning" if users.failed_24h >= 5 else "info",
+                           kind="failed_logins", params={"count": users.failed_24h},
+                           link="/audit"))  # fmt: skip
+    if "suppliers.view" in ctx.permissions:
+        ev += _contract_events(db, now)
+    notable = {k: v[1:] for k, v in NOTABLE.items() if v[0] in ctx.permissions}
     for log_row in db.scalars(select(AuditLog).where(AuditLog.created_at >= since,
-                                               AuditLog.action.in_(notable))
+                                               AuditLog.action.in_(notable), *_log_scope(db, ctx))
                         .order_by(AuditLog.created_at.desc()).limit(15)):  # fmt: skip
         level, kind = notable[log_row.action]
         name = ""
@@ -439,28 +479,31 @@ def _events(db: DbDep, now: datetime, since: datetime, inv: InventoryOut,
 
 
 @router.get("", response_model=DashboardOut)
-def dashboard(db: DbDep, ctx: AdminCtx) -> DashboardOut:
+def dashboard(db: DbDep, ctx: StaffCtx) -> DashboardOut:
     now = utcnow()
     since = now - DAY
-    users = _users(db, now, since)
-    inv = _inventory(db, ctx, since)
-    api = _api(db, now, since)
+    can = ctx.permissions.__contains__
+    # Figures over every account are not for someone limited to some partners.
+    everyone = limit_for(db, ctx.user.tenant_id) is None
+    users = _users(db, now, since) if can("users.view") and everyone else None
+    inv = _inventory(db, ctx, since) if can("inventory.view") else None
+    api = _api(db, now, since) if can("api.credentials.view") and everyone else None
     activity = [
         ActivityOut(at=a.created_at, actor=a.actor_email, action=a.action,
                     entity_type=a.entity_type)
         for a in db.scalars(
-            select(AuditLog).where(AuditLog.action.not_in(ROUTINE))
+            select(AuditLog).where(AuditLog.action.not_in(ROUTINE), *_log_scope(db, ctx))
             .order_by(AuditLog.created_at.desc()).limit(10))
-    ]  # fmt: skip
+    ] if can("audit.view") else None  # fmt: skip
     return DashboardOut(
         generated_at=now,
-        partners=_partners(db, since),
+        partners=_partners(db, ctx, since) if can("tenants.view") else None,
         users=users,
-        suppliers=_suppliers(db, ctx),
+        suppliers=_suppliers(db, ctx) if can("suppliers.view") else None,
         inventory=inv,
-        database=_database(db),
+        database=_database(db) if can(SETTINGS) else None,
         api=api,
-        mail=_mail(db, ctx),
-        events=_events(db, now, since, inv, api, users),
+        mail=_mail(db, ctx) if can("mail.manage") else None,
+        events=_events(db, ctx, now, since, inv, api, users),
         activity=activity,
     )

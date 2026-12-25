@@ -25,7 +25,7 @@ const PANELS: CardKey[] = ["month", "payments", "log"];
 const LG = "(min-width: 1024px) and (min-height: 600px)";
 
 /**
- * The super admin's key dashboard: one screen, no scrolling. Five status tiles (suppliers, stock,
+ * The platform's key dashboard: one screen, no scrolling. Five status tiles (suppliers, stock,
  * partners, tickets, database) over three panels (this month's money, payments, the last ten
  * changes). Each person can hide cards; the full dashboard is one click away.
  */
@@ -47,7 +47,8 @@ export function KeyDashboard({ me }: { me: Me }) {
   });
   const hidden = new Set(me.appearance?.dashboard_hidden ?? []);
   const has: Record<CardKey, boolean> = {
-    suppliers: true, inventory: true, partners: true, database: true, log: true,
+    suppliers: !!ops.data?.suppliers, inventory: !!ops.data?.inventory, partners: !!ops.data?.partners,
+    database: !!ops.data?.database, log: !!ops.data?.activity,
     tickets: can("tickets.view"), month: !!money.data?.sales, payments: !!money.data?.payments,
   };
   const shown = (k: CardKey) => has[k] && !hidden.has(k);
@@ -142,13 +143,12 @@ function useFit() {
 /** One quiet line on how the systems are doing: database, stock, mail. */
 function Health({ d }: { d: D }) {
   const t = useT();
-  const out = d.inventory.low.filter((x) => x.state === "out").length;
-  const parts: { tone: Tone; label: string }[] = [
-    { tone: dbTone(d.database.status), label: t("dashboard.key.h.db") },
-    { tone: out ? "bad" : d.inventory.low.length ? "warn" : "ok", label: t("dashboard.key.h.stock") },
-    { tone: !d.mail.enabled ? "off" : d.mail.last_test_ok === false ? "bad" : "ok", label: t("dashboard.key.h.mail") },
-    { tone: d.api.requests_24h === 0 ? "off" : d.api.errors_24h / d.api.requests_24h > 0.05 ? "bad" : d.api.errors_24h ? "warn" : "ok", label: t("dashboard.key.h.api") },
-  ];
+  const { database: db, inventory: inv, mail, api: calls } = d;
+  const parts: { tone: Tone; label: string }[] = [];
+  if (db) parts.push({ tone: dbTone(db.status), label: t("dashboard.key.h.db") });
+  if (inv) parts.push({ tone: inv.low.some((x) => x.state === "out") ? "bad" : inv.low.length ? "warn" : "ok", label: t("dashboard.key.h.stock") });
+  if (mail) parts.push({ tone: !mail.enabled ? "off" : mail.last_test_ok === false ? "bad" : "ok", label: t("dashboard.key.h.mail") });
+  if (calls) parts.push({ tone: calls.requests_24h === 0 ? "off" : calls.errors_24h / calls.requests_24h > 0.05 ? "bad" : calls.errors_24h ? "warn" : "ok", label: t("dashboard.key.h.api") });
   return (
     <ul className="flex flex-wrap items-center gap-1.5">
       {parts.map((p) => (
@@ -175,28 +175,27 @@ function Tile({ k, d, tickets }: { k: CardKey; d: D; tickets?: Schemas["TicketPa
   let value: number | null = null;
   let sub: ReactNode = null;
   let foot: { tone: Tone; text: string } | null = null;
-  const inv = d.inventory;
-  if (k === "suppliers") {
-    value = d.suppliers.active;
-    sub = t("dashboard.key.suppliersSub", { countries: fmt.num(d.suppliers.countries), networks: fmt.num(d.suppliers.networks) });
-    foot = d.suppliers.rate_gaps ? { tone: "warn", text: t("dashboard.key.rateGaps", { count: d.suppliers.rate_gaps }) } : { tone: "ok", text: t("dashboard.key.ratesOk") };
-  } else if (k === "inventory") {
+  const { inventory: inv, suppliers: sup, partners: par, database: db } = d;
+  if (k === "suppliers" && sup) {
+    value = sup.active;
+    sub = t("dashboard.key.suppliersSub", { countries: fmt.num(sup.countries), networks: fmt.num(sup.networks) });
+    foot = sup.rate_gaps ? { tone: "warn", text: t("dashboard.key.rateGaps", { count: sup.rate_gaps }) } : { tone: "ok", text: t("dashboard.key.ratesOk") };
+  } else if (k === "inventory" && inv) {
     value = inv.by_status.available ?? 0;
     sub = t("dashboard.key.stockSub", { esim: fmt.num(inv.available_by_form?.esim ?? 0), psim: fmt.num(inv.available_by_form?.psim ?? 0) });
     const out = inv.low.filter((x) => x.state === "out").length;
     foot = inv.low.length ? { tone: out ? "bad" : "warn", text: t("dashboard.key.lowStock", { count: inv.low.length }) }
       : { tone: "ok", text: t("dashboard.key.activatedToday", { count: inv.activated_24h }) };
-  } else if (k === "partners") {
-    value = d.partners.active;
-    sub = t("dashboard.key.partnersSub", { onboarding: d.partners.onboarding, suspended: d.partners.suspended });
-    foot = d.partners.new_24h ? { tone: "ok", text: t("dashboard.key.newToday", { count: d.partners.new_24h }) } : { tone: "off", text: t("dashboard.key.total", { count: d.partners.total }) };
+  } else if (k === "partners" && par) {
+    value = par.active;
+    sub = t("dashboard.key.partnersSub", { onboarding: par.onboarding, suspended: par.suspended });
+    foot = par.new_24h ? { tone: "ok", text: t("dashboard.key.newToday", { count: par.new_24h }) } : { tone: "off", text: t("dashboard.key.total", { count: par.total }) };
   } else if (k === "tickets") {
     const c = tickets?.counts;
     value = c ? c.open : null;
     sub = c ? t("dashboard.key.ticketsSub", { unassigned: c.unassigned, waiting: c.waiting }) : "";
     foot = c ? (c.overdue ? { tone: "bad", text: t("dashboard.key.overdue", { count: c.overdue }) } : { tone: "ok", text: t("dashboard.key.onTime") }) : null;
-  } else if (k === "database") {
-    const db = d.database;
+  } else if (k === "database" && db) {
     value = db.score ?? null;
     sub = `${t(`dashboard.ops.dbStatus.${db.status}`)} · ${db.connections != null ? t("dashboard.key.conns", { n: db.connections }) : `MySQL ${db.version}`}`;
     const stale = !db.last_backup_at || Date.now() - new Date(db.last_backup_at).getTime() > 2 * 86400_000;
@@ -348,11 +347,12 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: stri
 function LogPanel({ d }: { d: D }) {
   const t = useT();
   const fmt = useFmt();
+  const rows = d.activity ?? [];
   return (
-    <Shell icon={History} title={t("dashboard.key.cards.log")} note={t("dashboard.key.lastN", { count: d.activity.length })} to="/audit" action={t("dashboard.ops.auditLog")}>
-      {d.activity.length === 0 ? <p className="text-sm text-slate-500">{t("dashboard.ops.noActivity")}</p> : (
+    <Shell icon={History} title={t("dashboard.key.cards.log")} note={t("dashboard.key.lastN", { count: rows.length })} to="/audit" action={t("dashboard.ops.auditLog")}>
+      {rows.length === 0 ? <p className="text-sm text-slate-500">{t("dashboard.ops.noActivity")}</p> : (
         <ol className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden">
-          {d.activity.map((a, i) => (
+          {rows.map((a, i) => (
             <li key={i} className="flex w-full items-center gap-3 border-b border-slate-100 py-[0.34rem] last:border-0">
               <span className="w-14 shrink-0 text-[0.68rem] tabular-nums text-slate-400">{fmt.time(a.at)}</span>
               <span className="min-w-0 flex-1">
