@@ -161,7 +161,9 @@ class Post:
         return True
 
     def keys(self) -> list[str]:
-        return [k.removeprefix("customer_mvno_") for k, _ in self.sent]
+        """The subscriptions' own emails, in order (setting up the partner sends others)."""
+        pre = "customer_mvno_"
+        return [k.removeprefix(pre) for k, _ in self.sent if k.startswith(pre)]
 
     def last(self, key: str) -> dict[str, str]:
         return next(v for k, v in reversed(self.sent) if k == f"customer_mvno_{key}")
