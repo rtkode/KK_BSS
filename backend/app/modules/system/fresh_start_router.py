@@ -86,21 +86,21 @@ class CleanupRunOut(CleanupPreviewOut):
     backup_id: str | None
 
 
-def _engine(request: Request) -> Engine:
+def engine_of(request: Request) -> Engine:
     return request.app.state.database.engine  # type: ignore[no-any-return]
 
 
-def _guard(ctx: AdminCtx) -> None:
+def guard(ctx: AdminCtx) -> None:
     if ctx.view is not None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "view_as_read_only")
 
 
-def _err(exc: fs.CleanupError) -> HTTPException:
+def error(exc: fs.CleanupError) -> HTTPException:
     code = status.HTTP_409_CONFLICT if exc.detail == "cleanup_busy" else 422
     return HTTPException(code, exc.detail)
 
 
-def _out(keep: set[str], r: fs.Result) -> CleanupPreviewOut:
+def outcome(keep: set[str], r: fs.Result) -> CleanupPreviewOut:
     groups: dict[str, int] = {}
     for t in r.tables:
         k = t.group if t.group and t.group not in keep else "linked"
@@ -115,7 +115,7 @@ def _out(keep: set[str], r: fs.Result) -> CleanupPreviewOut:
 
 @router.get("", response_model=CleanupInfo)
 def cleanup_info(request: Request, db: DbDep, settings: SettingsDep, ctx: AdminCtx) -> CleanupInfo:
-    with _engine(request).connect() as conn:
+    with engine_of(request).connect() as conn:
         sizes = fs.group_sizes(conn)
     last = (
         db.query(DbBackup)
@@ -149,13 +149,13 @@ async def cleanup_preview(
     form: CleanupKeepIn, request: Request, ctx: AdminCtx
 ) -> CleanupPreviewOut:
     """What would go, counted by doing it and rolling back. Nothing is changed."""
-    _guard(ctx)
+    guard(ctx)
     keep = set(form.keep)
     try:
-        r = await run_in_threadpool(fs.preview, _engine(request), keep, ctx.user.id.bytes)
+        r = await run_in_threadpool(fs.preview, engine_of(request), keep, ctx.user.id.bytes)
     except fs.CleanupError as exc:
-        raise _err(exc) from None
-    return _out(keep, r)
+        raise error(exc) from None
+    return outcome(keep, r)
 
 
 @router.post("/code", response_model=CleanupCodeOut)
@@ -164,7 +164,7 @@ def cleanup_code(
 ) -> CleanupCodeOut:
     """Email a one-time code to the Super Admin. With no mail server set up, the code from
     the authenticator app is asked for instead."""
-    _guard(ctx)
+    guard(ctx)
     user = ctx.user
     if not email_code.available(db, user, "cleanup"):
         if user.totp_enabled and user.totp_secret_enc:
@@ -191,7 +191,7 @@ def cleanup_code(
     )
 
 
-def _check_code(
+def check_code(
     request: Request, db: DbDep, settings: SettingsDep, ctx: AdminCtx, code: str
 ) -> None:
     user = ctx.user
@@ -211,6 +211,29 @@ def _check_code(
     raise HTTPException(status.HTTP_403_FORBIDDEN, "invalid_code")
 
 
+def backup_first(
+    request: Request, db: DbDep, settings: SettingsDep, ctx: AdminCtx, note: str
+) -> str:
+    """Take a backup and wait for it; the clean-up stops when it fails."""
+    try:
+        backup_id = mon.start_backup(
+            request.app.state.database.session,
+            request.app.state.db_config,
+            settings.backup_dir,
+            trigger="manual",
+            by=ctx.user.email,
+            note=note,
+            wait=True,
+        )
+    except mon.BackupBusyError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "backup_busy") from None
+    db.expire_all()
+    b = db.get(DbBackup, backup_id)
+    if b is None or b.status != "ok":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "cleanup_backup_failed")
+    return backup_id
+
+
 @router.post("/run", response_model=CleanupRunOut)
 def cleanup_run(
     form: CleanupRunIn,
@@ -222,44 +245,29 @@ def cleanup_run(
 ) -> CleanupRunOut:
     """Clear the data. Needs the one-time code and the confirmation words; takes a backup
     first unless told not to, and stops if that backup fails."""
-    _guard(ctx)
+    guard(ctx)
     keep = set(form.keep)
     try:
         fs.check_keep(keep)
     except fs.CleanupError as exc:
-        raise _err(exc) from None
+        raise error(exc) from None
     if form.confirm_word.strip().upper() != CONFIRM_WORD:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "confirm_word_mismatch")
     if mon.busy() is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "backup_busy")
-    _check_code(request, db, settings, ctx, form.code)
+    check_code(request, db, settings, ctx, form.code)
     db.commit()  # the used code (and 2FA step) is spent whatever happens next
 
     backup_id: str | None = None
     if form.backup_first:
-        try:
-            backup_id = mon.start_backup(
-                request.app.state.database.session,
-                request.app.state.db_config,
-                settings.backup_dir,
-                trigger="manual",
-                by=ctx.user.email,
-                note="Before fresh start",
-                wait=True,
-            )
-        except mon.BackupBusyError:
-            raise HTTPException(status.HTTP_409_CONFLICT, "backup_busy") from None
-        db.expire_all()
-        b = db.get(DbBackup, backup_id)
-        if b is None or b.status != "ok":
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "cleanup_backup_failed")
+        backup_id = backup_first(request, db, settings, ctx, "Before fresh start")
 
     db.commit()  # nothing of ours holds a transaction open while the big one runs
     try:
-        r = fs.run(_engine(request), keep, ctx.user.id.bytes)
+        r = fs.run(engine_of(request), keep, ctx.user.id.bytes)
     except fs.CleanupError as exc:
-        raise _err(exc) from None
-    out = _out(keep, r)
+        raise error(exc) from None
+    out = outcome(keep, r)
     _record(
         db,
         meta,

@@ -5027,6 +5027,111 @@
         }
       }
     },
+    "/api/v1/system/database/removal": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Removal Info",
+        "operationId": "removal_info_api_v1_system_database_removal_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/removal/preview": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Removal Preview",
+        "description": "What would go, counted by doing it and rolling back. Nothing is changed.",
+        "operationId": "removal_preview_api_v1_system_database_removal_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/removal/run": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Removal Run",
+        "description": "Remove them. Needs the one-time code and the confirmation words; takes a backup first\nunless told not to, and stops if that backup fails.",
+        "operationId": "removal_run_api_v1_system_database_removal_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovalRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/mail/settings": {
       "get": {
         "tags": [
@@ -80632,6 +80737,443 @@
         },
         "type": "object",
         "title": "ReleaseIn"
+      },
+      "RemovalAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "partner",
+              "reseller"
+            ],
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "accounts_below": {
+            "type": "integer",
+            "title": "Accounts Below"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "sims": {
+            "type": "integer",
+            "title": "Sims"
+          },
+          "live_paid_orders": {
+            "type": "integer",
+            "title": "Live Paid Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "parent_name",
+          "depth",
+          "logo_url",
+          "accounts_below",
+          "customers",
+          "sims",
+          "live_paid_orders"
+        ],
+        "title": "RemovalAccount"
+      },
+      "RemovalIn": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Accounts"
+          },
+          "suppliers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Suppliers"
+          },
+          "free_sims": {
+            "type": "string",
+            "enum": [
+              "return",
+              "delete"
+            ],
+            "title": "Free Sims",
+            "default": "return"
+          }
+        },
+        "type": "object",
+        "title": "RemovalIn"
+      },
+      "RemovalInfo": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/RemovalAccount"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/RemovalSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "code_by_email": {
+            "type": "boolean",
+            "title": "Code By Email"
+          },
+          "has_app": {
+            "type": "boolean",
+            "title": "Has App"
+          },
+          "backups_ok": {
+            "type": "boolean",
+            "title": "Backups Ok"
+          },
+          "last_backup_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Backup At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "suppliers",
+          "code_by_email",
+          "has_app",
+          "backups_ok",
+          "last_backup_at"
+        ],
+        "title": "RemovalInfo"
+      },
+      "RemovalPreviewOut": {
+        "properties": {
+          "keep": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keep"
+          },
+          "removed_total": {
+            "type": "integer",
+            "title": "Removed Total"
+          },
+          "groups": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Groups"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/CleanupTableOut"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "accounts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "suppliers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "sims_returned": {
+            "type": "integer",
+            "title": "Sims Returned"
+          },
+          "live_paid_orders": {
+            "type": "integer",
+            "title": "Live Paid Orders"
+          },
+          "confirm_word": {
+            "type": "string",
+            "title": "Confirm Word"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep",
+          "removed_total",
+          "groups",
+          "tables",
+          "accounts",
+          "suppliers",
+          "sims_returned",
+          "live_paid_orders",
+          "confirm_word"
+        ],
+        "title": "RemovalPreviewOut"
+      },
+      "RemovalRunIn": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Accounts"
+          },
+          "suppliers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Suppliers"
+          },
+          "free_sims": {
+            "type": "string",
+            "enum": [
+              "return",
+              "delete"
+            ],
+            "title": "Free Sims",
+            "default": "return"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 4,
+            "title": "Code"
+          },
+          "confirm_word": {
+            "type": "string",
+            "maxLength": 250,
+            "title": "Confirm Word"
+          },
+          "backup_first": {
+            "type": "boolean",
+            "title": "Backup First",
+            "default": true
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "confirm_word",
+          "confirm"
+        ],
+        "title": "RemovalRunIn"
+      },
+      "RemovalRunOut": {
+        "properties": {
+          "keep": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keep"
+          },
+          "removed_total": {
+            "type": "integer",
+            "title": "Removed Total"
+          },
+          "groups": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Groups"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/CleanupTableOut"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "accounts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "suppliers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "sims_returned": {
+            "type": "integer",
+            "title": "Sims Returned"
+          },
+          "live_paid_orders": {
+            "type": "integer",
+            "title": "Live Paid Orders"
+          },
+          "confirm_word": {
+            "type": "string",
+            "title": "Confirm Word"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep",
+          "removed_total",
+          "groups",
+          "tables",
+          "accounts",
+          "suppliers",
+          "sims_returned",
+          "live_paid_orders",
+          "confirm_word",
+          "backup_id"
+        ],
+        "title": "RemovalRunOut"
+      },
+      "RemovalSupplier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "partners": {
+            "type": "integer",
+            "title": "Partners"
+          },
+          "catalogues": {
+            "type": "integer",
+            "title": "Catalogues"
+          },
+          "sims": {
+            "type": "integer",
+            "title": "Sims"
+          },
+          "live_paid_orders": {
+            "type": "integer",
+            "title": "Live Paid Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "status",
+          "parent_name",
+          "partners",
+          "catalogues",
+          "sims",
+          "live_paid_orders"
+        ],
+        "title": "RemovalSupplier"
       },
       "ReplyIn": {
         "properties": {

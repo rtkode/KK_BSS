@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PartnerHeaderCrumb } from "@/modules/network/PartnerHeaderCrumb";
 import { partnerScopeOf } from "@/modules/network/scope";
-import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, MonitorSmartphone, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, SlidersHorizontal, Wrench, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, Eraser, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, MonitorSmartphone, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, SlidersHorizontal, Wrench, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -740,6 +740,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
             </button>
           )}
           {canViewAs && <Link to="/view-as" className={POP_ROW}><Eye className="h-4 w-4 text-slate-400" />{t("viewAs.menu")}</Link>}
+          {isSuper && <Link to="/settings/database?tab=remove" data-testid="open-remove-data" className={POP_ROW}><Eraser className="h-4 w-4 text-slate-400" />{t("layout.removeData")}</Link>}
           {isSuper && <UpdateAppRow className={POP_ROW} rowProps={{}} onOpen={() => { setOpen(false); setUpdating(true); }} />}
           {isSuper && <PublishLiveRow className={POP_ROW} rowProps={{}} onOpen={() => { setOpen(false); setPublishing(true); }} />}
         </>,

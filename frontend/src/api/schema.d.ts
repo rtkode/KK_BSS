@@ -2031,6 +2031,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/database/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Removal Info */
+        get: operations["removal_info_api_v1_system_database_removal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/removal/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Removal Preview
+         * @description What would go, counted by doing it and rolling back. Nothing is changed.
+         */
+        post: operations["removal_preview_api_v1_system_database_removal_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/removal/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Removal Run
+         * @description Remove them. Needs the one-time code and the confirmation words; takes a backup first
+         *     unless told not to, and stops if that backup fails.
+         */
+        post: operations["removal_run_api_v1_system_database_removal_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/settings": {
         parameters: {
             query?: never;
@@ -25248,6 +25306,163 @@ export interface components {
              */
             apply: boolean;
         };
+        /** RemovalAccount */
+        RemovalAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "partner" | "reseller";
+            /** Status */
+            status: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Depth */
+            depth: number;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Accounts Below */
+            accounts_below: number;
+            /** Customers */
+            customers: number;
+            /** Sims */
+            sims: number;
+            /** Live Paid Orders */
+            live_paid_orders: number;
+        };
+        /** RemovalIn */
+        RemovalIn: {
+            /** Accounts */
+            accounts?: string[];
+            /** Suppliers */
+            suppliers?: string[];
+            /**
+             * Free Sims
+             * @default return
+             * @enum {string}
+             */
+            free_sims: "return" | "delete";
+        };
+        /** RemovalInfo */
+        RemovalInfo: {
+            /** Accounts */
+            accounts: components["schemas"]["RemovalAccount"][];
+            /** Suppliers */
+            suppliers: components["schemas"]["RemovalSupplier"][];
+            /** Code By Email */
+            code_by_email: boolean;
+            /** Has App */
+            has_app: boolean;
+            /** Backups Ok */
+            backups_ok: boolean;
+            /** Last Backup At */
+            last_backup_at: string | null;
+        };
+        /** RemovalPreviewOut */
+        RemovalPreviewOut: {
+            /** Keep */
+            keep: string[];
+            /** Removed Total */
+            removed_total: number;
+            /** Groups */
+            groups: {
+                [key: string]: number;
+            };
+            /** Tables */
+            tables: components["schemas"]["CleanupTableOut"][];
+            /** Accounts */
+            accounts: string[];
+            /** Suppliers */
+            suppliers: string[];
+            /** Sims Returned */
+            sims_returned: number;
+            /** Live Paid Orders */
+            live_paid_orders: number;
+            /** Confirm Word */
+            confirm_word: string;
+        };
+        /** RemovalRunIn */
+        RemovalRunIn: {
+            /** Accounts */
+            accounts?: string[];
+            /** Suppliers */
+            suppliers?: string[];
+            /**
+             * Free Sims
+             * @default return
+             * @enum {string}
+             */
+            free_sims: "return" | "delete";
+            /** Code */
+            code: string;
+            /** Confirm Word */
+            confirm_word: string;
+            /**
+             * Backup First
+             * @default true
+             */
+            backup_first: boolean;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
+        /** RemovalRunOut */
+        RemovalRunOut: {
+            /** Keep */
+            keep: string[];
+            /** Removed Total */
+            removed_total: number;
+            /** Groups */
+            groups: {
+                [key: string]: number;
+            };
+            /** Tables */
+            tables: components["schemas"]["CleanupTableOut"][];
+            /** Accounts */
+            accounts: string[];
+            /** Suppliers */
+            suppliers: string[];
+            /** Sims Returned */
+            sims_returned: number;
+            /** Live Paid Orders */
+            live_paid_orders: number;
+            /** Confirm Word */
+            confirm_word: string;
+            /** Backup Id */
+            backup_id: string | null;
+        };
+        /** RemovalSupplier */
+        RemovalSupplier: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Partners */
+            partners: number;
+            /** Catalogues */
+            catalogues: number;
+            /** Sims */
+            sims: number;
+            /** Live Paid Orders */
+            live_paid_orders: number;
+        };
         /** ReplyIn */
         ReplyIn: {
             /** Text */
@@ -36000,6 +36215,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CleanupRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removal_info_api_v1_system_database_removal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalInfo"];
+                };
+            };
+        };
+    };
+    removal_preview_api_v1_system_database_removal_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removal_run_api_v1_system_database_removal_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovalRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalRunOut"];
                 };
             };
             /** @description Validation Error */

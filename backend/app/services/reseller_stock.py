@@ -36,7 +36,7 @@ from app.models import (
     TenantType,
 )
 from app.services import catalogues as cat
-from app.services.partners import _log
+from app.services.partners import log_sims
 
 CHUNK = 1000
 
@@ -267,7 +267,7 @@ def _unbind(db: Session, ids: list[str], actor: str, note: str) -> None:
             .where(SimCard.id.in_(ids[i : i + CHUNK]))
             .values(plan_bundle_id=None, plan_area="", plan_bound_at=None)
         )
-    _log(db, ids, "plan_unbound", "available", note, actor)
+    log_sims(db, ids, "plan_unbound", "available", note, actor)
 
 
 # ---------------------------------------------------------------- stock
@@ -390,7 +390,7 @@ def assign(
         note = f"Given to reseller {reseller.name} by {giver.name}"
         if plan is not None:
             note += f" with plan {plan.name}"
-        _log(db, ids, "allocated", "available", note, actor)
+        log_sims(db, ids, "allocated", "available", note, actor)
         db.flush()
     return ids, held, problems
 
@@ -433,7 +433,7 @@ def bind(
                 .where(SimCard.id.in_(ids[i : i + CHUNK]))
                 .values(plan_bundle_id=plan.bundle_id, plan_area=plan.area, plan_bound_at=at)
             )
-        _log(db, ids, "plan_bound", "available", f"Plan {plan.name} bound", actor)
+        log_sims(db, ids, "plan_bound", "available", f"Plan {plan.name} bound", actor)
         db.flush()
     return ids, held, problems
 

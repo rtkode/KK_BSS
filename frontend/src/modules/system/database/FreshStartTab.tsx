@@ -89,7 +89,8 @@ export function FreshStartTab({ goBackups }: { goBackups: () => void }) {
       </Card>
 
       {confirming && preview.data && (
-        <ConfirmModal info={d} keep={[...keep]} total={preview.data.removed_total} onClose={() => setConfirming(false)}
+        <ConfirmModal info={d} word={d.confirm_word} title={t("dbp.fresh.confirmTitle")} text={t("dbp.fresh.confirmText", { n: f.num(preview.data.removed_total) })} action={t("dbp.fresh.run")}
+          onRun={(b) => call(api.POST(`${BASE}/run`, { body: { keep: [...keep], ...b } }))} onClose={() => setConfirming(false)}
           onDone={(r) => { setConfirming(false); setDone(r); }} />
       )}
     </div>
@@ -126,7 +127,7 @@ function GroupCard({ title, text, groups, all, keep, onChange }: {
   );
 }
 
-function PreviewView({ p, done }: { p: Preview; done?: boolean }) {
+export function PreviewView({ p, done }: { p: Preview; done?: boolean }) {
   const t = useT();
   const f = useFmt();
   const [all, setAll] = useState(false);
@@ -171,11 +172,14 @@ function PreviewView({ p, done }: { p: Preview; done?: boolean }) {
   );
 }
 
-function ConfirmModal({ info, keep, total, onClose, onDone }: {
-  info: Info; keep: string[]; total: number; onClose: () => void; onDone: (r: RunOut) => void;
+type Proof = { code: string; confirm_word: string; backup_first: boolean; confirm: true };
+
+/** The last step before data goes: one-time code, typed confirmation, backup first. */
+export function ConfirmModal<R>({ info, word: expected, title, text, action, onRun, onClose, onDone }: {
+  info: Pick<Info, "backups_ok" | "code_by_email" | "has_app">; word: string; title: string; text: string; action: string;
+  onRun: (proof: Proof) => Promise<R>; onClose: () => void; onDone: (r: R) => void;
 }) {
   const t = useT();
-  const f = useFmt();
   const qc = useQueryClient();
   const [code, setCode] = useState("");
   const [word, setWord] = useState("");
@@ -189,18 +193,18 @@ function ConfirmModal({ info, keep, total, onClose, onDone }: {
     return () => clearTimeout(timer);
   }, [wait]);
   const run = useMutation({
-    mutationFn: () => call(api.POST(`${BASE}/run`, { body: { keep, code, confirm_word: word, backup_first: backup, confirm: true } })),
+    mutationFn: () => onRun({ code, confirm_word: word, backup_first: backup, confirm: true }),
     onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["db-panel"] }); onDone(r); },
   });
-  const wordOk = word.trim().toUpperCase() === info.confirm_word;
+  const wordOk = word.trim().toLowerCase() === expected.trim().toLowerCase();
   const via = send.data?.via;
   const ready = !!via && code.length >= 6 && wordOk && agree;
   const submit = (e: FormEvent) => { e.preventDefault(); if (ready) run.mutate(); };
   const hint = useMemo(() => (via === "email" ? t("dbp.fresh.codeSent", { email: send.data?.sent_to ?? "", minutes: send.data?.valid_minutes ?? 10 }) : via === "app" ? t("dbp.fresh.codeApp") : undefined), [via, send.data, t]);
   return (
-    <Modal title={t("dbp.fresh.confirmTitle")} onClose={onClose} wide>
+    <Modal title={title} onClose={onClose} wide>
       <form className="space-y-4" onSubmit={submit}>
-        <Alert>{t("dbp.fresh.confirmText", { n: f.num(total) })}</Alert>
+        <Alert>{text}</Alert>
         <div className="rounded-xl border border-slate-200 p-4">
           <p className="text-sm font-medium text-slate-800">{t("dbp.fresh.step1")}</p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -217,7 +221,7 @@ function ConfirmModal({ info, keep, total, onClose, onDone }: {
           {send.error && <div className="mt-2"><Alert>{send.error.message}</Alert></div>}
         </div>
         <div className="rounded-xl border border-slate-200 p-4">
-          <p className="text-sm font-medium text-slate-800">{t("dbp.fresh.step2", { word: info.confirm_word })}</p>
+          <p className="text-sm font-medium text-slate-800">{t("dbp.fresh.step2", { word: expected })}</p>
           <Field className="mt-3 max-w-xs" label={t("dbp.fresh.typeHere")} name="confirm_word" autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)}
             trailing={wordOk ? <CheckCircle2 className="size-4 text-emerald-600" /> : undefined} />
         </div>
@@ -231,7 +235,7 @@ function ConfirmModal({ info, keep, total, onClose, onDone }: {
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
           <Button type="submit" busy={run.isPending} disabled={!ready} className={cx(ready && "!bg-red-600 !text-white !ring-red-600 hover:brightness-110")} variant="danger">
-            <Eraser className="mr-1 size-4" />{t("dbp.fresh.run")}
+            <Eraser className="mr-1 size-4" />{action}
           </Button>
         </div>
       </form>
