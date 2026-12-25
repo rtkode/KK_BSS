@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { EsimAlarms } from "@/modules/dashboard/EsimAlarms";
+import { MyRateCardButton } from "@/modules/network/MyRateCardButton";
 import { ArrowLeft, ArrowRight, Grid2x2, Grid3x3, Palette, Search, Square, X } from "lucide-react";
 import { api, call, type Schemas } from "@/api/client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -83,7 +84,8 @@ export function SimpleHome() {
           </div>
         </section>
       ) : (
-        <section className="simple-hero">
+        <section className="simple-hero relative">
+          <MyRateCardButton me={me} className="mb-5 lg:absolute lg:right-0 lg:top-4 lg:mb-0" />
           <p className="simple-date">{date}</p>
           <h1 className="font-display mt-3 text-[2rem] leading-[1.1] text-slate-900 sm:text-5xl">
             {t(greetingKey(now.getHours()), { name: first })}

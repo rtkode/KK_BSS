@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { useI18n, useT } from "@/i18n";
 import { cx } from "@/ui";
+import { MyRateCardButton } from "@/modules/network/MyRateCardButton";
 import { delta, fmtMoney } from "@/modules/reports/reports";
 import { useMe } from "../queries";
 import { DASHBOARD_IN_SIMPLE, type Hue } from "../simple/simple";
@@ -78,6 +79,7 @@ export function CockpitHome() {
             className="min-w-0 flex-1 bg-transparent text-[0.95rem] text-slate-900 outline-none placeholder:text-slate-400" />
           {q && <button type="button" onClick={() => setQ("")} aria-label={t("simple.clear")} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-4 w-4" /></button>}
         </label>
+        <MyRateCardButton me={me} />
         <Link to={DASHBOARD_IN_SIMPLE} className="cockpit-ghost"><LayoutDashboard className="h-4 w-4" />{t("cockpit.fullDashboard")}</Link>
       </header>
 
