@@ -1,10 +1,10 @@
 import { CountText } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, Handshake, KeyRound, Network, Plus, ReceiptText,
-  ShieldCheck, Store, Truck, UserCog, Users, Wallet, type LucideIcon,
+  Activity, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, Handshake, KeyRound, Network, Pencil, Phone, Plus,
+  ReceiptText, ShieldCheck, Smartphone, Store, Truck, UserCog, Users, Wallet, type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { useMe } from "@/app/queries";
@@ -13,6 +13,9 @@ import { fmtBytes } from "@/modules/suppliers/cdr";
 import { useAccountUsage } from "@/modules/usage/usage";
 import { cx } from "@/ui";
 import { type KpiHue, useFmt } from "@/modules/dashboard/widgets";
+import { useOverview } from "@/modules/mvno/mvno";
+import { useSignIn } from "./SignInPanel";
+import { partnerArea } from "./scope";
 import type { Partner } from "./partners";
 
 type Hub = Schemas["PartnerHub"];
@@ -23,35 +26,36 @@ export function usePartnerHub(id: string) {
   return useQuery({ queryKey: hubKey(id), enabled: !!id, queryFn: () => call(api.GET("/api/v1/partners/{tenant_id}/hub", { params: { path: { tenant_id: id } } })) });
 }
 
-/** The hub's widgets in the order they show, in three labelled rows. */
-export const HUB_GROUPS: { key: string; tabs: string[] }[] = [
-  { key: "selling", tabs: ["catalogues", "promotions", "storefront", "customers", "payments", "tokens"] },
-  { key: "commercial", tabs: ["wallet", "rates", "invoices", "usage", "suppliers", "stock", "resellers"] },
-  { key: "account", tabs: ["details", "access", "users", "network", "api"] },
+/**
+ * Every area of a partner, in the four places people look for it: what it can sell from (supply),
+ * what it sells, who buys and what is owed, and the account itself. The hub shows one column per
+ * group and the bar inside an area uses the same groups, so an area is always in the same place.
+ * The "mvno*" entries are pages of the MVNO module, shown for partners that sell mobile plans.
+ */
+export const HUB_GROUPS: { key: string; hue: KpiHue; icon: LucideIcon; tabs: string[] }[] = [
+  { key: "supply", hue: "orange", icon: Truck, tabs: ["suppliers", "rates", "mvnoCard", "stock", "usage"] },
+  { key: "selling", hue: "indigo", icon: Store, tabs: ["catalogues", "mvnoPlans", "promotions", "storefront", "resellers"] },
+  { key: "money", hue: "emerald", icon: Users, tabs: ["customers", "mvnoSubs", "payments", "wallet", "tokens", "invoices"] },
+  { key: "account", hue: "violet", icon: Building2, tabs: ["details", "users", "access", "network", "api"] },
 ];
 
-const LOOK: Record<string, { icon: LucideIcon; hue: KpiHue }> = {
-  catalogues: { icon: BookOpen, hue: "indigo" },
-  promotions: { icon: BadgePercent, hue: "rose" },
-  storefront: { icon: Store, hue: "violet" },
-  customers: { icon: Users, hue: "sky" },
-  payments: { icon: CreditCard, hue: "emerald" },
-  tokens: { icon: Coins, hue: "amber" },
-  wallet: { icon: Wallet, hue: "teal" },
-  rates: { icon: ReceiptText, hue: "blue" },
-  invoices: { icon: FileText, hue: "emerald" },
-  usage: { icon: Activity, hue: "sky" },
-  suppliers: { icon: Truck, hue: "orange" },
-  stock: { icon: CardSim, hue: "sky" },
-  resellers: { icon: Handshake, hue: "amber" },
-  details: { icon: Building2, hue: "indigo" },
-  access: { icon: ShieldCheck, hue: "violet" },
-  users: { icon: UserCog, hue: "blue" },
-  network: { icon: Network, hue: "teal" },
-  api: { icon: KeyRound, hue: "orange" },
+const ICON: Record<string, LucideIcon> = {
+  catalogues: BookOpen, promotions: BadgePercent, storefront: Store, customers: Users, payments: CreditCard, tokens: Coins,
+  wallet: Wallet, rates: ReceiptText, invoices: FileText, usage: Activity, suppliers: Truck, stock: CardSim, resellers: Handshake,
+  details: Building2, access: ShieldCheck, users: UserCog, network: Network, api: KeyRound,
+  mvnoCard: ReceiptText, mvnoPlans: Smartphone, mvnoSubs: Phone,
 };
 
-type Widget = { value: ReactNode; sub: ReactNode; /** a label, not a count: never rolls */ fixed?: boolean; warn?: boolean; action?: { label: string; to: string; warn?: boolean } };
+/** on = in use, todo = needs someone, off = nothing there yet. */
+type State = "on" | "todo" | "off";
+type Widget = {
+  value: ReactNode; sub: ReactNode; state: State;
+  /** the value is a word ("Closed"), not a figure */ word?: boolean;
+  /** a figure that never rolls (a version) */ fixed?: boolean;
+  /** where the row leads, when it isn't the partner's own tab */ to?: string;
+  /** the one thing to add or fix from here */ action?: { label: string; to: string; icon?: "add" | "edit" };
+  /** something waiting inside the area, shown instead of the second line */ waiting?: { label: string; to: string };
+};
 
 function money(amount: number, currency: string | null | undefined) {
   if (!currency) return amount.toLocaleString(getLanguage());
@@ -63,197 +67,260 @@ function money(amount: number, currency: string | null | undefined) {
 }
 
 /**
- * A partner's hub: one action widget per area of its business, each with the number that matters
- * and a way in, so everything about the partner is run from here instead of opening each module
- * and picking the partner there. Widgets follow the partner page's tabs, so an area the caller
- * may not see, or that doesn't apply to this account, has no widget.
+ * A partner's home: every area of its business on one screen, in the four columns of HUB_GROUPS.
+ * Each row names the area, shows the figure that matters and opens it. A row's look says how the
+ * area stands: plain = in use, amber = needs someone, dashed icon = nothing there yet. On a large
+ * window the rows share the height, so the page never scrolls; on a phone one column shows at a
+ * time. Rows follow the partner page's tabs, so an area the caller may not see, or that doesn't
+ * apply to this account, has no row.
  */
-export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly string[]; goTab: (tab: string) => void }) {
+export function PartnerHub({ p, tabs, fit }: { p: Partner; tabs: readonly string[]; fit: boolean }) {
   const t = useT();
   const fmt = useFmt();
   const me = useMe().data;
   const hub = usePartnerHub(p.id).data;
   const usage = useAccountUsage(p.id, undefined, undefined, tabs.includes("usage")).data;
+  const signIn = useSignIn(p).data;
   const can = (perm: string) => !!me?.permissions.includes(perm);
+  const sellsMobile = (p.profile.business_types ?? []).includes("mvno") && can("mvno.view");
+  const mobile = useOverview("", sellsMobile).data?.accounts.find((x) => x.id === p.id);
+  const [open, setOpen] = useState<string>("supply");
 
-  // Onboarding items still open, by the tab that fixes them (wizard steps belong to Details).
-  const todo: Record<string, number> = {};
+  // Onboarding items still open, by the area that fixes them (wizard steps belong to Details).
+  // Before activation, what can only follow it (users, first sign-in) isn't waiting on anyone.
+  const afterLive = new Set(p.status === "onboarding" ? ["activated", "users", "signed_in"] : ["activated"]);
+  const todo: Record<string, { key: string; required: boolean }[]> = {};
   for (const i of p.onboarding ?? []) {
-    if (i.ok || i.key === "activated") continue;
+    if (i.ok || afterLive.has(i.key)) continue;
     const [kind, where] = i.target.split(":") as [string, string];
     const tab = kind === "step" || where === "overview" ? "details" : where;
-    todo[tab] = (todo[tab] ?? 0) + 1;
+    (todo[tab] ??= []).push(i);
   }
+  for (const rows of Object.values(todo)) rows.sort((a, b) => Number(b.required) - Number(a.required));
 
   const sims = p.stock.reduce((a, r) => a + r.total, 0);
   const free = p.stock.reduce((a, r) => a + r.available, 0);
   const assigned = p.suppliers.filter((s) => s.assigned);
-  const modulesOn = p.modules.filter((m) => m.level !== "off" && m.available);
   const pr = p.profile;
+  const names = (rows: { name: string }[]) => rows.slice(0, 2).map((x) => x.name).join(", ") + (rows.length > 2 ? ` +${rows.length - 2}` : "");
+  const loading: Widget = { value: "—", sub: t("partners.hub.loading"), state: "on" };
+  const some = (n: number): State => (n > 0 ? "on" : "off");
 
   const widget = (key: string, h: Hub | undefined): Widget => {
     switch (key) {
+      case "suppliers":
+        return assigned.length
+          ? { value: fmt.num(assigned.length), sub: names(assigned), state: "on" }
+          : { value: "0", sub: t("partners.hub.suppliers.none"), state: "todo" };
+      case "rates":
+        return p.rate_card
+          ? { value: `v${p.rate_card.version}`, fixed: true, sub: t("partners.hub.rates.sub", { lines: p.rate_card.lines, currency: p.rate_card.currency }), state: "on" }
+          : { value: t("partners.hub.rates.none"), word: true, sub: t("partners.hub.rates.noneSub"), state: "todo" };
+      case "stock":
+        return { value: sims ? `${fmt.num(free)} / ${fmt.num(sims)}` : "0", sub: t("partners.hub.stock.sub"), state: some(sims) };
+      case "usage":
+        return usage ? { value: fmtBytes(usage.usage.bytes_total), sub: t("usage.hubSub", { n: usage.usage.records }), state: some(usage.usage.records) } : loading;
       case "catalogues": {
         const c = h?.catalogues;
+        if (!c) return loading;
         return {
-          value: c ? fmt.num(c.active) : "—",
-          sub: c ? t("partners.hub.catalogues.sub", { total: c.total }) : t("partners.hub.loading"),
+          value: fmt.num(c.active), sub: t("partners.hub.catalogues.sub", { total: c.total }), state: some(c.active),
           action: can("catalogue.manage") && p.rights.manage ? { label: t("partners.hub.catalogues.add"), to: `/network/${p.id}/catalogues/new` } : undefined,
         };
       }
       case "promotions": {
         const c = h?.promotions;
+        if (!c) return loading;
         return {
-          value: c ? fmt.num(c.active) : "—",
-          sub: c ? t("partners.hub.promotions.sub", { total: c.total }) : t("partners.hub.loading"),
+          value: fmt.num(c.active), sub: t("partners.hub.promotions.sub", { total: c.total }), state: some(c.active),
           action: can("promo.manage") && p.rights.manage ? { label: t("partners.hub.promotions.add"), to: `/network/${p.id}/promotions/new` } : undefined,
         };
       }
       case "storefront": {
         const s = h?.storefront;
-        const state = !s ? "—" : !s.exists ? t("partners.hub.storefront.none") : s.enabled ? t("partners.hub.storefront.open") : t("partners.hub.storefront.closed");
+        if (!s) return loading;
         return {
-          value: state,
-          sub: s ? [s.domain ?? s.template ?? t("partners.hub.storefront.pick"), s.exists ? t(s.chatbot ? "partners.hub.storefront.chatOn" : "partners.hub.storefront.chatOff", { name: s.chatbot ?? "" }) : null].filter(Boolean).join(" · ") : t("partners.hub.loading"),
-          warn: !!s && !s.enabled,
-          action: can("storefront.view") ? { label: t("partners.hub.storefront.edit"), to: `/network/${p.id}?tab=storefront` } : undefined,
+          value: t(`partners.hub.storefront.${!s.exists ? "none" : s.enabled ? "open" : "closed"}`), word: true,
+          sub: [s.domain ?? s.template ?? t("partners.hub.storefront.pick"), s.exists ? t(s.chatbot ? "partners.hub.storefront.chatOn" : "partners.hub.storefront.chatOff", { name: s.chatbot ?? "" }) : null].filter(Boolean).join(" · "),
+          state: s.enabled ? "on" : "off",
+        };
+      }
+      case "resellers": {
+        const r = h?.resellers;
+        if (!r) return loading;
+        return {
+          value: fmt.num(r.count), sub: r.count ? t("partners.hub.resellers.sub", { sims: fmt.num(r.sims), free: fmt.num(r.available) }) : t("partners.hub.resellers.none"), state: some(r.count),
+          action: can("tenants.manage") && p.status === "active" ? { label: t("resellers.add"), to: `/resellers?new=1&parent=${p.id}` } : undefined,
         };
       }
       case "customers": {
         const c = h?.customers;
+        if (!c) return loading;
         return {
-          value: c ? fmt.num(c.total) : "—",
-          sub: c ? t("partners.hub.customers.sub", { active: c.active_services }) : t("partners.hub.loading"),
-          action: c?.kyc_waiting ? { label: t("partners.hub.customers.kyc", { count: c.kyc_waiting }), to: `/network/${p.id}?tab=customers&kyc=submitted`, warn: true } : undefined,
+          value: fmt.num(c.total), sub: t("partners.hub.customers.sub", { active: c.active_services }), state: c.kyc_waiting ? "todo" : some(c.total),
+          waiting: c.kyc_waiting ? { label: t("partners.hub.customers.kyc", { count: c.kyc_waiting }), to: partnerArea(p.id, "customers", { kyc: "submitted" }) } : undefined,
         };
       }
       case "payments": {
         const c = h?.payments;
-        const top = c?.sales_30d[0];
+        if (!c) return loading;
+        const top = c.sales_30d[0];
         return {
-          value: c ? money(top ? Number(top.amount) : 0, top?.currency ?? pr.currency) : "—",
-          sub: !c ? t("partners.hub.loading") : c.gateways === 0 ? t("partners.hub.payments.noGateway")
-            : t("partners.hub.payments.sub", { count: c.orders_30d, live: c.live }),
-          warn: !!c && c.gateways === 0,
+          value: money(top ? Number(top.amount) : 0, top?.currency ?? pr.currency),
+          sub: c.gateways === 0 ? t("partners.hub.payments.noGateway") : t("partners.hub.payments.sub", { count: c.orders_30d, live: c.live }),
+          state: some(c.gateways),
         };
       }
       case "tokens": {
         const c = h?.tokens;
-        return {
-          value: !c ? "—" : c.enabled ? fmt.num(c.holders) : t("partners.hub.tokens.off"),
-          sub: !c ? t("partners.hub.loading") : c.enabled
-            ? t("partners.hub.tokens.sub", { balance: fmt.num(Number(c.balance)), symbol: c.symbol, name: c.name })
-            : t("partners.hub.tokens.offSub"),
-        };
+        if (!c) return loading;
+        return c.enabled
+          ? { value: fmt.num(c.holders), sub: t("partners.hub.tokens.sub", { balance: fmt.num(Number(c.balance)), symbol: c.symbol, name: c.name }), state: "on" }
+          : { value: t("partners.hub.tokens.off"), word: true, sub: t("partners.hub.tokens.offSub"), state: "off" };
       }
       case "wallet": {
         const w = h?.wallet;
-        return {
-          value: w?.exists ? money(Number(w.balance), w.currency) : "—",
-          sub: !w ? t("partners.hub.loading") : !w.exists ? t("partners.hub.wallet.none") : t(`partners.hub.wallet.${w.state}`, { reserved: money(Number(w.reserved), w.currency) }),
-          warn: !!w && w.state !== "ok",
-        };
+        if (!w) return loading;
+        return w.exists
+          ? { value: money(Number(w.balance), w.currency), sub: t(`partners.hub.wallet.${w.state}`, { reserved: money(Number(w.reserved), w.currency) }), state: w.state === "ok" ? "on" : "todo" }
+          : { value: "—", sub: t("partners.hub.wallet.none"), state: "off" };
       }
-      case "rates":
-        return p.rate_card
-          ? { value: `v${p.rate_card.version}`, fixed: true, sub: t("partners.hub.rates.sub", { lines: p.rate_card.lines, currency: p.rate_card.currency }) }
-          : { value: t("partners.hub.rates.none"), sub: t("partners.hub.rates.noneSub"), warn: true };
       case "invoices": {
         const v = h?.invoices;
-        return {
-          value: !v ? "—" : v.issued ? money(Number(v.due), v.currency) : t("partners.hub.invoices.clear"),
-          sub: !v ? t("partners.hub.loading") : v.issued ? t("partners.hub.invoices.due", { count: v.issued }) : v.drafts ? t("partners.hub.invoices.drafts", { count: v.drafts }) : t("partners.hub.invoices.sub"),
-          warn: !!v && v.issued > 0,
-        };
+        if (!v) return loading;
+        return v.issued
+          ? { value: money(Number(v.due), v.currency), sub: t("partners.hub.invoices.due", { count: v.issued }), state: "todo" }
+          : { value: t("partners.hub.invoices.clear"), word: true, sub: v.drafts ? t("partners.hub.invoices.drafts", { count: v.drafts }) : t("partners.hub.invoices.sub"), state: "on" };
       }
-      case "suppliers":
-        return { value: fmt.num(assigned.length), sub: assigned.length ? assigned.slice(0, 2).map((s) => s.name).join(", ") + (assigned.length > 2 ? ` +${assigned.length - 2}` : "") : t("partners.hub.suppliers.none"), warn: !assigned.length };
-      case "stock":
-        return { value: sims ? `${fmt.num(free)} / ${fmt.num(sims)}` : "0", sub: t("partners.hub.stock.sub") };
       case "details":
         return {
-          value: pr.legal_name || p.name,
-          sub: [t(`partners.billing.${pr.billing_model}`), pr.currency, (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ") || null].filter(Boolean).join(" · "),
-          action: p.rights.manage && p.status !== "onboarding" ? { label: t("partners.page.edit"), to: `/network/${p.id}/setup?step=basics` } : undefined,
+          value: null, sub: [pr.legal_name, pr.code, t(`partners.billing.${pr.billing_model}`)].filter(Boolean).join(" · "), state: "on",
+          action: p.rights.manage && p.status !== "onboarding" && p.type !== "reseller" ? { label: t("partners.page.edit"), to: `/network/${p.id}/setup?step=basics`, icon: "edit" } : undefined,
         };
-      case "access":
-        return { value: `${modulesOn.length} / ${p.modules.filter((m) => m.available).length}`, sub: t("partners.hub.access.sub") };
-      case "users":
-        return { value: fmt.num(p.user_count), sub: t("partners.hub.users.sub") };
-      case "network":
-        // Partners below only: resellers have their own widget and tab.
-        const kids = p.children.filter((c) => c.type !== "reseller");
-        return { value: fmt.num(kids.length), sub: kids.length ? kids.slice(0, 2).map((c) => c.name).join(", ") + (kids.length > 2 ? ` +${kids.length - 2}` : "") : t("partners.hub.network.none") };
-      case "api":
-        return { value: fmt.num(p.api_key_count), sub: p.live_api_approved ? t("partners.hub.api.live") : t("partners.hub.api.test") };
-      case "usage":
+      case "users": {
+        // What stops its people signing in, if anything; the Users area has the fixes.
+        const block = p.status === "onboarding" ? undefined : signIn?.problems[0];
         return {
-          value: usage ? fmtBytes(usage.usage.bytes_total) : "—",
-          sub: usage ? t("usage.hubSub", { n: usage.usage.records }) : t("partners.hub.loading"),
-        };
-      case "resellers": {
-        const r = h?.resellers;
-        return {
-          value: r ? fmt.num(r.count) : "—",
-          sub: !r ? t("partners.hub.loading") : r.count ? t("partners.hub.resellers.sub", { sims: fmt.num(r.sims), free: fmt.num(r.available) }) : t("partners.hub.resellers.none"),
-          action: can("tenants.manage") && p.status === "active" ? { label: t("resellers.add"), to: `/resellers?new=1&parent=${p.id}` } : undefined,
+          value: fmt.num(p.user_count), state: block ? "todo" : some(p.user_count),
+          sub: p.status === "onboarding" && !p.user_count ? t("partners.hub.users.later")
+            : block ? t(`partners.signin.problem.${block}`, { by: signIn?.blocked_by ? `(${signIn.blocked_by})` : "" }) : t("partners.hub.users.sub"),
         };
       }
+      case "access": {
+        const offered = p.modules.filter((m) => m.available);
+        const on = offered.filter((m) => m.level !== "off").length;
+        return { value: `${on} / ${offered.length}`, sub: t("partners.hub.access.sub"), state: "on" };
+      }
+      case "network": {
+        // Partners below only: resellers have their own row.
+        const kids = p.children.filter((c) => c.type !== "reseller");
+        return { value: fmt.num(kids.length), sub: kids.length ? names(kids) : t("partners.hub.network.none"), state: some(kids.length) };
+      }
+      case "api":
+        return { value: fmt.num(p.api_key_count), sub: p.live_api_approved ? t("partners.hub.api.live") : t("partners.hub.api.test"), state: some(p.api_key_count) };
+      case "mvnoCard":
+      case "mvnoPlans": {
+        const s = key === "mvnoCard" ? mobile?.rate_card : mobile?.plans;
+        // A rate card in use is "active", plans on sale are "live".
+        const inUse = s === (key === "mvnoCard" ? "active" : "live");
+        return {
+          value: t(`partners.hub.mvno.${inUse ? "ready" : s ? "draft" : "none"}`), word: true, state: inUse ? "on" : "off",
+          sub: t(`partners.hub.mvno.${key === "mvnoCard" ? "cardSub" : "plansSub"}`),
+          to: key === "mvnoCard" ? `/mvno/rate-cards/${p.id}` : `/mvno/plans?tenant=${p.id}`,
+        };
+      }
+      case "mvnoSubs":
+        return { value: fmt.num(mobile?.active ?? 0), sub: t("partners.hub.mvno.subs", { total: mobile?.subscribers ?? 0 }), state: some(mobile?.subscribers ?? 0), to: `/mvno/subscribers?tenant=${p.id}` };
       default:
-        return { value: "—", sub: "" };
+        return { value: "—", sub: "", state: "on" };
     }
   };
 
+  const shows = (x: string) => {
+    if (x === "resellers") return !!hub?.resellers && tabs.includes(x);
+    if (x === "mvnoCard") return !!mobile && !mobile.own;
+    if (x.startsWith("mvno")) return !!mobile;
+    return tabs.includes(x);
+  };
+  const groups = HUB_GROUPS.map((g) => ({
+    ...g,
+    rows: g.tabs.filter(shows).map((key) => {
+      const w = widget(key, hub);
+      const items = todo[key] ?? [];
+      return { key, items, w: items.some((i) => i.required) ? { ...w, state: "todo" as const } : w };
+    }),
+  })).filter((g) => g.rows.length);
+  const deepest = Math.max(...groups.map((g) => g.rows.length));
+  const current = groups.find((g) => g.key === open) ?? groups[0];
+
   return (
-    <div className="space-y-6" data-tour="partner-hub">
-      {HUB_GROUPS.map((g) => {
-        const items = g.tabs.filter((x) => (x === "resellers" ? !!hub?.resellers && tabs.includes("resellers") : tabs.includes(x)));
-        if (!items.length) return null;
-        return (
-          <section key={g.key} aria-labelledby={`hub-${g.key}`}>
-            <h2 id={`hub-${g.key}`} className="mb-2.5 px-0.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-500">{t(`partners.tabGroups.${g.key}`)}</h2>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-              {items.map((key) => <HubWidget key={key} tab={key} label={t(`partners.tabs.${key}`)} todo={todo[key] ?? 0} w={widget(key, hub)} open={() => goTab(key)} />)}
-            </div>
-          </section>
-        );
-      })}
+    <div data-tour="partner-hub" className="flex min-h-0 flex-1 flex-col gap-3">
+      <div role="tablist" aria-label={t("partners.tabGroups.label")} className="grid gap-1 rounded-xl bg-slate-100 p-1 md:hidden" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
+        {groups.map((g) => {
+          const waiting = g.rows.filter((r) => r.w.state === "todo").length;
+          return (
+            <button key={g.key} type="button" role="tab" aria-selected={current?.key === g.key} onClick={() => setOpen(g.key)}
+              className={cx("relative flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center text-[0.68rem] font-medium leading-tight", current?.key === g.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}>
+              <g.icon className="size-4" aria-hidden />{t(`partners.tabGroups.${g.key}`)}
+              {waiting > 0 && <span aria-label={t("partners.hub.groupTodo", { count: waiting })} className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-amber-500 text-[0.6rem] font-bold text-black">{waiting}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className={cx("pmap min-h-0 flex-1", fit && "pmap-fit")} style={{ "--cols": groups.length, "--rows": deepest } as CSSProperties}>
+        {groups.map((g) => {
+          const waiting = g.rows.filter((r) => r.w.state === "todo").length;
+          return (
+            <section key={g.key} aria-labelledby={`hub-${g.key}`} className={cx("pmap-col shadow-card", `kpi-${g.hue}`, current?.key === g.key && "pmap-current")}>
+              <header className="flex shrink-0 items-center gap-2 px-3.5 pb-2 pt-3">
+                <div className="min-w-0 flex-1">
+                  <h2 id={`hub-${g.key}`} className="truncate text-[0.95rem] font-semibold leading-tight text-slate-900">{t(`partners.tabGroups.${g.key}`)}</h2>
+                  <p className="truncate text-xs text-slate-500">{t(`partners.hub.groupHint.${g.key}`)}</p>
+                </div>
+                {waiting > 0 && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-900">{t("partners.hub.groupTodo", { count: waiting })}</span>}
+              </header>
+              <div className="pmap-rows">
+                {g.rows.map((r) => <HubRow key={r.key} tab={r.key} partnerId={p.id} items={r.items} w={r.w} />)}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function HubWidget({ tab, label, todo, w, open }: { tab: string; label: string; todo: number; w: Widget; open: () => void }) {
+function HubRow({ tab, partnerId, items, w }: { tab: string; partnerId: string; items: { key: string }[]; w: Widget }) {
   const t = useT();
-  const { icon: Icon, hue } = LOOK[tab] ?? LOOK.details!;
+  const Icon = ICON[tab] ?? Building2;
+  const label = t(`partners.tabs.${tab}`);
+  // An open onboarding step says more than the area's usual second line.
+  const step = items[0] && `${t("partners.hub.todoItem", { item: t(`partners.onboard.item.${items[0].key}.title`) })}${items.length > 1 ? ` ${t("partners.hub.todoMore", { count: items.length - 1 })}` : ""}`;
+  const sub = step ?? w.sub;
+  const ActionIcon = w.action?.icon === "edit" ? Pencil : Plus;
   return (
-    <article className={cx("kpi-tile shadow-card group flex min-w-0 flex-col rounded-2xl border bg-white transition hover:-translate-y-0.5", `kpi-${hue}`)}>
-      <Icon aria-hidden className="kpi-mark" strokeWidth={1.5} />
-      <div role="link" tabIndex={0} onClick={open} onKeyDown={(e) => e.key === "Enter" && open()} aria-label={label}
-        className="flex-1 cursor-pointer rounded-t-2xl px-3 pb-2 pt-3.5 focus:outline-none sm:px-4 sm:pt-4 focus-visible:ring-2 focus-visible:ring-brand/40">
-        <div className="flex items-center justify-between gap-2">
-          <p data-hub-label className="min-w-0 truncate text-[0.7rem] font-semibold uppercase leading-tight tracking-[0.12em] text-slate-500">{label}</p>
-          <span className="flex items-center gap-2">
-            {todo > 0 && (
-              <span title={t("partners.hub.todo", { count: todo })} className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">
-                <span className="sm:hidden">{todo}</span><span className="hidden sm:inline">{t("partners.hub.todo", { count: todo })}</span>
-              </span>
-            )}
-            <span className="kpi-chip flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-8"><Icon className="h-4 w-4" /></span>
-          </span>
+    <article className={cx("pmap-row group", `pmap-${w.state}`)}>
+      <div className="pmap-in">
+        <span className="pmap-icon"><Icon aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <h3 className="flex pmap-label min-w-0 font-medium leading-snug text-slate-900">
+            <Link to={w.to ?? partnerArea(partnerId, tab)} title={typeof sub === "string" ? `${label}: ${sub}` : undefined} data-hub-label
+              className="min-w-0 truncate outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-brand/50">{label}</Link>
+          </h3>
+          <p className={cx("pmap-sub text-xs", w.state === "todo" ? "font-medium text-amber-800" : "text-slate-500")}>
+            {w.waiting ? <Link to={w.waiting.to} className="relative z-[1] underline underline-offset-2">{w.waiting.label}</Link> : sub}
+          </p>
         </div>
-        <p className="kpi-value font-display mt-2 truncate text-[1.2rem] sm:text-[1.45rem] leading-tight tabular-nums text-slate-900">{typeof w.value === "string" && !w.fixed ? <CountText text={w.value} /> : w.value}</p>
-        <p className={cx("mt-1 truncate text-xs", w.warn ? "font-medium text-amber-700" : "text-slate-500")}>{w.sub}</p>
-      </div>
-      <div className="flex min-h-[2.25rem] items-center gap-2 px-3 pb-3 pt-1 sm:px-4">
-        <button type="button" onClick={open} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-brand">
-          {t("partners.hub.open")}<ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
-        </button>
         {w.action && (
-          <Link to={w.action.to}
-            className={cx("ml-auto hidden min-w-0 items-center gap-1 truncate rounded-lg px-2 py-1 text-xs font-medium ring-1 sm:inline-flex",
-              w.action.warn ? "bg-amber-50 text-amber-800 ring-amber-200 hover:ring-amber-300" : "bg-white/70 text-slate-600 ring-slate-200 hover:text-slate-900 hover:ring-slate-300")}>
-            {w.action.to.includes("/new") && <Plus className="size-3.5" />}{w.action.label}
+          <Link to={w.action.to} title={w.action.label} aria-label={w.action.label}
+            className="pmap-act relative z-[1] grid size-7 shrink-0 place-items-center rounded-lg text-slate-500 ring-1 ring-slate-200 transition hover:bg-white hover:text-slate-900 hover:ring-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
+            <ActionIcon className="size-3.5" />
           </Link>
+        )}
+        {w.value != null && (
+          <span className={cx("shrink-0 text-right", w.word ? "pmap-word" : "pmap-value font-display")}>
+            {typeof w.value === "string" && !w.fixed && !w.word ? <CountText text={w.value} /> : w.value}
+          </span>
         )}
       </div>
     </article>

@@ -3893,7 +3893,10 @@
       "invoices": "Invoices",
       "usage": "Usage",
       "resellerOverview": "Reseller hub",
-      "resellers": "Resellers"
+      "resellers": "Resellers",
+      "mvnoCard": "Mobile rate card",
+      "mvnoPlans": "Mobile plans",
+      "mvnoSubs": "Mobile subscribers"
     },
     "page": {
       "continue": "Continue setup",
@@ -3927,7 +3930,8 @@
       "loginGiveOwn": "Give it its own page",
       "noPartnersBelow": "No partners below yet. Resellers are on the Resellers tab.",
       "noResellers": "No resellers below this account yet.",
-      "resellerSims": "SIMs"
+      "resellerSims": "SIMs",
+      "under": "under"
     },
     "stock": {
       "title": "SIM stock",
@@ -4111,7 +4115,8 @@
           "title": "Rate card up to date",
           "hint": "Supplier rates changed: update the card, margins kept."
         }
-      }
+      },
+      "seeAll": "see all steps"
     },
     "view": {
       "label": "View",
@@ -4130,15 +4135,13 @@
     },
     "tabGroups": {
       "label": "Partner areas",
-      "account": "Account",
-      "commercial": "Commercial",
-      "selling": "Selling"
+      "supply": "Supply",
+      "selling": "What it sells",
+      "money": "Customers and money",
+      "account": "Account"
     },
     "hub": {
-      "open": "Open",
       "loading": "Loading…",
-      "todo_one": "{count} to do",
-      "todo_other": "{count} to do",
       "catalogues": {
         "sub": "on sale · {total} in total",
         "add": "New catalogue"
@@ -4152,7 +4155,6 @@
         "open": "Open",
         "closed": "Closed",
         "pick": "Pick a template to start",
-        "edit": "Edit shop",
         "chatOn": "chatbot on",
         "chatOff": "chatbot off"
       },
@@ -4192,7 +4194,8 @@
         "sub": "modules switched on"
       },
       "users": {
-        "sub": "people who can sign in"
+        "sub": "people who can sign in",
+        "later": "Made when it is activated"
       },
       "network": {
         "none": "No accounts below"
@@ -4212,6 +4215,25 @@
       "resellers": {
         "sub": "{sims} SIMs with them · {free} available",
         "none": "No resellers yet"
+      },
+      "todoItem": "To do: {item}",
+      "todoMore": "+{count}",
+      "groupTodo_one": "{count} to do",
+      "groupTodo_other": "{count} to do",
+      "groupOk": "Nothing waiting",
+      "groupHint": {
+        "supply": "What it buys, and at what price",
+        "selling": "What customers can choose from",
+        "money": "Who buys, who paid, who owes",
+        "account": "Who it is and who gets in"
+      },
+      "mvno": {
+        "ready": "Ready",
+        "draft": "Draft",
+        "none": "None",
+        "subs": "active · {total} in total",
+        "cardSub": "What it pays for mobile plans",
+        "plansSub": "Monthly plans with a number"
       }
     },
     "across": {
@@ -8519,7 +8541,7 @@
       },
       "partnerPage": {
         "title": "A partner's page",
-        "summary": "The partner hub: a widget for each area of the partner's business.",
+        "summary": "The partner hub: every area of the partner's business on one screen.",
         "steps": {
           "intro": {
             "title": "Partner page",
@@ -8531,23 +8553,23 @@
           },
           "onboarding": {
             "title": "Onboarding checklist",
-            "body": "What's left before the partner is fully set up. Each item opens the right area."
+            "body": "How far the setup has come. Each stage opens its step; 'see all steps' shows the whole checklist."
           },
           "tabs": {
-            "title": "One widget per area",
-            "body": "Selling, commercial and account. Each widget shows the number that matters and opens the area; inside, the bar at the top leads back to the hub."
+            "title": "Everything on one screen",
+            "body": "Four columns: supply, what it sells, customers and money, and the account. Each line shows its key figure and opens the area. Amber lines need something, dashed ones are not set up yet."
           },
           "groupAccount": {
             "title": "Account",
             "body": "Access (modules it can use), users, accounts below it and API keys."
           },
           "groupCommercial": {
-            "title": "Commercial",
-            "body": "Its suppliers, its rate cards (what it pays), its wallet and its SIM stock."
+            "title": "Supply",
+            "body": "Its suppliers, its rate cards (what it pays), its SIM stock and its usage."
           },
           "groupSelling": {
-            "title": "Selling",
-            "body": "Catalogues (what it sells, at what price), promotions, its storefront, customers, payments and tokens."
+            "title": "What it sells",
+            "body": "Catalogues (what it sells, at what price), promotions, its storefront and its resellers. Customers, payments, tokens and invoices are in the next column."
           },
           "users": {
             "title": "Sign-ins",
@@ -15583,14 +15605,6 @@
       "completed": "Done",
       "rejected": "Rejected",
       "cancelled": "Cancelled"
-    },
-    "partner": {
-      "title": "MVNO market",
-      "selling": "Selling plans",
-      "notSelling": "Not selling yet",
-      "card": "Rate card",
-      "plans": "Plans in the shop",
-      "subscribers": "Subscribers"
     }
   }
 }

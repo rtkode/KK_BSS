@@ -3,7 +3,7 @@ import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, CardSim, Check, CircleCheck, CreditCard, Database, History,
   LayoutGrid, LifeBuoy, Maximize2, Truck, Wallet, type LucideIcon,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, call, type Me, type Schemas } from "@/api/client";
 import { RefreshButton } from "@/app/RefreshButton";
@@ -12,6 +12,7 @@ import { getLanguage, useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
 import { delta, fmtMoney, fmtPct } from "@/modules/reports/reports";
 import { CountUp } from "@/app/CountUp";
+import { useFit } from "@/app/useFit";
 import { EsimAlarms } from "./EsimAlarms";
 import { Dot, KpiCard, TONE, useFmt, type KpiHue, type Tone } from "./widgets";
 
@@ -22,8 +23,6 @@ export type CardKey = NonNullable<Mine["dashboard_hidden"]>[number];
 
 const TILES: CardKey[] = ["suppliers", "inventory", "partners", "tickets", "database"];
 const PANELS: CardKey[] = ["month", "payments", "log"];
-const LG = "(min-width: 1024px) and (min-height: 600px)";
-
 /**
  * The platform's key dashboard: one screen, no scrolling. Five status tiles (suppliers, stock,
  * partners, tickets, database) over three panels (this month's money, payments, the last ten
@@ -104,40 +103,6 @@ export function KeyDashboard({ me }: { me: Me }) {
 function panelCols(p: CardKey[]) {
   const w: Record<string, number> = { month: 1.1, payments: 1, log: 1.15 };
   return p.map((k) => `minmax(0, ${w[k] ?? 1}fr)`).join(" ");
-}
-
-/** Fills the window below its top edge so the page never scrolls (large screens only). */
-function useFit() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [h, setH] = useState<number | null>(null);
-  const [pull, setPull] = useState(0);
-  const [fit, setFit] = useState(() => window.matchMedia(LG).matches);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const on = window.matchMedia(LG).matches;
-      setFit(on);
-      if (!on) { setH(null); return; }
-      const r = el.getBoundingClientRect();
-      const top = r.top + window.scrollY;
-      // Padding the page keeps below this box (its containers' bottom padding).
-      let below = 0;
-      for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
-        const cs = getComputedStyle(n);
-        below += parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth) + parseFloat(cs.marginBottom);
-      }
-      setH(Math.max(520, window.innerHeight - top - 16));
-      setPull(Math.max(0, below - 16));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(document.body);
-    window.addEventListener("resize", measure);
-    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
-  });
-  // The page's bottom padding is taken back so the cards reach the window's edge.
-  return { ref, fit, style: h != null ? { height: h, marginBottom: -pull } : undefined };
 }
 
 /** One quiet line on how the systems are doing: database, stock, mail. */

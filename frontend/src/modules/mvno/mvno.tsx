@@ -38,7 +38,8 @@ export function useMvnoChanged() {
   return () => void qc.invalidateQueries({ queryKey: mvnoKeys.all });
 }
 
-export const useOverview = (tenant = "") => useQuery({
+export const useOverview = (tenant = "", enabled = true) => useQuery({
+  enabled,
   queryKey: mvnoKeys.overview(tenant),
   queryFn: () => call(api.GET("/api/v1/mvno/overview", { params: { query: { tenant_id: tenant || undefined } } })),
 });

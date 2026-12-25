@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, Handshake, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
 import { useCan } from "@/app/access";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
-import { PageHeader } from "@/app/AdminLayout";
+import { BackButton, type BackFallback } from "@/app/BackButton";
+import { RefreshButton } from "@/app/RefreshButton";
+import { useFocusLayout } from "@/app/focusLayout";
+import { useFit } from "@/app/useFit";
 import { ViewAsButton, canViewAs } from "@/modules/viewAs/ViewAs";
 import { keys, useMe } from "@/app/queries";
 import { CopyLine } from "@/modules/branding/BrandingPage";
@@ -19,14 +22,13 @@ import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { offeredServices, useServiceName } from "@/modules/inventory/inventory";
 import { AccessEditor, SupplierPicker, accessDirty, accessOf, resellerIdsOf, type AccessValue, type ResellerIds } from "./PartnerWizard";
 import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
-import { OnboardingPanel } from "./OnboardingPanel";
+import { OnboardingStrip } from "./OnboardingPanel";
 import { useSupplierSave } from "./supplierRemoval";
 import { AccountUsagePanel } from "@/modules/usage/usage";
 import { PartnerInvoices } from "./PartnerInvoices";
-import { PartnerMvnoStrip } from "@/modules/mvno/PartnerMvnoStrip";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { PartnerHub } from "./PartnerHub";
-import { PartnerAreaNav, PartnerCrumbs, partnerParent, usePartnerTabs, type Tab } from "./PartnerBar";
+import { PartnerAreaNav, partnerParent, usePartnerTabs, type Tab } from "./PartnerBar";
 import { ResellerStock } from "./ResellerStock";
 import { HeldSims } from "./HeldSims";
 import { EditReseller, commissionText, useResellers } from "./ResellersPage";
@@ -51,7 +53,6 @@ export function PartnerPage() {
   const partnerTabs = usePartnerTabs(q.data);
   const me = useMe().data;
   const p = q.data;
-  const canManageNetwork = useCan("tenants.manage");
   const onSaved = (x: Partner) => { qc.setQueryData(partnerKeys.one(x.id), x); void qc.invalidateQueries({ queryKey: partnerKeys.list }); void qc.invalidateQueries({ queryKey: keys.tenants }); };
   const setStatus = useMutation({
     mutationFn: (status: "active" | "suspended") => call(api.PATCH("/api/v1/tenants/{tenant_id}", { params: { path: { tenant_id: tenantId } }, body: { status } })),
@@ -62,6 +63,10 @@ export function PartnerPage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: partnerKeys.all }); nav("/network"); },
   });
   const [confirm, setConfirm] = useState<null | "suspend" | "discard">(null);
+  const box = useFit("(min-width: 1024px)", 430);
+  // On a small laptop the home page folds the main menu to icons, so four columns still read well.
+  const narrow = useNarrow();
+  useFocusLayout(narrow && (params.get("tab") ?? "overview") === "overview");
   const [editReseller, setEditReseller] = useState(false);
 
   if (q.isPending) return <Spinner />;
@@ -69,26 +74,23 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  // A partner (or reseller) that is active can take resellers below it; not the platform root.
-  const canAddReseller = canManageNetwork && p.status === "active" && p.type !== "platform";
   const tabs = partnerTabs;
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
-  const pr = p.profile;
+  const home = tab === "overview";
   const isReseller = p.type === "reseller";
 
   return (
-    <>
-      <PartnerCrumbs p={p} />
-      <PageHeader refresh title={p.name} back={tab === "overview" ? { ...partnerParent(p, me?.tenant_id), fixed: true } : { to: `/network/${p.id}`, label: p.name, fixed: true }} eyebrow={isReseller ? t("resellers.title") : undefined} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
-        subtitle={[t(`partners.tier.${tier}`), pr.code, (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ") || null].filter(Boolean).join(" · ")}
-        actions={p.rights.manage || canViewAs(me, p.id, p.type) || canAddReseller ? (
-          <div className="flex flex-wrap gap-2">
+    <div ref={box.ref} style={home ? box.style : undefined} className={cx(home && "flex min-h-0 flex-col gap-3")}>
+      <PartnerHead p={p} tier={tier} className={home ? undefined : "mb-4"}
+        back={home ? { ...partnerParent(p, me?.tenant_id), fixed: true } : { to: `/network/${p.id}`, label: p.name, fixed: true }}
+        actions={p.rights.manage || canViewAs(me, p.id, p.type) ? (
+          <>
             <ViewAsButton tenantId={p.id} tenantName={p.name} tenantType={p.type} />
-            {canAddReseller && <Button variant="secondary" data-testid="add-reseller" onClick={() => nav(`/resellers?new=1&parent=${p.id}`)}><Handshake className="size-4" />{t("resellers.add")}</Button>}
             {!p.rights.manage ? null : p.status === "onboarding" ? (
               <>
                 <Button variant="danger" onClick={() => setConfirm("discard")}><Trash2 className="size-4" />{t("partners.page.discard")}</Button>
-                <Button onClick={() => nav(`/network/${p.id}/setup`)}><Rocket className="size-4" />{t("partners.page.continue")}</Button>
+                {/* On the home page the onboarding line has this button. */}
+                {!home && <Button onClick={() => nav(`/network/${p.id}/setup`)}><Rocket className="size-4" />{t("partners.page.continue")}</Button>}
               </>
             ) : (
               <>
@@ -98,42 +100,33 @@ export function PartnerPage() {
                   : <Button busy={setStatus.isPending} onClick={() => setStatus.mutate("active")}><RotateCcw className="size-4" />{t("partners.page.reactivate")}</Button>}
               </>
             )}
-          </div>
+          </>
         ) : undefined} />
       {editReseller && <ResellerEdit id={p.id} onClose={() => setEditReseller(false)} />}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <PartnerStatus status={p.status} />
-        {pr.country_iso2 && <span className="inline-flex items-center gap-1.5 text-sm text-slate-600"><Flag iso2={pr.country_iso2} className="h-3.5 w-5 rounded-[2px]" /><CountryName iso={pr.country_iso2} /></span>}
-        {pr.currency && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">{pr.currency}</span>}
-        {p.live_api_approved && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-sky-200">{t("network.liveApi")}</span>}
-        {pr.activated_at && <span className="text-xs text-slate-500">{t("partners.page.liveSince", { date: new Date(pr.activated_at).toLocaleDateString(getLanguage()) })}</span>}
-      </div>
-      {/* On the overview the onboarding panel says this, with what is left. */}
-      {p.status === "onboarding" && tab !== "overview" && (
+      {/* On the home page the onboarding line and the Rate cards row say these two. */}
+      {p.status === "onboarding" && !home && (
         <div className="mb-5 flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
           <Lock className="mt-0.5 size-4 shrink-0" /><span className="flex-1">{t("partners.wizard.lockedNote")}</span>
         </div>
       )}
-      {p.status === "suspended" && <div className="mb-5"><Alert>{t("network.suspendedNote")}</Alert></div>}
-      {p.depth > 0 && p.type !== "platform" && p.type !== "reseller" && !p.rate_card && tab !== "rates" && !(tab === "overview" && p.status === "onboarding") && (
+      {p.status === "suspended" && <div className={home ? "shrink-0" : "mb-5"}><Alert>{t("network.suspendedNote")}</Alert></div>}
+      {p.depth > 0 && p.type !== "platform" && p.type !== "reseller" && !p.rate_card && tab !== "rates" && !home && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200">
           <Coins className="size-4 shrink-0" />
           <span className="flex-1">{p.status === "onboarding" ? t("prates.flag.onboarding") : t("prates.flag.live")}</span>
           <button type="button" className="text-xs font-semibold underline" onClick={() => setParams({ tab: "rates" })}>{t("prates.flag.open")}</button>
         </div>
       )}
-      {(setStatus.error || discard.error) && <div className="mb-4"><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
+      {(setStatus.error || discard.error) && <div className={home ? "shrink-0" : "mb-4"}><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
 
-      {/* The hub: what is still left to onboard comes first, then one action widget per area of
-          the partner's business. Every other tab opens from a widget and leads back here. */}
-      {tab === "overview" && <OnboardingPanel className="mb-5" p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
-      {tab === "overview" && <SignInPanel className="mb-5" p={p} />}
-      {tab === "overview" && (pr.business_types ?? []).includes("mvno") && <PartnerMvnoStrip className="mb-5" tenantId={p.id} />}
-      {tab === "overview" && <PartnerHub p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
+      {/* Home: one screen with every area of the partner. What is left to onboard sits on one
+          line above it; every other tab opens from a row and leads back here. */}
+      {home && <OnboardingStrip p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
+      {home && <PartnerHub p={p} tabs={tabs} fit={box.fit} />}
 
       {/* Inside an area: back to the hub, and the other areas in their three groups to hop across. */}
-      {tab !== "overview" && <PartnerAreaNav p={p} tabs={tabs} current={tab} />}
+      {!home && <PartnerAreaNav p={p} tabs={tabs} current={tab} />}
 
       {tab === "details" && <Details p={p} />}
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
@@ -167,7 +160,48 @@ export function PartnerPage() {
           </div>
         </Modal>
       )}
-    </>
+    </div>
+  );
+}
+
+const NARROW = "(max-width: 1279px)";
+const onNarrow = (cb: () => void) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useNarrow = () => useSyncExternalStore(onNarrow, () => window.matchMedia(NARROW).matches);
+
+/** Who this is, in one line: logo, name, status, where it sits and trades, and what can be done. */
+function PartnerHead({ p, tier, back, actions, className }: { p: Partner; className?: string; tier: ReturnType<typeof tierOf>; back: BackFallback; actions?: ReactNode }) {
+  const t = useT();
+  const pr = p.profile;
+  const above = p.path.length > 1 ? p.path[p.path.length - 2] : undefined;
+  const types = (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ");
+  return (
+    <header data-tour="page-header" className={cx("partner-head flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2.5", className)}>
+      <div data-tour="page-title" className="flex min-w-0 flex-1 basis-72 items-center gap-3">
+        <BackButton fallback={back} />
+        <PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-11 rounded-xl text-sm" />
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <h1 className="font-display truncate text-[1.45rem] leading-tight text-slate-900">{p.name}</h1>
+            <PartnerStatus status={p.status} />
+          </div>
+          <p className="mt-0.5 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-slate-500">
+            <span>{t(`partners.tier.${tier}`)}{above && <> {t("partners.page.under")} <Link to={`/network/${above.id}`} className="font-medium text-slate-700 hover:underline">{above.name}</Link></>}</span>
+            {pr.country_iso2 && <span className="inline-flex items-center gap-1.5"><Flag iso2={pr.country_iso2} className="h-3 w-4 rounded-[2px]" /><CountryName iso={pr.country_iso2} /></span>}
+            {pr.currency && <span className="rounded bg-slate-100 px-1.5 py-px font-mono text-[0.68rem] text-slate-600">{pr.currency}</span>}
+            {types && <span className="hidden sm:inline">{types}</span>}
+            {pr.activated_at && <span className="hidden xl:inline">{t("partners.page.liveSince", { date: new Date(pr.activated_at).toLocaleDateString(getLanguage()) })}</span>}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 [&>button]:size-9">
+        <RefreshButton />
+        {actions && <div data-tour="page-actions" className="flex flex-wrap gap-2 [&_button]:h-9 [&_button]:px-3 [&_button]:py-1.5 max-sm:[&_button]:w-9 max-sm:[&_button]:gap-0 max-sm:[&_button]:px-0 max-sm:[&_button]:text-[0px]!">{actions}</div>}
+      </div>
+    </header>
   );
 }
 

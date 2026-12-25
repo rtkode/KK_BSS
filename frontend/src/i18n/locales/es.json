@@ -4273,7 +4273,10 @@
       "invoices": "Facturas",
       "usage": "Consumo",
       "resellerOverview": "Centro del revendedor",
-      "resellers": "Revendedores"
+      "resellers": "Revendedores",
+      "mvnoCard": "Tarifa móvil",
+      "mvnoPlans": "Planes móviles",
+      "mvnoSubs": "Suscriptores móviles"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -4307,7 +4310,8 @@
       "loginGiveOwn": "Darle su propia página",
       "noPartnersBelow": "Aún no hay socios debajo. Los revendedores están en la pestaña Revendedores.",
       "noResellers": "Aún no hay revendedores debajo de esta cuenta.",
-      "resellerSims": "SIMs"
+      "resellerSims": "SIMs",
+      "under": "de"
     },
     "stock": {
       "title": "Stock de SIM",
@@ -4491,7 +4495,8 @@
           "title": "Tarifa al día",
           "hint": "Las tarifas del proveedor cambiaron: actualiza la tarifa, con los mismos márgenes."
         }
-      }
+      },
+      "seeAll": "ver todos los pasos"
     },
     "view": {
       "label": "Vista",
@@ -4510,15 +4515,13 @@
     },
     "tabGroups": {
       "label": "Áreas del socio",
-      "account": "Cuenta",
-      "commercial": "Comercial",
-      "selling": "Ventas"
+      "supply": "Suministro",
+      "selling": "Lo que vende",
+      "money": "Clientes y dinero",
+      "account": "Cuenta"
     },
     "hub": {
-      "open": "Abrir",
       "loading": "Cargando…",
-      "todo_one": "{count} pendiente",
-      "todo_other": "{count} pendientes",
       "catalogues": {
         "sub": "a la venta · {total} en total",
         "add": "Nuevo catálogo"
@@ -4532,7 +4535,6 @@
         "open": "Abierta",
         "closed": "Cerrada",
         "pick": "Elige una plantilla para empezar",
-        "edit": "Editar tienda",
         "chatOn": "chatbot activo",
         "chatOff": "chatbot apagado"
       },
@@ -4572,7 +4574,8 @@
         "sub": "módulos activados"
       },
       "users": {
-        "sub": "personas que pueden iniciar sesión"
+        "sub": "personas que pueden iniciar sesión",
+        "later": "Se crean al activarlo"
       },
       "network": {
         "none": "No hay cuentas por debajo"
@@ -4592,6 +4595,25 @@
       "resellers": {
         "sub": "{sims} SIM con ellos · {free} disponibles",
         "none": "Aún no hay revendedores"
+      },
+      "todoItem": "Pendiente: {item}",
+      "todoMore": "+{count}",
+      "groupTodo_one": "{count} pendiente",
+      "groupTodo_other": "{count} pendientes",
+      "groupOk": "Nada pendiente",
+      "groupHint": {
+        "supply": "Qué compra y a qué precio",
+        "selling": "Lo que los clientes pueden elegir",
+        "money": "Quién compra, quién paga, quién debe",
+        "account": "Quién es y quién puede entrar"
+      },
+      "mvno": {
+        "ready": "Lista",
+        "draft": "Borrador",
+        "none": "Ninguna",
+        "subs": "activos · {total} en total",
+        "cardSub": "Lo que paga por los planes móviles",
+        "plansSub": "Planes mensuales con número"
       }
     },
     "across": {
@@ -8899,7 +8921,7 @@
       },
       "partnerPage": {
         "title": "La página de un partner",
-        "summary": "El centro del socio: un widget para cada área de su negocio.",
+        "summary": "El centro del socio: todas las áreas de su negocio en una pantalla.",
         "steps": {
           "intro": {
             "title": "Página del partner",
@@ -8911,23 +8933,23 @@
           },
           "onboarding": {
             "title": "Lista de alta",
-            "body": "Lo que falta para que el socio quede configurado. Cada elemento abre el área correcta."
+            "body": "Hasta dónde ha llegado el alta. Cada etapa abre su paso; «ver todos los pasos» muestra la lista completa."
           },
           "tabs": {
-            "title": "Un widget por área",
-            "body": "Ventas, comercial y cuenta. Cada widget muestra la cifra importante y abre el área; dentro, la barra superior vuelve al centro."
+            "title": "Todo en una pantalla",
+            "body": "Cuatro columnas: suministro, lo que vende, clientes y dinero, y la cuenta. Cada línea muestra su cifra clave y abre el área. Las ámbar necesitan algo; las discontinuas aún no están configuradas."
           },
           "groupAccount": {
             "title": "Cuenta",
             "body": "Acceso (módulos que puede usar), usuarios, cuentas que dependen de él y claves API."
           },
           "groupCommercial": {
-            "title": "Comercial",
-            "body": "Sus proveedores, sus tarifas (lo que paga), su monedero y su stock de SIM."
+            "title": "Suministro",
+            "body": "Sus proveedores, sus tarifas (lo que paga), su stock de SIM y su consumo."
           },
           "groupSelling": {
-            "title": "Venta",
-            "body": "Catálogos (qué vende y a qué precio), promociones, su tienda, clientes, pagos y tokens."
+            "title": "Lo que vende",
+            "body": "Catálogos (qué vende y a qué precio), promociones, su tienda y sus revendedores. Clientes, pagos, tokens y facturas están en la columna siguiente."
           },
           "users": {
             "title": "Accesos",
@@ -16264,14 +16286,6 @@
       "completed": "Completada",
       "rejected": "Rechazada",
       "cancelled": "Cancelada"
-    },
-    "partner": {
-      "title": "Mercado OMV",
-      "selling": "Vende planes",
-      "notSelling": "Aún no vende",
-      "card": "Tarifa",
-      "plans": "Planes en la tienda",
-      "subscribers": "Suscriptores"
     }
   }
 }

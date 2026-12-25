@@ -12,6 +12,13 @@ type Status = Schemas["SignInStatus"];
 
 export const signInKey = (id: string) => ["partners", "sign-in", id] as const;
 
+/** Whether the partner's people can sign in; not asked for one's own account. */
+export function useSignIn(p: Partner) {
+  const me = useMe().data;
+  const own = !me || me.tenant_id === p.id;
+  return useQuery({ enabled: !own, queryKey: signInKey(p.id), queryFn: () => call(api.GET("/api/v1/partners/{tenant_id}/sign-in", path(p.id))) });
+}
+
 const path = (id: string) => ({ params: { path: { tenant_id: id } } });
 
 /**
@@ -26,7 +33,7 @@ export function SignInPanel({ p, className, open: startOpen }: { p: Partner; cla
   const qc = useQueryClient();
   const me = useMe().data;
   const own = !me || me.tenant_id === p.id;
-  const q = useQuery({ enabled: !own, queryKey: signInKey(p.id), queryFn: () => call(api.GET("/api/v1/partners/{tenant_id}/sign-in", path(p.id))) });
+  const q = useSignIn(p);
   const s = q.data;
   const [open, setOpen] = useState<boolean | null>(startOpen ?? null);
   const [confirm, setConfirm] = useState<null | { userId: string | null; email: string }>(null);
