@@ -32,6 +32,7 @@ export const dashboard: Tour = {
   steps: [
     { id: "intro", at: { path: "/" } },
     { id: "hero", target: ["main > div > section:first-of-type", "main > div > div:first-of-type"], at: { path: "/" } },
+    { id: "rateCard", target: '[data-tour="my-rate-card-button"]', at: { path: "/" }, optional: true },
     { id: "actions", target: { text: "dashboard.ops.chain", sel: "p, span, h2, div", closest: "section, div.rounded-3xl" }, at: { path: "/" }, optional: true },
     { id: "tiles", target: "main .grid", at: { path: "/" }, optional: true },
     { id: "sales", target: { text: "dashboard.sales.title", sel: "h2, h3, p", closest: "section" }, at: { path: "/" }, optional: true },

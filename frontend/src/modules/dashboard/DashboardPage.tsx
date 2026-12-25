@@ -9,6 +9,7 @@ import { getLanguage, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { cx } from "@/ui";
 import { AutomationPanel } from "@/modules/automation/AutomationPanel";
+import { MyRateCardButton } from "@/modules/network/MyRateCardButton";
 import { CommerceSection } from "./CommerceSection";
 import { DestinationRatesCard } from "./DestinationRatesCard";
 import { EsimAlarms } from "./EsimAlarms";
@@ -45,7 +46,7 @@ export function DashboardPage() {
           </Link>
         </div>
       )}
-      {me && !ops && <div className="mb-8 flex items-start gap-3"><div className="min-w-0 max-w-xl flex-1"><WelcomeCard me={me} /></div><RefreshButton className="ml-auto" /></div>}
+      {me && !ops && <div className="mb-8 flex items-start gap-3"><div className="min-w-0 max-w-xl flex-1"><WelcomeCard me={me} /></div><div className="ml-auto flex shrink-0 flex-col-reverse items-end gap-3 sm:flex-row sm:items-center"><MyRateCardButton me={me} /><RefreshButton /></div></div>}
       {me?.permissions.includes("customers.view") && <EsimAlarms className="mb-6" />}
       {me && !ops && me.tenant_type !== "reseller" && <CommerceSection />}
       {me?.tenant_type === "reseller" && <ResellerHome tenantId={me.tenant_id} />}
