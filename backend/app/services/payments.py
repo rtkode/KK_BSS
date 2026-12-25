@@ -503,6 +503,11 @@ def handle_event(db: Session, tg: TenantPaymentGateway, event: dict[str, Any]) -
     done = tokens.handle_event(db, tg, kind, obj)  # a customer buying tokens, not a plan
     if done is not None:
         return done
+    from app.services import mvno_billing
+
+    done = mvno_billing.handle_event(db, tg, kind, obj)  # an MVNO subscription's bill or card
+    if done is not None:
+        return done
     if kind.startswith("checkout.session."):
         order_id = (obj.get("metadata") or {}).get("order_id") or obj.get("client_reference_id")
         order = db.get(StoreOrder, order_id) if order_id else None

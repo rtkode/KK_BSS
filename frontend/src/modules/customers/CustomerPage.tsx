@@ -9,6 +9,7 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, EmptyRow, Field, Modal, Spinner, fmtDate } from "@/ui";
 import { CustomerUsageCard } from "@/modules/usage/usage";
+import { CustomerMvnoCard } from "@/modules/mvno/CustomerMvnoCard";
 import { CustomerTokensCard } from "@/modules/tokens/CustomerTokensCard";
 import { ServiceTable } from "./CustomersPage";
 import { fmtDay, statusTone, useCustomer, useCustomersChanged, type CustomerDetail } from "./customers";
@@ -44,6 +45,7 @@ export function CustomerPage() {
             <h2 className="mb-2 text-sm font-semibold text-slate-800">{t("customers.servicesTitle")}</h2>
             <ServiceTable rows={c.services} />
           </div>
+          <CustomerMvnoCard customerId={c.id} />
           <CustomerUsageCard customerId={c.id} />
           <Usage customerId={c.id} />
           <Orders c={c} />

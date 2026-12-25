@@ -23,6 +23,7 @@ import { OnboardingPanel } from "./OnboardingPanel";
 import { useSupplierSave } from "./supplierRemoval";
 import { AccountUsagePanel } from "@/modules/usage/usage";
 import { PartnerInvoices } from "./PartnerInvoices";
+import { PartnerMvnoStrip } from "@/modules/mvno/PartnerMvnoStrip";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { PartnerHub } from "./PartnerHub";
 import { PartnerAreaNav, PartnerCrumbs, partnerParent, usePartnerTabs, type Tab } from "./PartnerBar";
@@ -128,6 +129,7 @@ export function PartnerPage() {
           the partner's business. Every other tab opens from a widget and leads back here. */}
       {tab === "overview" && <OnboardingPanel className="mb-5" p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
       {tab === "overview" && <SignInPanel className="mb-5" p={p} />}
+      {tab === "overview" && (pr.business_types ?? []).includes("mvno") && <PartnerMvnoStrip className="mb-5" tenantId={p.id} />}
       {tab === "overview" && <PartnerHub p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
 
       {/* Inside an area: back to the hub, and the other areas in their three groups to hop across. */}

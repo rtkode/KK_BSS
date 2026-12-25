@@ -94,6 +94,13 @@ MODULES: tuple[ModuleDef, ...] = (
         False,
         110,
     ),
+    ModuleDef(
+        "mvno",
+        "MVNO",
+        "Monthly plans with a permanent number: packages, rate cards, SIM stock, subscribers",
+        False,
+        115,
+    ),
     ModuleDef("orders", "Orders", "Orders, coupons and fulfilment", False, 120),
     ModuleDef(
         "billing",
@@ -151,6 +158,7 @@ AVAILABLE_MODULES = frozenset(
         "master_data",
         "partner_api",
         "inventory",
+        "mvno",
         "catalogue",
         "storefront",
         "billing",
@@ -379,6 +387,32 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef(
         "inventory.secrets", "inventory", "Show SIM activation codes, PIN and PUK in full"
     ),
+    PermissionDef(
+        "mvno.view", "mvno", "View the MVNO market: packages, rate cards, plans, SIMs, subscribers"
+    ),
+    PermissionDef(
+        "mvno.packages",
+        "mvno",
+        "Set up suppliers' MVNO packages and roaming costs (platform only)",
+    ),
+    PermissionDef(
+        "mvno.rates", "mvno", "Build the MVNO rate cards partners below you buy at"
+    ),
+    PermissionDef(
+        "mvno.stock", "mvno", "Load MVNO SIMs and phone numbers and give them to partners"
+    ),
+    PermissionDef(
+        "mvno.plans",
+        "mvno",
+        "Set up the shop's MVNO plans and prices, reminders and payment rules",
+    ),
+    PermissionDef(
+        "mvno.subscribers",
+        "mvno",
+        "Work on MVNO subscriptions: activate SIMs, record payments, port numbers in and out,"
+        " cancel",
+    ),
+    PermissionDef("mvno.secrets", "mvno", "Show MVNO SIMs' PIN, PUK and activation codes"),
     PermissionDef("api.credentials.view", "partner_api", "View API keys"),
     PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),
     PermissionDef(
@@ -443,6 +477,13 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         "SIM stock",
         "eSIM and pSIM stock, loads and low-stock levels",
         ("inventory.view", "inventory.manage", "inventory.secrets"),
+    ),
+    SubModuleDef(
+        "mvno.network",
+        "mvno",
+        "MVNO partners below",
+        "Build MVNO rate cards for, and give SIMs to, accounts below",
+        ("mvno.rates", "mvno.stock"),
     ),
     SubModuleDef(
         "catalogue.promos",
@@ -612,6 +653,18 @@ ACCESS_SECTIONS: tuple[AccessSectionDef, ...] = (
     ),
     AccessSectionDef("partner_api.live", "partner_api", "Live approval", ("api.live.approve",)),
     AccessSectionDef(
+        "mvno.market",
+        "mvno",
+        "Packages, rate cards and plans",
+        ("mvno.view", "mvno.packages", "mvno.rates", "mvno.plans"),
+    ),
+    AccessSectionDef(
+        "mvno.subscribers",
+        "mvno",
+        "SIM stock and subscribers",
+        ("mvno.stock", "mvno.subscribers", "mvno.secrets"),
+    ),
+    AccessSectionDef(
         "catalogue.catalogues",
         "catalogue",
         "Catalogues and bundles",
@@ -715,6 +768,7 @@ PLATFORM_ONLY_PERMISSIONS = frozenset(
         "inventory.secrets",
         "storefront.templates",
         "payments.gateways",
+        "mvno.packages",
     }
 )
 
@@ -735,6 +789,7 @@ _PARTNER_ADMIN = (
     "tickets.view", "tickets.work", "tickets.manage",
     "control.qr", "control.fix", "control.reminders",
     "automation.view", "automation.manage", "automation.issues",
+    "mvno.view", "mvno.rates", "mvno.stock", "mvno.plans", "mvno.subscribers", "mvno.secrets",
 )  # fmt: skip
 
 # Someone who only solves customer complaints: the ticket workspace and nothing else.
@@ -783,6 +838,7 @@ ROLES: tuple[RoleDef, ...] = (
             "service.view",
             "tickets.view",
             "automation.view",
+            "mvno.view",
         ),
         ("partner",),
     ),

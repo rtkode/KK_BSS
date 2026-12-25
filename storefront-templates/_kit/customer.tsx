@@ -103,7 +103,7 @@ export function countryName(code: string): string {
   }
 }
 
-function countryOptions(only: string[] | null) {
+export function countryOptions(only: string[] | null) {
   return (only?.length ? only : ISO).map((c) => ({ code: c, name: countryName(c) })).sort((a, b) => a.name.localeCompare(b.name));
 }
 

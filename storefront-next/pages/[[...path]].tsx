@@ -4,6 +4,8 @@
  *    /                 home: headline, search, popular destinations
  *    /destinations     every country on sale, by continent
  *    /esim/<country>   a country's plans (e.g. /esim/japan or /esim/jp), with Buy
+ *    /mobile           mobile plans with a permanent number (MVNO), the home page when the shop
+ *                      sells nothing else; /account is the customer area that goes with them
  *    /order            the order page after paying (?order=&key=)
  *    /sitemap.xml, /robots.txt
  */
@@ -14,8 +16,10 @@ import { Home } from "../components/Home";
 import { DestinationsPage } from "../components/Destinations";
 import { CountryPage } from "../components/Country";
 import { OrderPage } from "../components/Order";
+import { AccountPage, MobilePage } from "../components/Mobile";
+import { sellsTravel, type MobileShelf } from "@kit/mvno";
 import { countrySlug } from "../themes/emosim/search";
-import { EmosimShop, emosimCountry, emosimPages, type EmosimData } from "../components/EmosimShop";
+import { EmosimShop, emosimCountry, emosimPages, mobileMeta, type EmosimData } from "../components/EmosimShop";
 import { NotForUs, ctxOf, storeApi } from "../lib/server";
 import { slugOf, type Ctx, type Destination, type Plan, type StoreInfo } from "../lib/store";
 
@@ -24,6 +28,8 @@ type View =
   | { kind: "destinations"; destinations: Destination[] }
   | { kind: "country"; country: Destination; plans: Plan[] }
   | { kind: "order" }
+  | { kind: "mobile"; shelf: MobileShelf | null; home: boolean }
+  | { kind: "account" }
   | { kind: "missing" }
   /** A shop on the Emosim template: its own pages (see components/EmosimShop.tsx). */
   | { kind: "emosim"; data: EmosimData };
@@ -44,6 +50,8 @@ export default function ShopPage({ ctx, store, view }: Props) {
       {view.kind === "destinations" && <DestinationsPage ctx={ctx} store={store} destinations={view.destinations} />}
       {view.kind === "country" && <CountryPage ctx={ctx} store={store} country={view.country} plans={view.plans} />}
       {view.kind === "order" && <OrderPage ctx={ctx} store={store} />}
+      {view.kind === "mobile" && <MobilePage ctx={ctx} store={store} shelf={view.shelf} />}
+      {view.kind === "account" && <AccountPage ctx={ctx} store={store} />}
       {view.kind === "missing" && (
         <section className="wrap empty">
           <h1>We couldn’t find that page</h1>
@@ -72,6 +80,10 @@ function metaOf(store: StoreInfo, view: View): PageMeta {
       };
     case "order":
       return { title: `Your order | ${store.name}`, description: "", path: "order", noindex: true };
+    case "mobile":
+      return mobileMeta(store, view.home ? "" : "mobile");
+    case "account":
+      return { title: `Your account | ${store.name}`, description: "", path: "account", noindex: true };
     case "missing":
     case "emosim":
       return { title: `Page not found | ${store.name}`, description: "", path: "", noindex: true };
@@ -119,8 +131,8 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, 
   }
   if (first === "sitemap.xml" && parts.length === 1) {
     const all = (await storeApi<Destination[]>(ctx, "/destinations")) ?? [];
-    const urls = themeOf(store) === "emosim" ? emosimPages(all)
-      : ["", "destinations", ...all.map((d) => `esim/${slugOf(d.name)}`)];
+    const urls = themeOf(store) === "emosim" && sellsTravel(store.mvno) ? emosimPages(all, !!store.mvno)
+      : !sellsTravel(store.mvno) ? [""] : ["", ...(store.mvno ? ["mobile"] : []), "destinations", ...all.map((d) => `esim/${slugOf(d.name)}`)];
     sendText(res, "application/xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
       urls.map((u) => `  <url><loc>${ctx.canonical}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
     return { props: { ctx, store, view: { kind: "missing" } } };
@@ -129,13 +141,15 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, 
   if (themeOf(store) === "emosim") {
     const query: Record<string, string> = {};
     for (const [k, v] of Object.entries(reqQuery)) if (typeof v === "string" && k !== "path") query[k] = v;
-    const data: EmosimData = { path: parts.join("/"), query, destinations: null, plans: null };
-    const known = ["", "destinations", "checkout", "order", "account", "login", "signup", "offers-look"];
+    const data: EmosimData = { path: parts.join("/"), query, destinations: null, plans: null, mobile: null };
+    const known = ["", "destinations", "checkout", "order", "account", "login", "signup", "offers-look", ...(store.mvno ? ["mobile"] : [])];
     if (!known.includes(first) || (first === "destinations" && parts.length > 2)) {
       res.statusCode = 404;
       return { props: { ctx, store, view: { kind: "missing" } } };
     }
-    if (first === "" || first === "destinations" || first === "checkout") {
+    const mobileHome = first === "" && !sellsTravel(store.mvno);
+    if (first === "mobile" || mobileHome) data.mobile = await storeApi<MobileShelf>(ctx, "/mvno");
+    if ((first === "" && !mobileHome) || first === "destinations" || first === "checkout") {
       data.destinations = (await storeApi<Destination[]>(ctx, "/destinations")) ?? [];
     }
     if (first === "destinations" && parts[1]) {
@@ -154,7 +168,12 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, 
   }
 
   let view: View = { kind: "missing" };
-  if (parts.length === 0) {
+  const mobileHome = parts.length === 0 && !sellsTravel(store.mvno);
+  if (store.mvno && (mobileHome || (first === "mobile" && parts.length === 1))) {
+    view = { kind: "mobile", shelf: await storeApi<MobileShelf>(ctx, "/mvno"), home: mobileHome };
+  } else if (store.mvno && store.accounts && first === "account" && parts.length === 1) {
+    view = { kind: "account" };
+  } else if (parts.length === 0) {
     view = { kind: "home", destinations: (await storeApi<Destination[]>(ctx, "/destinations")) ?? [] };
   } else if (first === "destinations" && parts.length === 1) {
     view = { kind: "destinations", destinations: (await storeApi<Destination[]>(ctx, "/destinations")) ?? [] };

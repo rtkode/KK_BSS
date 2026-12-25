@@ -5,6 +5,7 @@ import * as N from "./partners";
 import * as S from "./suppliers";
 import * as CS from "./service";
 import * as A from "./automation";
+import * as V from "./mvno";
 
 /**
  * Every guide. To add one: define it (pageTour() for a tour of a screen, or a Tour with steps
@@ -15,6 +16,7 @@ export const TOURS: Tour[] = [
   N.createPartner, N.networkPage, N.partnerPage, N.partnerAccess, N.partnerSuppliers, N.partnerRates, N.partnerCatalogues,
   N.partnerUsers, N.partnerApi, N.partnerSelling, N.partnerRateCard, N.myRateCard, N.partnerInvoices, N.resellers,
   P.catalogues, P.allPlans, P.catalogueEditor, P.promotions, P.promotionEditor, P.storefronts, P.storefrontStudio, P.customers, P.payments, P.wallets, P.tokens,
+  V.mvnoOverview, V.mvnoPackages, V.mvnoRateCards, V.mvnoSims, V.mvnoPlans, V.mvnoSubscribers, V.mvnoPorts,
   S.reportsPage,
   P.currentRevenue, P.transactions, P.invoices,
   M.campaigns, M.campaignEditor, M.contacts, M.templates, M.designer, M.marketingMail,
@@ -29,4 +31,4 @@ export const TOURS: Tour[] = [
 ];
 
 /** The order of modules in the Help centre (help.modules.<key>). */
-export const MODULE_ORDER = ["start", "partners", "reports", "accounts", "marketing", "service", "automation", "masters", "suppliers", "inventory", "developers", "settings"];
+export const MODULE_ORDER = ["start", "partners", "mvno", "reports", "accounts", "marketing", "service", "automation", "masters", "suppliers", "inventory", "developers", "settings"];

@@ -41,7 +41,7 @@ from app.models import (
 )
 from app.services import business_types as btypes
 from app.services import catalogues as cat
-from app.services import customers
+from app.services import customers, mvno
 from app.services import storefront_builder as builder
 from app.services import storefront_templates as tpl
 from app.services import suppliers as supplier_svc
@@ -427,6 +427,8 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str, *,
         # The shop's own token (see services/tokens.py), or null when tokens are off. Paying
         # with tokens and topping up need a signed-in customer, so customer accounts too.
         "tokens": tokens_info(db, t.id, card.currency if card else None, api_base),
+        # MVNO plans on sale (their own section, GET {api}/mvno), or null.
+        "mvno": mvno.shop_info(db, t),
         # The builder's pages and blocks (templates with a builder), else null. Uploaded
         # pictures are "asset:<name>", served at {api}/media/<name>.
         "layout": builder.shop_layout(sf, draft) if v else None,

@@ -41,6 +41,21 @@ from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.esim_rescue import EsimAlarm, EsimRescueSettings
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.license import LicenseEvent, PartnerLicense
+from app.models.mvno import (
+    MvnoCatalogue,
+    MvnoCharge,
+    MvnoEvent,
+    MvnoPackage,
+    MvnoPlan,
+    MvnoPortRequest,
+    MvnoRateCard,
+    MvnoRateLine,
+    MvnoRoamingRate,
+    MvnoSettings,
+    MvnoSim,
+    MvnoSubscription,
+    MvnoUsageCharge,
+)
 from app.models.partner import TenantProfile, TenantSupplier
 from app.models.partner_invoice import InvoicePayment, PartnerInvoice, PartnerInvoiceLine
 from app.models.partner_rate import PartnerRate, PartnerRateCard
@@ -188,6 +203,19 @@ __all__ = [
     "MarketingMailSettings",
     "MenuItem",
     "Module",
+    "MvnoCatalogue",
+    "MvnoCharge",
+    "MvnoEvent",
+    "MvnoPackage",
+    "MvnoPlan",
+    "MvnoPortRequest",
+    "MvnoRateCard",
+    "MvnoRateLine",
+    "MvnoRoamingRate",
+    "MvnoSettings",
+    "MvnoSim",
+    "MvnoSubscription",
+    "MvnoUsageCharge",
     "PartnerCatalogue",
     "PartnerInvoice",
     "PartnerInvoiceLine",

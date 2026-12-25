@@ -383,8 +383,15 @@ type Classes = {
  *  page says whose account this is. */
 export type ShopBrand = { name: string; support_email?: string | null };
 
-export function CustomerArea({ client, onBuy, classes, orderHref, brand }: {
+/** One more tab in the customer area, such as mobile plans (_kit/mvno.tsx). */
+export type AccountTab = { key: string; label: string; render: (token: string | null) => ReactNode };
+
+export function CustomerArea({ client, onBuy, classes, orderHref, brand, extra, travel = true }: {
   client: AccountClient;
+  /** A tab of the shop's own. Opened by #/account/<key>, and first when the shop sells no travel plans. */
+  extra?: AccountTab | null;
+  /** False: the shop sells no travel eSIMs, so their tabs show only to customers who have some. */
+  travel?: boolean;
   /** The shop's name and help address for the sign-in step. */
   brand?: ShopBrand;
   /** Go to the plans (buy another plan). */
@@ -446,7 +453,7 @@ export function CustomerArea({ client, onBuy, classes, orderHref, brand }: {
 
   if (!client.live) {
     return demoIn
-      ? <AccountView account={DEMO} client={client} token={null} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={() => undefined} orderHref={orderHref} />
+      ? <AccountView account={DEMO} client={client} token={null} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={() => undefined} orderHref={orderHref} extra={extra} travel={travel} />
       : <SignIn client={client} classes={classes} brand={brand} onDone={() => setDemoIn(true)} />;
   }
   if (!token && resumingNow) return <div className="kk-acc"><p className="kk-acc-muted">Signing you back in…</p></div>;
@@ -457,8 +464,26 @@ export function CustomerArea({ client, onBuy, classes, orderHref, brand }: {
       {topUpReturn && !topUpSeen && account.wallet && (
         <TopUpArrival client={client} token={token} account={account} onChange={setAccount} classes={classes} />
       )}
-      <AccountView account={account} client={client} token={token} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={setAccount} orderHref={orderHref} />
+      <AccountView account={account} client={client} token={token} classes={classes} onBuy={onBuy} onSignOut={signOut} onChange={setAccount} orderHref={orderHref} extra={extra} travel={travel} />
     </>
+  );
+}
+
+/** Signed back in after a payment page, for parts of a shop outside the customer area. */
+export const resumeAccount = (client: AccountClient) => resumeSession(client);
+
+/** The sign-in step on its own, for a page that needs a customer before it can go on. */
+export function AccountSignIn({ client, classes, brand, onDone }: {
+  client: AccountClient; classes: Classes; brand?: ShopBrand; onDone?: (a: Account) => void;
+}) {
+  return (
+    <SignIn client={client} classes={classes} brand={brand} onDone={(t, a) => {
+      if (client.live) {
+        writeToken(client.slug, t);
+        rememberEmail(client.slug, a.customer.email);
+      }
+      onDone?.(a);
+    }} />
   );
 }
 
@@ -704,22 +729,30 @@ function TopUpArrival({ client, token, account, onChange, classes }: {
 
 /* ------------------------------------------------------------------ signed in */
 
-type Tab = "esims" | "wallet" | "orders" | "profile" | "help";
+type Tab = string;
 
-const startTab = (): Tab => {
-  return /^#\/account\/wallet/.test(window.location.hash) ? "wallet" : "esims";
-};
+/** The tab an address asks for: #/account/<tab>, or /account?tab=<tab> on a shop with real addresses. */
+const askedTab = (): Tab =>
+  window.location.hash.match(/^#\/account\/([a-z]+)/)?.[1] ?? new URLSearchParams(window.location.search).get("tab") ?? "";
 
-function AccountView({ account, client, token, classes, onBuy, onSignOut, onChange, orderHref }: {
+function AccountView({ account, client, token, classes, onBuy, onSignOut, onChange, orderHref, extra, travel }: {
+  extra?: AccountTab | null; travel: boolean;
   account: Account; client: AccountClient; token: string | null; classes: Classes;
   onBuy: () => void; onSignOut: () => void; onChange: (a: Account) => void; orderHref?: (o: AccountOrder) => string;
 }) {
-  const [tab, setTab] = useState<Tab>(() => (account.wallet ? startTab() : "esims"));
   const c = account.customer;
   const w = account.wallet;
   const current = account.services.filter((s) => !["expired", "cancelled"].includes(s.status));
   const past = account.services.filter((s) => ["expired", "cancelled"].includes(s.status));
-  const tabs: [Tab, string][] = [["esims", "My eSIMs"], ...(w ? [["wallet", w.token.name] as [Tab, string]] : []), ["orders", "Orders"], ["profile", "My details"], ["help", "Help"]];
+  const own: [Tab, string][] = extra ? [[extra.key, extra.label]] : [];
+  const esims: [Tab, string][] = travel || account.services.length > 0 ? [["esims", "My eSIMs"]] : [];
+  const orders: [Tab, string][] = travel || account.orders.length > 0 ? [["orders", "Orders"]] : [];
+  const tabs: [Tab, string][] = [...(travel ? [...esims, ...own] : [...own, ...esims]), ...(w ? [["wallet", w.token.name] as [Tab, string]] : []),
+    ...orders, ["profile", "My details"], ["help", "Help"]];
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = askedTab();
+    return tabs.some(([k]) => k === asked) ? asked : tabs[0][0];
+  });
   return (
     <div className="kk-acc">
       <div className="kk-acc-head">
@@ -756,6 +789,8 @@ function AccountView({ account, client, token, classes, onBuy, onSignOut, onChan
         </div>
       )}
 
+      {extra && tab === extra.key && extra.render(token)}
+
       {tab === "wallet" && w && <WalletView wallet={w} account={account} client={client} token={token} classes={classes} onChange={onChange} />}
 
       {tab === "orders" && (
@@ -786,14 +821,14 @@ function AccountView({ account, client, token, classes, onBuy, onSignOut, onChan
 
       {tab === "help" && (
         <div className="kk-acc-help">
-          <h3 className="kk-acc-sub">Getting connected</h3>
-          <ul>
+          {esims.length > 0 && <h3 className="kk-acc-sub">Getting connected</h3>}
+          {esims.length > 0 && <ul>
             <li><b>Install before you travel.</b> Open the eSIM email on another screen and scan the QR code with your phone, while you have Wi-Fi.</li>
             <li><b>Switch it on when you land.</b> Choose the eSIM for mobile data and turn on data roaming for it.</li>
             <li><b>Not connecting?</b> Restart your phone, check data roaming is on, and pick a network by hand in your mobile settings.</li>
             <li><b>Lost the email?</b> Use “Email my eSIM again” on the plan in My eSIMs.</li>
             <li><b>Validity</b> starts when the eSIM first connects, not when you buy it.</li>
-          </ul>
+          </ul>}
           <h3 className="kk-acc-sub">Still need help?</h3>
           <p>
             {account.help.support_email

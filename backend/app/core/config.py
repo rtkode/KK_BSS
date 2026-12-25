@@ -127,6 +127,8 @@ class Settings(BaseSettings):
     automation_worker: bool = True
     # Scheduled CDR syncs from suppliers' sFTP servers (app/services/cdr_import.py).
     cdr_worker: bool = True
+    # Renews MVNO subscriptions: reminders, saved cards, suspensions (app/services/mvno_billing.py).
+    mvno_worker: bool = True
     anthropic_api_key: SecretStr | None = None
 
     # Tata Communications MOVE (Suppliers > API console, "Tata Communications MOVE" integration).

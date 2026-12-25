@@ -8,6 +8,8 @@ import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } f
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
 import "@kit/esim.css";
+import { MobileArrival, MobilePlansPage, MobilePlansTeaser, mobileTab, sellsTravel } from "@kit/mvno";
+import "@kit/mvno.css";
 import {
   checkoutOpen, countryPlans, customerForm, getVisitor, extras, featured, flagUrl, hashQuery, money, planTokens, search, startCheckout, testMode, tokenInfo,
   loadOwnEsims, useDestinations, useOrder, useRoute, type Destination, type Plan,
@@ -24,13 +26,15 @@ export default function App() {
     <>
       {on("show_top_bar") && <TopBar />}
       <Header />
-      {page === "destinations" ? <Destinations />
+      {store.mvno && (page === "mobile" || (!page && !store.mvno.travel)) ? <Mobile />
+        : page === "destinations" ? <Destinations />
         : page === "d" && a ? <Country code={a} />
         : page === "checkout" && a && b ? <Checkout code={a} planId={b} />
         : page === "account" && store.accounts ? <Account />
         : page === "order" && a && b ? <OrderPage id={a} orderKey={b} cancelled={route[3] === "cancelled"} />
         : <Home />}
       <Footer />
+      <MobileArrival client={accountClient} classes={mobileClasses} onAccount={openMobile} />
     </>
   );
 }
@@ -76,13 +80,14 @@ function Header() {
       <div className="wrap header-in">
         <Logo />
         <nav className={open ? "menu open" : "menu"}>
-          <a href="#/destinations">Destinations</a>
-          <a href="#/" onClick={() => scrollTo("deals")}>Deals</a>
-          <a href="#/" onClick={() => scrollTo("why")}>Why {store.name}</a>
-          {on("show_faq") && <a href="#/" onClick={() => scrollTo("help")}>Help</a>}
+          {sellsTravel(store.mvno) && <a href="#/destinations">Destinations</a>}
+          {store.mvno && <a href="#/mobile">{store.mvno.title || "Mobile plans"}</a>}
+          {sellsTravel(store.mvno) && <a href="#/" onClick={() => scrollTo("deals")}>Deals</a>}
+          {sellsTravel(store.mvno) && <a href="#/" onClick={() => scrollTo("why")}>Why {store.name}</a>}
+          {on("show_faq") && sellsTravel(store.mvno) && <a href="#/" onClick={() => scrollTo("help")}>Help</a>}
           {store.accounts && <AccountLink />}
         </nav>
-        <a className="btn" href="#/destinations">{text("header_button", "Shop plans")}</a>
+        <a className="btn" href={sellsTravel(store.mvno) ? "#/destinations" : "#/mobile"}>{text("header_button", "Shop plans")}</a>
         <button className="burger" aria-label="Menu" onClick={() => setOpen(!open)}><i /><i /><i /></button>
       </div>
     </header>
@@ -106,12 +111,13 @@ function Footer() {
         </div>
         <div>
           <h4>Shop</h4>
-          <a href="#/destinations">All destinations</a>
-          <a href="#/" onClick={() => scrollTo("deals")}>Deals</a>
+          {sellsTravel(store.mvno) && <a href="#/destinations">All destinations</a>}
+          {store.mvno && <a href="#/mobile">{store.mvno.title || "Mobile plans"}</a>}
+          {sellsTravel(store.mvno) && <a href="#/" onClick={() => scrollTo("deals")}>Deals</a>}
         </div>
         <div>
           <h4>Help</h4>
-          {on("show_faq") && <a href="#/" onClick={() => scrollTo("help")}>Questions</a>}
+          {on("show_faq") && sellsTravel(store.mvno) && <a href="#/" onClick={() => scrollTo("help")}>Questions</a>}
           {email && <a href={`mailto:${email}`}>{email}</a>}
           {phone && <a href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</a>}
         </div>
@@ -122,6 +128,19 @@ function Footer() {
       </div>
       <div className="wrap footer-base">© {new Date().getFullYear()} {text("legal_name", "") || store.name}</div>
     </footer>
+  );
+}
+
+/* ------------------------------------------------------------------ mobile plans (MVNO) */
+
+const mobileClasses = { button: "btn", ghost: "btn ghost" };
+const openMobile = () => { window.location.hash = "#/account/mobile"; };
+
+function Mobile() {
+  return (
+    <main>
+      <MobilePlansPage client={accountClient} classes={mobileClasses} brand={{ name: store.name, support_email: store.support_email }} onAccount={openMobile} />
+    </main>
   );
 }
 
@@ -151,6 +170,8 @@ function Home() {
           <Finder />
         </div>
       </section>
+
+      <MobilePlansTeaser info={store.mvno} href="#/mobile" className="btn" />
 
       {deals.length > 0 && (
         <section className="section" id="deals">
@@ -556,7 +577,8 @@ function Account() {
   return (
     <CustomerArea client={accountClient} classes={{ button: "btn", ghost: "btn ghost" }}
         brand={{ name: store.name, support_email: store.support_email }}
-      onBuy={() => { window.location.hash = "#/destinations"; }}
+      extra={mobileTab(store.mvno, accountClient, mobileClasses, () => { window.location.hash = "#/mobile"; })} travel={sellsTravel(store.mvno)}
+      onBuy={() => { window.location.hash = sellsTravel(store.mvno) ? "#/destinations" : "#/mobile"; }}
       orderHref={(o) => `#/order/${encodeURIComponent(o.id)}/${encodeURIComponent(o.key)}`} />
   );
 }

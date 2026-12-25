@@ -1,5 +1,7 @@
 import Head from "next/head";
 import type { CSSProperties, ReactNode } from "react";
+import { sellsTravel } from "@kit/mvno";
+import { Arrival } from "./Mobile";
 import { brand, href, type Ctx, type StoreInfo } from "../lib/store";
 
 export type PageMeta = { title: string; description: string; path: string; noindex?: boolean };
@@ -17,6 +19,7 @@ export function Layout({ ctx, store, meta, children }: { ctx: Ctx; store: StoreI
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="theme-color" content={c.main} />
         <link rel="stylesheet" href="/store-api/v1/next/theme/default/shop.css" />
+        {store.mvno && ["account", "mvno"].map((k) => <link key={k} rel="stylesheet" href={`/store-api/v1/next/theme/kit/${k}.css`} />)}
         {meta.noindex || ctx.preview ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={store.name} />
@@ -34,7 +37,9 @@ export function Layout({ ctx, store, meta, children }: { ctx: Ctx; store: StoreI
             {store.logo_url ? <img src={store.logo_url} alt={store.name} /> : <span>{store.name}</span>}
           </a>
           <nav>
-            <a href={href(ctx, "destinations")}>Destinations</a>
+            {sellsTravel(store.mvno) && <a href={href(ctx, "destinations")}>Destinations</a>}
+            {store.mvno && <a href={href(ctx, "mobile")}>{store.mvno.title || "Mobile plans"}</a>}
+            {store.mvno && store.accounts && <a href={href(ctx, "account")}>My account</a>}
             {store.support_email && <a href={`mailto:${store.support_email}`}>Help</a>}
           </nav>
         </div>
@@ -43,9 +48,10 @@ export function Layout({ ctx, store, meta, children }: { ctx: Ctx; store: StoreI
       <footer className="foot">
         <div className="wrap row">
           <span>© {new Date().getFullYear()} {store.name}</span>
-          <span className="muted">Travel eSIMs, delivered by email in minutes.</span>
+          <span className="muted">{sellsTravel(store.mvno) ? "Travel eSIMs, delivered by email in minutes." : "Mobile plans with a number that’s yours."}</span>
         </div>
       </footer>
+      {store.mvno && <Arrival ctx={ctx} />}
     </div>
   );
 }

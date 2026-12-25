@@ -8,6 +8,8 @@ import { OffersLookPreview } from "@kit/offers";
 import "@kit/offers.css";
 import { formatPrice, offersLook } from "./plans";
 import { WalletChip } from "@kit/account";
+import { MobileArrival, MobilePlansPage, MobilePlansTeaser, sellsTravel } from "@kit/mvno";
+import "@kit/mvno.css";
 
 /** Back from the payment page with ?order=&key= (and &cancelled=1): open the order page. */
 (() => {
@@ -91,6 +93,7 @@ function Header() {
       {accountsOpen() ? (
         <span className="topbar-end">
           <WalletChip client={accountClient} />
+          {store.mvno && <a className="topbar-link" href="#/mobile">{store.mvno.title || "Mobile plans"}</a>}
           <a className="login-button" href="#/account">
             {accountLabel}
           </a>
@@ -489,7 +492,10 @@ function Contact() {
 function footerLinks(): Record<string, [string, string][]> {
   const own = (label: string, key: string): [string, string] => [label, setting(key, live ? "" : "#")];
   const cols: Record<string, [string, string][]> = {
-    Product: [["Plans", "#/destinations"], ["Coverage", "#/destinations"], own("Compatible devices", "devices_url")],
+    Product: [
+      ...(store.mvno ? [[store.mvno.title || "Mobile plans", "#/mobile"] as [string, string]] : []),
+      ...(sellsTravel(store.mvno) ? [["Plans", "#/destinations"], ["Coverage", "#/destinations"]] as [string, string][] : []),
+      own("Compatible devices", "devices_url")],
     Company: [own("About", "about_url"), own("For business", "business_url"), ["Contact", "#contact"]],
     Legal: [own("Privacy policy", "privacy_url"), own("Terms of service", "terms_url"), own("Cookies", "cookies_url")],
   };
@@ -506,7 +512,9 @@ function Footer() {
           <p>
             {setting(
               "footer_text",
-              "Instant eSIM data for travellers, tourists and business teams. Verify once, connect anywhere.",
+              sellsTravel(store.mvno)
+                ? "Instant eSIM data for travellers, tourists and business teams. Verify once, connect anywhere."
+                : "Mobile plans with a number that’s yours.",
             )}
           </p>
         </div>
@@ -546,6 +554,7 @@ function useRoute() {
   const read = () => {
     const h = window.location.hash;
     if (h.startsWith("#/login") || h.startsWith("#/signup") || h.startsWith("#/account")) return "account";
+    if (h.startsWith("#/mobile")) return "mobile";
     if (h.startsWith("#/checkout/")) return "checkout";
     if (h.startsWith("#/offers-look")) return "offers-look";
     if (h.startsWith("#/order/")) return "order";
@@ -573,8 +582,26 @@ function useRoute() {
   return route;
 }
 
-export default function App() {
+const mobileClasses = { button: "auth-submit", ghost: "kk-acc-ghost" };
+
+/** Mobile plans with a permanent number (MVNO). */
+function Mobile() {
+  return (
+    <main className="mobile-page">
+      <div className="header-wrap">
+        <Header />
+      </div>
+      <MobilePlansPage client={accountClient} classes={mobileClasses}
+        brand={{ name: store.name, support_email: setting("contact_email", "") || store.support_email }}
+        onAccount={() => { window.location.hash = "#/account/mobile"; }} />
+      <Footer />
+    </main>
+  );
+}
+
+function Page() {
   const route = useRoute();
+  if (store.mvno && (route === "mobile" || (route === "home" && !store.mvno.travel))) return <Mobile />;
   if (route === "account" && accountsOpen()) return <AccountPage header={<Header />} />;
   // The admin shows this beside the "How offers look" setting.
   if (route === "offers-look") {
@@ -610,11 +637,21 @@ export default function App() {
         <Header />
       </div>
       <Hero />
+      <MobilePlansTeaser info={store.mvno} href="#/mobile" />
       {setting("show_audiences", true) && <AudienceSection />}
       {setting("show_steps", true) && <HowItWorks />}
       {setting("show_faq", true) && <FAQ />}
       {setting("show_contact", true) && <Contact />}
       <Footer />
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <Page />
+      {store.mvno && <MobileArrival client={accountClient} classes={mobileClasses} onAccount={() => { window.location.hash = "#/account/mobile"; }} />}
+    </>
   );
 }

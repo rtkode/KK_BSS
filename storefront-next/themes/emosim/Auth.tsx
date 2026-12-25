@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CustomerArea, useSignedIn } from "@kit/account";
+import { mobileTab, sellsTravel } from "@kit/mvno";
 import { ShopLogo } from "./Brand";
 import { accountClient as client, go, href, setting, store } from "./store";
 
@@ -14,13 +15,17 @@ const helpEmail = () => setting("contact_email", "") || store.support_email || n
  *  stays on top of the account. */
 export function AccountPage({ header }: { header: ReactNode }) {
   const signedIn = useSignedIn(store.slug);
+  const classes = { button: "auth-submit", ghost: "kk-acc-ghost" };
+  const travel = sellsTravel(store.mvno);
   const area = (
     <CustomerArea
       client={client}
-      classes={{ button: "auth-submit", ghost: "kk-acc-ghost" }}
+      classes={classes}
+      extra={mobileTab(store.mvno, client, classes, () => { go("#/mobile"); })}
+      travel={travel}
       brand={{ name: store.name, support_email: helpEmail() }}
       onBuy={() => {
-        go("#/destinations");
+        go(travel ? "#/destinations" : "#/mobile");
       }}
       orderHref={(o) => href(`#/order/${encodeURIComponent(o.id)}/${encodeURIComponent(o.key)}`)}
     />
@@ -44,11 +49,13 @@ export function AccountPage({ header }: { header: ReactNode }) {
           </a>
           <div className="auth-brand-copy">
             <p className="auth-brand-eyebrow">Your {store.name} account</p>
-            <h2>Your eSIMs and plans, all in one place.</h2>
+            <h2>{travel ? "Your eSIMs and plans, all in one place." : "Your number and plan, all in one place."}</h2>
             <ul>
-              <li>See your eSIMs and the data you have left</li>
-              <li>Buy a new plan or add one to your eSIM</li>
-              <li>Find every order and receipt</li>
+              {travel && <li>See your eSIMs and the data you have left</li>}
+              {travel && <li>Buy a new plan or add one to your eSIM</li>}
+              {store.mvno && <li>Renew your mobile plan and manage your number</li>}
+              {store.mvno && <li>Set up automatic payments</li>}
+              <li>Find every {travel ? "order" : "payment"} and receipt</li>
             </ul>
           </div>
           <span className="auth-brand-shape auth-brand-shape--a" aria-hidden="true" />

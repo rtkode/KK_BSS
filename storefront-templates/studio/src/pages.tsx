@@ -8,6 +8,8 @@ import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } f
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
 import "@kit/esim.css";
+import { MobileArrival, MobilePlansPage, mobileTab, sellsTravel } from "@kit/mvno";
+import "@kit/mvno.css";
 import {
   checkoutOpen, countryPlans, customerForm, extras, flagUrl, getVisitor, money, startCheckout, testMode, tokenInfo,
   loadOwnEsims, useDestinations, useOrder, type Plan,
@@ -156,12 +158,27 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
   );
 }
 
+const mobileClasses = { button: "btn", ghost: "btn second" };
+const openMobile = () => { window.location.hash = "#/account/mobile"; };
+
+/** Mobile plans with a permanent number (MVNO). */
+export function Mobile() {
+  return (
+    <Frame>
+      <MobilePlansPage client={accountClient} classes={mobileClasses} brand={{ name: store.name, support_email: store.support_email }} onAccount={openMobile} />
+    </Frame>
+  );
+}
+
+export const Arrival = () => <MobileArrival client={accountClient} classes={mobileClasses} onAccount={openMobile} />;
+
 export function Account() {
   return (
     <Frame>
       <CustomerArea client={accountClient} classes={{ button: "btn", ghost: "btn second" }}
         brand={{ name: store.name, support_email: store.support_email }}
-        onBuy={() => { window.location.hash = "#/destinations"; }}
+        extra={mobileTab(store.mvno, accountClient, mobileClasses, () => { window.location.hash = "#/mobile"; })} travel={sellsTravel(store.mvno)}
+        onBuy={() => { window.location.hash = sellsTravel(store.mvno) ? "#/destinations" : "#/mobile"; }}
         orderHref={(o) => `#/order/${encodeURIComponent(o.id)}/${encodeURIComponent(o.key)}`} />
     </Frame>
   );

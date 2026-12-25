@@ -8,6 +8,8 @@ import { PayChoice, TokenTag, cardDue, fmtTokens, paidWithText, usePayChoice } f
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
 import "@kit/esim.css";
+import { MobileArrival, MobilePlansPage, MobilePlansTeaser, mobileTab, sellsTravel } from "@kit/mvno";
+import "@kit/mvno.css";
 import {
   checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, planTokens, search, startCheckout, testMode, tokenInfo,
   loadOwnEsims, useDestinations, useOrder, useRoute, type Destination, type Plan,
@@ -23,13 +25,15 @@ export default function App() {
   return (
     <>
       <Nav />
-      {page === "destinations" ? <Destinations />
+      {store.mvno && (page === "mobile" || (!page && !store.mvno.travel)) ? <Mobile />
+        : page === "destinations" ? <Destinations />
         : page === "d" && a ? <Country code={a} />
         : page === "checkout" && a && b ? <Checkout code={a} planId={b} />
         : page === "account" && store.accounts ? <Account />
         : page === "order" && a && b ? <OrderPage id={a} orderKey={b} cancelled={route[3] === "cancelled"} />
         : <Home />}
       <Footer />
+      <MobileArrival client={accountClient} classes={mobileClasses} onAccount={openMobile} />
     </>
   );
 }
@@ -58,12 +62,13 @@ function Nav() {
       <div className="nav-inner">
         <Logo />
         <nav className={open ? "nav-links open" : "nav-links"}>
-          <a href="#/destinations">Destinations</a>
-          {on("show_how") && <a href="#/" onClick={() => setTimeout(() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }), 50)}>How it works</a>}
-          {on("show_faq") && <a href="#/" onClick={() => setTimeout(() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" }), 50)}>Help</a>}
+          {sellsTravel(store.mvno) && <a href="#/destinations">Destinations</a>}
+          {store.mvno && <a href="#/mobile">{store.mvno.title || "Mobile plans"}</a>}
+          {on("show_how") && sellsTravel(store.mvno) && <a href="#/" onClick={() => setTimeout(() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }), 50)}>How it works</a>}
+          {on("show_faq") && sellsTravel(store.mvno) && <a href="#/" onClick={() => setTimeout(() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" }), 50)}>Help</a>}
           {store.accounts && <AccountLink />}
         </nav>
-        <a className="pill small" href="#/destinations">{text("nav_button", "Get an eSIM")}</a>
+        {sellsTravel(store.mvno) ? <a className="pill small" href="#/destinations">{text("nav_button", "Get an eSIM")}</a> : <a className="pill small" href="#/mobile">See plans</a>}
         <button className="menu" aria-label="Menu" onClick={() => setOpen(!open)}><span /><span /></button>
       </div>
     </header>
@@ -78,7 +83,7 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="wrap">
-        <p className="footer-note">{text("footer_note", "eSIM plans work on unlocked, eSIM-ready phones. Data speeds depend on the local network.")}</p>
+        <p className="footer-note">{!sellsTravel(store.mvno) ? "Roaming outside your plan’s countries is charged on top." : text("footer_note", "eSIM plans work on unlocked, eSIM-ready phones. Data speeds depend on the local network.")}</p>
         <div className="footer-row">
           <span>© {new Date().getFullYear()} {text("legal_name", "") || store.name}. All rights reserved.</span>
           <span className="footer-links">
@@ -88,6 +93,19 @@ function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/* ------------------------------------------------------------------ mobile plans (MVNO) */
+
+const mobileClasses = { button: "pill", ghost: "pill ghost-pill" };
+const openMobile = () => { window.location.hash = "#/account/mobile"; };
+
+function Mobile() {
+  return (
+    <main>
+      <MobilePlansPage client={accountClient} classes={mobileClasses} brand={{ name: store.name, support_email: store.support_email }} onAccount={openMobile} />
+    </main>
   );
 }
 
@@ -118,6 +136,8 @@ function Home() {
         </p>
         <Visual />
       </section>
+
+      <MobilePlansTeaser info={store.mvno} href="#/mobile" className="pill small" />
 
       {picks.length > 0 && (
         <section className="section">
@@ -534,7 +554,8 @@ function Account() {
   return (
     <CustomerArea client={accountClient} classes={{ button: "pill", ghost: "pill ghost-pill" }}
         brand={{ name: store.name, support_email: store.support_email }}
-      onBuy={() => { window.location.hash = "#/destinations"; }}
+      extra={mobileTab(store.mvno, accountClient, mobileClasses, () => { window.location.hash = "#/mobile"; })} travel={sellsTravel(store.mvno)}
+      onBuy={() => { window.location.hash = sellsTravel(store.mvno) ? "#/destinations" : "#/mobile"; }}
       orderHref={(o) => `#/order/${encodeURIComponent(o.id)}/${encodeURIComponent(o.key)}`} />
   );
 }

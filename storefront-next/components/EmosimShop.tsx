@@ -2,10 +2,11 @@
  *  the shop, its destinations and the country's plans handed over before the page renders, so
  *  the HTML already holds them (for search engines and link previews). */
 import Head from "next/head";
-import App, { routeOf } from "../themes/emosim/App";
+import App, { primeMobile, routeOf } from "../themes/emosim/App";
 import { ASSETS, setShop, setting, themeVars, type StoreInfo as EmosimStore } from "../themes/emosim/store";
 import { countrySlug, primeDestinations } from "../themes/emosim/search";
 import { primePlans, type ApiPlan } from "../themes/emosim/plans";
+import type { MobileShelf } from "@kit/mvno";
 import type { Ctx, Destination, StoreInfo } from "../lib/store";
 
 export type EmosimData = {
@@ -13,10 +14,11 @@ export type EmosimData = {
   query: Record<string, string>;
   destinations: Destination[] | null;
   plans: { code: string; rows: ApiPlan[] } | null;
+  mobile: MobileShelf | null;
 };
 
 /** The address of each page the shop has (for the sitemap). */
-export const emosimPages = (all: Destination[]) => ["", "destinations", ...all.map((d) => `destinations/${countrySlug(d.name)}`)];
+export const emosimPages = (all: Destination[], mobile = false) => ["", ...(mobile ? ["mobile"] : []), "destinations", ...all.map((d) => `destinations/${countrySlug(d.name)}`)];
 
 /** The country a "destinations/<slug>" address names. */
 export const emosimCountry = (all: Destination[], slug: string) =>
@@ -28,6 +30,7 @@ export function EmosimShop({ ctx, store, data }: { ctx: Ctx; store: StoreInfo; d
   setShop({ api: ctx.api, base: ctx.base, preview: ctx.preview, store: store as unknown as EmosimStore });
   primeDestinations(data.destinations);
   primePlans(data.plans?.code ?? null, data.plans?.rows ?? null);
+  primeMobile(data.mobile);
   const route = routeOf(data.path, data.query);
   const meta = metaOf(store, route, data);
   const url = `${ctx.canonical}${meta.path}`;
@@ -53,6 +56,13 @@ export function EmosimShop({ ctx, store, data }: { ctx: Ctx; store: StoreInfo; d
     </>
   );
 }
+
+/** The mobile plans page, as search engines see it. Also for the default pages. */
+export const mobileMeta = (store: StoreInfo, path: string): Meta => ({
+  title: `${store.mvno?.title || "Mobile plans"} | ${store.name}`,
+  description: `Mobile plans from ${store.name}: a number that’s yours, with data, calls and texts every month. Bring your number or get a new one.`,
+  path,
+});
 
 type Meta = { title: string; description: string; path: string; noindex?: boolean };
 
@@ -84,7 +94,10 @@ function metaOf(store: StoreInfo, route: ReturnType<typeof routeOf>, data: Emosi
         description: `Travel eSIMs for ${all.length} countries from ${store.name}. Pick your destination and get connected in minutes.`,
         path: "destinations",
       };
+    case "mobile":
+      return mobileMeta(store, "mobile");
     case "home":
+      if (store.mvno && !store.mvno.travel) return { ...mobileMeta(store, ""), ...(own ? { title: own } : {}) };
       return {
         title: own || `${store.name} | eSIM data for travellers`,
         description: setting<string>("hero_lead", "") ||

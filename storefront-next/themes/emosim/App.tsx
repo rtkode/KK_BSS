@@ -11,6 +11,7 @@ import HeroVisual from "./HeroVisual";
 import { ShopLogo } from "./Brand";
 import { ASSETS, accountClient, go, href, live, setting, store } from "./store";
 import { WalletChip } from "@kit/account";
+import { MobileArrival, MobilePlansPage, MobilePlansTeaser, sellsTravel, type MobileShelf } from "@kit/mvno";
 
 const A = `${ASSETS}assets/`;
 
@@ -75,6 +76,7 @@ function Header({ mounted }: { mounted: boolean }) {
       {accountsOpen() ? (
         <span className="topbar-end">
           {mounted && <WalletChip client={accountClient} href={href("#/account/wallet")} />}
+          {store.mvno && <a className="topbar-link" href={href("#/mobile")}>{store.mvno.title || "Mobile plans"}</a>}
           <a className="login-button" href={href("#/account")}>
             {accountLabel}
           </a>
@@ -473,7 +475,10 @@ function Contact() {
 function footerLinks(): Record<string, [string, string][]> {
   const own = (label: string, key: string): [string, string] => [label, setting(key, live ? "" : "#")];
   const cols: Record<string, [string, string][]> = {
-    Product: [["Plans", href("#/destinations")], ["Coverage", href("#/destinations")], own("Compatible devices", "devices_url")],
+    Product: [
+      ...(store.mvno ? [[store.mvno.title || "Mobile plans", href("#/mobile")] as [string, string]] : []),
+      ...(sellsTravel(store.mvno) ? [["Plans", href("#/destinations")], ["Coverage", href("#/destinations")]] as [string, string][] : []),
+      own("Compatible devices", "devices_url")],
     Company: [own("About", "about_url"), own("For business", "business_url"), ["Contact", "#contact"]],
     Legal: [own("Privacy policy", "privacy_url"), own("Terms of service", "terms_url"), own("Cookies", "cookies_url")],
   };
@@ -490,7 +495,9 @@ function Footer() {
           <p>
             {setting(
               "footer_text",
-              "Instant eSIM data for travellers, tourists and business teams. Verify once, connect anywhere.",
+              sellsTravel(store.mvno)
+                ? "Instant eSIM data for travellers, tourists and business teams. Verify once, connect anywhere."
+                : "Mobile plans with a number that’s yours.",
             )}
           </p>
         </div>
@@ -530,6 +537,7 @@ function Footer() {
 export type Route =
   | { page: "home" }
   | { page: "account" }
+  | { page: "mobile" }
   | { page: "offers-look" }
   | { page: "destinations"; query: string }
   | { page: "country"; slug: string }
@@ -545,6 +553,8 @@ export function routeOf(path: string, query: Record<string, string | undefined>)
     case "login":
     case "signup":
       return { page: "account" };
+    case "mobile":
+      return { page: "mobile" };
     case "offers-look":
       return { page: "offers-look" };
     case "checkout": {
@@ -579,9 +589,29 @@ function useMounted() {
   return on;
 }
 
-export default function App({ route }: { route: Route }) {
-  useHashLinks();
-  const mounted = useMounted();
+const mobileClasses = { button: "auth-submit", ghost: "kk-acc-ghost" };
+
+/** The plans the server fetched for this page (see components/EmosimShop.tsx). */
+let mobileShelf: MobileShelf | null = null;
+export const primeMobile = (s: MobileShelf | null) => { mobileShelf = s; };
+
+/** Mobile plans with a permanent number (MVNO). */
+function Mobile({ mounted }: { mounted: boolean }) {
+  return (
+    <main className="mobile-page">
+      <div className="header-wrap">
+        <Header mounted={mounted} />
+      </div>
+      <MobilePlansPage client={accountClient} classes={mobileClasses} initial={mobileShelf}
+        brand={{ name: store.name, support_email: setting("contact_email", "") || store.support_email }}
+        onAccount={() => { go("#/account/mobile"); }} />
+      <Footer />
+    </main>
+  );
+}
+
+function Page({ route, mounted }: { route: Route; mounted: boolean }) {
+  if (store.mvno && (route.page === "mobile" || (route.page === "home" && !store.mvno.travel))) return <Mobile mounted={mounted} />;
   if (route.page === "account" && accountsOpen()) return mounted ? <AccountPage header={<Header mounted />} /> : <main className="auth-page" />;
   // The admin shows this beside the "How offers look" setting.
   if (route.page === "offers-look") {
@@ -608,11 +638,23 @@ export default function App({ route }: { route: Route }) {
         <Header mounted={mounted} />
       </div>
       <Hero />
+      <MobilePlansTeaser info={store.mvno} href={href("#/mobile")} />
       {setting("show_audiences", true) && <AudienceSection />}
       {setting("show_steps", true) && <HowItWorks />}
       {setting("show_faq", true) && <FAQ />}
       {setting("show_contact", true) && <Contact />}
       <Footer />
     </main>
+  );
+}
+
+export default function App({ route }: { route: Route }) {
+  useHashLinks();
+  const mounted = useMounted();
+  return (
+    <>
+      <Page route={route} mounted={mounted} />
+      {store.mvno && <MobileArrival client={accountClient} classes={mobileClasses} onAccount={() => { go("#/account/mobile"); }} />}
+    </>
   );
 }

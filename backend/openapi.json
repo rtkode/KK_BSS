@@ -32279,6 +32279,1756 @@
         }
       }
     },
+    "/api/v1/mvno/overview": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Overview",
+        "description": "An account's MVNO business, with everything below it: what comes in and what it costs is\nthe account's own share of each sale.",
+        "operationId": "overview_api_v1_mvno_overview_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/packages": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Packages",
+        "operationId": "packages_api_v1_mvno_packages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPackagesOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Add Package",
+        "operationId": "add_package_api_v1_mvno_packages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoPackageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPackageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/packages/{package_id}": {
+      "put": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Change Package",
+        "description": "Change a package. Partners' rate cards keep their prices and are told the cost moved.",
+        "operationId": "change_package_api_v1_mvno_packages__package_id__put",
+        "parameters": [
+          {
+            "name": "package_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Package Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoPackageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPackageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Delete Package",
+        "operationId": "delete_package_api_v1_mvno_packages__package_id__delete",
+        "parameters": [
+          {
+            "name": "package_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Package Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/suppliers/{supplier_id}/roaming": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Roaming",
+        "operationId": "roaming_api_v1_mvno_suppliers__supplier_id__roaming_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoRoamingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Save Roaming",
+        "description": "Replace what a supplier charges for use abroad. Partners and shops pay the new rates,\nwith their margins, at once.",
+        "operationId": "save_roaming_api_v1_mvno_suppliers__supplier_id__roaming_put",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoRoamingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoRoamingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/rate-cards": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Rate Cards",
+        "description": "The MVNO partners right below the caller, and the state of their cards.",
+        "operationId": "rate_cards_api_v1_mvno_rate_cards_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MvnoCardRow"
+                  },
+                  "type": "array",
+                  "title": "Response Rate Cards Api V1 Mvno Rate Cards Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/rate-cards/{tenant_id}": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Rate Card",
+        "operationId": "rate_card_api_v1_mvno_rate_cards__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoCardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Save Rate Card",
+        "operationId": "save_rate_card_api_v1_mvno_rate_cards__tenant_id__put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoCardIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoCardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/rate-cards/{tenant_id}/refresh": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Refresh Rate Card",
+        "description": "Move the card to today's costs with the same margins.",
+        "operationId": "refresh_rate_card_api_v1_mvno_rate_cards__tenant_id__refresh_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoConfirmIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoCardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/plans": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Plans",
+        "operationId": "plans_api_v1_mvno_plans_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPlansOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Save Plans",
+        "operationId": "save_plans_api_v1_mvno_plans_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoPlansIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPlansOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/plans/refresh": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Refresh Plans",
+        "description": "Move the plans to today's costs with the same margins. Customers already subscribed keep\ntheir price.",
+        "operationId": "refresh_plans_api_v1_mvno_plans_refresh_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoConfirmIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPlansOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/rules": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Rules",
+        "operationId": "rules_api_v1_mvno_rules_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoRulesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Save Rules",
+        "operationId": "save_rules_api_v1_mvno_rules_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoRulesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoRulesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/sims": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Sims",
+        "operationId": "sims_api_v1_mvno_sims_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "form",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "esim",
+                    "psim"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Form"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoSimsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/sims/import": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Import Sims",
+        "description": "Check a SIM file and, with `apply`, load it. ICCID and phone number are needed on each\nrow; an eSIM also needs its activation code.",
+        "operationId": "import_sims_api_v1_mvno_sims_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_sims_api_v1_mvno_sims_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/sims/template": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Sims Template",
+        "operationId": "sims_template_api_v1_mvno_sims_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/sims/allocate": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Allocate",
+        "description": "Give free SIMs to an account below, or take them back.",
+        "operationId": "allocate_api_v1_mvno_sims_allocate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoAllocateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object",
+                  "title": "Response Allocate Api V1 Mvno Sims Allocate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/sims/{sim_id}/secrets": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Sim Secrets",
+        "description": "A SIM's PIN, PUK and activation codes. Each look is in the audit log.",
+        "operationId": "sim_secrets_api_v1_mvno_sims__sim_id__secrets_post",
+        "parameters": [
+          {
+            "name": "sim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sim Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Sim Secrets Api V1 Mvno Sims  Sim Id  Secrets Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/sims/{sim_id}": {
+      "delete": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Delete Sim",
+        "operationId": "delete_sim_api_v1_mvno_sims__sim_id__delete",
+        "parameters": [
+          {
+            "name": "sim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sim Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/subscribers": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Subscribers",
+        "operationId": "subscribers_api_v1_mvno_subscribers_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoSubscribersOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/subscribers/{sub_id}": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Subscriber",
+        "operationId": "subscriber_api_v1_mvno_subscribers__sub_id__get",
+        "parameters": [
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoSubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/subscribers/{sub_id}/action": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Action",
+        "description": "The things a person does to a subscription by hand.",
+        "operationId": "action_api_v1_mvno_subscribers__sub_id__action_post",
+        "parameters": [
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoActionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoSubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/subscribers/{sub_id}/payment": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Record Payment",
+        "description": "Money that came another way (bank transfer, cash): the open bill, or the next renewal.",
+        "operationId": "record_payment_api_v1_mvno_subscribers__sub_id__payment_post",
+        "parameters": [
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoManualPaymentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoSubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/subscribers/{sub_id}/usage": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Add Usage",
+        "description": "Roaming used, billed with the next renewal at the roaming prices of today.",
+        "operationId": "add_usage_api_v1_mvno_subscribers__sub_id__usage_post",
+        "parameters": [
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoUsageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoSubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/subscribers/{sub_id}/usage/{usage_id}": {
+      "delete": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Drop Usage",
+        "operationId": "drop_usage_api_v1_mvno_subscribers__sub_id__usage__usage_id__delete",
+        "parameters": [
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "usage_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Usage Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoSubscriptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/subscribers/{sub_id}/codes": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Codes",
+        "description": "The PIN and PUK of the customer's SIM, to read out to them. In the audit log.",
+        "operationId": "codes_api_v1_mvno_subscribers__sub_id__codes_post",
+        "parameters": [
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Codes Api V1 Mvno Subscribers  Sub Id  Codes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/ports": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Ports",
+        "operationId": "ports_api_v1_mvno_ports_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "in",
+                    "out"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPortsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/ports/{port_id}": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Move Port",
+        "operationId": "move_port_api_v1_mvno_ports__port_id__post",
+        "parameters": [
+          {
+            "name": "port_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Port Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoPortMoveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPortOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/ports/{port_id}/code": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Port Code",
+        "operationId": "port_code_api_v1_mvno_ports__port_id__code_post",
+        "parameters": [
+          {
+            "name": "port_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Port Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": "Response Port Code Api V1 Mvno Ports  Port Id  Code Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Customer Subscriptions",
+        "description": "A customer's MVNO subscriptions, on their profile or on their support ticket.",
+        "operationId": "customer_subscriptions_api_v1_mvno_customers__customer_id__get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "ticket_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticket Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoCustomerSubscriptions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/customers/{customer_id}/subscriptions/{sub_id}/ports": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Start Port",
+        "description": "Bring a number in or take it out for a customer, from their profile or their ticket.",
+        "operationId": "start_port_api_v1_mvno_customers__customer_id__subscriptions__sub_id__ports_post",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "ticket_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticket Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoPortIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPortOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner-api/v1/ping": {
       "get": {
         "tags": [
@@ -33981,6 +35731,780 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Top Up Status Store Api V1 Stores  Slug  Account Wallet Top Ups  Top Up Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/mvno": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Shelf",
+        "description": "The MVNO plans on sale, with their price for each term, and what roaming costs.",
+        "operationId": "shelf_store_api_v1_stores__slug__mvno_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Shelf Store Api V1 Stores  Slug  Mvno Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/mvno/subscribe": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Subscribe",
+        "description": "Make the subscription and its payment page; the browser goes to `checkout_url`.",
+        "operationId": "subscribe_store_api_v1_stores__slug__mvno_subscribe_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoShopSubscribeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Subscribe Store Api V1 Stores  Slug  Mvno Subscribe Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/subscriptions": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Mine",
+        "operationId": "mine_store_api_v1_stores__slug__account_subscriptions_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Mine Store Api V1 Stores  Slug  Account Subscriptions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/mvno/return/{sub_id}": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Arrived",
+        "description": "The customer is back from the payment page: look at the payment (the provider's own\nmessage may still be on its way) and say how it stands.",
+        "operationId": "arrived_store_api_v1_stores__slug__mvno_return__sub_id__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "charge",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Charge"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Arrived Store Api V1 Stores  Slug  Mvno Return  Sub Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/pay": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Pay",
+        "description": "Renew now, or pay what is open.",
+        "operationId": "pay_store_api_v1_stores__slug__account_subscriptions__sub_id__pay_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoShopPayIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Pay Store Api V1 Stores  Slug  Account Subscriptions  Sub Id  Pay Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/card": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Card",
+        "description": "Save a card for automatic payments, or change it.",
+        "operationId": "card_store_api_v1_stores__slug__account_subscriptions__sub_id__card_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoShopCardIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Card Store Api V1 Stores  Slug  Account Subscriptions  Sub Id  Card Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Change",
+        "description": "Automatic payments on or off; stop at the end of the paid period, or keep going.",
+        "operationId": "change_store_api_v1_stores__slug__account_subscriptions__sub_id__post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoShopChangeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Change Store Api V1 Stores  Slug  Account Subscriptions  Sub Id  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/codes": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Codes",
+        "description": "The PIN and PUK codes of the customer's own SIM (and its QR code text for an eSIM).",
+        "operationId": "codes_store_api_v1_stores__slug__account_subscriptions__sub_id__codes_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Codes Store Api V1 Stores  Slug  Account Subscriptions  Sub Id  Codes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/ports": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Port",
+        "description": "Bring a number in, or ask to take it to another operator.",
+        "operationId": "port_store_api_v1_stores__slug__account_subscriptions__sub_id__ports_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoShopPortBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Port Store Api V1 Stores  Slug  Account Subscriptions  Sub Id  Ports Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/ports/{port_id}/cancel": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Cancel Port",
+        "operationId": "cancel_port_store_api_v1_stores__slug__account_subscriptions__sub_id__ports__port_id__cancel_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sub Id"
+            }
+          },
+          {
+            "name": "port_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Port Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Cancel Port Store Api V1 Stores  Slug  Account Subscriptions  Sub Id  Ports  Port Id  Cancel Post"
                 }
               }
             }
@@ -40025,6 +42549,68 @@
           "file"
         ],
         "title": "Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post"
+      },
+      "Body_import_sims_api_v1_mvno_sims_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "esim",
+              "psim"
+            ],
+            "title": "Form",
+            "default": "esim"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          },
+          "skip_errors": {
+            "type": "boolean",
+            "title": "Skip Errors",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "supplier_id"
+        ],
+        "title": "Body_import_sims_api_v1_mvno_sims_import_post"
       },
       "Body_upload_asset_api_v1_campaigns_assets_post": {
         "properties": {
@@ -65170,6 +67756,3923 @@
           "enabled"
         ],
         "title": "ModuleSwitch"
+      },
+      "MvnoAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "rate_card": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Card"
+          },
+          "plans": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plans"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "subscribers": {
+            "type": "integer",
+            "title": "Subscribers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "own",
+          "rate_card",
+          "plans",
+          "active",
+          "subscribers"
+        ],
+        "title": "MvnoAccount"
+      },
+      "MvnoActionIn": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "issue",
+              "activate",
+              "resend",
+              "cancel",
+              "keep",
+              "end",
+              "auto_debit_off",
+              "tracking"
+            ],
+            "title": "Action"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "confirm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "MvnoActionIn"
+      },
+      "MvnoAllocateIn": {
+        "properties": {
+          "sim_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Sim Ids"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "esim",
+              "psim"
+            ],
+            "title": "Form",
+            "default": "esim"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          }
+        },
+        "type": "object",
+        "title": "MvnoAllocateIn"
+      },
+      "MvnoAttention": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "MvnoAttention"
+      },
+      "MvnoBillOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "plan_amount": {
+            "type": "number",
+            "title": "Plan Amount"
+          },
+          "roaming_amount": {
+            "type": "number",
+            "title": "Roaming Amount"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "next_try_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Try At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "recorded_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "my_cost": {
+            "type": "number",
+            "title": "My Cost"
+          },
+          "my_profit": {
+            "type": "number",
+            "title": "My Profit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "plan_amount",
+          "roaming_amount",
+          "amount",
+          "currency",
+          "method",
+          "failure",
+          "attempts",
+          "next_try_at",
+          "created_at",
+          "paid_at",
+          "period_start",
+          "period_end",
+          "recorded_by",
+          "note",
+          "my_cost",
+          "my_profit"
+        ],
+        "title": "MvnoBillOut"
+      },
+      "MvnoCardIn": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active"
+            ],
+            "title": "Status"
+          },
+          "roaming_margin": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Roaming Margin",
+            "default": 0
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoCardLineIn"
+            },
+            "type": "array",
+            "maxItems": 4000,
+            "title": "Lines"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "status",
+          "lines"
+        ],
+        "title": "MvnoCardIn"
+      },
+      "MvnoCardLine": {
+        "properties": {
+          "package_id": {
+            "type": "string",
+            "title": "Package Id"
+          },
+          "term": {
+            "type": "integer",
+            "title": "Term"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "margin_type": {
+            "type": "string",
+            "title": "Margin Type"
+          },
+          "margin_value": {
+            "type": "string",
+            "title": "Margin Value"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "package_id",
+          "term",
+          "cost",
+          "margin_type",
+          "margin_value",
+          "price"
+        ],
+        "title": "MvnoCardLine"
+      },
+      "MvnoCardLineIn": {
+        "properties": {
+          "package_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Package Id"
+          },
+          "term": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              6,
+              12
+            ],
+            "title": "Term"
+          },
+          "margin_type": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "amount",
+              "price"
+            ],
+            "title": "Margin Type"
+          },
+          "margin_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Margin Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "package_id",
+          "term",
+          "margin_type",
+          "margin_value"
+        ],
+        "title": "MvnoCardLineIn"
+      },
+      "MvnoCardOut": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parent_name": {
+            "type": "string",
+            "title": "Parent Name"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "default_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Currency"
+          },
+          "roaming_margin": {
+            "type": "number",
+            "title": "Roaming Margin"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoCardLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "drift": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoDrift"
+            },
+            "type": "array",
+            "title": "Drift"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoOfferPackage"
+            },
+            "type": "array",
+            "title": "Packages"
+          },
+          "suppliers_assigned": {
+            "type": "integer",
+            "title": "Suppliers Assigned"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "parent_name",
+          "status",
+          "currency",
+          "default_currency",
+          "roaming_margin",
+          "lines",
+          "drift",
+          "packages",
+          "suppliers_assigned",
+          "updated_at",
+          "updated_by",
+          "can_edit"
+        ],
+        "title": "MvnoCardOut"
+      },
+      "MvnoCardRow": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "packages": {
+            "type": "integer",
+            "title": "Packages"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "drift": {
+            "type": "integer",
+            "title": "Drift"
+          },
+          "module_on": {
+            "type": "boolean",
+            "title": "Module On"
+          },
+          "subscribers": {
+            "type": "integer",
+            "title": "Subscribers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "status",
+          "currency",
+          "packages",
+          "margin",
+          "drift",
+          "module_on",
+          "subscribers"
+        ],
+        "title": "MvnoCardRow"
+      },
+      "MvnoConfirmIn": {
+        "properties": {
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "MvnoConfirmIn"
+      },
+      "MvnoCustomerSubscriptions": {
+        "properties": {
+          "mvno": {
+            "type": "boolean",
+            "title": "Mvno"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoSubscriptionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_port": {
+            "type": "boolean",
+            "title": "Can Port"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mvno",
+          "items",
+          "can_port"
+        ],
+        "title": "MvnoCustomerSubscriptions"
+      },
+      "MvnoDrift": {
+        "properties": {
+          "package_id": {
+            "type": "string",
+            "title": "Package Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "term": {
+            "type": "integer",
+            "title": "Term"
+          },
+          "was": {
+            "type": "string",
+            "title": "Was"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "package_id",
+          "name",
+          "term",
+          "was",
+          "now",
+          "price"
+        ],
+        "title": "MvnoDrift"
+      },
+      "MvnoEventOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "text",
+          "actor"
+        ],
+        "title": "MvnoEventOut"
+      },
+      "MvnoImportOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "good": {
+            "type": "integer",
+            "title": "Good"
+          },
+          "wrong": {
+            "type": "integer",
+            "title": "Wrong"
+          },
+          "loaded": {
+            "type": "integer",
+            "title": "Loaded"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoImportRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "good",
+          "wrong",
+          "loaded",
+          "rows"
+        ],
+        "title": "MvnoImportOut"
+      },
+      "MvnoImportRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Codes"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "iccid",
+          "msisdn",
+          "form",
+          "codes",
+          "errors"
+        ],
+        "title": "MvnoImportRow"
+      },
+      "MvnoManualPaymentIn": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "MvnoManualPaymentIn"
+      },
+      "MvnoMoneyLine": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "bills": {
+            "type": "integer",
+            "title": "Bills"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "revenue",
+          "cost",
+          "profit",
+          "bills"
+        ],
+        "title": "MvnoMoneyLine"
+      },
+      "MvnoOfferPackage": {
+        "properties": {
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_unlimited": {
+            "type": "boolean",
+            "title": "Data Unlimited",
+            "default": false
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "voice_unlimited": {
+            "type": "boolean",
+            "title": "Voice Unlimited",
+            "default": false
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "sms_unlimited": {
+            "type": "boolean",
+            "title": "Sms Unlimited",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "allowance": {
+            "type": "string",
+            "title": "Allowance"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoOfferTerm"
+            },
+            "type": "array",
+            "title": "Terms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "code",
+          "supplier_name",
+          "countries",
+          "region_name",
+          "currency",
+          "allowance",
+          "terms"
+        ],
+        "title": "MvnoOfferPackage"
+      },
+      "MvnoOfferTerm": {
+        "properties": {
+          "term": {
+            "type": "integer",
+            "title": "Term"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term",
+          "cost"
+        ],
+        "title": "MvnoOfferTerm"
+      },
+      "MvnoOverview": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "platform": {
+            "type": "boolean",
+            "title": "Platform"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoMoneyLine"
+            },
+            "type": "array",
+            "title": "Recurring"
+          },
+          "month": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoMoneyLine"
+            },
+            "type": "array",
+            "title": "Month"
+          },
+          "test_bills": {
+            "type": "integer",
+            "title": "Test Bills"
+          },
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoAttention"
+            },
+            "type": "array",
+            "title": "Attention"
+          },
+          "renewals_7d": {
+            "type": "integer",
+            "title": "Renewals 7D"
+          },
+          "free_sims": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Free Sims"
+          },
+          "packages": {
+            "type": "integer",
+            "title": "Packages"
+          },
+          "suppliers": {
+            "type": "integer",
+            "title": "Suppliers"
+          },
+          "rate_card": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Card"
+          },
+          "plans": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plans"
+          },
+          "plans_on_sale": {
+            "type": "integer",
+            "title": "Plans On Sale"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoAccount"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "platform",
+          "counts",
+          "active",
+          "recurring",
+          "month",
+          "test_bills",
+          "attention",
+          "renewals_7d",
+          "free_sims",
+          "packages",
+          "suppliers",
+          "rate_card",
+          "plans",
+          "plans_on_sale",
+          "accounts"
+        ],
+        "title": "MvnoOverview"
+      },
+      "MvnoPackageIn": {
+        "properties": {
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_unlimited": {
+            "type": "boolean",
+            "title": "Data Unlimited",
+            "default": false
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "voice_unlimited": {
+            "type": "boolean",
+            "title": "Voice Unlimited",
+            "default": false
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "sms_unlimited": {
+            "type": "boolean",
+            "title": "Sms Unlimited",
+            "default": false
+          },
+          "supplier_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Supplier Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 260,
+            "title": "Countries"
+          },
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "1",
+                "3",
+                "6",
+                "12"
+              ]
+            },
+            "type": "object",
+            "title": "Costs"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "code",
+          "name",
+          "countries",
+          "currency",
+          "costs"
+        ],
+        "title": "MvnoPackageIn"
+      },
+      "MvnoPackageOut": {
+        "properties": {
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_unlimited": {
+            "type": "boolean",
+            "title": "Data Unlimited",
+            "default": false
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "voice_unlimited": {
+            "type": "boolean",
+            "title": "Voice Unlimited",
+            "default": false
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "sms_unlimited": {
+            "type": "boolean",
+            "title": "Sms Unlimited",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "costs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Costs"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "allowance": {
+            "type": "string",
+            "title": "Allowance"
+          },
+          "on_cards": {
+            "type": "integer",
+            "title": "On Cards"
+          },
+          "subscribers": {
+            "type": "integer",
+            "title": "Subscribers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "supplier_id",
+          "supplier_name",
+          "code",
+          "name",
+          "countries",
+          "region_name",
+          "currency",
+          "costs",
+          "active",
+          "allowance",
+          "on_cards",
+          "subscribers"
+        ],
+        "title": "MvnoPackageOut"
+      },
+      "MvnoPackagesOut": {
+        "properties": {
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoPackageOut"
+            },
+            "type": "array",
+            "title": "Packages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suppliers",
+          "packages"
+        ],
+        "title": "MvnoPackagesOut"
+      },
+      "MvnoPlanIn": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "package_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Package Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline"
+          },
+          "popular": {
+            "type": "boolean",
+            "title": "Popular",
+            "default": false
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "prices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MvnoPriceIn"
+            },
+            "propertyNames": {
+              "enum": [
+                "1",
+                "3",
+                "6",
+                "12"
+              ]
+            },
+            "type": "object",
+            "title": "Prices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "package_id",
+          "name",
+          "prices"
+        ],
+        "title": "MvnoPlanIn"
+      },
+      "MvnoPlanOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "package_id": {
+            "type": "string",
+            "title": "Package Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline"
+          },
+          "popular": {
+            "type": "boolean",
+            "title": "Popular"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "prices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MvnoPlanPrice"
+            },
+            "type": "object",
+            "title": "Prices"
+          },
+          "on_sale": {
+            "type": "boolean",
+            "title": "On Sale"
+          },
+          "subscribers": {
+            "type": "integer",
+            "title": "Subscribers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "package_id",
+          "name",
+          "tagline",
+          "popular",
+          "active",
+          "prices",
+          "on_sale",
+          "subscribers"
+        ],
+        "title": "MvnoPlanOut"
+      },
+      "MvnoPlanPrice": {
+        "properties": {
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost",
+          "type",
+          "value",
+          "price"
+        ],
+        "title": "MvnoPlanPrice"
+      },
+      "MvnoPlansIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "live",
+              "off"
+            ],
+            "title": "Status"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "intro": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intro"
+          },
+          "roaming_margin": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Roaming Margin",
+            "default": 0
+          },
+          "show_roaming": {
+            "type": "boolean",
+            "title": "Show Roaming",
+            "default": true
+          },
+          "allow_esim": {
+            "type": "boolean",
+            "title": "Allow Esim",
+            "default": true
+          },
+          "allow_psim": {
+            "type": "boolean",
+            "title": "Allow Psim",
+            "default": false
+          },
+          "allow_port_in": {
+            "type": "boolean",
+            "title": "Allow Port In",
+            "default": true
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoPlanIn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Plans"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "plans"
+        ],
+        "title": "MvnoPlansIn"
+      },
+      "MvnoPlansOut": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "currency_fixed": {
+            "type": "boolean",
+            "title": "Currency Fixed"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "intro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intro"
+          },
+          "roaming_margin": {
+            "type": "number",
+            "title": "Roaming Margin"
+          },
+          "show_roaming": {
+            "type": "boolean",
+            "title": "Show Roaming"
+          },
+          "allow_esim": {
+            "type": "boolean",
+            "title": "Allow Esim"
+          },
+          "allow_psim": {
+            "type": "boolean",
+            "title": "Allow Psim"
+          },
+          "allow_port_in": {
+            "type": "boolean",
+            "title": "Allow Port In"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoPlanOut"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "drift": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoDrift"
+            },
+            "type": "array",
+            "title": "Drift"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoOfferPackage"
+            },
+            "type": "array",
+            "title": "Packages"
+          },
+          "roaming": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoRoamingPrice"
+            },
+            "type": "array",
+            "title": "Roaming"
+          },
+          "free_sims": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Free Sims"
+          },
+          "needs": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Needs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "saved",
+          "status",
+          "currency",
+          "currency_fixed",
+          "title",
+          "intro",
+          "roaming_margin",
+          "show_roaming",
+          "allow_esim",
+          "allow_psim",
+          "allow_port_in",
+          "plans",
+          "drift",
+          "packages",
+          "roaming",
+          "free_sims",
+          "needs"
+        ],
+        "title": "MvnoPlansOut"
+      },
+      "MvnoPortIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Kind"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "wanted_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "MvnoPortIn"
+      },
+      "MvnoPortMoveIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "submitted",
+              "scheduled",
+              "completed",
+              "rejected",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "scheduled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled On"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "MvnoPortMoveIn"
+      },
+      "MvnoPortOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "subscription_id": {
+            "type": "string",
+            "title": "Subscription Id"
+          },
+          "subscription_number": {
+            "type": "string",
+            "title": "Subscription Number"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "msisdn": {
+            "type": "string",
+            "title": "Msisdn"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "has_code": {
+            "type": "boolean",
+            "title": "Has Code"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "ticket_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Id"
+          },
+          "wanted_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted On"
+          },
+          "scheduled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "next": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "subscription_id",
+          "subscription_number",
+          "account_name",
+          "customer_id",
+          "customer_name",
+          "kind",
+          "status",
+          "msisdn",
+          "operator",
+          "account_number",
+          "has_code",
+          "source",
+          "ticket_id",
+          "wanted_on",
+          "scheduled_on",
+          "note",
+          "created_at",
+          "created_by",
+          "closed_at",
+          "next"
+        ],
+        "title": "MvnoPortOut"
+      },
+      "MvnoPortsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoPortOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "counts"
+        ],
+        "title": "MvnoPortsOut"
+      },
+      "MvnoPriceIn": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "amount",
+              "price"
+            ],
+            "title": "Type"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "MvnoPriceIn"
+      },
+      "MvnoRoamingIn": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoRoamingRow"
+            },
+            "type": "array",
+            "maxItems": 260,
+            "title": "Rows"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "rows"
+        ],
+        "title": "MvnoRoamingIn"
+      },
+      "MvnoRoamingOut": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoRoamingRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "currency",
+          "rows"
+        ],
+        "title": "MvnoRoamingOut"
+      },
+      "MvnoRoamingPrice": {
+        "properties": {
+          "country_iso2": {
+            "type": "string",
+            "title": "Country Iso2"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "call_out": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Out"
+          },
+          "call_in": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call In"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "data_mb",
+          "call_out",
+          "call_in",
+          "sms"
+        ],
+        "title": "MvnoRoamingPrice"
+      },
+      "MvnoRoamingRow": {
+        "properties": {
+          "country_iso2": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Iso2"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "call_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Out"
+          },
+          "call_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call In"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2"
+        ],
+        "title": "MvnoRoamingRow"
+      },
+      "MvnoRulesIn": {
+        "properties": {
+          "remind_days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Remind Days"
+          },
+          "alert_days": {
+            "type": "integer",
+            "title": "Alert Days"
+          },
+          "retry_days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Retry Days"
+          },
+          "grace_days": {
+            "type": "integer",
+            "title": "Grace Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "remind_days",
+          "alert_days",
+          "retry_days",
+          "grace_days"
+        ],
+        "title": "MvnoRulesIn"
+      },
+      "MvnoRulesOut": {
+        "properties": {
+          "remind_days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Remind Days"
+          },
+          "alert_days": {
+            "type": "integer",
+            "title": "Alert Days"
+          },
+          "retry_days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Retry Days"
+          },
+          "grace_days": {
+            "type": "integer",
+            "title": "Grace Days"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "from_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "remind_days",
+          "alert_days",
+          "retry_days",
+          "grace_days",
+          "own",
+          "from_account"
+        ],
+        "title": "MvnoRulesOut"
+      },
+      "MvnoShopAddress": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Line1"
+          },
+          "line2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line2"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "City"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "postcode": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Postcode"
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "line1",
+          "city",
+          "postcode",
+          "country"
+        ],
+        "title": "MvnoShopAddress"
+      },
+      "MvnoShopCardIn": {
+        "properties": {
+          "return_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Url"
+          }
+        },
+        "type": "object",
+        "title": "MvnoShopCardIn"
+      },
+      "MvnoShopChangeIn": {
+        "properties": {
+          "auto_debit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Debit"
+          },
+          "cancel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel"
+          }
+        },
+        "type": "object",
+        "title": "MvnoShopChangeIn"
+      },
+      "MvnoShopPayIn": {
+        "properties": {
+          "auto_debit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Debit"
+          },
+          "return_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Url"
+          }
+        },
+        "type": "object",
+        "title": "MvnoShopPayIn"
+      },
+      "MvnoShopPortBody": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Kind"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "wanted_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "MvnoShopPortBody"
+      },
+      "MvnoShopPortInFields": {
+        "properties": {
+          "msisdn": {
+            "type": "string",
+            "maxLength": 24,
+            "title": "Msisdn"
+          },
+          "operator": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Operator"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "wanted_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "msisdn",
+          "operator"
+        ],
+        "title": "MvnoShopPortInFields"
+      },
+      "MvnoShopSubscribeIn": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Plan Id"
+          },
+          "term": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              6,
+              12
+            ],
+            "title": "Term"
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "esim",
+              "psim"
+            ],
+            "title": "Form",
+            "default": "esim"
+          },
+          "auto_debit": {
+            "type": "boolean",
+            "title": "Auto Debit",
+            "default": false
+          },
+          "port_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MvnoShopPortInFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MvnoShopAddress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer"
+          },
+          "kyc": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kyc"
+          },
+          "marketing": {
+            "type": "boolean",
+            "title": "Marketing",
+            "default": false
+          },
+          "accept_terms": {
+            "type": "boolean",
+            "title": "Accept Terms",
+            "default": false
+          },
+          "return_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "term"
+        ],
+        "title": "MvnoShopSubscribeIn"
+      },
+      "MvnoSimHolder": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "esim": {
+            "type": "integer",
+            "title": "Esim"
+          },
+          "psim": {
+            "type": "integer",
+            "title": "Psim"
+          },
+          "in_use": {
+            "type": "integer",
+            "title": "In Use"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "esim",
+          "psim",
+          "in_use"
+        ],
+        "title": "MvnoSimHolder"
+      },
+      "MvnoSimOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch"
+          },
+          "secrets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secrets"
+          },
+          "subscription_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "iccid",
+          "msisdn",
+          "form",
+          "status",
+          "supplier_name",
+          "owner_id",
+          "owner_name",
+          "batch",
+          "secrets",
+          "subscription_id",
+          "customer_name",
+          "created_at"
+        ],
+        "title": "MvnoSimOut"
+      },
+      "MvnoSimsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoSimOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "holders": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoSimHolder"
+            },
+            "type": "array",
+            "title": "Holders"
+          },
+          "partners": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Partners"
+          },
+          "suppliers": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "can_load": {
+            "type": "boolean",
+            "title": "Can Load"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts",
+          "holders",
+          "partners",
+          "suppliers",
+          "can_load"
+        ],
+        "title": "MvnoSimsOut"
+      },
+      "MvnoSubscribersOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoSubscriptionRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "accounts": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts",
+          "accounts"
+        ],
+        "title": "MvnoSubscribersOut"
+      },
+      "MvnoSubscriptionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "allowance": {
+            "type": "string",
+            "title": "Allowance"
+          },
+          "term": {
+            "type": "integer",
+            "title": "Term"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "auto_debit": {
+            "type": "boolean",
+            "title": "Auto Debit"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card"
+          },
+          "cancel_at_end": {
+            "type": "boolean",
+            "title": "Cancel At End"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "card_expires": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Expires"
+          },
+          "alert_sent": {
+            "type": "boolean",
+            "title": "Alert Sent"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "tracking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking"
+          },
+          "kyc_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kyc Status"
+          },
+          "sim_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sim Status"
+          },
+          "sim_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sim Codes"
+          },
+          "roaming_waiting": {
+            "type": "number",
+            "title": "Roaming Waiting"
+          },
+          "bills": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoBillOut"
+            },
+            "type": "array",
+            "title": "Bills"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoUsageOut"
+            },
+            "type": "array",
+            "title": "Usage"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoPortOut"
+            },
+            "type": "array",
+            "title": "Ports"
+          },
+          "can_work": {
+            "type": "boolean",
+            "title": "Can Work"
+          },
+          "can_see_codes": {
+            "type": "boolean",
+            "title": "Can See Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "account_id",
+          "account_name",
+          "customer_id",
+          "customer_name",
+          "customer_email",
+          "plan_name",
+          "allowance",
+          "term",
+          "price",
+          "currency",
+          "mode",
+          "status",
+          "form",
+          "iccid",
+          "msisdn",
+          "period_end",
+          "auto_debit",
+          "card",
+          "cancel_at_end",
+          "port",
+          "needs",
+          "created_at",
+          "countries",
+          "region_name",
+          "started_at",
+          "period_start",
+          "ended_at",
+          "end_reason",
+          "card_expires",
+          "alert_sent",
+          "delivery",
+          "tracking",
+          "kyc_status",
+          "sim_status",
+          "sim_codes",
+          "roaming_waiting",
+          "bills",
+          "events",
+          "usage",
+          "ports",
+          "can_work",
+          "can_see_codes"
+        ],
+        "title": "MvnoSubscriptionOut"
+      },
+      "MvnoSubscriptionRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "allowance": {
+            "type": "string",
+            "title": "Allowance"
+          },
+          "term": {
+            "type": "integer",
+            "title": "Term"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "auto_debit": {
+            "type": "boolean",
+            "title": "Auto Debit"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card"
+          },
+          "cancel_at_end": {
+            "type": "boolean",
+            "title": "Cancel At End"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "account_id",
+          "account_name",
+          "customer_id",
+          "customer_name",
+          "customer_email",
+          "plan_name",
+          "allowance",
+          "term",
+          "price",
+          "currency",
+          "mode",
+          "status",
+          "form",
+          "iccid",
+          "msisdn",
+          "period_end",
+          "auto_debit",
+          "card",
+          "cancel_at_end",
+          "port",
+          "needs",
+          "created_at"
+        ],
+        "title": "MvnoSubscriptionRow"
+      },
+      "MvnoSupplier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "packages": {
+            "type": "integer",
+            "title": "Packages"
+          },
+          "roaming": {
+            "type": "integer",
+            "title": "Roaming"
+          },
+          "roaming_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roaming Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "currency",
+          "packages",
+          "roaming",
+          "roaming_currency"
+        ],
+        "title": "MvnoSupplier"
+      },
+      "MvnoUsageIn": {
+        "properties": {
+          "country_iso2": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Iso2"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "data_mb",
+              "call_out",
+              "call_in",
+              "sms"
+            ],
+            "title": "Kind"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "used_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Used On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "kind",
+          "quantity",
+          "used_on"
+        ],
+        "title": "MvnoUsageIn"
+      },
+      "MvnoUsageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "country_iso2": {
+            "type": "string",
+            "title": "Country Iso2"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "number",
+            "title": "Unit Price"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "used_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Used On"
+          },
+          "billed": {
+            "type": "boolean",
+            "title": "Billed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "country_iso2",
+          "kind",
+          "quantity",
+          "unit_price",
+          "amount",
+          "currency",
+          "used_on",
+          "billed"
+        ],
+        "title": "MvnoUsageOut"
       },
       "MyAccount": {
         "properties": {

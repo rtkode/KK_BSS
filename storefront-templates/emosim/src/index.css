@@ -2784,3 +2784,9 @@ footer nav a {
     margin-top: 12px;
   }
 }
+
+/* mobile plans with a permanent number (../_kit/mvno.tsx) */
+.topbar-link { color: inherit; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
+@media (max-width: 640px) { .topbar-end { gap: 8px; flex: none; } .topbar-link { font-size: 13px; } .topbar-end .login-button { padding: 0 12px; font-size: 14px; white-space: nowrap; } }
+.topbar-link:hover { text-decoration: underline; }
+.mobile-page .kk-mob { font-family: "Montserrat:Regular", "Montserrat", sans-serif; }

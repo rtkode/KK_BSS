@@ -656,6 +656,10 @@
       "automation": {
         "name": "Automation",
         "description": "Monitoring agents that watch each area of the business and report issues"
+      },
+      "mvno": {
+        "name": "MVNO",
+        "description": "Monthly plans with a permanent number: packages, rate cards, SIM stock, subscribers"
       }
     },
     "permissions": {
@@ -698,7 +702,14 @@
       "control_reminders": "Set reminders (Control Center)",
       "automation_view": "See the monitoring agents, their report cards and the issues they raise",
       "automation_manage": "Switch agents on or off, set their checks and limits, run them now, set email alerts",
-      "automation_issues": "Acknowledge and resolve the issues the agents raise"
+      "automation_issues": "Acknowledge and resolve the issues the agents raise",
+      "mvno_view": "View the MVNO market: packages, rate cards, plans, SIMs, subscribers",
+      "mvno_packages": "Set up suppliers' MVNO packages and roaming costs (platform only)",
+      "mvno_rates": "Build the MVNO rate cards partners below you buy at",
+      "mvno_stock": "Load MVNO SIMs and phone numbers and give them to partners",
+      "mvno_plans": "Set up the shop's MVNO plans and prices, reminders and payment rules",
+      "mvno_subscribers": "Work on MVNO subscriptions: activate SIMs, record payments, port numbers in and out, end them",
+      "mvno_secrets": "Show MVNO SIMs' PIN, PUK and activation codes"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -827,6 +838,10 @@
       "automation_alerts": {
         "name": "Email alerts",
         "description": "Agents email new issues to the account's people (off: issues show in the app only)"
+      },
+      "mvno_network": {
+        "name": "MVNO partners below",
+        "description": "Build MVNO rate cards for, and give SIMs to, accounts below"
       }
     },
     "sections": {
@@ -866,7 +881,9 @@
       "automation_issues": "Issues",
       "inventory_suppliers": "Suppliers",
       "inventory_rates": "Supplier rate cards",
-      "inventory_sims": "SIM stock"
+      "inventory_sims": "SIM stock",
+      "mvno_market": "Packages, rate cards and plans",
+      "mvno_subscribers": "SIM stock and subscribers"
     }
   },
   "dashboard": {
@@ -4994,6 +5011,14 @@
         "automation_setup": {
           "name": "Automation agent settings",
           "text": "Each account's agent choices, limits and email alerts. Agents go back to their defaults."
+        },
+        "mvno": {
+          "name": "MVNO subscribers and SIMs",
+          "text": "Subscriptions, bills, number transfers and the MVNO SIM stock."
+        },
+        "mvno_setup": {
+          "name": "MVNO packages and prices",
+          "text": "Supplier packages, roaming costs, MVNO rate cards, plans and reminder rules."
         }
       },
       "keep": "Keep",
@@ -7924,7 +7949,8 @@
       "marketing": "Marketing",
       "service": "Customer Service",
       "automation": "Automation",
-      "accounts": "Accounts"
+      "accounts": "Accounts",
+      "mvno": "MVNO"
     },
     "tours": {
       "gettingStarted": {
@@ -10062,6 +10088,156 @@
           "limit": {
             "title": "Daily limit",
             "body": "Mail servers only take so many emails a day. Campaigns stay under this number and go on by themselves the next day."
+          }
+        }
+      },
+      "mvnoOverview": {
+        "title": "MVNO overview",
+        "summary": "See the market at a glance and set it up in order.",
+        "steps": {
+          "intro": {
+            "title": "The MVNO market",
+            "body": "Monthly plans with a permanent number. It has its own suppliers, prices, SIMs and customers, apart from travel eSIMs."
+          },
+          "kpis": {
+            "title": "The figures",
+            "body": "Active numbers, what they bring in each month, this month's profit and the numbers left to sell."
+          },
+          "attention": {
+            "title": "What needs you",
+            "body": "Each box opens the list behind it."
+          },
+          "steps": {
+            "title": "The chain",
+            "body": "From supplier package to subscriber. Green steps are done; open the first one that isn't."
+          }
+        }
+      },
+      "mvnoPackages": {
+        "title": "Packages and roaming",
+        "summary": "Add what suppliers sell for the MVNO market.",
+        "steps": {
+          "intro": {
+            "title": "Supplier packages",
+            "body": "Data, calls and SMS each month for a country or a region, at a cost for 1, 3, 6 or 12 months."
+          },
+          "views": {
+            "title": "Two lists",
+            "body": "Packages, and what the supplier charges for use abroad."
+          },
+          "list": {
+            "title": "The packages",
+            "body": "Edit a package here. Prices already set further down don't move until someone updates them."
+          },
+          "roaming": {
+            "title": "Roaming costs",
+            "body": "A cost per MB, minute and SMS for each country. Margins are added down the chain."
+          }
+        }
+      },
+      "mvnoRateCards": {
+        "title": "MVNO rate cards",
+        "summary": "Set what each partner pays for the packages.",
+        "steps": {
+          "intro": {
+            "title": "Rate cards",
+            "body": "One card for each partner right below you: supplier cost plus your margin."
+          },
+          "list": {
+            "title": "Partners",
+            "body": "A green edge means a card is in use. A dashed one still needs a card."
+          },
+          "margin": {
+            "title": "Margins",
+            "body": "Apply one margin to everything, then change single prices. Roaming has its own margin."
+          },
+          "lines": {
+            "title": "Prices",
+            "body": "Tick the terms the partner may sell. The last column is what the partner pays."
+          }
+        }
+      },
+      "mvnoSims": {
+        "title": "SIMs and numbers",
+        "summary": "Load permanent numbers and give them to partners.",
+        "steps": {
+          "intro": {
+            "title": "MVNO stock",
+            "body": "Each SIM has an ICCID, a phone number, PIN and PUK. This stock is separate from travel eSIMs."
+          },
+          "states": {
+            "title": "By status",
+            "body": "Pick a box to see only those SIMs."
+          },
+          "holders": {
+            "title": "Who has them",
+            "body": "Free and used SIMs for each account."
+          },
+          "list": {
+            "title": "The list",
+            "body": "Tick free SIMs to give them to a partner. The eye shows PIN and PUK, and is written in the audit log."
+          }
+        }
+      },
+      "mvnoPlans": {
+        "title": "MVNO plans",
+        "summary": "Set your plans, prices and reminders.",
+        "steps": {
+          "intro": {
+            "title": "Your plans",
+            "body": "Build plans from the packages on your rate card, with your own margin."
+          },
+          "state": {
+            "title": "On sale or not",
+            "body": "Whether customers can buy now. Reminders and payment rules are here too."
+          },
+          "list": {
+            "title": "Plans and prices",
+            "body": "Each term has its price and your profit on it."
+          },
+          "roaming": {
+            "title": "Roaming in the shop",
+            "body": "Your margin on roaming and the prices customers see."
+          }
+        }
+      },
+      "mvnoSubscribers": {
+        "title": "MVNO subscribers",
+        "summary": "Look after customers with a permanent number.",
+        "steps": {
+          "intro": {
+            "title": "Subscribers",
+            "body": "Every subscription with its number, plan, renewal date and way of paying."
+          },
+          "states": {
+            "title": "By status",
+            "body": "Overdue, suspended and waiting ones need someone."
+          },
+          "list": {
+            "title": "The list",
+            "body": "Open a row for bills, history and actions."
+          },
+          "summary": {
+            "title": "One subscriber",
+            "body": "The number, plan, renewal and payment at the top. The buttons below act on it."
+          }
+        }
+      },
+      "mvnoPorts": {
+        "title": "Number transfers",
+        "summary": "Move numbers in and out.",
+        "steps": {
+          "intro": {
+            "title": "Port in and port out",
+            "body": "Customers ask in their account; staff can ask from the profile or a ticket."
+          },
+          "steps": {
+            "title": "The steps",
+            "body": "Asked for, with the network, date set, done."
+          },
+          "list": {
+            "title": "The list",
+            "body": "Use Next step when the network answers. Completing a port out ends the subscription."
           }
         }
       }
@@ -14934,6 +15110,487 @@
         "kind": "Data only, and this plan has calls and texts.",
         "not_chosen": "The plan could go on this eSIM, but the customer didn't choose it at checkout, so a new eSIM was ordered."
       }
+    }
+  },
+  "mvno": {
+    "title": "MVNO",
+    "subtitle": "Monthly plans with a permanent number, from the supplier to the customer.",
+    "unlimited": "Unlimited",
+    "data": "Data",
+    "voice": "Calls",
+    "sms": "SMS",
+    "minutes": "minutes",
+    "min_one": "{count} min",
+    "min_other": "{count} min",
+    "term": {
+      "months_one": "{count} month",
+      "months_other": "{count} months",
+      "year_one": "1 year",
+      "year_other": "1 year"
+    },
+    "hideDetails": "Hide details",
+    "showDetails": "Show details",
+    "margin": {
+      "how": "How the price is set",
+      "amount": "+ {currency}",
+      "price": "= price"
+    },
+    "confirm": {
+      "type": "Type \"{name}\" to confirm",
+      "agree": "I'm authorised to make this change."
+    },
+    "drift": {
+      "title_one": "{count} cost has moved since the prices were set.",
+      "title_other": "{count} costs have moved since the prices were set.",
+      "refresh": "Update prices, keep margins",
+      "gone": "{name}, {term}: no longer sold above (was {was}). Its price is {price}.",
+      "line": "{name}, {term}: cost was {was}, now {now}. The price is still {price}."
+    },
+    "kpi": {
+      "active": "Active numbers",
+      "renewals_one": "{count} renews in the next 7 days",
+      "renewals_other": "{count} renew in the next 7 days",
+      "recurring": "Monthly recurring",
+      "recurringHint": "From active subscriptions",
+      "profit": "Profit this month",
+      "profitHint": "On {revenue} received",
+      "sims": "Free numbers",
+      "simsHint": "{esim} eSIM, {psim} SIM card"
+    },
+    "testBills_one": "{count} test bill this month isn't counted here.",
+    "testBills_other": "{count} test bills this month aren't counted here.",
+    "attention": {
+      "awaiting_sim": "Paid, waiting for a number",
+      "shipping": "SIM cards to switch on",
+      "pending_kyc": "Waiting for the identity check",
+      "past_due": "Payment overdue",
+      "suspended": "Suspended, not paid",
+      "ports": "Number transfers open",
+      "plan_costs": "Plan costs that moved",
+      "card_costs": "Rate card costs that moved"
+    },
+    "accounts": "Partners in this market",
+    "byStatus": "Subscriptions by status",
+    "monthIn": "This month in {currency}",
+    "monthLine": "{revenue} received, {cost} cost, {profit} profit",
+    "status": {
+      "pending_payment": "Not paid yet",
+      "pending_kyc": "Identity check",
+      "awaiting_sim": "Waiting for a number",
+      "shipping": "SIM on its way",
+      "active": "Active",
+      "past_due": "Payment overdue",
+      "suspended": "Suspended",
+      "ended": "Ended",
+      "ported_out": "Moved to another operator",
+      "cancelled": "Never paid"
+    },
+    "chain": "From supplier to customer",
+    "step": {
+      "packages": "Supplier packages",
+      "packagesNote_one": "{count} package on sale",
+      "packagesNote_other": "{count} packages on sale",
+      "myCard": "Your rate card",
+      "inUse": "In use",
+      "waitingAbove": "Waiting for the account above",
+      "rateCards": "Partner rate cards",
+      "cardsNote": "{count} of {total} in use",
+      "sims": "SIMs and numbers",
+      "simsNote_one": "{count} free",
+      "simsNote_other": "{count} free",
+      "plans": "Plans in the shop",
+      "plansNote_one": "{count} plan on sale",
+      "plansNote_other": "{count} plans on sale",
+      "shopsNote_one": "{count} shop selling",
+      "shopsNote_other": "{count} shops selling",
+      "subscribers": "Subscribers",
+      "subsNote_one": "{count} active",
+      "subsNote_other": "{count} active"
+    },
+    "activeNumbers_one": "{count} active number",
+    "activeNumbers_other": "{count} active numbers",
+    "account": {
+      "label": "Account",
+      "live": "Selling",
+      "part": "Being set up",
+      "off": "Not started"
+    },
+    "setUp": "Set up",
+    "need": {
+      "rateCard": "No rate card in use",
+      "plans": "Plans aren't on sale"
+    },
+    "packages": {
+      "title": "Packages and roaming",
+      "subtitle": "What each supplier sells for this market, and what it charges abroad.",
+      "add": "Add package",
+      "noSupplier": "No active supplier sells local service. Mark a supplier's type as MVNO first.",
+      "openSuppliers": "Open suppliers",
+      "tab": "Packages",
+      "search": "Search packages",
+      "none": "No packages yet.",
+      "costFor": "for {term}",
+      "used": "{cards} rate cards, {subs} subscribers",
+      "name": "Name",
+      "code": "Code",
+      "codeHint": "The supplier's own code",
+      "gives": "What it gives each month",
+      "costs": "What the supplier charges",
+      "costsHint": "The cost of the whole term. Leave a term empty if it isn't sold.",
+      "where": "Where it works",
+      "region": "Region name",
+      "regionHint": "For example Europe",
+      "active": "On sale",
+      "activeHint": "Off: nobody new can buy it. Existing subscribers keep it.",
+      "confirmTitle": "Change a package in use",
+      "confirmIntro": "{name} is on {cards} rate cards and has {subs} subscribers. Selling prices don't move by themselves; partners see that a cost moved."
+    },
+    "perMonth": "{price} a month",
+    "supplier": "Supplier",
+    "allSuppliers": "All suppliers",
+    "allAccounts": "All accounts",
+    "currency": "Currency",
+    "country": "Country",
+    "countryCode": "Country (2 letters)",
+    "onSale": "On sale",
+    "switchedOff": "Off",
+    "roaming": {
+      "tab": "Roaming costs",
+      "title": "Roaming costs of {supplier}",
+      "hint": "What this supplier charges for use outside the plan's countries. Leave a box empty where it isn't offered.",
+      "countries": "Choose countries",
+      "data_mb": "Data, 1 MB",
+      "call_out": "Call made, 1 min",
+      "call_in": "Call received, 1 min",
+      "sms": "SMS sent",
+      "all": "Every country",
+      "fill": "Fill",
+      "none": "No countries yet. Choose the countries this supplier has roaming in.",
+      "confirmTitle": "Change roaming costs in use",
+      "confirmIntro": "Shops show roaming prices worked out from these costs, so the change shows at once."
+    },
+    "cards": {
+      "title": "MVNO rate cards",
+      "subtitle": "What each partner right below you pays for the packages.",
+      "none": "No partner below you is in the MVNO market. Add the MVNO business type to a partner.",
+      "openPartners": "Open partners",
+      "live": "In use",
+      "part": "Needs a look",
+      "off": "Not set",
+      "marginNote_one": "average margin, {count} package",
+      "marginNote_other": "average margin, {count} packages",
+      "costsMoved": "Costs moved",
+      "inUse": "In use",
+      "draft": "Draft",
+      "notSet": "Not set"
+    },
+    "card": {
+      "title": "Rate card for {name}",
+      "mine": "Your MVNO rate card",
+      "subtitle": "What {name} pays for each package.",
+      "mineSubtitle": "What you pay, set by {parent}.",
+      "every": "Same margin for everything",
+      "applyAll": "Apply to all",
+      "roaming": "Margin on roaming",
+      "roamingHint": "Added to the roaming costs",
+      "otherCurrency_one": "{count} package is in another currency than {currency} and can't be on this card.",
+      "otherCurrency_other": "{count} packages are in another currency than {currency} and can't be on this card.",
+      "picked_one": "{count} price on the card",
+      "picked_other": "{count} prices on the card",
+      "update": "Save changes",
+      "use": "Put in use",
+      "confirmTitle": "Put this rate card in use",
+      "confirmIntro": "{name} pays these prices from now on. Subscribers they already have keep their price until the next renewal.",
+      "noPackages": "The suppliers this partner has don't have packages on sale yet.",
+      "noSupplier": "This partner has no MVNO supplier yet.",
+      "assign": "Give it one",
+      "waiting": "{parent} hasn't given you a rate card yet.",
+      "numbers": "MVNO numbers"
+    },
+    "back": "Back",
+    "saveDraft": "Save as draft",
+    "termHead": "Term",
+    "cost": "Cost",
+    "youPay": "You pay",
+    "marginHead": "Margin",
+    "partnerPays": "Partner pays",
+    "customerPays": "Customer pays",
+    "profitHead": "Profit",
+    "sims": {
+      "title": "SIMs and numbers",
+      "subtitle": "Permanent numbers, kept apart from the travel eSIM stock.",
+      "load": "Load SIMs",
+      "give": "Give to a partner",
+      "giveCount": "Give {count} to a partner",
+      "main": "Main stock",
+      "holder": "{esim} eSIM, {psim} cards free, {used} in use",
+      "search": "Number, ICCID or batch",
+      "kind": "Type",
+      "pickAll": "Select all free ones",
+      "heldBy": "With",
+      "none": "No SIMs here. Load a file from your supplier.",
+      "nonePartner": "No SIMs here. The account above gives you numbers.",
+      "deleteTitle": "Delete this SIM",
+      "deleteIntro": "The SIM, its number and its codes are removed from stock for good.",
+      "loaded_one": "{count} SIM loaded.",
+      "loaded_other": "{count} SIMs loaded.",
+      "loadHint": "One row per SIM: ICCID and phone number, with PIN, PUK and the eSIM activation code.",
+      "template": "Example file",
+      "formDefault": "Type when the file doesn't say",
+      "giveTo": "Goes to",
+      "batch": "Batch name (optional)",
+      "file": "File (CSV or Excel)",
+      "total": "Rows",
+      "good": "Ready",
+      "wrong": "With a problem",
+      "skipWrong_one": "Leave out {count} row with a problem",
+      "skipWrong_other": "Leave out {count} rows with a problem",
+      "loadGo": "Load {count}",
+      "check": "Check the file",
+      "takeBack": "Back to my stock",
+      "picked_one": "{count} SIM selected",
+      "picked_other": "{count} SIMs selected",
+      "howMany": "How many",
+      "freeHere": "{count} free in your stock",
+      "giveGo": "Give SIMs"
+    },
+    "simStatus": {
+      "available": "Free",
+      "assigned": "Assigned",
+      "active": "In use",
+      "suspended": "Suspended",
+      "ported_out": "Number left",
+      "terminated": "Closed"
+    },
+    "form": {
+      "esim": "eSIM",
+      "psim": "SIM card"
+    },
+    "codes": {
+      "title": "Codes of {name}",
+      "warn": "These codes are private. Showing them is written in the audit log.",
+      "show": "Show PIN and PUK",
+      "none": "This SIM has no codes on file.",
+      "pin1": "PIN",
+      "puk1": "PUK",
+      "pin2": "PIN 2",
+      "puk2": "PUK 2",
+      "activation_code": "eSIM activation code"
+    },
+    "number": "Number",
+    "customer": "Customer",
+    "plan": "Plan",
+    "statusHead": "Status",
+    "renews": "Renews",
+    "payment": "Payment",
+    "note": "Note",
+    "show": "Show",
+    "pick": "Choose",
+    "all": "All",
+    "add": "Add",
+    "prev": "Previous page",
+    "next": "Next page",
+    "pageOf": "{page} of {pages}",
+    "up": "Move up",
+    "down": "Move down",
+    "test": "Test",
+    "ends": "Ends then",
+    "endsOn": "Ends on",
+    "renewsOn": "Renews on",
+    "autoDebit": "Auto debit",
+    "byHand": "Pays by hand",
+    "noCard": "No saved card",
+    "noSim": "No SIM yet",
+    "plans": {
+      "title": "MVNO plans",
+      "subtitle": "What {name} sells, with its own margins.",
+      "noCard": "No rate card in use yet, so there's nothing to sell. The account above sets it up.",
+      "noPackages": "Add supplier packages first.",
+      "state": {
+        "new": "Not set up",
+        "draft": "Draft",
+        "live": "On sale",
+        "off": "Taken off sale"
+      },
+      "onSaleCount_one": "{count} plan customers can buy now",
+      "onSaleCount_other": "{count} plans customers can buy now",
+      "missing": "Before customers can buy:",
+      "need": {
+        "rate_card": "Rate card in use",
+        "storefront": "Open the shop",
+        "payments": "Connect payments",
+        "accounts": "Customer accounts on",
+        "sims": "Free numbers in stock"
+      },
+      "name": "Plan name",
+      "tagline": "Short line",
+      "taglineHint": "For example: everything you need",
+      "packGone": "This package is no longer offered to you, so the plan can't be sold.",
+      "sell": "Sell this plan",
+      "popular": "Most popular",
+      "add": "Add a plan",
+      "added": "Added",
+      "shop": "In the shop",
+      "shopTitle": "Heading",
+      "shopTitleHint": "Monthly plans",
+      "intro": "Text under it",
+      "esim": "Offer eSIM",
+      "free": "{count} free in stock",
+      "psim": "Offer a SIM card by post",
+      "psimHint": "{count} free. The customer enters an address; the plan starts when you switch the card on.",
+      "portIn": "Let customers bring their number",
+      "portInHint": "They can ask for it when they subscribe, or later.",
+      "roaming": "Roaming",
+      "showRoaming": "Show roaming prices in the shop",
+      "showRoamingHint": "Its own section under the plans, by country.",
+      "roamingMargin": "Your margin on roaming",
+      "noRoaming": "No roaming costs have been set for your supplier.",
+      "allCountries": "All {count} countries",
+      "takeOff": "Take off sale",
+      "goLive": "Put on sale",
+      "saveLive": "Save changes",
+      "confirm": {
+        "live": "Put on sale",
+        "liveIntro": "Customers of {name} see these plans and prices at once. People already subscribed keep the price they have.",
+        "off": "Take off sale",
+        "offIntro": "Nobody new can subscribe at {name}. Existing subscriptions keep renewing.",
+        "refresh": "Update prices, keep margins",
+        "refreshIntro": "The plans of {name} move to today's costs with the same margins. People already subscribed keep the price they have."
+      }
+    },
+    "rules": {
+      "title": "Reminders and payments",
+      "from": "These come from {name}. Saving gives this account its own.",
+      "standard": "These are the standard ones. Saving gives this account its own.",
+      "remind": "Remind this many days before the plan ends",
+      "remindHint": "For customers who pay by hand. Separate with commas, for example 7, 3, 1.",
+      "alert": "Days of notice before an auto debit",
+      "alertHint": "An email with the amount and the date. Another follows once it's paid.",
+      "retry": "Try a failed payment again after these days",
+      "retryHint": "The customer gets a reminder each time, with a link to pay.",
+      "grace": "Days the number keeps working unpaid",
+      "graceHint": "After that it is suspended. The customer keeps the number."
+    },
+    "subs": {
+      "title": "Subscribers",
+      "subtitle": "Customers with a permanent number, their plan and their payments.",
+      "search": "Number, ICCID, name or email",
+      "none": "No subscribers here yet."
+    },
+    "needs": {
+      "pending_kyc": "Paid. The number is given once the identity check is approved.",
+      "awaiting_sim": "Paid, but no matching SIM was free. Load or give SIMs, then give the number.",
+      "shipping": "Post the SIM card. Switch it on when the customer has it: the plan starts then.",
+      "past_due": "The renewal isn't paid. The number still works during the days of grace.",
+      "suspended": "Suspended because it wasn't paid. Paying switches it back on."
+    },
+    "act": {
+      "issue": "Give the number",
+      "issueKyc": "Check again",
+      "tracking": "Add tracking",
+      "activate": "Switch on",
+      "pay": "Record a payment",
+      "roaming": "Add roaming use",
+      "resend": "Send welcome email again",
+      "autoOff": "Turn auto debit off",
+      "keep": "Keep it going",
+      "cancel": "Cancel at the end",
+      "end": "End now"
+    },
+    "endIntro": "{number} stops working right away and is never given to anyone else. This can't be undone and nothing is refunded by itself.",
+    "tracking": "Tracking",
+    "bills": "Bills",
+    "bill": "Bill",
+    "amount": "Amount",
+    "yourProfit": "Your profit",
+    "billKind": {
+      "first": "First period",
+      "renewal": "Renewal",
+      "final": "Final roaming"
+    },
+    "billStatus": {
+      "open": "To pay",
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "void": "Cancelled"
+    },
+    "nextTry": "Next try {date}.",
+    "withRoaming": "with {amount} roaming",
+    "usage": "Roaming used",
+    "roamingWaiting": "{amount} goes on the next bill.",
+    "billed": "Billed",
+    "unit": {
+      "data_mb": "MB",
+      "call_out": "min",
+      "call_in": "min",
+      "sms": "SMS"
+    },
+    "unitName": {
+      "data_mb": "Data",
+      "call_out": "Calls made",
+      "call_in": "Calls received",
+      "sms": "SMS sent"
+    },
+    "history": "History",
+    "payHint": "For money that came another way, such as a bank transfer or cash. The plan carries on as if it was paid online.",
+    "payNote": "How it was paid",
+    "roamHint": "Priced at today's roaming prices and added to the next bill.",
+    "usedOn": "Day",
+    "usageKind": "What",
+    "quantity": "How much",
+    "ports": {
+      "title": "Number transfers",
+      "subtitle": "Numbers moving in and out. Move each one on as the network answers.",
+      "open": "Open",
+      "none": "No number transfers here.",
+      "way": "Direction",
+      "operator": "Other operator",
+      "when": "Date"
+    },
+    "port": {
+      "in": "Port in",
+      "out": "Port out",
+      "start": "Port in or out",
+      "inHint": "The customer keeps their old number: it replaces the one on this SIM when the transfer is done.",
+      "outHint": "The customer takes {number} to another operator. The subscription ends when the transfer is done.",
+      "number": "Number to bring",
+      "from": "Current operator",
+      "to": "New operator",
+      "code": "Transfer code",
+      "codeHint": "From the old operator. A code or an account number is needed.",
+      "account": "Account number",
+      "wanted": "Wanted on",
+      "go": "Start the transfer",
+      "step": "Next step",
+      "next": "Next step",
+      "date": "Transfer date",
+      "outCode": "Code for the new operator",
+      "outCodeHint": "The customer sees it in their account and gets it by email.",
+      "why": "Why it was rejected",
+      "endTitle": "Complete the port out",
+      "endIntro": "{number} leaves for good and the subscription ends now. This can't be undone.",
+      "endGo": "Number has left",
+      "source": {
+        "portal": "Asked in their account",
+        "customer_profile": "From the profile",
+        "customer_care": "Customer care"
+      }
+    },
+    "portStatus": {
+      "requested": "Asked for",
+      "submitted": "With the network",
+      "scheduled": "Date set",
+      "completed": "Done",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "partner": {
+      "title": "MVNO market",
+      "selling": "Selling plans",
+      "notSelling": "Not selling yet",
+      "card": "Rate card",
+      "plans": "Plans in the shop",
+      "subscribers": "Subscribers"
     }
   }
 }

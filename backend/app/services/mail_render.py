@@ -103,6 +103,10 @@ _COMMON = ("name", "email", "platform_name", "account_name", "login_url", "suppo
 # Emails to a shop's customers (sent in the name and branding of the account that sold).
 _CUSTOMER = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
              "order_number", "plan_name", "data", "validity_days", "service")  # fmt: skip
+# Emails to a shop's MVNO subscriber.
+_MVNO = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
+         "subscription_number", "plan_name", "allowance", "term", "phone_number", "iccid",
+         "amount", "end_date", "card", "account_url")  # fmt: skip
 # Support ticket emails to a shop's customer.
 _TICKET = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
            "ticket_number", "ticket_subject", "status", "message", "ticket_url")  # fmt: skip
@@ -582,6 +586,133 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         "login_url",
         _COMMON,
     ),
+    # --- MVNO subscriptions
+    TemplateDef(
+        "customer_mvno_paid",
+        "MVNO: payment received",
+        "Sent to an MVNO customer after every payment, by card or from the saved card.",
+        "Payment received: {{amount}} for {{plan_name}}",
+        "# Payment received\n\nHello {{name}}, thank you. We received **{{amount}}** on"
+        " {{paid_on}}.\n\n- Plan: {{plan_name}} ({{term}})\n- Each month: {{allowance}}\n"
+        "- Bill: {{bill_number}}\n- Subscription: {{subscription_number}}\n\n{{button}}",
+        "View your subscription",
+        "account_url",
+        (*_MVNO, "bill_number", "paid_on"),
+    ),
+    TemplateDef(
+        "customer_mvno_esim",
+        "MVNO: your eSIM and number",
+        "Sent to an MVNO customer when their eSIM is issued: their number and the QR code.",
+        "Your number is {{phone_number}}",
+        "# Welcome, {{name}}\n\nYour number is **{{phone_number}}** and your **{{plan_name}}** plan"
+        " is active until {{end_date}}. Scan this QR code with the phone you'll use:\n\n"
+        "{{qr_code}}\n\nOn an iPhone you can also tap the button to install it.\n\n{{button}}\n\n"
+        "Can't scan? Enter these by hand:\n\n- SM-DP+ address: `{{smdp_address}}`\n"
+        "- Activation code: `{{matching_id}}`\n- ICCID: {{iccid}}\n\nEach month you get"
+        " {{allowance}}. Your PIN and PUK codes are in your account.",
+        "Install on iPhone",
+        "install_url",
+        (*_MVNO, "qr_code", "activation_code", "smdp_address", "matching_id", "install_url"),
+    ),
+    TemplateDef(
+        "customer_mvno_shipping",
+        "MVNO: your SIM card is on its way",
+        "Sent to an MVNO customer who chose a physical SIM, once a SIM is set aside for them.",
+        "Your SIM card is on its way",
+        "# Your SIM card is on its way\n\nHello {{name}}, we're sending the SIM for your"
+        " **{{plan_name}}** plan. Your number will be **{{phone_number}}**.\n\nYour paid time"
+        " starts when the SIM is switched on, not today.\n\n{{button}}",
+        "View your subscription",
+        "account_url",
+        _MVNO,
+    ),
+    TemplateDef(
+        "customer_mvno_active",
+        "MVNO: your SIM card is active",
+        "Sent to an MVNO customer when their physical SIM is switched on.",
+        "Your number {{phone_number}} is active",
+        "# You're connected\n\nHello {{name}}, your number **{{phone_number}}** works now. Your"
+        " **{{plan_name}}** plan runs until {{end_date}}.\n\nEach month you get {{allowance}}. Your"
+        " PIN and PUK codes are in your account.\n\n{{button}}",
+        "View your subscription",
+        "account_url",
+        _MVNO,
+    ),
+    TemplateDef(
+        "customer_mvno_expiring",
+        "MVNO: your plan ends soon",
+        "The reminder before an MVNO plan ends, for customers who pay by hand.",
+        "Your {{plan_name}} plan ends in {{days_left}}",
+        "# Your plan ends in {{days_left}}\n\nHello {{name}}, your **{{plan_name}}** plan on"
+        " {{phone_number}} is paid until **{{end_date}}**. Renew it for {{term}} to keep your"
+        " number working.\n\n- To pay: **{{amount}}**\n\n{{button}}\n\nWant to stop thinking about"
+        " it? Save a card in your account and it renews by itself.",
+        "Renew now",
+        "account_url",
+        (*_MVNO, "days_left"),
+    ),
+    TemplateDef(
+        "customer_mvno_debit_soon",
+        "MVNO: we'll charge your card soon",
+        "Sent before every automatic payment, with the amount and the date.",
+        "We'll charge {{amount}} on {{debit_date}}",
+        "# Your plan renews on {{debit_date}}\n\nHello {{name}}, your **{{plan_name}}** plan on"
+        " {{phone_number}} renews by itself. There's nothing you need to do.\n\n- Amount:"
+        " **{{amount}}**\n- Date: **{{debit_date}}**\n- Card: {{card}}\n\nTo use another card, or"
+        " switch automatic payments off, open your account before that date.\n\n{{button}}",
+        "Manage your subscription",
+        "account_url",
+        (*_MVNO, "debit_date"),
+    ),
+    TemplateDef(
+        "customer_mvno_payment_failed",
+        "MVNO: payment failed",
+        "Sent when a saved card is refused for a renewal.",
+        "We couldn't charge {{amount}} for {{plan_name}}",
+        "# Your payment didn't go through\n\nHello {{name}}, we tried to charge **{{amount}}** to"
+        " your {{card}} for **{{plan_name}}** and it was refused.\n\n- Reason: {{reason}}\n\n"
+        "{{next_try}} Your number {{phone_number}} keeps working until **{{stop_date}}**. Pay"
+        " now or save another card to keep it.\n\n{{button}}",
+        "Pay now",
+        "account_url",
+        (*_MVNO, "reason", "next_try", "stop_date"),
+    ),
+    TemplateDef(
+        "customer_mvno_overdue",
+        "MVNO: renewal not paid",
+        "The reminder after an MVNO plan's paid time is over and it isn't renewed.",
+        "Your {{plan_name}} plan isn't renewed yet",
+        "# Renew to keep your number\n\nHello {{name}}, the paid time of your **{{plan_name}}**"
+        " plan is over. Your number {{phone_number}} keeps working until **{{stop_date}}**.\n\n- To"
+        " pay: **{{amount}}**\n\n{{button}}",
+        "Pay now",
+        "account_url",
+        (*_MVNO, "stop_date"),
+    ),
+    TemplateDef(
+        "customer_mvno_suspended",
+        "MVNO: service paused",
+        "Sent when an unpaid MVNO subscription is suspended.",
+        "Your number {{phone_number}} is paused",
+        "# Your service is paused\n\nHello {{name}}, we didn't receive the payment for your"
+        " **{{plan_name}}** plan, so {{phone_number}} doesn't work for now. We're keeping the"
+        " number for you.\n\nPay **{{amount}}** and it works again at once, with a full"
+        " {{term}} from that day.\n\n{{button}}",
+        "Pay and reconnect",
+        "account_url",
+        _MVNO,
+    ),
+    TemplateDef(
+        "customer_mvno_port",
+        "MVNO: number transfer update",
+        "Sent at every step of a number moving in or out.",
+        "{{transfer}}: {{status}}",
+        "# {{transfer}}\n\nHello {{name}}, here is the latest on {{phone_number}}: **{{status}}**."
+        "\n\n{{details}}\n\n{{button}}",
+        "View your subscription",
+        "account_url",
+        (*_MVNO, "transfer", "status", "details"),
+    ),
 )
 TEMPLATE_BY_KEY = {t.key: t for t in TEMPLATES}
 
@@ -657,8 +788,34 @@ SIGN_IN_SAMPLE = {
 }
 
 
+MVNO_SAMPLE = {
+    "shop_name": "Acme Mobile",
+    "subscription_number": "MS-7K3M9QXA",
+    "bill_number": "MB-4F7H2QWE",
+    "plan_name": "Smart 20 GB",
+    "allowance": "20 GB data, unlimited minutes, 200 SMS",
+    "term": "1 month",
+    "phone_number": "+44 7700 900123",
+    "amount": "18.00 USD",
+    "paid_on": "10 Dec 2026",
+    "end_date": "10 Jan 2027",
+    "debit_date": "10 Jan 2027",
+    "stop_date": "17 Jan 2027",
+    "days_left": "3 days",
+    "card": "Visa ending 4242",
+    "reason": "Your card has insufficient funds.",
+    "next_try": "We'll try again on 11 Jan 2027.",
+    "transfer": "Bringing your number",
+    "status": "A date is set",
+    "details": "Date: 14 Jan 2027.",
+    "account_url": "https://shop.example.com/account?subscription=demo",
+}
+
+
 def sample_values(key: str) -> dict[str, str]:
     """Sample details for a preview or test of one message."""
+    if key.startswith("customer_mvno_"):
+        return {**SAMPLE_VALUES, **MVNO_SAMPLE}
     if key in ("login_code", "data_cleanup_code", "new_device_code"):
         return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE}
     if key in ("new_device_sign_in", "sign_in_alert"):

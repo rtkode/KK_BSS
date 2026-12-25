@@ -26,6 +26,8 @@ from app.core import catalog
 from app.models import (
     CustomerDataSettings,
     Module,
+    MvnoCatalogue,
+    MvnoRateCard,
     PartnerCatalogue,
     PartnerRateCard,
     SimCard,
@@ -348,14 +350,15 @@ def has_active_supplier(db: Session, tenant_id: uuid.UUID) -> bool:
 
 
 def has_rate_card(db: Session, tenant_id: uuid.UUID) -> bool:
-    return (
-        db.scalar(
-            select(PartnerRateCard.id).where(
-                PartnerRateCard.tenant_id == tenant_id, PartnerRateCard.status == "active"
-            )
+    """A rate card in use, for travel eSIMs or for the MVNO market."""
+    if db.scalar(
+        select(PartnerRateCard.id).where(
+            PartnerRateCard.tenant_id == tenant_id, PartnerRateCard.status == "active"
         )
-        is not None
-    )
+    ):
+        return True
+    card = db.get(MvnoRateCard, tenant_id)
+    return card is not None and card.status == "active"
 
 
 @dataclass
@@ -466,14 +469,15 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
 
 
 def has_catalogue(db: Session, tenant_id: uuid.UUID) -> bool:
-    return (
-        db.scalar(
-            select(PartnerCatalogue.id)
-            .where(PartnerCatalogue.tenant_id == tenant_id, PartnerCatalogue.status == "active")
-            .limit(1)
-        )
-        is not None
-    )
+    """Something on sale: a travel catalogue, or the MVNO plans."""
+    if db.scalar(
+        select(PartnerCatalogue.id)
+        .where(PartnerCatalogue.tenant_id == tenant_id, PartnerCatalogue.status == "active")
+        .limit(1)
+    ):
+        return True
+    plans = db.get(MvnoCatalogue, tenant_id)
+    return plans is not None and plans.status == "live"
 
 
 # --- onboarding stages -----------------------------------------------------------------------

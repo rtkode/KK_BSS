@@ -16,7 +16,8 @@ import {
   AccountCta, Catalogues, Continents, CountryPlans, DestinationList, Destinations, Offers, Plans, SearchBlock, Wallet,
 } from "./blocks/shop";
 import { Contact, Countdown, Cta, Faq, Features, Logos, Stats, Steps, Testimonials } from "./blocks/trust";
-import { Account, Checkout, NotFound, OrderPage } from "./pages";
+import { MobilePlansTeaser } from "@kit/mvno";
+import { Account, Arrival, Checkout, Mobile, NotFound, OrderPage } from "./pages";
 
 const VIEWS: Record<string, BlockView> = {
   announcement: Announcement, header: Header, footer: Footer,
@@ -50,7 +51,8 @@ export default function App() {
   let page: Page | null = null;
   let country: string | null = null;
   let system: ReactNode = null;
-  if (!first) page = byKey("home");
+  if (!inBuilder && store.mvno && (first === "mobile" || (!first && !store.mvno.travel))) system = <Mobile />;
+  else if (!first) page = byKey("home");
   else if (first === "destinations") page = byKey("destinations");
   else if (first === "d" && a) { page = byKey("country"); country = a.toUpperCase() === "_" ? "_" : a.toUpperCase(); }
   else if (first === "p" && a) page = layout.pages.find((p) => p.key === "custom" && p.slug === a) ?? null;
@@ -62,6 +64,8 @@ export default function App() {
   return (
     <Shell layout={layout} page={page} country={country}>
       {page ? <Blocks layout={layout} area="page" blocks={page.blocks} page={page} country={country} /> : system}
+      {!inBuilder && !first && page && <MobilePlansTeaser info={store.mvno} href="#/mobile" className="btn" />}
+      {!inBuilder && <Arrival />}
     </Shell>
   );
 }

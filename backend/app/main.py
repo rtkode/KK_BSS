@@ -48,6 +48,9 @@ from app.modules.inventory.withdrawals import router as inventory_withdrawals_ro
 from app.modules.licenses.router import public as license_public_router
 from app.modules.licenses.router import router as licenses_router
 from app.modules.mail.router import router as mail_router
+from app.modules.mvno.router import router as mvno_router
+from app.modules.mvno.store import router as mvno_store_router
+from app.modules.mvno.subscribers import router as mvno_subscribers_router
 from app.modules.partner_api.router import (
     PARTNER_API_PREFIX,
     PartnerApiError,
@@ -105,6 +108,7 @@ from app.services import (
     esim_rescue,
     geoip,
     licensing,
+    mvno_billing,
     service_monitor,
     sessions,
     store_security,
@@ -241,7 +245,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.cdr_worker and settings.app_env != "test" and app.state.db_config:
             cdr = cdr_import.Worker(app.state, settings)
             cdr.start()
+        mvno = None
+        if settings.mvno_worker and settings.app_env != "test" and app.state.db_config:
+            mvno = mvno_billing.Worker(app.state, settings)
+            mvno.start()
         yield
+        if mvno is not None:
+            mvno.shutdown()
         if rescue is not None:
             rescue.shutdown()
         if cdr is not None:
@@ -427,12 +437,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         customers_router,
         esim_alarms_router,
         service_flows_router,
+        mvno_router,
+        mvno_subscribers_router,
     )
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)
     app.include_router(partner_api_router)
     app.include_router(store_public_router)
     app.include_router(store_account_router)
+    app.include_router(mvno_store_router)
     app.include_router(chat_public_router)
     app.include_router(whatsapp_router)
     app.include_router(support_public_router)

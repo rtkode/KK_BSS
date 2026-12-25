@@ -3,6 +3,7 @@
 - storefront-templates/_kit/*.tsx -> lib/kit/ (the shared shop kit: customer form, offers, tokens,
   eSIM choice, customer accounts), with their CSS imports taken out (pages-router components
   can't import CSS; each theme links its own stylesheet instead).
+- storefront-templates/_kit/account.css, mvno.css -> public/theme/kit/: for the default pages.
 - the built Emosim template (backend/app/storefront_builtin/emosim.zip) -> public/theme/emosim/:
   its stylesheet (kit styles included), fonts, pictures and flags, so the Next.js Emosim pages
   look exactly like the template and stay in step with the version KK BSS ships.
@@ -24,6 +25,12 @@ kit.mkdir(parents=True)
 for f in (ROOT / "storefront-templates" / "_kit").glob("*.tsx"):
     text = re.sub(r'^import "[^"]+\.css";\n', "", f.read_text("utf-8"), flags=re.M)
     (kit / f.name).write_text(text, "utf-8")
+
+styles = HERE / "public" / "theme" / "kit"
+shutil.rmtree(styles, ignore_errors=True)
+styles.mkdir(parents=True)
+for name in ("account.css", "mvno.css"):
+    shutil.copy(ROOT / "storefront-templates" / "_kit" / name, styles / name)
 
 out = HERE / "public" / "theme" / "emosim"
 shutil.rmtree(out, ignore_errors=True)

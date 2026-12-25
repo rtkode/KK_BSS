@@ -10,6 +10,7 @@ import { useSearchParams } from "react-router-dom";
 import { useFocusLayout } from "@/app/focusLayout";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { CustomerMvnoCard } from "@/modules/mvno/CustomerMvnoCard";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, Spinner, cx, fmtDate } from "@/ui";
 import {
@@ -664,6 +665,7 @@ function CustomerCard({ tk }: { tk: Ticket }) {
         </dl>
         <a href={tk.customer_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"><ExternalLink className="size-3" />{t("support.customerView")}</a>
       </div>
+      {tk.customer_id && <CustomerMvnoCard compact customerId={tk.customer_id} ticketId={tk.id} />}
       {d.facts.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("support.atGlance")}</p>

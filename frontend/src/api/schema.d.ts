@@ -10074,6 +10074,537 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mvno/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description An account's MVNO business, with everything below it: what comes in and what it costs is
+         *     the account's own share of each sale.
+         */
+        get: operations["overview_api_v1_mvno_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Packages */
+        get: operations["packages_api_v1_mvno_packages_get"];
+        put?: never;
+        /** Add Package */
+        post: operations["add_package_api_v1_mvno_packages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/packages/{package_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Package
+         * @description Change a package. Partners' rate cards keep their prices and are told the cost moved.
+         */
+        put: operations["change_package_api_v1_mvno_packages__package_id__put"];
+        post?: never;
+        /** Delete Package */
+        delete: operations["delete_package_api_v1_mvno_packages__package_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/suppliers/{supplier_id}/roaming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Roaming */
+        get: operations["roaming_api_v1_mvno_suppliers__supplier_id__roaming_get"];
+        /**
+         * Save Roaming
+         * @description Replace what a supplier charges for use abroad. Partners and shops pay the new rates,
+         *     with their margins, at once.
+         */
+        put: operations["save_roaming_api_v1_mvno_suppliers__supplier_id__roaming_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/rate-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Cards
+         * @description The MVNO partners right below the caller, and the state of their cards.
+         */
+        get: operations["rate_cards_api_v1_mvno_rate_cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/rate-cards/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rate Card */
+        get: operations["rate_card_api_v1_mvno_rate_cards__tenant_id__get"];
+        /** Save Rate Card */
+        put: operations["save_rate_card_api_v1_mvno_rate_cards__tenant_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/rate-cards/{tenant_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Rate Card
+         * @description Move the card to today's costs with the same margins.
+         */
+        post: operations["refresh_rate_card_api_v1_mvno_rate_cards__tenant_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plans */
+        get: operations["plans_api_v1_mvno_plans_get"];
+        /** Save Plans */
+        put: operations["save_plans_api_v1_mvno_plans_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/plans/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Plans
+         * @description Move the plans to today's costs with the same margins. Customers already subscribed keep
+         *     their price.
+         */
+        post: operations["refresh_plans_api_v1_mvno_plans_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rules */
+        get: operations["rules_api_v1_mvno_rules_get"];
+        /** Save Rules */
+        put: operations["save_rules_api_v1_mvno_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/sims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sims */
+        get: operations["sims_api_v1_mvno_sims_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/sims/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Sims
+         * @description Check a SIM file and, with `apply`, load it. ICCID and phone number are needed on each
+         *     row; an eSIM also needs its activation code.
+         */
+        post: operations["import_sims_api_v1_mvno_sims_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/sims/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sims Template */
+        get: operations["sims_template_api_v1_mvno_sims_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/sims/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Allocate
+         * @description Give free SIMs to an account below, or take them back.
+         */
+        post: operations["allocate_api_v1_mvno_sims_allocate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/sims/{sim_id}/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sim Secrets
+         * @description A SIM's PIN, PUK and activation codes. Each look is in the audit log.
+         */
+        post: operations["sim_secrets_api_v1_mvno_sims__sim_id__secrets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/sims/{sim_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Sim */
+        delete: operations["delete_sim_api_v1_mvno_sims__sim_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/subscribers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subscribers */
+        get: operations["subscribers_api_v1_mvno_subscribers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/subscribers/{sub_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subscriber */
+        get: operations["subscriber_api_v1_mvno_subscribers__sub_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/subscribers/{sub_id}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Action
+         * @description The things a person does to a subscription by hand.
+         */
+        post: operations["action_api_v1_mvno_subscribers__sub_id__action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/subscribers/{sub_id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Payment
+         * @description Money that came another way (bank transfer, cash): the open bill, or the next renewal.
+         */
+        post: operations["record_payment_api_v1_mvno_subscribers__sub_id__payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/subscribers/{sub_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Usage
+         * @description Roaming used, billed with the next renewal at the roaming prices of today.
+         */
+        post: operations["add_usage_api_v1_mvno_subscribers__sub_id__usage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/subscribers/{sub_id}/usage/{usage_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Drop Usage */
+        delete: operations["drop_usage_api_v1_mvno_subscribers__sub_id__usage__usage_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/subscribers/{sub_id}/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Codes
+         * @description The PIN and PUK of the customer's SIM, to read out to them. In the audit log.
+         */
+        post: operations["codes_api_v1_mvno_subscribers__sub_id__codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ports */
+        get: operations["ports_api_v1_mvno_ports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/ports/{port_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Port */
+        post: operations["move_port_api_v1_mvno_ports__port_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/ports/{port_id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Port Code */
+        post: operations["port_code_api_v1_mvno_ports__port_id__code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer Subscriptions
+         * @description A customer's MVNO subscriptions, on their profile or on their support ticket.
+         */
+        get: operations["customer_subscriptions_api_v1_mvno_customers__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/customers/{customer_id}/subscriptions/{sub_id}/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Port
+         * @description Bring a number in or take it out for a customer, from their profile or their ticket.
+         */
+        post: operations["start_port_api_v1_mvno_customers__customer_id__subscriptions__sub_id__ports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -10585,6 +11116,201 @@ export interface paths {
         get: operations["top_up_status_store_api_v1_stores__slug__account_wallet_top_ups__top_up_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/mvno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shelf
+         * @description The MVNO plans on sale, with their price for each term, and what roaming costs.
+         */
+        get: operations["shelf_store_api_v1_stores__slug__mvno_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/mvno/subscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subscribe
+         * @description Make the subscription and its payment page; the browser goes to `checkout_url`.
+         */
+        post: operations["subscribe_store_api_v1_stores__slug__mvno_subscribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["mine_store_api_v1_stores__slug__account_subscriptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/mvno/return/{sub_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Arrived
+         * @description The customer is back from the payment page: look at the payment (the provider's own
+         *     message may still be on its way) and say how it stands.
+         */
+        get: operations["arrived_store_api_v1_stores__slug__mvno_return__sub_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay
+         * @description Renew now, or pay what is open.
+         */
+        post: operations["pay_store_api_v1_stores__slug__account_subscriptions__sub_id__pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Card
+         * @description Save a card for automatic payments, or change it.
+         */
+        post: operations["card_store_api_v1_stores__slug__account_subscriptions__sub_id__card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change
+         * @description Automatic payments on or off; stop at the end of the paid period, or keep going.
+         */
+        post: operations["change_store_api_v1_stores__slug__account_subscriptions__sub_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Codes
+         * @description The PIN and PUK codes of the customer's own SIM (and its QR code text for an eSIM).
+         */
+        post: operations["codes_store_api_v1_stores__slug__account_subscriptions__sub_id__codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Port
+         * @description Bring a number in, or ask to take it to another operator.
+         */
+        post: operations["port_store_api_v1_stores__slug__account_subscriptions__sub_id__ports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/subscriptions/{sub_id}/ports/{port_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Port */
+        post: operations["cancel_port_store_api_v1_stores__slug__account_subscriptions__sub_id__ports__port_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12496,6 +13222,33 @@ export interface components {
             exclude?: string | null;
             /** Columns */
             columns?: string | null;
+        };
+        /** Body_import_sims_api_v1_mvno_sims_import_post */
+        Body_import_sims_api_v1_mvno_sims_import_post: {
+            /** File */
+            file: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /**
+             * Form
+             * @default esim
+             * @enum {string}
+             */
+            form: "esim" | "psim";
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Batch */
+            batch?: string | null;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+            /**
+             * Skip Errors
+             * @default false
+             */
+            skip_errors: boolean;
         };
         /** Body_upload_asset_api_v1_campaigns_assets_post */
         Body_upload_asset_api_v1_campaigns_assets_post: {
@@ -20468,6 +21221,1251 @@ export interface components {
         ModuleSwitch: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** MvnoAccount */
+        MvnoAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Own */
+            own: boolean;
+            /** Rate Card */
+            rate_card: string | null;
+            /** Plans */
+            plans: string | null;
+            /** Active */
+            active: number;
+            /** Subscribers */
+            subscribers: number;
+        };
+        /** MvnoActionIn */
+        MvnoActionIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "issue" | "activate" | "resend" | "cancel" | "keep" | "end" | "auto_debit_off" | "tracking";
+            /** Note */
+            note?: string | null;
+            /** Confirm */
+            confirm?: string | null;
+        };
+        /** MvnoAllocateIn */
+        MvnoAllocateIn: {
+            /** Sim Ids */
+            sim_ids?: string[];
+            /** Count */
+            count?: number | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /**
+             * Form
+             * @default esim
+             * @enum {string}
+             */
+            form: "esim" | "psim";
+            /** Partner Id */
+            partner_id?: string | null;
+        };
+        /** MvnoAttention */
+        MvnoAttention: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+        };
+        /** MvnoBillOut */
+        MvnoBillOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Plan Amount */
+            plan_amount: number;
+            /** Roaming Amount */
+            roaming_amount: number;
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Method */
+            method: string | null;
+            /** Failure */
+            failure: string | null;
+            /** Attempts */
+            attempts: number;
+            /** Next Try At */
+            next_try_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Recorded By */
+            recorded_by: string | null;
+            /** Note */
+            note: string | null;
+            /** My Cost */
+            my_cost: number;
+            /** My Profit */
+            my_profit: number;
+        };
+        /** MvnoCardIn */
+        MvnoCardIn: {
+            /** Currency */
+            currency: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active";
+            /**
+             * Roaming Margin
+             * @default 0
+             */
+            roaming_margin: number;
+            /** Lines */
+            lines: components["schemas"]["MvnoCardLineIn"][];
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
+        };
+        /** MvnoCardLine */
+        MvnoCardLine: {
+            /** Package Id */
+            package_id: string;
+            /** Term */
+            term: number;
+            /** Cost */
+            cost: string;
+            /** Margin Type */
+            margin_type: string;
+            /** Margin Value */
+            margin_value: string;
+            /** Price */
+            price: string;
+        };
+        /** MvnoCardLineIn */
+        MvnoCardLineIn: {
+            /** Package Id */
+            package_id: string;
+            /**
+             * Term
+             * @enum {integer}
+             */
+            term: 1 | 3 | 6 | 12;
+            /**
+             * Margin Type
+             * @enum {string}
+             */
+            margin_type: "percent" | "amount" | "price";
+            /** Margin Value */
+            margin_value: string | number;
+        };
+        /** MvnoCardOut */
+        MvnoCardOut: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Parent Name */
+            parent_name: string;
+            /** Status */
+            status: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Default Currency */
+            default_currency: string | null;
+            /** Roaming Margin */
+            roaming_margin: number;
+            /** Lines */
+            lines: components["schemas"]["MvnoCardLine"][];
+            /** Drift */
+            drift: components["schemas"]["MvnoDrift"][];
+            /** Packages */
+            packages: components["schemas"]["MvnoOfferPackage"][];
+            /** Suppliers Assigned */
+            suppliers_assigned: number;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** MvnoCardRow */
+        MvnoCardRow: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Packages */
+            packages: number;
+            /** Margin */
+            margin: number | null;
+            /** Drift */
+            drift: number;
+            /** Module On */
+            module_on: boolean;
+            /** Subscribers */
+            subscribers: number;
+        };
+        /** MvnoConfirmIn */
+        MvnoConfirmIn: {
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
+        };
+        /** MvnoCustomerSubscriptions */
+        MvnoCustomerSubscriptions: {
+            /** Mvno */
+            mvno: boolean;
+            /** Items */
+            items: components["schemas"]["MvnoSubscriptionOut"][];
+            /** Can Port */
+            can_port: boolean;
+        };
+        /** MvnoDrift */
+        MvnoDrift: {
+            /** Package Id */
+            package_id: string;
+            /** Name */
+            name: string;
+            /** Term */
+            term: number;
+            /** Was */
+            was: string;
+            /** Now */
+            now: string | null;
+            /** Price */
+            price: string;
+        };
+        /** MvnoEventOut */
+        MvnoEventOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** Actor */
+            actor: string;
+        };
+        /** MvnoImportOut */
+        MvnoImportOut: {
+            /** Total */
+            total: number;
+            /** Good */
+            good: number;
+            /** Wrong */
+            wrong: number;
+            /** Loaded */
+            loaded: number;
+            /** Rows */
+            rows: components["schemas"]["MvnoImportRow"][];
+        };
+        /** MvnoImportRow */
+        MvnoImportRow: {
+            /** Line */
+            line: number;
+            /** Iccid */
+            iccid: string | null;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Form */
+            form: string;
+            /** Codes */
+            codes: string[];
+            /** Errors */
+            errors: string[];
+        };
+        /** MvnoManualPaymentIn */
+        MvnoManualPaymentIn: {
+            /** Note */
+            note: string;
+        };
+        /** MvnoMoneyLine */
+        MvnoMoneyLine: {
+            /** Currency */
+            currency: string;
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Profit */
+            profit: number;
+            /** Bills */
+            bills: number;
+        };
+        /** MvnoOfferPackage */
+        MvnoOfferPackage: {
+            /** Data Mb */
+            data_mb?: number | null;
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
+            /** Voice Minutes */
+            voice_minutes?: number | null;
+            /**
+             * Voice Unlimited
+             * @default false
+             */
+            voice_unlimited: boolean;
+            /** Sms Count */
+            sms_count?: number | null;
+            /**
+             * Sms Unlimited
+             * @default false
+             */
+            sms_unlimited: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Countries */
+            countries: string[];
+            /** Region Name */
+            region_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Allowance */
+            allowance: string;
+            /** Terms */
+            terms: components["schemas"]["MvnoOfferTerm"][];
+        };
+        /** MvnoOfferTerm */
+        MvnoOfferTerm: {
+            /** Term */
+            term: number;
+            /** Cost */
+            cost: string;
+        };
+        /** MvnoOverview */
+        MvnoOverview: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Platform */
+            platform: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Active */
+            active: number;
+            /** Recurring */
+            recurring: components["schemas"]["MvnoMoneyLine"][];
+            /** Month */
+            month: components["schemas"]["MvnoMoneyLine"][];
+            /** Test Bills */
+            test_bills: number;
+            /** Attention */
+            attention: components["schemas"]["MvnoAttention"][];
+            /** Renewals 7D */
+            renewals_7d: number;
+            /** Free Sims */
+            free_sims: {
+                [key: string]: number;
+            };
+            /** Packages */
+            packages: number;
+            /** Suppliers */
+            suppliers: number;
+            /** Rate Card */
+            rate_card: string | null;
+            /** Plans */
+            plans: string | null;
+            /** Plans On Sale */
+            plans_on_sale: number;
+            /** Accounts */
+            accounts: components["schemas"]["MvnoAccount"][];
+        };
+        /** MvnoPackageIn */
+        MvnoPackageIn: {
+            /** Data Mb */
+            data_mb?: number | null;
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
+            /** Voice Minutes */
+            voice_minutes?: number | null;
+            /**
+             * Voice Unlimited
+             * @default false
+             */
+            voice_unlimited: boolean;
+            /** Sms Count */
+            sms_count?: number | null;
+            /**
+             * Sms Unlimited
+             * @default false
+             */
+            sms_unlimited: boolean;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Countries */
+            countries: string[];
+            /** Region Name */
+            region_name?: string | null;
+            /** Currency */
+            currency: string;
+            /** Costs */
+            costs: {
+                [key: string]: string | number | null;
+            };
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
+        };
+        /** MvnoPackageOut */
+        MvnoPackageOut: {
+            /** Data Mb */
+            data_mb?: number | null;
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
+            /** Voice Minutes */
+            voice_minutes?: number | null;
+            /**
+             * Voice Unlimited
+             * @default false
+             */
+            voice_unlimited: boolean;
+            /** Sms Count */
+            sms_count?: number | null;
+            /**
+             * Sms Unlimited
+             * @default false
+             */
+            sms_unlimited: boolean;
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Countries */
+            countries: string[];
+            /** Region Name */
+            region_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Costs */
+            costs: {
+                [key: string]: string;
+            };
+            /** Active */
+            active: boolean;
+            /** Allowance */
+            allowance: string;
+            /** On Cards */
+            on_cards: number;
+            /** Subscribers */
+            subscribers: number;
+        };
+        /** MvnoPackagesOut */
+        MvnoPackagesOut: {
+            /** Suppliers */
+            suppliers: components["schemas"]["MvnoSupplier"][];
+            /** Packages */
+            packages: components["schemas"]["MvnoPackageOut"][];
+        };
+        /** MvnoPlanIn */
+        MvnoPlanIn: {
+            /** Id */
+            id?: string | null;
+            /** Package Id */
+            package_id: string;
+            /** Name */
+            name: string;
+            /** Tagline */
+            tagline?: string | null;
+            /**
+             * Popular
+             * @default false
+             */
+            popular: boolean;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Prices */
+            prices: {
+                [key: string]: components["schemas"]["MvnoPriceIn"];
+            };
+        };
+        /** MvnoPlanOut */
+        MvnoPlanOut: {
+            /** Id */
+            id: string;
+            /** Package Id */
+            package_id: string;
+            /** Name */
+            name: string;
+            /** Tagline */
+            tagline: string | null;
+            /** Popular */
+            popular: boolean;
+            /** Active */
+            active: boolean;
+            /** Prices */
+            prices: {
+                [key: string]: components["schemas"]["MvnoPlanPrice"];
+            };
+            /** On Sale */
+            on_sale: boolean;
+            /** Subscribers */
+            subscribers: number;
+        };
+        /** MvnoPlanPrice */
+        MvnoPlanPrice: {
+            /** Cost */
+            cost: string;
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+            /** Price */
+            price: string;
+        };
+        /** MvnoPlansIn */
+        MvnoPlansIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "live" | "off";
+            /** Currency */
+            currency?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Intro */
+            intro?: string | null;
+            /**
+             * Roaming Margin
+             * @default 0
+             */
+            roaming_margin: number;
+            /**
+             * Show Roaming
+             * @default true
+             */
+            show_roaming: boolean;
+            /**
+             * Allow Esim
+             * @default true
+             */
+            allow_esim: boolean;
+            /**
+             * Allow Psim
+             * @default false
+             */
+            allow_psim: boolean;
+            /**
+             * Allow Port In
+             * @default true
+             */
+            allow_port_in: boolean;
+            /** Plans */
+            plans: components["schemas"]["MvnoPlanIn"][];
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
+        };
+        /** MvnoPlansOut */
+        MvnoPlansOut: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Saved */
+            saved: boolean;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string | null;
+            /** Currency Fixed */
+            currency_fixed: boolean;
+            /** Title */
+            title: string | null;
+            /** Intro */
+            intro: string | null;
+            /** Roaming Margin */
+            roaming_margin: number;
+            /** Show Roaming */
+            show_roaming: boolean;
+            /** Allow Esim */
+            allow_esim: boolean;
+            /** Allow Psim */
+            allow_psim: boolean;
+            /** Allow Port In */
+            allow_port_in: boolean;
+            /** Plans */
+            plans: components["schemas"]["MvnoPlanOut"][];
+            /** Drift */
+            drift: components["schemas"]["MvnoDrift"][];
+            /** Packages */
+            packages: components["schemas"]["MvnoOfferPackage"][];
+            /** Roaming */
+            roaming: components["schemas"]["MvnoRoamingPrice"][];
+            /** Free Sims */
+            free_sims: {
+                [key: string]: number;
+            };
+            /** Needs */
+            needs: {
+                [key: string]: boolean;
+            };
+        };
+        /** MvnoPortIn */
+        MvnoPortIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "in" | "out";
+            /** Msisdn */
+            msisdn?: string | null;
+            /** Operator */
+            operator?: string | null;
+            /** Account Number */
+            account_number?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Wanted On */
+            wanted_on?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** MvnoPortMoveIn */
+        MvnoPortMoveIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "submitted" | "scheduled" | "completed" | "rejected" | "cancelled";
+            /** Scheduled On */
+            scheduled_on?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+        };
+        /** MvnoPortOut */
+        MvnoPortOut: {
+            /** Id */
+            id: string;
+            /** Subscription Id */
+            subscription_id: string;
+            /** Subscription Number */
+            subscription_number: string;
+            /** Account Name */
+            account_name: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Msisdn */
+            msisdn: string;
+            /** Operator */
+            operator: string | null;
+            /** Account Number */
+            account_number: string | null;
+            /** Has Code */
+            has_code: boolean;
+            /** Source */
+            source: string;
+            /** Ticket Id */
+            ticket_id: string | null;
+            /** Wanted On */
+            wanted_on: string | null;
+            /** Scheduled On */
+            scheduled_on: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Next */
+            next: string[];
+        };
+        /** MvnoPortsOut */
+        MvnoPortsOut: {
+            /** Items */
+            items: components["schemas"]["MvnoPortOut"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /** MvnoPriceIn */
+        MvnoPriceIn: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "percent" | "amount" | "price";
+            /** Value */
+            value: string | number;
+        };
+        /** MvnoRoamingIn */
+        MvnoRoamingIn: {
+            /** Currency */
+            currency: string;
+            /** Rows */
+            rows: components["schemas"]["MvnoRoamingRow"][];
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
+        };
+        /** MvnoRoamingOut */
+        MvnoRoamingOut: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Currency */
+            currency: string | null;
+            /** Rows */
+            rows: components["schemas"]["MvnoRoamingRow"][];
+        };
+        /** MvnoRoamingPrice */
+        MvnoRoamingPrice: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Data Mb */
+            data_mb: number | null;
+            /** Call Out */
+            call_out: number | null;
+            /** Call In */
+            call_in: number | null;
+            /** Sms */
+            sms: number | null;
+        };
+        /** MvnoRoamingRow */
+        MvnoRoamingRow: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Data Mb */
+            data_mb?: string | number | null;
+            /** Call Out */
+            call_out?: string | number | null;
+            /** Call In */
+            call_in?: string | number | null;
+            /** Sms */
+            sms?: string | number | null;
+        };
+        /** MvnoRulesIn */
+        MvnoRulesIn: {
+            /** Remind Days */
+            remind_days: number[];
+            /** Alert Days */
+            alert_days: number;
+            /** Retry Days */
+            retry_days: number[];
+            /** Grace Days */
+            grace_days: number;
+        };
+        /** MvnoRulesOut */
+        MvnoRulesOut: {
+            /** Remind Days */
+            remind_days: number[];
+            /** Alert Days */
+            alert_days: number;
+            /** Retry Days */
+            retry_days: number[];
+            /** Grace Days */
+            grace_days: number;
+            /** Own */
+            own: boolean;
+            /** From Account */
+            from_account: string | null;
+        };
+        /** MvnoShopAddress */
+        MvnoShopAddress: {
+            /** Name */
+            name: string;
+            /** Line1 */
+            line1: string;
+            /** Line2 */
+            line2?: string | null;
+            /** City */
+            city: string;
+            /** State */
+            state?: string | null;
+            /** Postcode */
+            postcode: string;
+            /** Country */
+            country: string;
+        };
+        /** MvnoShopCardIn */
+        MvnoShopCardIn: {
+            /** Return Url */
+            return_url?: string | null;
+        };
+        /** MvnoShopChangeIn */
+        MvnoShopChangeIn: {
+            /** Auto Debit */
+            auto_debit?: boolean | null;
+            /** Cancel */
+            cancel?: boolean | null;
+        };
+        /** MvnoShopPayIn */
+        MvnoShopPayIn: {
+            /** Auto Debit */
+            auto_debit?: boolean | null;
+            /** Return Url */
+            return_url?: string | null;
+        };
+        /** MvnoShopPortBody */
+        MvnoShopPortBody: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "in" | "out";
+            /** Msisdn */
+            msisdn?: string | null;
+            /** Operator */
+            operator?: string | null;
+            /** Account Number */
+            account_number?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Wanted On */
+            wanted_on?: string | null;
+        };
+        /** MvnoShopPortInFields */
+        MvnoShopPortInFields: {
+            /** Msisdn */
+            msisdn: string;
+            /** Operator */
+            operator: string;
+            /** Account Number */
+            account_number?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Wanted On */
+            wanted_on?: string | null;
+        };
+        /** MvnoShopSubscribeIn */
+        MvnoShopSubscribeIn: {
+            /** Plan Id */
+            plan_id: string;
+            /**
+             * Term
+             * @enum {integer}
+             */
+            term: 1 | 3 | 6 | 12;
+            /**
+             * Form
+             * @default esim
+             * @enum {string}
+             */
+            form: "esim" | "psim";
+            /**
+             * Auto Debit
+             * @default false
+             */
+            auto_debit: boolean;
+            port_in?: components["schemas"]["MvnoShopPortInFields"] | null;
+            delivery?: components["schemas"]["MvnoShopAddress"] | null;
+            /** Customer */
+            customer?: {
+                [key: string]: unknown;
+            } | null;
+            /** Kyc */
+            kyc?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Marketing
+             * @default false
+             */
+            marketing: boolean;
+            /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms: boolean;
+            /** Return Url */
+            return_url?: string | null;
+        };
+        /** MvnoSimHolder */
+        MvnoSimHolder: {
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string | null;
+            /** Esim */
+            esim: number;
+            /** Psim */
+            psim: number;
+            /** In Use */
+            in_use: number;
+        };
+        /** MvnoSimOut */
+        MvnoSimOut: {
+            /** Id */
+            id: string;
+            /** Iccid */
+            iccid: string;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Form */
+            form: string;
+            /** Status */
+            status: string;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Owner Name */
+            owner_name: string | null;
+            /** Batch */
+            batch: string | null;
+            /** Secrets */
+            secrets: string[];
+            /** Subscription Id */
+            subscription_id: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MvnoSimsOut */
+        MvnoSimsOut: {
+            /** Items */
+            items: components["schemas"]["MvnoSimOut"][];
+            /** Total */
+            total: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Holders */
+            holders: components["schemas"]["MvnoSimHolder"][];
+            /** Partners */
+            partners: {
+                [key: string]: string;
+            }[];
+            /** Suppliers */
+            suppliers: {
+                [key: string]: string;
+            }[];
+            /** Can Load */
+            can_load: boolean;
+        };
+        /** MvnoSubscribersOut */
+        MvnoSubscribersOut: {
+            /** Items */
+            items: components["schemas"]["MvnoSubscriptionRow"][];
+            /** Total */
+            total: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Accounts */
+            accounts: {
+                [key: string]: string;
+            }[];
+        };
+        /** MvnoSubscriptionOut */
+        MvnoSubscriptionOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Email */
+            customer_email: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Allowance */
+            allowance: string;
+            /** Term */
+            term: number;
+            /** Price */
+            price: number;
+            /** Currency */
+            currency: string;
+            /** Mode */
+            mode: string;
+            /** Status */
+            status: string;
+            /** Form */
+            form: string;
+            /** Iccid */
+            iccid: string | null;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Auto Debit */
+            auto_debit: boolean;
+            /** Card */
+            card: string | null;
+            /** Cancel At End */
+            cancel_at_end: boolean;
+            /** Port */
+            port: string | null;
+            /** Needs */
+            needs: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Countries */
+            countries: string[];
+            /** Region Name */
+            region_name: string | null;
+            /** Started At */
+            started_at: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** End Reason */
+            end_reason: string | null;
+            /** Card Expires */
+            card_expires: string | null;
+            /** Alert Sent */
+            alert_sent: boolean;
+            /** Delivery */
+            delivery: {
+                [key: string]: unknown;
+            } | null;
+            /** Tracking */
+            tracking: string | null;
+            /** Kyc Status */
+            kyc_status: string | null;
+            /** Sim Status */
+            sim_status: string | null;
+            /** Sim Codes */
+            sim_codes: string[];
+            /** Roaming Waiting */
+            roaming_waiting: number;
+            /** Bills */
+            bills: components["schemas"]["MvnoBillOut"][];
+            /** Events */
+            events: components["schemas"]["MvnoEventOut"][];
+            /** Usage */
+            usage: components["schemas"]["MvnoUsageOut"][];
+            /** Ports */
+            ports: components["schemas"]["MvnoPortOut"][];
+            /** Can Work */
+            can_work: boolean;
+            /** Can See Codes */
+            can_see_codes: boolean;
+        };
+        /** MvnoSubscriptionRow */
+        MvnoSubscriptionRow: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Email */
+            customer_email: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Allowance */
+            allowance: string;
+            /** Term */
+            term: number;
+            /** Price */
+            price: number;
+            /** Currency */
+            currency: string;
+            /** Mode */
+            mode: string;
+            /** Status */
+            status: string;
+            /** Form */
+            form: string;
+            /** Iccid */
+            iccid: string | null;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Auto Debit */
+            auto_debit: boolean;
+            /** Card */
+            card: string | null;
+            /** Cancel At End */
+            cancel_at_end: boolean;
+            /** Port */
+            port: string | null;
+            /** Needs */
+            needs: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MvnoSupplier */
+        MvnoSupplier: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string | null;
+            /** Packages */
+            packages: number;
+            /** Roaming */
+            roaming: number;
+            /** Roaming Currency */
+            roaming_currency: string | null;
+        };
+        /** MvnoUsageIn */
+        MvnoUsageIn: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "data_mb" | "call_out" | "call_in" | "sms";
+            /** Quantity */
+            quantity: string | number;
+            /**
+             * Used On
+             * Format: date
+             */
+            used_on: string;
+        };
+        /** MvnoUsageOut */
+        MvnoUsageOut: {
+            /** Id */
+            id: string;
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Kind */
+            kind: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: number;
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Used On
+             * Format: date
+             */
+            used_on: string;
+            /** Billed */
+            billed: boolean;
         };
         /** MyAccount */
         MyAccount: {
@@ -50393,6 +52391,1099 @@ export interface operations {
             };
         };
     };
+    overview_api_v1_mvno_overview_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    packages_api_v1_mvno_packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPackagesOut"];
+                };
+            };
+        };
+    };
+    add_package_api_v1_mvno_packages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoPackageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPackageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_package_api_v1_mvno_packages__package_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoPackageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPackageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_package_api_v1_mvno_packages__package_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    roaming_api_v1_mvno_suppliers__supplier_id__roaming_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoRoamingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_roaming_api_v1_mvno_suppliers__supplier_id__roaming_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoRoamingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoRoamingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_cards_api_v1_mvno_rate_cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoCardRow"][];
+                };
+            };
+        };
+    };
+    rate_card_api_v1_mvno_rate_cards__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_rate_card_api_v1_mvno_rate_cards__tenant_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoCardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_rate_card_api_v1_mvno_rate_cards__tenant_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_api_v1_mvno_plans_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_plans_api_v1_mvno_plans_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoPlansIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_plans_api_v1_mvno_plans_refresh_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rules_api_v1_mvno_rules_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_rules_api_v1_mvno_rules_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoRulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sims_api_v1_mvno_sims_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                state?: string | null;
+                form?: ("esim" | "psim") | null;
+                owner?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoSimsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_sims_api_v1_mvno_sims_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_sims_api_v1_mvno_sims_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sims_template_api_v1_mvno_sims_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    allocate_api_v1_mvno_sims_allocate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoAllocateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_secrets_api_v1_mvno_sims__sim_id__secrets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sim_api_v1_mvno_sims__sim_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    subscribers_api_v1_mvno_subscribers_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                q?: string | null;
+                state?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoSubscribersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    subscriber_api_v1_mvno_subscribers__sub_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoSubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    action_api_v1_mvno_subscribers__sub_id__action_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoSubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_payment_api_v1_mvno_subscribers__sub_id__payment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoManualPaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoSubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_usage_api_v1_mvno_subscribers__sub_id__usage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoUsageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoSubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_usage_api_v1_mvno_subscribers__sub_id__usage__usage_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: string;
+                usage_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoSubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    codes_api_v1_mvno_subscribers__sub_id__codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ports_api_v1_mvno_ports_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                kind?: ("in" | "out") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPortsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_port_api_v1_mvno_ports__port_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                port_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoPortMoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPortOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    port_code_api_v1_mvno_ports__port_id__code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                port_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string | null;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    customer_subscriptions_api_v1_mvno_customers__customer_id__get: {
+        parameters: {
+            query?: {
+                ticket_id?: string | null;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoCustomerSubscriptions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_port_api_v1_mvno_customers__customer_id__subscriptions__sub_id__ports_post: {
+        parameters: {
+            query?: {
+                ticket_id?: string | null;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoPortIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPortOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ping_partner_api_v1_ping_get: {
         parameters: {
             query?: never;
@@ -51300,6 +54391,386 @@ export interface operations {
             path: {
                 slug: string;
                 top_up_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shelf_store_api_v1_stores__slug__mvno_get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    subscribe_store_api_v1_stores__slug__mvno_subscribe_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoShopSubscribeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mine_store_api_v1_stores__slug__account_subscriptions_get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arrived_store_api_v1_stores__slug__mvno_return__sub_id__get: {
+        parameters: {
+            query: {
+                key: string;
+                charge?: string | null;
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_store_api_v1_stores__slug__account_subscriptions__sub_id__pay_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoShopPayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    card_store_api_v1_stores__slug__account_subscriptions__sub_id__card_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoShopCardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_store_api_v1_stores__slug__account_subscriptions__sub_id__post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoShopChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    codes_store_api_v1_stores__slug__account_subscriptions__sub_id__codes_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    port_store_api_v1_stores__slug__account_subscriptions__sub_id__ports_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoShopPortBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_port_store_api_v1_stores__slug__account_subscriptions__sub_id__ports__port_id__cancel_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                sub_id: string;
+                port_id: string;
             };
             cookie?: never;
         };

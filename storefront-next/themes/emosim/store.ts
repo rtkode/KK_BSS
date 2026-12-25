@@ -11,6 +11,7 @@
  */
 
 import type { CustomerForm } from "@kit/customer";
+import type { MvnoInfo } from "@kit/mvno";
 import type { TokenInfo } from "@kit/tokens";
 
 export type StoreSettings = Record<string, unknown>;
@@ -32,6 +33,7 @@ export type StoreInfo = {
   customer_form?: CustomerForm;
   accounts?: boolean;
   tokens?: TokenInfo | null;
+  mvno?: MvnoInfo | null;
 };
 
 export type Shop = { api: string; base: string; preview: string; store: StoreInfo };

@@ -7,6 +7,9 @@ Plain HTTPS with form-encoded bodies, as Stripe's API takes them, so no SDK is n
 - `delete_webhook`
 - `create_checkout`  a Checkout Session: Stripe's hosted payment page for one order
 - `get_checkout`     a session's state, to confirm a payment without waiting for the webhook
+- `expire_checkout`  close a payment page nobody finished
+- `create_payment`, `confirm_payment`, `get_payment`  a charge on a customer's saved card
+- `get_setup`, `get_method`  the card a customer saved
 - `verify_event`     a webhook's Stripe-Signature header, then the event
 """
 
@@ -147,6 +150,35 @@ def create_checkout(base: str, secret: str, params: dict[str, Any],
 
 def get_checkout(base: str, secret: str, session_id: str) -> dict[str, Any]:
     return _call(base, secret, "GET", f"/v1/checkout/sessions/{urllib.parse.quote(session_id)}")
+
+
+def expire_checkout(base: str, secret: str, session_id: str) -> dict[str, Any]:
+    path = f"/v1/checkout/sessions/{urllib.parse.quote(session_id)}/expire"
+    return _call(base, secret, "POST", path)
+
+
+def create_payment(base: str, secret: str, params: dict[str, Any],
+                   idempotency_key: str) -> dict[str, Any]:  # fmt: skip
+    """A PaymentIntent. Nothing is charged until it is confirmed."""
+    return _call(base, secret, "POST", "/v1/payment_intents", params, idempotency_key)
+
+
+def confirm_payment(base: str, secret: str, payment_id: str,
+                    params: dict[str, Any]) -> dict[str, Any]:  # fmt: skip
+    path = f"/v1/payment_intents/{urllib.parse.quote(payment_id)}/confirm"
+    return _call(base, secret, "POST", path, params)
+
+
+def get_payment(base: str, secret: str, payment_id: str) -> dict[str, Any]:
+    return _call(base, secret, "GET", f"/v1/payment_intents/{urllib.parse.quote(payment_id)}")
+
+
+def get_setup(base: str, secret: str, setup_id: str) -> dict[str, Any]:
+    return _call(base, secret, "GET", f"/v1/setup_intents/{urllib.parse.quote(setup_id)}")
+
+
+def get_method(base: str, secret: str, method_id: str) -> dict[str, Any]:
+    return _call(base, secret, "GET", f"/v1/payment_methods/{urllib.parse.quote(method_id)}")
 
 
 def sign(payload: bytes, secret: str, timestamp: int | None = None) -> str:

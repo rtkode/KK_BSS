@@ -7,6 +7,7 @@
  * `?store=<shop>` in dev loads a real shop through the Vite proxy.
  */
 import type { CustomerForm } from "./customer";
+import type { MvnoInfo } from "./mvno";
 import { offerLook } from "./offers";
 import type { TokenInfo } from "./tokens";
 
@@ -31,6 +32,8 @@ export type StoreInfo = {
   accounts?: boolean;
   /** The shop's subscriber tokens, when they are on (see _kit/tokens.tsx). */
   tokens?: TokenInfo | null;
+  /** Mobile plans with a permanent number, when the shop sells them (see _kit/mvno.tsx). */
+  mvno?: MvnoInfo | null;
   /** The builder's pages and blocks, for templates with a builder (see studio/). */
   layout?: unknown;
 };

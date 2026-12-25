@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { accountClient, logoUrl, store } from "@kit/store";
 import { WalletChip, useSignedIn } from "@kit/account";
+import { sellsTravel } from "@kit/mvno";
 import { inBuilder } from "../builder";
 import { Icon } from "../icons";
 import { tr } from "../i18n";
@@ -55,8 +56,11 @@ export function Header({ b }: { b: Block }) {
     window.addEventListener("hashchange", close);
     return () => window.removeEventListener("hashchange", close);
   }, []);
+  const travel = inBuilder || sellsTravel(store.mvno);
+  const own = (prop<{ label?: string; url?: string }[]>(b, "links") ?? []).filter((l) => l.label && (travel || !/^#(\/(destinations|d\/)|[^/])/.test(l.url ?? "")));
   const links = [
-    ...(prop<{ label?: string; url?: string }[]>(b, "links") ?? []).filter((l) => l.label),
+    ...own,
+    ...(!inBuilder && store.mvno && !own.some((l) => l.url === "#/mobile") ? [{ label: store.mvno.title || tr("Mobile plans"), url: "#/mobile" }] : []),
     ...(prop<boolean>(b, "show_pages") ? env.layout.pages.filter((p) => p.key === "custom" && p.nav).map((p) => ({ label: p.title, url: `#/p/${p.slug}` })) : []),
   ];
   const layout = str(b, "layout");
@@ -71,7 +75,7 @@ export function Header({ b }: { b: Block }) {
         {store.accounts && prop<boolean>(b, "show_account") && <AccountLink />}
       </nav>
       <div className="header-end">
-        <Btn label={str(b, "button_label")} url={str(b, "button_url")} k="button_label" className="small" />
+        <Btn label={str(b, "button_label")} url={!travel && /^#\/(destinations|d\/)/.test(str(b, "button_url")) ? "#/mobile" : str(b, "button_url")} k="button_label" className="small" />
         <button type="button" className="burger" aria-label={tr("Menu")} aria-expanded={open} onClick={() => setOpen(!open)}><i /><i /><i /></button>
       </div>
     </div>

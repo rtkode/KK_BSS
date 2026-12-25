@@ -55,6 +55,7 @@ from app.services import (
     audit,
     branding_images,
     iam,
+    mvno,
     partner_access,
     partner_rates,
     partners,
@@ -1099,6 +1100,7 @@ def start_partner(form: BasicsIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> P
         )
     )
     db.flush()
+    mvno.sync_module(db, child, [], types)
     _record(
         db,
         meta,
@@ -1139,6 +1141,11 @@ def save_basics(
     if closing and not form.confirm_storefront_off:
         raise HTTPException(status.HTTP_409_CONFLICT, ["confirm_storefront_off"])
     t.name, p.code = form.name.strip(), form.code
+    try:
+        mvno.sync_module(db, t, was, types)
+    except mvno.MvnoError as exc:
+        db.rollback()
+        raise _bad(str(exc)) from None
     p.business_types, p.segment = types, btypes.segment_of(types)
     if form.legal_name is not None:
         p.legal_name = form.legal_name

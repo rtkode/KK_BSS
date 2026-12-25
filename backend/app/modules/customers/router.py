@@ -43,7 +43,7 @@ from app.models import Customer, CustomerService, MailLog, StoreOrder, Tenant
 from app.models.base import utcnow
 from app.models.customer import CUSTOMER_FIELDS, KYC_DOCUMENTS, SERVICE_STATUSES
 from app.models.platform import TenantType
-from app.services import audit, customer_auth, geoip, partners, rating
+from app.services import audit, customer_auth, geoip, mvno_billing, partners, rating
 from app.services import customers as svc
 from app.services import fulfilment as ful
 
@@ -733,6 +733,8 @@ def review_kyc(customer_id: str, body: KycReview, db: DbDep, meta: MetaDep,
     try:
         ful.review_kyc(db, settings, mailer.send, c, approve=body.decision == "approve",
                        note=body.note, actor=ctx.user.email)  # fmt: skip
+        mvno_billing.kyc_reviewed(db, settings, mailer.send, c, actor=ctx.user.email,
+                                  approve=body.decision == "approve")  # fmt: skip
     except ful.FulfilmentError as e:
         raise _bad(str(e)) from None
     _record(db, meta, ctx, f"customers.kyc_{body.decision}d", "customer", c.id, before,

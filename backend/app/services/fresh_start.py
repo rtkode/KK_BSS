@@ -58,6 +58,20 @@ GROUPS: tuple[Group, ...] = (
             " last_refusal_reason = NULL, last_top_up_at = NULL",
         ),
     ),
+    # Subscriptions with their bills and number transfers, and the MVNO SIM stock.
+    Group(
+        "mvno",
+        "activity",
+        (
+            "mvno_events",
+            "mvno_port_requests",
+            "mvno_usage_charges",
+            "mvno_charges",
+            "mvno_subscriptions",
+            "mvno_sims",
+        ),
+        requires=("customers", "suppliers"),
+    ),
     Group(
         "customers",
         "activity",
@@ -140,6 +154,21 @@ GROUPS: tuple[Group, ...] = (
         "rate_cards",
         "master",
         ("partner_rates", "partner_rate_cards", "partner_catalogue_bundles", "partner_catalogues"),
+    ),
+    # MVNO packages, roaming costs, partners' MVNO rate cards and plans.
+    Group(
+        "mvno_setup",
+        "master",
+        (
+            "mvno_plans",
+            "mvno_catalogues",
+            "mvno_rate_lines",
+            "mvno_rate_cards",
+            "mvno_roaming_rates",
+            "mvno_packages",
+            "mvno_settings",
+        ),
+        requires=("suppliers", "partners"),
     ),
     Group("promotions", "master", ("promo_codes", "promotions")),
     Group("storefronts", "master", ("storefronts",), requires=("shop_templates",)),

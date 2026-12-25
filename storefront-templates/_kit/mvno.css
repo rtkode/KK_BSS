@@ -1,0 +1,136 @@
+/* Mobile plans with a permanent number (_kit/mvno.tsx). Colours come from the same variables as
+   the customer area (_kit/account.css), which this needs too. */
+.kk-mob, .kk-mob-tease-wrap, .kk-mob-mine {
+  --mob-accent: var(--kk-acc-accent, #0a66ff); --mob-ink: var(--kk-acc-ink, #1d1d1f); --mob-muted: var(--kk-acc-muted, #6e6e73);
+  --mob-line: var(--kk-acc-line, #e5e5ea); --mob-card: var(--kk-acc-card, #fff); --mob-soft: color-mix(in srgb, var(--mob-ink) 5%, var(--mob-card));
+  color: var(--mob-ink); box-sizing: border-box;
+}
+.kk-mob *, .kk-mob-tease-wrap *, .kk-mob-mine * { box-sizing: border-box; }
+.kk-mob { max-width: 1120px; margin: 0 auto; padding: 56px 20px 88px; text-align: left; }
+.kk-mob h1, .kk-mob h2, .kk-mob p { margin: 0; }
+.kk-mob-head { text-align: center; max-width: 640px; margin: 0 auto 32px; }
+.kk-mob-head h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; color: inherit; }
+.kk-mob-head p { margin-top: 14px; font-size: 18px; line-height: 1.5; color: var(--mob-muted); }
+.kk-mob-muted { color: var(--mob-muted); }
+.kk-mob-small { font-size: 13px; line-height: 1.5; }
+.kk-mob-bar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 34px; }
+.kk-mob select, .kk-mob-roam input[type="search"] { height: 44px; border: 1px solid var(--mob-line); border-radius: 12px; background: var(--mob-card); color: inherit; font: inherit; font-size: 15px; padding: 0 14px; max-width: 100%; }
+.kk-mob-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.kk-mob-seg button { border: 0; border-radius: 10px; background: none; padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--mob-muted); cursor: pointer; }
+.kk-mob-seg button[aria-pressed="true"] { background: var(--mob-card); color: var(--mob-ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.kk-mob-seg button:disabled { opacity: .45; cursor: default; }
+
+.kk-mob-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 20px; align-items: stretch; }
+.kk-mob-card { position: relative; display: flex; flex-direction: column; background: var(--mob-card); border: 1px solid var(--mob-line); border-radius: 24px; padding: 28px 26px 24px; max-width: 420px; width: 100%; justify-self: center; transition: box-shadow .25s, transform .25s; }
+.kk-mob-card:hover { box-shadow: 0 18px 44px -18px rgba(0, 0, 0, .22); transform: translateY(-2px); }
+.kk-mob-card.is-top { border: 2px solid var(--mob-accent); padding: 27px 25px 23px; }
+.kk-mob-skel { height: 380px; animation: kk-mob-pulse 1.4s ease-in-out infinite; }
+@keyframes kk-mob-pulse { 50% { opacity: .5; } }
+.kk-mob-flag { position: absolute; top: -13px; left: 26px; background: var(--mob-accent); color: #fff; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 5px 12px; }
+.kk-mob-card h2 { font-size: 19px; line-height: 1.3; font-weight: 700; color: inherit; }
+.kk-mob-data { margin: 22px 0 14px !important; font-size: 46px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.kk-mob-data small { display: block; margin-top: 8px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--mob-muted); }
+.kk-mob-inc { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; font-size: 15px; }
+.kk-mob-inc li { display: flex; align-items: center; gap: 9px; margin: 0; }
+.kk-mob-tick { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--mob-accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.kk-mob-foot { margin-top: auto; padding-top: 20px; }
+.kk-mob-foot > button { width: 100%; margin-top: 16px; }
+.kk-mob-price { font-size: 15px; }
+.kk-mob-price strong { font-size: 28px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kk-mob-save { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: #e3f6e8; color: #1b7f3b; font-size: 12px; }
+
+.kk-mob-roam { margin-top: 72px; }
+.kk-mob-roam-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; }
+.kk-mob-roam h2 { font-size: 30px; letter-spacing: -.02em; line-height: 1.15; font-weight: 700; color: inherit; margin-bottom: 6px; }
+.kk-mob-roam input[type="search"] { width: 260px; }
+.kk-mob-roam-pick { margin-bottom: 14px; }
+.kk-mob-table { background: var(--mob-card); border: 1px solid var(--mob-line); border-radius: 20px; padding: 6px 22px; margin-bottom: 14px; overflow-x: auto; }
+.kk-mob-table > p { padding: 16px 0; }
+.kk-mob-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.kk-mob-table th, .kk-mob-table td { padding: 14px 8px; text-align: right; font-variant-numeric: tabular-nums; border-top: 1px solid var(--mob-line); }
+.kk-mob-table th:first-child { text-align: left; font-weight: 600; }
+.kk-mob-table th small { display: block; font-size: 12.5px; font-weight: 400; color: var(--mob-muted); }
+.kk-mob-table thead th { border-top: 0; font-size: 12.5px; font-weight: 500; color: var(--mob-muted); }
+
+.kk-mob-back { border: 0; background: none; padding: 0; margin-bottom: 14px; font: inherit; font-size: 15px; color: var(--mob-accent); cursor: pointer; }
+.kk-mob-title { font-size: clamp(30px, 4.4vw, 44px); letter-spacing: -.03em; line-height: 1.1; font-weight: 700; color: inherit; margin-bottom: 22px !important; }
+.kk-mob-buy { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+.kk-mob-step { background: var(--mob-card); border: 1px solid var(--mob-line); border-radius: 20px; padding: 24px; margin-bottom: 16px; }
+.kk-mob-step > h2 { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; margin-bottom: 16px; color: inherit; }
+.kk-mob-step > h2 span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mob-soft); font-size: 14px; }
+.kk-mob-signin .kk-acc { padding: 0; max-width: 460px; margin: 0; width: 100%; }
+.kk-mob-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.kk-mob-opts button { text-align: left; border: 1.5px solid var(--mob-line); border-radius: 16px; background: var(--mob-card); color: inherit; padding: 16px; font: inherit; cursor: pointer; }
+.kk-mob-opts button.on { border-color: var(--mob-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mob-accent) 16%, transparent); }
+.kk-mob-opts strong { display: block; font-size: 15px; }
+.kk-mob-opts small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--mob-muted); }
+.kk-mob-port { margin-top: 18px; }
+.kk-mob-sum { position: sticky; top: 90px; background: var(--mob-card); border: 1px solid var(--mob-line); border-radius: 24px; padding: 26px; }
+.kk-mob-sum > * + * { margin-top: 12px; }
+.kk-mob-sum select { width: 100%; }
+.kk-mob-sum > button:not(.kk-acc-link) { width: 100%; margin-top: 18px; }
+.kk-mob-total { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 20px !important; }
+
+.kk-mob-switch { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: var(--mob-soft); cursor: pointer; }
+.kk-mob-mine > .kk-mob-switch { margin-top: 18px; }
+.kk-mob-switch > input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 44px; height: 26px; min-height: 0; margin: 1px 0 0; padding: 0; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--mob-ink) 25%, var(--mob-card)); cursor: pointer; transition: background .2s; }
+.kk-mob-switch > input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s; }
+.kk-mob-switch > input:checked { background: #1fa25a; }
+.kk-mob-switch > input:checked::after { transform: translateX(18px); }
+.kk-mob-switch > input:focus-visible { outline: 3px solid color-mix(in srgb, var(--mob-accent) 45%, transparent); outline-offset: 2px; }
+.kk-mob-switch > span { flex: 1; min-width: 0; }
+.kk-mob-switch strong { display: block; font-size: 15px; }
+.kk-mob-switch small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--mob-muted); }
+
+.kk-mob-bignum { margin: 0; font-size: clamp(24px, 4vw, 32px); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kk-mob-note { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin: 16px 0; padding: 14px 16px; border-radius: 14px; background: #fff4d6; color: #5c3d00; font-size: 14px; line-height: 1.5; }
+.kk-mob-mine > .kk-mob-note:first-child { margin-top: 0; }
+.kk-mob-note > div { flex: 1; min-width: 200px; }
+.kk-mob-note p { margin: 2px 0 0; }
+.kk-mob-note strong { font-size: 15px; }
+.kk-mob-note.is-late { background: #fde7e7; color: #7f1d1d; }
+.kk-mob-note.is-info { background: var(--mob-soft); color: inherit; }
+.kk-mob-code { font-size: 17px; }
+.kk-mob-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 16px 0 0; }
+.kk-mob-codes div { background: var(--mob-soft); border-radius: 12px; padding: 12px 14px; }
+.kk-mob-codes div:has(dd:empty) { display: none; }
+.kk-mob-codes dt { font-size: 12px; color: var(--mob-muted); }
+.kk-mob-codes dd { margin: 2px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.kk-mob-panel { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--mob-line); font-size: 14px; line-height: 1.55; }
+.kk-mob-panel > p { margin: 14px 0; }
+.kk-mob-panel > .kk-mob-seg { margin-bottom: 16px; }
+
+.kk-mob-tease-wrap { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
+.kk-mob-tease { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px; border-radius: 22px; background: var(--mob-card); border: 1px solid var(--mob-line); color: var(--mob-ink); text-decoration: none; text-align: left; transition: box-shadow .25s; }
+.kk-mob-tease:hover { box-shadow: 0 16px 40px -18px rgba(0, 0, 0, .25); }
+.kk-mob-tease strong { display: block; font-size: 20px; letter-spacing: -.01em; }
+.kk-mob-tease small { display: block; margin-top: 4px; font-size: 15px; color: var(--mob-muted); }
+.kk-mob-tease-go { font-weight: 600; color: var(--mob-accent); }
+
+@media (max-width: 860px) {
+  .kk-mob-buy { grid-template-columns: minmax(0, 1fr); }
+  .kk-mob-sum { position: static; }
+}
+@media (max-width: 640px) {
+  .kk-mob { padding: 36px 16px 64px; }
+  .kk-mob-roam input[type="search"] { width: 100%; }
+  .kk-mob-table { padding: 4px 16px; }
+  .kk-mob-table thead { display: none; }
+  .kk-mob-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--mob-line); }
+  .kk-mob-table tbody tr:first-child { border-top: 0; }
+  .kk-mob-table th, .kk-mob-table td { border: 0; padding: 0; text-align: left; }
+  .kk-mob-table th { grid-column: 1 / -1; }
+  .kk-mob-table td::before { content: attr(data-k); display: block; font-size: 12px; color: var(--mob-muted); }
+}
+@media (prefers-reduced-motion: reduce) { .kk-mob-card, .kk-mob-skel, .kk-mob-tease { transition: none; animation: none; } }
+
+/* Form fields look the same here in every template, whatever its own checkout does. */
+.kk-mob .field, .kk-mob-panel .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; min-width: 0; font-size: 14px; }
+.kk-mob .field > span, .kk-mob-panel .field > span { font-size: 13.5px; font-weight: 500; color: var(--mob-muted); }
+.kk-mob .field input:not([type="checkbox"], [type="file"]), .kk-mob .field select, .kk-mob-panel .field input {
+  width: 100%; height: 46px; border: 1px solid var(--mob-line); border-radius: 12px; background: var(--mob-card); color: var(--mob-ink); font: inherit; font-size: 16px; padding: 0 14px; outline: none;
+}
+.kk-mob .field input:focus, .kk-mob .field select:focus, .kk-mob-panel .field input:focus { border-color: var(--mob-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mob-accent) 18%, transparent); }
+.kk-mob .kk-row, .kk-mob-panel .kk-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 0 14px; }
+.kk-mob .kk-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; }
+.kk-mob .kk-check input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--mob-accent); }

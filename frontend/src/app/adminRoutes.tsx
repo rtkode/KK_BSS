@@ -40,6 +40,14 @@ import { CurrentRevenuePage } from "@/modules/accounts/CurrentRevenuePage";
 import { InvoicesPage } from "@/modules/accounts/InvoicesPage";
 import { TransactionsPage } from "@/modules/accounts/TransactionsPage";
 import { WalletPage, WalletsPage } from "@/modules/wallets/WalletsPage";
+import { MvnoOverviewPage } from "@/modules/mvno/OverviewPage";
+import { MvnoPackagesPage } from "@/modules/mvno/PackagesPage";
+import { MvnoPlansPage } from "@/modules/mvno/PlansPage";
+import { MvnoPortsPage } from "@/modules/mvno/PortsPage";
+import { MvnoRateCardPage, MvnoRateCardsPage } from "@/modules/mvno/RateCardsPage";
+import { MvnoSimsPage } from "@/modules/mvno/SimsPage";
+import { MvnoSubscriberPage } from "@/modules/mvno/SubscriberPage";
+import { MvnoSubscribersPage } from "@/modules/mvno/SubscribersPage";
 import { AccountTokensPage, TokensPage } from "@/modules/tokens/TokensPage";
 import { StorefrontEditor } from "@/modules/storefronts/StorefrontEditor";
 import { StorefrontsPage } from "@/modules/storefronts/StorefrontsPage";
@@ -146,6 +154,15 @@ export const adminRoutes = (
     <Route path="wallets/:tenantId" element={<Need any={["wallet.view"]}><WalletPage /></Need>} />
     <Route path="tokens" element={<Need any={["tokens.view"]}><TokensPage /></Need>} />
     <Route path="tokens/:tenantId" element={<Need any={["tokens.view"]}><AccountTokensPage /></Need>} />
+    <Route path="mvno" element={<Need any={["mvno.view"]}><MvnoOverviewPage /></Need>} />
+    <Route path="mvno/packages" element={<Need any={["mvno.packages"]}><MvnoPackagesPage /></Need>} />
+    <Route path="mvno/rate-cards" element={<Need any={["mvno.rates"]}><MvnoRateCardsPage /></Need>} />
+    <Route path="mvno/rate-cards/:tenantId" element={<Need any={["mvno.view"]}><MvnoRateCardPage /></Need>} />
+    <Route path="mvno/sims" element={<Need any={["mvno.view", "mvno.stock"]}><MvnoSimsPage /></Need>} />
+    <Route path="mvno/plans" element={<Need any={["mvno.view"]}><MvnoPlansPage /></Need>} />
+    <Route path="mvno/subscribers" element={<Need any={["mvno.view"]}><MvnoSubscribersPage /></Need>} />
+    <Route path="mvno/subscribers/:id" element={<Need any={["mvno.view"]}><MvnoSubscriberPage /></Need>} />
+    <Route path="mvno/ports" element={<Need any={["mvno.view"]}><MvnoPortsPage /></Need>} />
     <Route path="reports" element={<Need any={["reports.view"]}><ReportsPage /></Need>} />
     <Route path="accounts/current-revenue" element={<Need any={["accounts.view"]}><CurrentRevenuePage /></Need>} />
     <Route path="accounts/transactions" element={<Need any={["accounts.view"]}><TransactionsPage /></Need>} />

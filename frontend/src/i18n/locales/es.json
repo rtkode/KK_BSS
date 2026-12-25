@@ -656,6 +656,10 @@
       "automation": {
         "name": "Automatización",
         "description": "Agentes de supervisión que vigilan cada área del negocio y avisan de incidencias"
+      },
+      "mvno": {
+        "name": "OMV",
+        "description": "Planes mensuales con número permanente: paquetes, tarifas, stock de SIM y suscriptores"
       }
     },
     "permissions": {
@@ -698,7 +702,14 @@
       "control_reminders": "Programar recordatorios (Centro de control)",
       "automation_view": "Ver los agentes de supervisión, sus boletines y las incidencias que abren",
       "automation_manage": "Activar o desactivar agentes, ajustar sus comprobaciones y límites, ejecutarlos ahora y configurar los avisos por correo",
-      "automation_issues": "Marcar como vistas y resolver las incidencias de los agentes"
+      "automation_issues": "Marcar como vistas y resolver las incidencias de los agentes",
+      "mvno_view": "Ver el mercado OMV: paquetes, tarifas, planes, SIM y suscriptores",
+      "mvno_packages": "Configurar los paquetes OMV y costes de roaming de los proveedores (solo plataforma)",
+      "mvno_rates": "Crear las tarifas OMV a las que compran los socios por debajo de ti",
+      "mvno_stock": "Cargar SIM y números OMV y darlos a los socios",
+      "mvno_plans": "Configurar los planes y precios OMV de la tienda, los recordatorios y las reglas de pago",
+      "mvno_subscribers": "Gestionar suscripciones OMV: activar SIM, registrar pagos, portar números y terminarlas",
+      "mvno_secrets": "Ver el PIN, PUK y códigos de activación de las SIM OMV"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
@@ -827,6 +838,10 @@
       "automation_alerts": {
         "name": "Avisos por correo",
         "description": "Los agentes envían por correo las incidencias nuevas a la gente de la cuenta (desactivado: solo en la app)"
+      },
+      "mvno_network": {
+        "name": "Socios OMV por debajo",
+        "description": "Crear tarifas OMV y dar SIM a las cuentas por debajo"
       }
     },
     "sections": {
@@ -866,7 +881,9 @@
       "automation_issues": "Incidencias",
       "inventory_suppliers": "Proveedores",
       "inventory_rates": "Tarifas de proveedores",
-      "inventory_sims": "Stock de SIM"
+      "inventory_sims": "Stock de SIM",
+      "mvno_market": "Paquetes, tarifas y planes",
+      "mvno_subscribers": "Stock de SIM y suscriptores"
     }
   },
   "dashboard": {
@@ -1900,7 +1917,23 @@
     "Usage files fetched from suppliers' sFTP servers": "Archivos de uso traídos de los servidores sFTP de los proveedores",
     "Resellers": "Revendedores",
     "Mail settings": "Ajustes de correo",
-    "Marketing's own sending server, sender, logos and footer details": "El servidor, remitente, logotipos y pie propios de marketing"
+    "Marketing's own sending server, sender, logos and footer details": "El servidor, remitente, logotipos y pie propios de marketing",
+    "MVNO": "OMV",
+    "MVNO overview": "Resumen OMV",
+    "Packages and roaming": "Paquetes y roaming",
+    "MVNO rate cards": "Tarifas OMV",
+    "SIMs and numbers": "SIM y números",
+    "MVNO plans": "Planes OMV",
+    "Subscribers": "Suscriptores",
+    "Number transfers": "Portabilidades",
+    "Subscribers, income and what needs you": "Suscriptores, ingresos y lo que te necesita",
+    "Your own plans and prices for the shop": "Tus propios planes y precios para la tienda",
+    "Numbers moving in and out": "Números que entran y salen",
+    "What suppliers sell a month, and what roaming costs": "Lo que venden los proveedores al mes y lo que cuesta el roaming",
+    "What each partner pays, with your margin": "Lo que paga cada socio, con tu margen",
+    "Permanent SIMs with their number, PIN and PUK": "SIM permanentes con su número, PIN y PUK",
+    "Customers, their plan, bills and number": "Clientes, su plan, facturas y número",
+    "Monthly plans with a permanent number, sold as subscriptions": "Planes mensuales con número permanente, vendidos como suscripción"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -2050,7 +2083,91 @@
     "The layout is too large: take some blocks or rows out.": "El diseño es demasiado grande: quita algunos bloques o filas.",
     "The layout's pages are not readable.": "No se pueden leer las páginas del diseño.",
     "This shop's template has no builder. Pick one that has, such as Studio.": "La plantilla de esta tienda no tiene editor. Elige una que lo tenga, como Studio.",
-    "The shop uses this picture: take it out of the pages first.": "La tienda usa esta imagen: quítala antes de las páginas."
+    "The shop uses this picture: take it out of the pages first.": "La tienda usa esta imagen: quítala antes de las páginas.",
+    "Phone number is missing.": "Falta el número de teléfono.",
+    "Phone number: use the country code, like +44 7700 900123.": "Número de teléfono: usa el prefijo del país, como +44 7700 900123.",
+    "Pick a supplier of the MVNO type (set on the supplier's page).": "Elige un proveedor de tipo OMV (se indica en la página del proveedor).",
+    "Pick a currency.": "Elige una moneda.",
+    "Enter the cost of at least one term.": "Indica el coste de al menos un plazo.",
+    "A package needs a code and a name.": "Un paquete necesita un código y un nombre.",
+    "Pick the country or region the plan is for.": "Elige el país o la región del plan.",
+    "Give the region a name: the package covers more than one country.": "Pon nombre a la región: el paquete cubre más de un país.",
+    "A package needs data, minutes or SMS.": "Un paquete necesita datos, minutos o SMS.",
+    "Pick how the margin is set.": "Elige cómo se fija el margen.",
+    "The price must be more than 0.": "El precio debe ser mayor que 0.",
+    "The platform has no rate card: it buys from the suppliers.": "La plataforma no tiene tarifa: compra a los proveedores.",
+    "MVNO isn't one of this partner's business types. Add it on its page.": "OMV no es uno de los tipos de negocio de este socio. Añádelo en su página.",
+    "Pick draft or active.": "Elige borrador o activa.",
+    "Add at least one package before the card goes into use.": "Añade al menos un paquete antes de poner la tarifa en uso.",
+    "This partner has no MVNO rate card yet.": "Este socio aún no tiene tarifa OMV.",
+    "MVNO isn't one of this account's business types.": "OMV no es uno de los tipos de negocio de esta cuenta.",
+    "Pick draft, live or off.": "Elige borrador, a la venta o desactivado.",
+    "Offer eSIM, physical SIM or both.": "Ofrece eSIM, SIM física o ambas.",
+    "Switch on at least one plan before going live.": "Activa al menos un plan antes de ponerlos a la venta.",
+    "Reminders: 1 to 5 of them, 1 to 60 days before the plan ends.": "Recordatorios: de 1 a 5, entre 1 y 60 días antes de que acabe el plan.",
+    "The alert before a payment goes out 1 to 14 days before it.": "El aviso previo al cobro se envía entre 1 y 14 días antes.",
+    "Days of grace: 0 to 30.": "Días de gracia: de 0 a 30.",
+    "Tries after a failed payment: up to 6, 1 to 30 days after it.": "Reintentos tras un pago fallido: hasta 6, entre 1 y 30 días después.",
+    "A failed payment can't be tried again after the days of grace are over.": "Un pago fallido no se puede reintentar pasados los días de gracia.",
+    "A cost must be more than 0. Leave a term empty to not offer it.": "El coste debe ser mayor que 0. Deja un plazo vacío para no ofrecerlo.",
+    "A package on the card no longer exists. Open the page again.": "Un paquete de la tarifa ya no existe. Vuelve a abrir la página.",
+    "There is no MVNO rate card in use yet. The account above sets it up.": "Aún no hay ninguna tarifa OMV en uso. La configura la cuenta superior.",
+    "Every plan needs a name.": "Todos los planes necesitan un nombre.",
+    "Pick port in or port out.": "Elige portabilidad de entrada o de salida.",
+    "This subscription has ended.": "Esta suscripción ha terminado.",
+    "A number transfer is already under way for this subscription.": "Ya hay una portabilidad en curso para esta suscripción.",
+    "The date you want can't be in the past.": "La fecha que quieres no puede estar en el pasado.",
+    "Say why it was rejected: the customer is told.": "Indica por qué se rechazó: se le comunica al cliente.",
+    "Enter the date of the transfer.": "Indica la fecha de la portabilidad.",
+    "The subscription has no SIM yet, so there is nothing to put the number on.": "La suscripción aún no tiene SIM, así que no hay dónde poner el número.",
+    "The subscription has this number already.": "La suscripción ya tiene este número.",
+    "Which operator is the number with now?": "¿Con qué operador está el número ahora?",
+    "Enter the transfer code or account number from the old operator.": "Indica el código de portabilidad o el número de cuenta del operador anterior.",
+    "This subscription has no number yet.": "Esta suscripción aún no tiene número.",
+    "The subscription isn't paid yet.": "La suscripción aún no está pagada.",
+    "This subscription hasn't started yet.": "Esta suscripción aún no ha empezado.",
+    "That plan isn't sold for that time. Pick another term.": "Ese plan no se vende para ese plazo. Elige otro.",
+    "This plan isn't available right now.": "Este plan no está disponible ahora mismo.",
+    "Online payment isn't open right now.": "El pago en línea no está abierto ahora mismo.",
+    "This is paid already.": "Esto ya está pagado.",
+    "Nothing to pay.": "No hay nada que pagar.",
+    "Your card is being charged for this right now. Look again in a minute.": "Se está cobrando a tu tarjeta ahora mismo. Vuelve a mirar en un minuto.",
+    "A payment for this is on its way. We'll email you when it arrives.": "Hay un pago en camino. Te escribiremos cuando llegue.",
+    "Saving a card isn't open right now.": "Ahora mismo no se puede guardar una tarjeta.",
+    "Save a card first.": "Guarda una tarjeta primero.",
+    "This subscription has no SIM yet.": "Esta suscripción aún no tiene SIM.",
+    "This subscription is active already.": "Esta suscripción ya está activa.",
+    "This subscription has ended already.": "Esta suscripción ya ha terminado.",
+    "Only a running subscription can be cancelled this way.": "Solo se puede cancelar así una suscripción en marcha.",
+    "This subscription isn't running.": "Esta suscripción no está en marcha.",
+    "Pick data, a call made, a call received or SMS.": "Elige datos, llamada hecha, llamada recibida o SMS.",
+    "Enter how much was used.": "Indica cuánto se usó.",
+    "There is no roaming rate for that country. Ask the platform to add it.": "No hay tarifa de roaming para ese país. Pide a la plataforma que la añada.",
+    "That comes to less than 0.01, so there is nothing to bill.": "Suma menos de 0,01, así que no hay nada que cobrar.",
+    "The payment page couldn't be opened. Please try again shortly.": "No se pudo abrir la página de pago. Inténtalo de nuevo en breve.",
+    "The page couldn't be opened. Please try again shortly.": "No se pudo abrir la página. Inténtalo de nuevo en breve.",
+    "The payment provider can't be reached. Please try again.": "No se puede contactar con el proveedor de pagos. Inténtalo de nuevo.",
+    "A package in use stays with its supplier. Make a new one instead.": "Un paquete en uso sigue con su proveedor. Crea uno nuevo.",
+    "Pick the supplier.": "Elige el proveedor.",
+    "The file is larger than 10 MB.": "El archivo supera los 10 MB.",
+    "This package is in use. Switch it off instead: nobody can buy it then.": "Este paquete está en uso. Desactívalo: así nadie podrá comprarlo.",
+    "There is nothing to load.": "No hay nada que cargar.",
+    "Pick the SIMs, or how many.": "Elige las SIM, o cuántas.",
+    "Unknown account.": "Cuenta desconocida.",
+    "The day can't be in the future.": "El día no puede estar en el futuro.",
+    "This is on a bill already.": "Esto ya está en una factura.",
+    "This was just paid by card.": "Esto se acaba de pagar con tarjeta.",
+    "This subscription isn't waiting for a SIM.": "Esta suscripción no está esperando una SIM.",
+    "The identity check isn't approved yet.": "La verificación de identidad aún no está aprobada.",
+    "No matching SIM is in stock. Load or allocate one first.": "No hay ninguna SIM adecuada en existencias. Carga o asigna una primero.",
+    "Nothing is due yet for this subscription.": "Aún no hay nada pendiente en esta suscripción.",
+    "The saved card is being charged for this. Look again soon.": "Se está cobrando a la tarjeta guardada. Vuelve a mirar pronto.",
+    "Only a SIM card on its way can be switched on.": "Solo se puede activar una tarjeta SIM que esté en camino.",
+    "This subscription has no SIM card on its way.": "Esta suscripción no tiene ninguna tarjeta SIM en camino.",
+    "There is nothing to send again.": "No hay nada que reenviar.",
+    "The email couldn't be sent. Check the email settings.": "No se pudo enviar el correo. Revisa los ajustes de correo.",
+    "Type the subscription's number to end it.": "Escribe el número de la suscripción para terminarla.",
+    "A payment for this just came in. Open it again first.": "Acaba de llegar un pago. Vuelve a abrirla primero."
   },
   "geo": {
     "country": "País",
@@ -5274,6 +5391,14 @@
         "automation_setup": {
           "name": "Ajustes de los agentes",
           "text": "Lo que cada cuenta eligió para sus agentes, límites y avisos por correo. Los agentes vuelven a sus valores por defecto."
+        },
+        "mvno": {
+          "name": "Suscriptores y SIM OMV",
+          "text": "Suscripciones, facturas, portabilidades y el stock de SIM OMV."
+        },
+        "mvno_setup": {
+          "name": "Paquetes y precios OMV",
+          "text": "Paquetes de proveedor, costes de roaming, tarifas OMV, planes y reglas de recordatorio."
         }
       },
       "keep": "Conservar",
@@ -8204,7 +8329,8 @@
       "marketing": "Marketing",
       "service": "Atención al cliente",
       "automation": "Automatización",
-      "accounts": "Cuentas"
+      "accounts": "Cuentas",
+      "mvno": "OMV"
     },
     "tours": {
       "gettingStarted": {
@@ -10342,6 +10468,156 @@
           "limit": {
             "title": "Límite diario",
             "body": "Los servidores de correo solo aceptan cierto número de correos al día. Las campañas no pasan de este número y siguen solas al día siguiente."
+          }
+        }
+      },
+      "mvnoOverview": {
+        "title": "Resumen OMV",
+        "summary": "Mira el mercado de un vistazo y configúralo en orden.",
+        "steps": {
+          "intro": {
+            "title": "El mercado OMV",
+            "body": "Planes mensuales con número permanente. Tiene sus propios proveedores, precios, SIM y clientes, aparte de las eSIM de viaje."
+          },
+          "kpis": {
+            "title": "Las cifras",
+            "body": "Números activos, lo que aportan al mes, el beneficio del mes y los números que quedan por vender."
+          },
+          "attention": {
+            "title": "Lo que te necesita",
+            "body": "Cada recuadro abre su lista."
+          },
+          "steps": {
+            "title": "La cadena",
+            "body": "Del paquete del proveedor al suscriptor. Los pasos en verde están hechos; abre el primero que no lo esté."
+          }
+        }
+      },
+      "mvnoPackages": {
+        "title": "Paquetes y roaming",
+        "summary": "Añade lo que venden los proveedores para el mercado OMV.",
+        "steps": {
+          "intro": {
+            "title": "Paquetes de proveedor",
+            "body": "Datos, llamadas y SMS al mes para un país o una región, con un coste por 1, 3, 6 o 12 meses."
+          },
+          "views": {
+            "title": "Dos listas",
+            "body": "Paquetes, y lo que cobra el proveedor por el uso en el extranjero."
+          },
+          "list": {
+            "title": "Los paquetes",
+            "body": "Edita aquí un paquete. Los precios ya fijados más abajo no cambian hasta que alguien los actualice."
+          },
+          "roaming": {
+            "title": "Costes de roaming",
+            "body": "Un coste por MB, minuto y SMS para cada país. Los márgenes se añaden a lo largo de la cadena."
+          }
+        }
+      },
+      "mvnoRateCards": {
+        "title": "Tarifas OMV",
+        "summary": "Fija lo que paga cada socio por los paquetes.",
+        "steps": {
+          "intro": {
+            "title": "Tarifas",
+            "body": "Una tarifa para cada socio justo por debajo de ti: coste del proveedor más tu margen."
+          },
+          "list": {
+            "title": "Socios",
+            "body": "Un borde verde indica una tarifa en uso. Uno discontinuo aún necesita tarifa."
+          },
+          "margin": {
+            "title": "Márgenes",
+            "body": "Aplica un margen a todo y luego cambia precios sueltos. El roaming tiene su propio margen."
+          },
+          "lines": {
+            "title": "Precios",
+            "body": "Marca los plazos que el socio puede vender. La última columna es lo que paga el socio."
+          }
+        }
+      },
+      "mvnoSims": {
+        "title": "SIM y números",
+        "summary": "Carga números permanentes y dalos a los socios.",
+        "steps": {
+          "intro": {
+            "title": "Stock OMV",
+            "body": "Cada SIM tiene ICCID, número, PIN y PUK. Este stock es independiente de las eSIM de viaje."
+          },
+          "states": {
+            "title": "Por estado",
+            "body": "Elige un recuadro para ver solo esas SIM."
+          },
+          "holders": {
+            "title": "Quién las tiene",
+            "body": "SIM libres y usadas de cada cuenta."
+          },
+          "list": {
+            "title": "La lista",
+            "body": "Marca SIM libres para darlas a un socio. El ojo muestra PIN y PUK, y queda en el registro de auditoría."
+          }
+        }
+      },
+      "mvnoPlans": {
+        "title": "Planes OMV",
+        "summary": "Define tus planes, precios y recordatorios.",
+        "steps": {
+          "intro": {
+            "title": "Tus planes",
+            "body": "Crea planes con los paquetes de tu tarifa, con tu propio margen."
+          },
+          "state": {
+            "title": "A la venta o no",
+            "body": "Si los clientes pueden comprar ahora. Aquí están también los recordatorios y las reglas de pago."
+          },
+          "list": {
+            "title": "Planes y precios",
+            "body": "Cada plazo tiene su precio y tu beneficio."
+          },
+          "roaming": {
+            "title": "Roaming en la tienda",
+            "body": "Tu margen del roaming y los precios que ven los clientes."
+          }
+        }
+      },
+      "mvnoSubscribers": {
+        "title": "Suscriptores OMV",
+        "summary": "Atiende a los clientes con número permanente.",
+        "steps": {
+          "intro": {
+            "title": "Suscriptores",
+            "body": "Cada suscripción con su número, plan, fecha de renovación y forma de pago."
+          },
+          "states": {
+            "title": "Por estado",
+            "body": "Las atrasadas, suspendidas y en espera necesitan atención."
+          },
+          "list": {
+            "title": "La lista",
+            "body": "Abre una fila para ver facturas, historial y acciones."
+          },
+          "summary": {
+            "title": "Un suscriptor",
+            "body": "El número, plan, renovación y pago arriba. Los botones de abajo actúan sobre él."
+          }
+        }
+      },
+      "mvnoPorts": {
+        "title": "Portabilidades",
+        "summary": "Mueve números hacia dentro y hacia fuera.",
+        "steps": {
+          "intro": {
+            "title": "Portabilidad de entrada y salida",
+            "body": "Los clientes lo piden en su cuenta; el equipo, desde el perfil o un tique."
+          },
+          "steps": {
+            "title": "Los pasos",
+            "body": "Solicitada, en la red, con fecha, completada."
+          },
+          "list": {
+            "title": "La lista",
+            "body": "Usa Siguiente paso cuando responda la red. Completar una salida termina la suscripción."
           }
         }
       }
@@ -15515,6 +15791,487 @@
         "kind": "Solo datos, y este plan tiene llamadas y SMS.",
         "not_chosen": "El plan podría ir en esta eSIM, pero el cliente no la eligió al pagar, así que se pidió una eSIM nueva."
       }
+    }
+  },
+  "mvno": {
+    "title": "OMV",
+    "subtitle": "Planes mensuales con número permanente, del proveedor al cliente.",
+    "unlimited": "Ilimitado",
+    "data": "Datos",
+    "voice": "Llamadas",
+    "sms": "SMS",
+    "minutes": "minutos",
+    "min_one": "{count} min",
+    "min_other": "{count} min",
+    "term": {
+      "months_one": "{count} mes",
+      "months_other": "{count} meses",
+      "year_one": "1 año",
+      "year_other": "1 año"
+    },
+    "hideDetails": "Ocultar detalles",
+    "showDetails": "Ver detalles",
+    "margin": {
+      "how": "Cómo se fija el precio",
+      "amount": "+ {currency}",
+      "price": "= precio"
+    },
+    "confirm": {
+      "type": "Escribe \"{name}\" para confirmar",
+      "agree": "Tengo autorización para hacer este cambio."
+    },
+    "drift": {
+      "title_one": "{count} coste ha cambiado desde que se fijaron los precios.",
+      "title_other": "{count} costes han cambiado desde que se fijaron los precios.",
+      "refresh": "Actualizar precios y mantener márgenes",
+      "gone": "{name}, {term}: ya no se vende arriba (era {was}). Su precio es {price}.",
+      "line": "{name}, {term}: el coste era {was}, ahora {now}. El precio sigue en {price}."
+    },
+    "kpi": {
+      "active": "Números activos",
+      "renewals_one": "{count} se renueva en los próximos 7 días",
+      "renewals_other": "{count} se renuevan en los próximos 7 días",
+      "recurring": "Ingresos recurrentes al mes",
+      "recurringHint": "De las suscripciones activas",
+      "profit": "Beneficio este mes",
+      "profitHint": "Sobre {revenue} cobrados",
+      "sims": "Números libres",
+      "simsHint": "{esim} eSIM, {psim} tarjeta SIM"
+    },
+    "testBills_one": "{count} factura de prueba de este mes no se cuenta aquí.",
+    "testBills_other": "{count} facturas de prueba de este mes no se cuentan aquí.",
+    "attention": {
+      "awaiting_sim": "Pagadas, a la espera de número",
+      "shipping": "Tarjetas SIM por activar",
+      "pending_kyc": "A la espera de la verificación de identidad",
+      "past_due": "Pago atrasado",
+      "suspended": "Suspendidas por impago",
+      "ports": "Portabilidades abiertas",
+      "plan_costs": "Costes de planes que han cambiado",
+      "card_costs": "Costes de tarifas que han cambiado"
+    },
+    "accounts": "Socios en este mercado",
+    "byStatus": "Suscripciones por estado",
+    "monthIn": "Este mes en {currency}",
+    "monthLine": "{revenue} cobrados, {cost} de coste, {profit} de beneficio",
+    "status": {
+      "pending_payment": "Sin pagar aún",
+      "pending_kyc": "Verificación de identidad",
+      "awaiting_sim": "A la espera de número",
+      "shipping": "SIM en camino",
+      "active": "Activa",
+      "past_due": "Pago atrasado",
+      "suspended": "Suspendida",
+      "ended": "Terminada",
+      "ported_out": "Portada a otro operador",
+      "cancelled": "Nunca pagada"
+    },
+    "chain": "Del proveedor al cliente",
+    "step": {
+      "packages": "Paquetes del proveedor",
+      "packagesNote_one": "{count} paquete a la venta",
+      "packagesNote_other": "{count} paquetes a la venta",
+      "myCard": "Tu tarifa",
+      "inUse": "En uso",
+      "waitingAbove": "A la espera de la cuenta superior",
+      "rateCards": "Tarifas de socios",
+      "cardsNote": "{count} de {total} en uso",
+      "sims": "SIM y números",
+      "simsNote_one": "{count} libre",
+      "simsNote_other": "{count} libres",
+      "plans": "Planes en la tienda",
+      "plansNote_one": "{count} plan a la venta",
+      "plansNote_other": "{count} planes a la venta",
+      "shopsNote_one": "{count} tienda vendiendo",
+      "shopsNote_other": "{count} tiendas vendiendo",
+      "subscribers": "Suscriptores",
+      "subsNote_one": "{count} activo",
+      "subsNote_other": "{count} activos"
+    },
+    "activeNumbers_one": "{count} número activo",
+    "activeNumbers_other": "{count} números activos",
+    "account": {
+      "label": "Cuenta",
+      "live": "Vendiendo",
+      "part": "En preparación",
+      "off": "Sin empezar"
+    },
+    "setUp": "Configurar",
+    "need": {
+      "rateCard": "Sin tarifa en uso",
+      "plans": "Los planes no están a la venta"
+    },
+    "packages": {
+      "title": "Paquetes y roaming",
+      "subtitle": "Lo que vende cada proveedor para este mercado y lo que cobra en el extranjero.",
+      "add": "Añadir paquete",
+      "noSupplier": "Ningún proveedor activo vende servicio local. Marca primero el tipo del proveedor como OMV.",
+      "openSuppliers": "Abrir proveedores",
+      "tab": "Paquetes",
+      "search": "Buscar paquetes",
+      "none": "Aún no hay paquetes.",
+      "costFor": "por {term}",
+      "used": "{cards} tarifas, {subs} suscriptores",
+      "name": "Nombre",
+      "code": "Código",
+      "codeHint": "El código propio del proveedor",
+      "gives": "Lo que incluye cada mes",
+      "costs": "Lo que cobra el proveedor",
+      "costsHint": "El coste del plazo completo. Deja vacío un plazo si no se vende.",
+      "where": "Dónde funciona",
+      "region": "Nombre de la región",
+      "regionHint": "Por ejemplo, Europa",
+      "active": "A la venta",
+      "activeHint": "Desactivado: nadie nuevo puede comprarlo. Los suscriptores actuales lo conservan.",
+      "confirmTitle": "Cambiar un paquete en uso",
+      "confirmIntro": "{name} está en {cards} tarifas y tiene {subs} suscriptores. Los precios de venta no cambian solos; los socios ven que un coste ha cambiado."
+    },
+    "perMonth": "{price} al mes",
+    "supplier": "Proveedor",
+    "allSuppliers": "Todos los proveedores",
+    "allAccounts": "Todas las cuentas",
+    "currency": "Moneda",
+    "country": "País",
+    "countryCode": "País (2 letras)",
+    "onSale": "A la venta",
+    "switchedOff": "Desactivado",
+    "roaming": {
+      "tab": "Costes de roaming",
+      "title": "Costes de roaming de {supplier}",
+      "hint": "Lo que cobra este proveedor por el uso fuera de los países del plan. Deja vacía la casilla donde no se ofrezca.",
+      "countries": "Elegir países",
+      "data_mb": "Datos, 1 MB",
+      "call_out": "Llamada hecha, 1 min",
+      "call_in": "Llamada recibida, 1 min",
+      "sms": "SMS enviado",
+      "all": "Todos los países",
+      "fill": "Rellenar",
+      "none": "Aún no hay países. Elige los países donde este proveedor tiene roaming.",
+      "confirmTitle": "Cambiar costes de roaming en uso",
+      "confirmIntro": "Las tiendas muestran precios de roaming calculados con estos costes, así que el cambio se ve al momento."
+    },
+    "cards": {
+      "title": "Tarifas OMV",
+      "subtitle": "Lo que paga por los paquetes cada socio justo por debajo de ti.",
+      "none": "Ningún socio por debajo de ti está en el mercado OMV. Añade el tipo de negocio OMV a un socio.",
+      "openPartners": "Abrir socios",
+      "live": "En uso",
+      "part": "Por revisar",
+      "off": "Sin definir",
+      "marginNote_one": "margen medio, {count} paquete",
+      "marginNote_other": "margen medio, {count} paquetes",
+      "costsMoved": "Costes cambiados",
+      "inUse": "En uso",
+      "draft": "Borrador",
+      "notSet": "Sin definir"
+    },
+    "card": {
+      "title": "Tarifa de {name}",
+      "mine": "Tu tarifa OMV",
+      "subtitle": "Lo que {name} paga por cada paquete.",
+      "mineSubtitle": "Lo que pagas, fijado por {parent}.",
+      "every": "El mismo margen para todo",
+      "applyAll": "Aplicar a todo",
+      "roaming": "Margen del roaming",
+      "roamingHint": "Se añade a los costes de roaming",
+      "otherCurrency_one": "{count} paquete está en una moneda distinta de {currency} y no puede estar en esta tarifa.",
+      "otherCurrency_other": "{count} paquetes están en una moneda distinta de {currency} y no pueden estar en esta tarifa.",
+      "picked_one": "{count} precio en la tarifa",
+      "picked_other": "{count} precios en la tarifa",
+      "update": "Guardar cambios",
+      "use": "Poner en uso",
+      "confirmTitle": "Poner en uso esta tarifa",
+      "confirmIntro": "{name} paga estos precios desde ahora. Sus suscriptores actuales mantienen su precio hasta la próxima renovación.",
+      "noPackages": "Los proveedores de este socio aún no tienen paquetes a la venta.",
+      "noSupplier": "Este socio aún no tiene proveedor OMV.",
+      "assign": "Asignar uno",
+      "waiting": "{parent} aún no te ha dado una tarifa.",
+      "numbers": "Números OMV"
+    },
+    "back": "Volver",
+    "saveDraft": "Guardar borrador",
+    "termHead": "Plazo",
+    "cost": "Coste",
+    "youPay": "Pagas",
+    "marginHead": "Margen",
+    "partnerPays": "El socio paga",
+    "customerPays": "El cliente paga",
+    "profitHead": "Beneficio",
+    "sims": {
+      "title": "SIM y números",
+      "subtitle": "Números permanentes, separados del stock de eSIM de viaje.",
+      "load": "Cargar SIM",
+      "give": "Dar a un socio",
+      "giveCount": "Dar {count} a un socio",
+      "main": "Stock principal",
+      "holder": "{esim} eSIM y {psim} tarjetas libres, {used} en uso",
+      "search": "Número, ICCID o lote",
+      "kind": "Tipo",
+      "pickAll": "Seleccionar todas las libres",
+      "heldBy": "En manos de",
+      "none": "No hay SIM aquí. Carga un archivo de tu proveedor.",
+      "nonePartner": "No hay SIM aquí. La cuenta superior te da los números.",
+      "deleteTitle": "Eliminar esta SIM",
+      "deleteIntro": "La SIM, su número y sus códigos se eliminan del stock para siempre.",
+      "loaded_one": "{count} SIM cargada.",
+      "loaded_other": "{count} SIM cargadas.",
+      "loadHint": "Una fila por SIM: ICCID y número, con PIN, PUK y el código de activación de la eSIM.",
+      "template": "Archivo de ejemplo",
+      "formDefault": "Tipo si el archivo no lo indica",
+      "giveTo": "Destino",
+      "batch": "Nombre del lote (opcional)",
+      "file": "Archivo (CSV o Excel)",
+      "total": "Filas",
+      "good": "Listas",
+      "wrong": "Con problemas",
+      "skipWrong_one": "Dejar fuera {count} fila con problemas",
+      "skipWrong_other": "Dejar fuera {count} filas con problemas",
+      "loadGo": "Cargar {count}",
+      "check": "Comprobar el archivo",
+      "takeBack": "De vuelta a mi stock",
+      "picked_one": "{count} SIM seleccionada",
+      "picked_other": "{count} SIM seleccionadas",
+      "howMany": "Cuántas",
+      "freeHere": "{count} libres en tu stock",
+      "giveGo": "Dar SIM"
+    },
+    "simStatus": {
+      "available": "Libre",
+      "assigned": "Asignada",
+      "active": "En uso",
+      "suspended": "Suspendida",
+      "ported_out": "Número portado",
+      "terminated": "Cerrada"
+    },
+    "form": {
+      "esim": "eSIM",
+      "psim": "Tarjeta SIM"
+    },
+    "codes": {
+      "title": "Códigos de {name}",
+      "warn": "Estos códigos son privados. Mostrarlos queda en el registro de auditoría.",
+      "show": "Ver PIN y PUK",
+      "none": "Esta SIM no tiene códigos guardados.",
+      "pin1": "PIN",
+      "puk1": "PUK",
+      "pin2": "PIN 2",
+      "puk2": "PUK 2",
+      "activation_code": "Código de activación eSIM"
+    },
+    "number": "Número",
+    "customer": "Cliente",
+    "plan": "Plan",
+    "statusHead": "Estado",
+    "renews": "Se renueva",
+    "payment": "Pago",
+    "note": "Nota",
+    "show": "Mostrar",
+    "pick": "Elegir",
+    "all": "Todo",
+    "add": "Añadir",
+    "prev": "Página anterior",
+    "next": "Página siguiente",
+    "pageOf": "{page} de {pages}",
+    "up": "Subir",
+    "down": "Bajar",
+    "test": "Prueba",
+    "ends": "Termina ese día",
+    "endsOn": "Termina el",
+    "renewsOn": "Se renueva el",
+    "autoDebit": "Cobro automático",
+    "byHand": "Pago manual",
+    "noCard": "Sin tarjeta guardada",
+    "noSim": "Aún sin SIM",
+    "plans": {
+      "title": "Planes OMV",
+      "subtitle": "Lo que vende {name}, con sus propios márgenes.",
+      "noCard": "Aún no hay tarifa en uso, así que no hay nada que vender. La configura la cuenta superior.",
+      "noPackages": "Añade primero paquetes de proveedor.",
+      "state": {
+        "new": "Sin configurar",
+        "draft": "Borrador",
+        "live": "A la venta",
+        "off": "Fuera de venta"
+      },
+      "onSaleCount_one": "{count} plan que los clientes pueden comprar ahora",
+      "onSaleCount_other": "{count} planes que los clientes pueden comprar ahora",
+      "missing": "Antes de que los clientes puedan comprar:",
+      "need": {
+        "rate_card": "Tarifa en uso",
+        "storefront": "Abrir la tienda",
+        "payments": "Conectar pagos",
+        "accounts": "Activar cuentas de cliente",
+        "sims": "Números libres en stock"
+      },
+      "name": "Nombre del plan",
+      "tagline": "Frase corta",
+      "taglineHint": "Por ejemplo: todo lo que necesitas",
+      "packGone": "Este paquete ya no se te ofrece, así que el plan no se puede vender.",
+      "sell": "Vender este plan",
+      "popular": "Más popular",
+      "add": "Añadir un plan",
+      "added": "Añadido",
+      "shop": "En la tienda",
+      "shopTitle": "Título",
+      "shopTitleHint": "Planes mensuales",
+      "intro": "Texto debajo",
+      "esim": "Ofrecer eSIM",
+      "free": "{count} libres en stock",
+      "psim": "Ofrecer tarjeta SIM por correo",
+      "psimHint": "{count} libres. El cliente indica una dirección; el plan empieza cuando activas la tarjeta.",
+      "portIn": "Permitir que traigan su número",
+      "portInHint": "Pueden pedirlo al suscribirse o más tarde.",
+      "roaming": "Roaming",
+      "showRoaming": "Mostrar precios de roaming en la tienda",
+      "showRoamingHint": "Una sección propia bajo los planes, por país.",
+      "roamingMargin": "Tu margen del roaming",
+      "noRoaming": "No se han definido costes de roaming para tu proveedor.",
+      "allCountries": "Los {count} países",
+      "takeOff": "Quitar de la venta",
+      "goLive": "Poner a la venta",
+      "saveLive": "Guardar cambios",
+      "confirm": {
+        "live": "Poner a la venta",
+        "liveIntro": "Los clientes de {name} ven estos planes y precios al momento. Quienes ya están suscritos conservan su precio.",
+        "off": "Quitar de la venta",
+        "offIntro": "Nadie nuevo puede suscribirse en {name}. Las suscripciones actuales se siguen renovando.",
+        "refresh": "Actualizar precios y mantener márgenes",
+        "refreshIntro": "Los planes de {name} pasan a los costes de hoy con los mismos márgenes. Quienes ya están suscritos conservan su precio."
+      }
+    },
+    "rules": {
+      "title": "Recordatorios y pagos",
+      "from": "Vienen de {name}. Al guardar, esta cuenta tendrá las suyas.",
+      "standard": "Son las estándar. Al guardar, esta cuenta tendrá las suyas.",
+      "remind": "Recordar estos días antes de que acabe el plan",
+      "remindHint": "Para clientes con pago manual. Separa con comas, por ejemplo 7, 3, 1.",
+      "alert": "Días de aviso antes de un cobro automático",
+      "alertHint": "Un correo con el importe y la fecha. Llega otro cuando se paga.",
+      "retry": "Reintentar un pago fallido tras estos días",
+      "retryHint": "El cliente recibe un recordatorio cada vez, con un enlace para pagar.",
+      "grace": "Días que el número sigue activo sin pagar",
+      "graceHint": "Después se suspende. El cliente conserva el número."
+    },
+    "subs": {
+      "title": "Suscriptores",
+      "subtitle": "Clientes con número permanente, su plan y sus pagos.",
+      "search": "Número, ICCID, nombre o correo",
+      "none": "Aún no hay suscriptores aquí."
+    },
+    "needs": {
+      "pending_kyc": "Pagada. El número se da cuando se aprueba la verificación de identidad.",
+      "awaiting_sim": "Pagada, pero no había ninguna SIM adecuada libre. Carga o da SIM y luego asigna el número.",
+      "shipping": "Envía la tarjeta SIM. Actívala cuando la tenga el cliente: el plan empieza entonces.",
+      "past_due": "La renovación no está pagada. El número sigue activo durante los días de gracia.",
+      "suspended": "Suspendida por impago. Al pagar se vuelve a activar."
+    },
+    "act": {
+      "issue": "Asignar el número",
+      "issueKyc": "Comprobar de nuevo",
+      "tracking": "Añadir seguimiento",
+      "activate": "Activar",
+      "pay": "Registrar un pago",
+      "roaming": "Añadir uso de roaming",
+      "resend": "Reenviar correo de bienvenida",
+      "autoOff": "Desactivar cobro automático",
+      "keep": "Mantenerla",
+      "cancel": "Cancelar al final",
+      "end": "Terminar ahora"
+    },
+    "endIntro": "{number} deja de funcionar al momento y no se dará a nadie más. No se puede deshacer y no se devuelve nada automáticamente.",
+    "tracking": "Seguimiento",
+    "bills": "Facturas",
+    "bill": "Factura",
+    "amount": "Importe",
+    "yourProfit": "Tu beneficio",
+    "billKind": {
+      "first": "Primer periodo",
+      "renewal": "Renovación",
+      "final": "Roaming final"
+    },
+    "billStatus": {
+      "open": "Por pagar",
+      "paid": "Pagada",
+      "refunded": "Reembolsada",
+      "void": "Anulada"
+    },
+    "nextTry": "Próximo intento {date}.",
+    "withRoaming": "con {amount} de roaming",
+    "usage": "Roaming usado",
+    "roamingWaiting": "{amount} va en la próxima factura.",
+    "billed": "Facturado",
+    "unit": {
+      "data_mb": "MB",
+      "call_out": "min",
+      "call_in": "min",
+      "sms": "SMS"
+    },
+    "unitName": {
+      "data_mb": "Datos",
+      "call_out": "Llamadas hechas",
+      "call_in": "Llamadas recibidas",
+      "sms": "SMS enviados"
+    },
+    "history": "Historial",
+    "payHint": "Para dinero recibido por otra vía, como transferencia o efectivo. El plan sigue como si se hubiera pagado en línea.",
+    "payNote": "Cómo se pagó",
+    "roamHint": "Se cobra a los precios de roaming de hoy y se añade a la próxima factura.",
+    "usedOn": "Día",
+    "usageKind": "Qué",
+    "quantity": "Cuánto",
+    "ports": {
+      "title": "Portabilidades",
+      "subtitle": "Números que entran y salen. Avanza cada uno según responda la red.",
+      "open": "Abiertas",
+      "none": "No hay portabilidades aquí.",
+      "way": "Sentido",
+      "operator": "Otro operador",
+      "when": "Fecha"
+    },
+    "port": {
+      "in": "Portar aquí",
+      "out": "Portar fuera",
+      "start": "Portar un número",
+      "inHint": "El cliente conserva su número anterior: sustituye al de esta SIM cuando acaba la portabilidad.",
+      "outHint": "El cliente se lleva {number} a otro operador. La suscripción termina al completar la portabilidad.",
+      "number": "Número que trae",
+      "from": "Operador actual",
+      "to": "Nuevo operador",
+      "code": "Código de portabilidad",
+      "codeHint": "Del operador anterior. Hace falta un código o un número de cuenta.",
+      "account": "Número de cuenta",
+      "wanted": "Fecha deseada",
+      "go": "Iniciar portabilidad",
+      "step": "Siguiente paso",
+      "next": "Siguiente paso",
+      "date": "Fecha de la portabilidad",
+      "outCode": "Código para el nuevo operador",
+      "outCodeHint": "El cliente lo ve en su cuenta y lo recibe por correo.",
+      "why": "Por qué se rechazó",
+      "endTitle": "Completar la portabilidad de salida",
+      "endIntro": "{number} se va para siempre y la suscripción termina ahora. No se puede deshacer.",
+      "endGo": "El número ya salió",
+      "source": {
+        "portal": "Pedida en su cuenta",
+        "customer_profile": "Desde el perfil",
+        "customer_care": "Atención al cliente"
+      }
+    },
+    "portStatus": {
+      "requested": "Solicitada",
+      "submitted": "En la red",
+      "scheduled": "Con fecha",
+      "completed": "Completada",
+      "rejected": "Rechazada",
+      "cancelled": "Cancelada"
+    },
+    "partner": {
+      "title": "Mercado OMV",
+      "selling": "Vende planes",
+      "notSelling": "Aún no vende",
+      "card": "Tarifa",
+      "plans": "Planes en la tienda",
+      "subscribers": "Suscriptores"
     }
   }
 }

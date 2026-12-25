@@ -11,6 +11,7 @@
  */
 
 import type { CustomerForm } from "@kit/customer";
+import type { MvnoInfo } from "@kit/mvno";
 import type { TokenInfo } from "@kit/tokens";
 
 export type StoreSettings = Record<string, unknown>;
@@ -35,6 +36,8 @@ export type StoreInfo = {
   accounts?: boolean;
   /** The shop's subscriber tokens, when they are on (see ../_kit/tokens.tsx). */
   tokens?: TokenInfo | null;
+  /** Mobile plans with a permanent number, when the shop sells them (see ../_kit/mvno.tsx). */
+  mvno?: MvnoInfo | null;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };

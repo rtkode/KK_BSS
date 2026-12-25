@@ -1,6 +1,7 @@
 /** What a shop page knows about the shop, and small helpers. Runs in the browser too: anything
  *  that needs the shared secret is in server.ts. */
 import type { CustomerForm } from "@kit/customer";
+import type { MvnoInfo } from "@kit/mvno";
 
 export type StoreInfo = {
   slug: string;
@@ -19,6 +20,7 @@ export type StoreInfo = {
   settings: Record<string, unknown>;
   template?: { key: string; version: string } | null;
   accounts?: boolean;
+  mvno?: MvnoInfo | null;
 };
 
 export type Destination = {

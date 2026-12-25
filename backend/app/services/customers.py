@@ -412,16 +412,9 @@ def hint(number: str | None) -> str | None:
     return number[-4:] if number and len(number) >= 6 else None
 
 
-def upsert_customer(db: Session, settings: Settings, order: StoreOrder) -> Customer:
-    """The order's customer, made or updated from what was typed at checkout."""
-    c = db.scalar(select(Customer).where(Customer.tenant_id == order.tenant_id,
-                                         Customer.email == order.email))  # fmt: skip
+def _fill(settings: Settings, c: Customer, data: dict[str, Any], kyc_enc: str | None) -> None:
+    """Put checkout answers on the customer."""
     now = utcnow()
-    if c is None:
-        c = Customer(id=str(uuid.uuid4()), tenant_id=order.tenant_id, email=order.email,
-                     first_order_at=now, extra={})  # fmt: skip
-        db.add(c)
-    data = dict(order.customer_data or {})
     details = data.get("details") or {}
     for k, v in details.items():
         attr = {"country": "country_iso2"}.get(k, k)
@@ -434,8 +427,8 @@ def upsert_customer(db: Session, settings: Settings, order: StoreOrder) -> Custo
     if data.get("terms"):
         c.terms_accepted_at = now
     kyc = data.get("kyc")
-    if kyc and order.kyc_enc:
-        number = crypto(settings).decrypt(order.kyc_enc)
+    if kyc and kyc_enc:
+        number = crypto(settings).decrypt(kyc_enc)
         same = (c.kyc_status == "approved" and c.kyc_document_enc is not None
                 and crypto(settings).decrypt(c.kyc_document_enc) == number)  # fmt: skip
         if not same:
@@ -448,6 +441,29 @@ def upsert_customer(db: Session, settings: Settings, order: StoreOrder) -> Custo
         c.kyc_document_expiry = date.fromisoformat(exp) if exp else None
         c.kyc_document_enc = crypto(settings).encrypt(number)
         c.kyc_document_hint = hint(number)
+
+
+def apply_answers(db: Session, settings: Settings, c: Customer, a: Answers, *, ip: str | None,
+                  ip_country: str | None) -> None:  # fmt: skip
+    """Checked answers of a signed-in customer (an MVNO subscription) go straight on them."""
+    enc = crypto(settings).encrypt(a.document_number) if a.document_number else None
+    _fill(settings, c, {"details": a.details, "kyc": a.kyc, "marketing": a.marketing,
+                        "terms": a.terms}, enc)  # fmt: skip
+    c.last_ip, c.last_ip_country, c.last_order_at = ip, ip_country, utcnow()
+    c.first_order_at = c.first_order_at or c.last_order_at
+    db.flush()
+
+
+def upsert_customer(db: Session, settings: Settings, order: StoreOrder) -> Customer:
+    """The order's customer, made or updated from what was typed at checkout."""
+    c = db.scalar(select(Customer).where(Customer.tenant_id == order.tenant_id,
+                                         Customer.email == order.email))  # fmt: skip
+    now = utcnow()
+    if c is None:
+        c = Customer(id=str(uuid.uuid4()), tenant_id=order.tenant_id, email=order.email,
+                     first_order_at=now, extra={})  # fmt: skip
+        db.add(c)
+    _fill(settings, c, dict(order.customer_data or {}), order.kyc_enc)
     c.last_ip = order.buyer_ip
     c.last_ip_country = order.buyer_country
     c.last_order_at = now
