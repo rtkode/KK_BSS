@@ -89,6 +89,7 @@ from app.modules.suppliers.charges import router as supplier_charges_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.suppliers.s2p import router as s2p_router
+from app.modules.system.data_removal_router import router as data_removal_router
 from app.modules.system.database_router import router as database_router
 from app.modules.system.db_admin_router import router as db_admin_router
 from app.modules.system.fresh_start_router import router as fresh_start_router
@@ -389,6 +390,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         license_public_router,
         db_admin_router,
         fresh_start_router,
+        data_removal_router,
         mail_router,
         security_router,
         menu_router,

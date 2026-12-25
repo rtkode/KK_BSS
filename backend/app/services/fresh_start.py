@@ -19,6 +19,7 @@ including rows that go because something they belong to goes.
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -352,8 +353,9 @@ def _diff(before: dict[str, int], after: dict[str, int]) -> Result:
     return Result(sum(r.removed for r in rows), rows)
 
 
-def _run(engine: Engine, keep: set[str], me: bytes, *, commit: bool) -> Result:
-    check_keep(keep)
+def run_counted(engine: Engine, work: Callable[[Connection], None], *, commit: bool) -> Result:
+    """Do `work` (deletes) in one transaction, counting every table before and after. Without
+    commit it is undone again. One clean-up at a time (also services/data_removal)."""
     if not _lock.acquire(blocking=False):
         raise CleanupError("cleanup_busy")
     try:
@@ -362,7 +364,7 @@ def _run(engine: Engine, keep: set[str], me: bytes, *, commit: bool) -> Result:
             try:
                 conn.execute(text("SET SESSION foreign_key_checks = 1"))
                 before = counts(conn)
-                _apply(conn, keep, me)
+                work(conn)
                 after = counts(conn)
             except Exception:
                 trans.rollback()
@@ -374,6 +376,11 @@ def _run(engine: Engine, keep: set[str], me: bytes, *, commit: bool) -> Result:
         return _diff(before, after)
     finally:
         _lock.release()
+
+
+def _run(engine: Engine, keep: set[str], me: bytes, *, commit: bool) -> Result:
+    check_keep(keep)
+    return run_counted(engine, lambda conn: _apply(conn, keep, me), commit=commit)
 
 
 def preview(engine: Engine, keep: set[str], me: bytes) -> Result:

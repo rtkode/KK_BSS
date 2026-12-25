@@ -413,36 +413,6 @@ def update_reseller(
     return _rows(db, ctx.user.tenant_id, t.id)[0]
 
 
-# Security fields a linked sign-in takes over when its main row goes with a deleted reseller.
-_SIGN_IN = (
-    "password_hash", "must_change_password", "password_login", "email_login",
-    "totp_secret_enc", "totp_enabled", "totp_last_step", "email_mfa_enabled",
-    "require_two_step",
-)  # fmt: skip
-
-
-def _keep_other_sign_ins(db: Session, users: list[User]) -> None:
-    """A user of the reseller may be the main sign-in of the same person's other accounts:
-    hand the sign-in to the first of those, so they keep their access."""
-    for u in users:
-        linked = list(
-            db.scalars(
-                select(User)
-                .where(User.login_user_id == u.id, User.tenant_id != u.tenant_id)
-                .order_by(User.created_at)
-            )
-        )
-        if not linked:
-            continue
-        heir, rest = linked[0], linked[1:]
-        for f in _SIGN_IN:
-            setattr(heir, f, getattr(u, f))
-        heir.login_user_id = None
-        for r in rest:
-            r.login_user_id = heir.id
-        db.flush()
-
-
 @router.delete("/{tenant_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_reseller(tenant_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> None:
     """Delete a reseller that holds no inventory (no SIMs at all) and has no resellers below.
@@ -469,7 +439,7 @@ def delete_reseller(tenant_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: ManageC
     if db.scalar(select(Tenant.id).where(Tenant.parent_id == t.id).limit(1)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, ["It has resellers below it."])
     users = list(db.scalars(select(User).where(User.tenant_id == t.id)))
-    _keep_other_sign_ins(db, users)
+    resellers.keep_other_sign_ins(db, users, {t.id})
     audit.record(
         db,
         action="reseller.deleted",

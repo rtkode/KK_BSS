@@ -577,7 +577,7 @@ def _now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-def _log(db: Session, ids: list[str], action: str, status: str, note: str, actor: str) -> None:
+def log_sims(db: Session, ids: list[str], action: str, status: str, note: str, actor: str) -> None:
     at = _now()
     for i in range(0, len(ids), CHUNK):
         db.execute(
@@ -671,7 +671,7 @@ def allocate(
                 .where(SimCard.id.in_(ids[i : i + CHUNK]))
                 .values(partner_id=partner.id, allocated_at=at)
             )
-        _log(db, ids, "allocated", "available", f"Allocated to {partner.name}", actor)
+        log_sims(db, ids, "allocated", "available", f"Allocated to {partner.name}", actor)
         db.flush()
     return len(ids), available, problems
 
@@ -727,7 +727,7 @@ def release(
                 .where(SimCard.id.in_(ids[i : i + CHUNK]))
                 .values(partner_id=None, allocated_at=None)
             )
-        _log(db, ids, "released", "available", f"Taken back from {partner.name}", actor)
+        log_sims(db, ids, "released", "available", f"Taken back from {partner.name}", actor)
         db.flush()
     return len(ids), held, problems
 
@@ -817,6 +817,6 @@ def withdraw(
                 )
             )
         note = f"Withdrawn from {partner.name} by {taker.name}"
-        _log(db, ids, "withdrawn", "available", note, actor)
+        log_sims(db, ids, "withdrawn", "available", note, actor)
         db.flush()
     return ids, held, problems

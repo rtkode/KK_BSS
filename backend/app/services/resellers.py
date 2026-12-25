@@ -11,9 +11,13 @@ who may sit under whom).
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 
-from app.models import Tenant, TenantType
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Tenant, TenantType, User
 
 # module key -> the most a reseller can have of it.
 RESELLER_MODULES: dict[str, str] = {
@@ -65,3 +69,34 @@ def check_commission(kind: str | None, value: Decimal | None) -> None:
         raise ResellerRuleError("Give the commission, 0 or more.")
     if kind == "percent" and value > 100:
         raise ResellerRuleError("A percent commission is 0 to 100.")
+
+
+# Security fields a linked sign-in takes over when its main row goes with a deleted account.
+_SIGN_IN = (
+    "password_hash", "must_change_password", "password_login", "email_login",
+    "totp_secret_enc", "totp_enabled", "totp_last_step", "email_mfa_enabled",
+    "require_two_step",
+)  # fmt: skip
+
+
+def keep_other_sign_ins(db: Session, users: list[User], gone: set[uuid.UUID]) -> None:
+    """A user of an account being deleted may be the main sign-in of the same person's accounts
+    elsewhere (`gone` = the accounts being deleted): hand the sign-in to the first of those, so
+    they keep their access."""
+    for u in users:
+        linked = list(
+            db.scalars(
+                select(User)
+                .where(User.login_user_id == u.id, User.tenant_id.not_in(gone))
+                .order_by(User.created_at)
+            )
+        )
+        if not linked:
+            continue
+        heir, rest = linked[0], linked[1:]
+        for f in _SIGN_IN:
+            setattr(heir, f, getattr(u, f))
+        heir.login_user_id = None
+        for r in rest:
+            r.login_user_id = heir.id
+        db.flush()

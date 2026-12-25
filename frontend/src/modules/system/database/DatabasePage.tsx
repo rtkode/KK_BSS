@@ -12,10 +12,11 @@ import { Alert, Badge, Button, Card, Check, Field, Modal, Select, Spinner, cx } 
 import { MoveServerPanel, Reauth } from "@/modules/system/MoveServerPanel";
 import { Chart, Sparkline, type ChartPoint } from "./Chart";
 import { FreshStartTab } from "./FreshStartTab";
+import { RemoveDataTab } from "./RemoveDataTab";
 
 type Health = Schemas["HealthOut"];
 type Range = "1h" | "6h" | "24h" | "7d";
-const TABS = ["overview", "queries", "tables", "backups", "alerts", "settings", "move", "fresh"] as const;
+const TABS = ["overview", "queries", "tables", "backups", "alerts", "settings", "move", "remove", "fresh"] as const;
 type Tab = (typeof TABS)[number];
 const BASE = "/api/v1/system/database";
 const keys = {
@@ -148,6 +149,7 @@ export function DatabasePage() {
       {tab === "alerts" && <AlertsTab />}
       {tab === "settings" && <SettingsTab />}
       {tab === "move" && <MoveServerPanel />}
+      {tab === "remove" && <RemoveDataTab goBackups={() => go("backups")} />}
       {tab === "fresh" && <FreshStartTab goBackups={() => go("backups")} />}
     </>
   );
