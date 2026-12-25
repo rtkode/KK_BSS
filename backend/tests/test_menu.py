@@ -18,7 +18,7 @@ def _by_label(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 def test_seeded_menu_follows_permissions(admin: Session) -> None:
     menu = admin.get(f"{API}/menu").json()
     assert [m["label"] for m in menu] == [
-        "Dashboard", "Partners", "Reports", "Accounts", "Marketing", "Customer Service",
+        "Dashboard", "Partners", "Reports", "Accounts", "Marketing", "MVNO", "Customer Service",
         "Control Center", "Automation", "Master data", "Suppliers & Inventory",
         "Developers", "Settings",
     ]  # fmt: skip
@@ -60,7 +60,7 @@ def test_add_reorder_hide_and_delete(admin: Session) -> None:
     )
     assert r.status_code == 201, r.text
     mod = r.json()
-    assert mod["sequence"] == 56 and not mod["is_system"]
+    assert mod["sequence"] == 57 and not mod["is_system"]
 
     # A module with no pages yet: the Super Admin sees it, marked empty, so it can be set up
     # from the sidebar; nobody else sees it until it gets a page.
