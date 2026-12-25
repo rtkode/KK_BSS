@@ -5,7 +5,7 @@ import { useT } from "@/i18n";
 import { Button, Modal, cx } from "@/ui";
 import type { Schemas } from "@/api/client";
 import type { Partner } from "./partners";
-import { StageTrack, nextStage, stageHref } from "./Stages";
+import { StageTrack, nextStage, stageHref, type Stage } from "./Stages";
 
 const STAGES = ["profile", "commercial", "access", "live"] as const;
 type Item = Schemas["OnboardOut"];
@@ -61,13 +61,23 @@ function useOnboarding({ p, goTab, tabs }: PanelProps) {
     else goTab(where);
   };
 
-  const headline = onboarding
+  // The same path for the stages: a wizard step only for those who may change the partner (its
+  // details can still be read on their own tab), a tab only if it is there.
+  const stageLink = (s: Stage) => {
+    const [kind, where] = s.target.split(":") as [string, string];
+    if (kind === "step") return p.rights.manage ? stageHref(p.id, s) : `/network/${p.id}?tab=details`;
+    return tabs.includes(where) ? stageHref(p.id, s) : null;
+  };
+
+  const finished = !left.length && !at;
+  const headline = finished ? t("partners.onboard.complete")
+    : onboarding
       ? requiredLeft.length ? t("partners.onboard.requiredLeft", { count: requiredLeft.length }) : t("partners.onboard.ready")
       : t("partners.onboard.liveLeft", { count: left.length });
 
-  // A finished onboarding leaves nothing to do, so whatever shows it steps aside.
-  const finished = (!items.length || !left.length) && !at;
-  return { items, done, requiredLeft, stages, at, left, onboarding, next, finished, reachable, open, headline };
+  // Nothing to show at all: the platform, or a reseller with every item done (it has no stages).
+  const nothing = !items.length || (finished && !stages.length);
+  return { nothing, stageLink, items, done, requiredLeft, stages, at, left, onboarding, next, finished, reachable, open, headline };
 }
 
 /** The one button that moves the onboarding forward, if the caller may press it. */
@@ -86,14 +96,15 @@ function NextStep({ p, o, className }: { p: Partner; o: ReturnType<typeof useOnb
 
 /**
  * The onboarding on one line, for the partner's home: progress, the stages (each opens its step)
- * and the next step. Everything else (what's left, the whole checklist) opens in a dialog.
+ * and the next step. It stays once everything is done, so any step can be opened and looked at
+ * again. Everything else (what's left, the whole checklist) opens in a dialog.
  */
 export function OnboardingStrip(props: PanelProps) {
   const t = useT();
   const [all, setAll] = useState(false);
   const { p } = props;
   const o = useOnboarding(props);
-  if (o.finished) return null;
+  if (o.nothing) return null;
   return (
     <section aria-labelledby="onboarding-strip" className="shadow-card flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5">
       <Ring done={o.done} total={o.items.length} small />
@@ -104,7 +115,7 @@ export function OnboardingStrip(props: PanelProps) {
           {t("partners.onboard.counts", { done: o.done, total: o.items.length })} · {t("partners.onboard.seeAll")}
         </button>
       </div>
-      {o.stages.length > 0 && <StageTrack partnerId={p.id} stages={o.stages} labels className="order-last w-full min-w-0 max-xl:[&_li>span.mt-1]:hidden sm:order-none sm:w-auto sm:flex-1" />}
+      {o.stages.length > 0 && <StageTrack partnerId={p.id} stages={o.stages} labels big hrefOf={o.stageLink} className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:flex-1" />}
       <NextStep p={p} o={o} className="hidden !px-3 !py-1.5 sm:inline-flex" />
       {all && (
         <Modal wide="xl" title={t("partners.onboard.title")} onClose={() => setAll(false)}>
@@ -117,8 +128,8 @@ export function OnboardingStrip(props: PanelProps) {
 
 /**
  * The partner's onboarding, kept short: progress, the one button that moves it forward, and only
- * the items still left (required first). The full checklist by stage opens on demand. Hidden once
- * everything is done. Required items are the ones activation checks.
+ * the items still left (required first). The full checklist by stage opens on demand; done items
+ * open their step too. Required items are the ones activation checks.
  */
 export function OnboardingPanel({ className, startOpen = false, ...props }: PanelProps & { className?: string; startOpen?: boolean }) {
   const t = useT();
@@ -126,7 +137,7 @@ export function OnboardingPanel({ className, startOpen = false, ...props }: Pane
   const { p } = props;
   const o = useOnboarding(props);
   const { items, done, stages, at, left, onboarding, reachable, open, headline } = o;
-  if (o.finished) return null;
+  if (o.nothing) return null;
 
   // Only what's left is listed. The whole checklist, done items included, sits behind a toggle.
   const order = (i: Item) => (i.required ? 0 : 1) + (i.key === "activated" ? 2 : 0);
@@ -135,7 +146,7 @@ export function OnboardingPanel({ className, startOpen = false, ...props }: Pane
   const afterLive = new Set(["activated", "users", "signed_in"]);
   const todo = left.filter((i) => !onboarding || !afterLive.has(i.key)).sort((a, b) => order(a) - order(b));
   const row = (i: Item, compact: boolean) => {
-    const go = !i.ok && reachable(i);
+    const go = reachable(i);
     const body = (
       <>
         {i.ok
@@ -185,11 +196,11 @@ export function OnboardingPanel({ className, startOpen = false, ...props }: Pane
               ? <span className="text-xs text-slate-500">{t("partners.stages.at")} <Link to={stageHref(p.id, at)} className="font-semibold text-amber-700 hover:underline">{t(`partners.stages.${at.key}.title`)}</Link></span>
               : <span className="text-xs font-medium text-emerald-700">{t("partners.stages.allDone")}</span>}
           </div>
-          <StageTrack partnerId={p.id} stages={stages} labels className="max-w-3xl" />
+          <StageTrack partnerId={p.id} stages={stages} labels big hrefOf={o.stageLink} className="max-w-3xl" />
           {stages.some((s) => s.key === "storefront" && s.locked) && <p className="mt-2 text-xs text-slate-500"><Lock className="inline size-3 -translate-y-px" /> {t("partners.stages.shopLocked")}</p>}
         </div>
       )}
-      <div className="border-t border-slate-100 px-5 py-3">
+      {!o.finished && <div className="border-t border-slate-100 px-5 py-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{todo.length > 0 && t("partners.onboard.leftTitle", { count: todo.length })}</h3>
           <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)}
@@ -199,8 +210,8 @@ export function OnboardingPanel({ className, startOpen = false, ...props }: Pane
           </button>
         </div>
         {!all && todo.length > 0 && <ul className="mt-1.5 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">{todo.map((i) => row(i, true))}</ul>}
-      </div>
-      {all && (
+      </div>}
+      {(all || o.finished) && (
         <div className="grid gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-2 xl:grid-cols-4">
           {STAGES.map((stage) => {
             const mine = items.filter((i) => i.stage === stage);

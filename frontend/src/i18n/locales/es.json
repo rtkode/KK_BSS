@@ -4390,11 +4390,11 @@
       "title": "Incorporación",
       "complete": "Incorporación completa",
       "allDone": "Todo está listo",
-      "requiredLeft_one": "Falta {count} elemento obligatorio para activarlo",
-      "requiredLeft_other": "Faltan {count} elementos obligatorios para activarlo",
+      "requiredLeft_one": "Falta {count} obligatorio",
+      "requiredLeft_other": "Faltan {count} obligatorios",
       "ready": "Listo para activar",
-      "liveLeft_one": "Activo, falta {count} elemento para terminar",
-      "liveLeft_other": "Activo, faltan {count} elementos para terminar",
+      "liveLeft_one": "Activo, falta {count}",
+      "liveLeft_other": "Activo, faltan {count}",
       "counts": "{done} de {total} hechos",
       "next": "Siguiente: {item}",
       "continue": "Continuar configuración",
@@ -4524,78 +4524,71 @@
     "hub": {
       "loading": "Cargando…",
       "catalogues": {
-        "sub": "a la venta · {total} en total",
+        "sub": "de {total} a la venta",
         "add": "Nuevo catálogo"
       },
       "promotions": {
-        "sub": "activas · {total} en total",
+        "sub": "de {total} activas",
         "add": "Nueva promoción"
       },
       "storefront": {
         "none": "Sin configurar",
         "open": "Abierta",
         "closed": "Cerrada",
-        "pick": "Elige una plantilla para empezar",
-        "chatOn": "chatbot activo",
-        "chatOff": "chatbot apagado"
+        "chatOn": "chatbot activo"
       },
       "customers": {
-        "sub": "{active} eSIM activas",
-        "kyc_one": "{count} verificación de identidad",
-        "kyc_other": "{count} verificaciones de identidad"
+        "sub": "en total, {active} eSIM activas",
+        "kyc_one": "en total, {count} verificación",
+        "kyc_other": "en total, {count} verificaciones"
       },
       "payments": {
-        "sub_one": "{count} pedido pagado en 30 días · {live} pasarelas en vivo",
-        "sub_other": "{count} pedidos pagados en 30 días · {live} pasarelas en vivo",
-        "noGateway": "Aún no hay pasarela de pago"
+        "sub": "30 días",
+        "noGateway": "Sin pasarela aún"
       },
       "tokens": {
-        "off": "Desactivados",
-        "offSub": "Los clientes aún no pueden comprar tokens",
-        "sub": "los clientes tienen {balance} {symbol}"
+        "offSub": "Desactivados",
+        "sub": "tienen {balance} {symbol}"
       },
       "wallet": {
         "none": "Sin monedero",
-        "ok": "{reserved} retenido para pagos",
-        "low": "Saldo bajo · {reserved} retenido",
-        "paused": "Vacío: las ventas se han detenido"
+        "ok": "de saldo",
+        "low": "saldo bajo",
+        "paused": "sin ventas",
+        "held": "{reserved} retenido para pagos"
       },
       "rates": {
         "sub": "{lines} tarifas · {currency}",
-        "none": "Ninguna",
         "noneSub": "Necesita una tarifa para vender"
       },
       "suppliers": {
         "none": "Ningún proveedor asignado"
       },
       "stock": {
-        "sub": "SIM libres / asignadas"
+        "sub": "de {total} libres"
       },
       "access": {
-        "sub": "módulos activados"
+        "sub": "de {total} módulos activos"
       },
       "users": {
-        "sub": "personas que pueden iniciar sesión",
-        "later": "Se crean al activarlo"
-      },
-      "network": {
-        "none": "No hay cuentas por debajo"
+        "sub": "pueden entrar",
+        "later": "Al activarlo"
       },
       "api": {
-        "live": "API en vivo aprobada",
-        "test": "Solo claves de prueba"
+        "live": "claves, en vivo aprobada",
+        "test": "claves, solo pruebas",
+        "none": "Aún no hay claves",
+        "noneLive": "Sin claves, en vivo aprobada"
       },
       "invoices": {
         "clear": "Nada pendiente",
-        "sub": "Facturas mensuales",
         "due_one": "{count} factura pendiente",
         "due_other": "{count} facturas pendientes",
         "drafts_one": "{count} borrador por emitir",
         "drafts_other": "{count} borradores por emitir"
       },
       "resellers": {
-        "sub": "{sims} SIM con ellos · {free} disponibles",
-        "none": "Aún no hay revendedores"
+        "sub": "con {sims} SIM"
       },
       "todoItem": "Pendiente: {item}",
       "todoMore": "+{count}",
@@ -4611,10 +4604,13 @@
       "mvno": {
         "ready": "Lista",
         "draft": "Borrador",
-        "none": "Ninguna",
-        "subs": "activos · {total} en total",
-        "cardSub": "Lo que paga por los planes móviles",
-        "plansSub": "Planes mensuales con número"
+        "subs": "de {total} activos",
+        "cardSub": "para planes móviles",
+        "plansSub": "mensuales, con número"
+      },
+      "noneYet": "Nada todavía",
+      "usage": {
+        "sub": "en 30 días"
       }
     },
     "across": {
@@ -4849,7 +4845,7 @@
       },
       "payments": {
         "title": "Pasarela de pago",
-        "short": "Pago",
+        "short": "Pagos",
         "hint": "Activa una pasarela de pago. Necesaria antes de la tienda."
       },
       "tokens": {
@@ -15021,7 +15017,6 @@
     "plan": "Plan",
     "used": "Consumido",
     "none": "Sin consumo en este periodo.",
-    "hubSub": "Últimos 30 días · {n} registros",
     "fileUsage": "Consumo",
     "invoice": {
       "title": "Facturar este uso",

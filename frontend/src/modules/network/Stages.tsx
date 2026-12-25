@@ -44,30 +44,43 @@ const TONE = {
  * The path as a row of numbered dots joined by a line; every dot opens its step. The current
  * stage (first required step left) is ringed and labelled under the track when `labels` is on.
  */
-export function StageTrack({ partnerId, stages, labels = false, className }: { partnerId: string; stages: Stage[]; labels?: boolean; className?: string }) {
+export function StageTrack({ partnerId, stages, labels = false, big = false, hrefOf, className }: {
+  partnerId: string; stages: Stage[]; labels?: boolean; className?: string;
+  /** larger dots and names, each name part of the link */ big?: boolean;
+  /** where a step opens for this person; null = they can't open it */ hrefOf?: (s: Stage) => string | null;
+}) {
   const t = useT();
   const at = nextStage(stages);
   if (!stages.length) return null;
+  const top = big ? "top-3" : "top-[0.6875rem]";
   return (
-    <ol className={cx("flex items-start", className)} aria-label={t("partners.stages.title")}>
+    <ol className={cx("flex items-start", big && "max-sm:grid max-sm:grid-cols-4 max-sm:gap-y-2.5", className)} aria-label={t("partners.stages.title")}>
       {stages.map((s, i) => {
         const tone = s.ok ? TONE.ok : s.locked ? TONE.locked : TONE[s.need as keyof typeof TONE] ?? TONE.optional;
         const current = at?.key === s.key;
         const title = `${t(`partners.stages.${s.key}.title`)} · ${s.ok ? t("partners.stages.done") : s.locked ? t("partners.stages.locked") : t(`partners.stages.need.${s.need}`)}`;
+        const href = hrefOf ? hrefOf(s) : stageHref(partnerId, s);
+        const dot = (
+          <span className={cx("relative z-[1] grid place-items-center rounded-full font-semibold ring-2 transition", big ? "size-6 text-xs" : "size-[1.375rem] text-[0.65rem]",
+            href && "group-hover/stage:scale-110", tone, current && "ring-offset-2 ring-offset-[var(--color-surface,white)] shadow-[0_0_0_3px_rgba(245,158,11,0.25)]")}>
+            {s.ok ? <Check className={big ? "size-3.5" : "size-3"} strokeWidth={3} /> : s.locked ? <Lock className={big ? "size-3" : "size-2.5"} /> : i + 1}
+          </span>
+        );
+        const name = labels && (
+          <span className={cx("whitespace-nowrap text-center leading-tight", big ? "mt-1.5 text-xs" : "mt-1 text-[0.6rem]",
+            current ? "font-semibold text-amber-700" : big ? "font-medium text-slate-600 group-hover/stage:text-slate-900 group-hover/stage:underline" : s.ok ? "text-slate-500" : "text-slate-400")}>
+            {t(`partners.stages.${s.key}.short`)}
+          </span>
+        );
+        const inner = "group/stage flex flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand/50";
         return (
-          <li key={s.key} className="relative flex min-w-0 flex-1 flex-col items-center">
-            {i > 0 && <span aria-hidden className={cx("absolute right-1/2 top-[0.6875rem] h-0.5 w-full -translate-y-1/2", stages[i - 1]?.ok && s.ok ? "bg-emerald-400" : "bg-slate-200")} />}
-            <Link to={stageHref(partnerId, s)} title={title} aria-label={title} onClick={(e) => e.stopPropagation()}
-              className={cx("relative z-[1] grid size-[1.375rem] place-items-center rounded-full text-[0.65rem] font-semibold ring-2 transition hover:scale-110",
-                tone, current && "ring-offset-2 ring-offset-white shadow-[0_0_0_3px_rgba(245,158,11,0.25)]")}>
-              {s.ok ? <Check className="size-3" strokeWidth={3} /> : s.locked ? <Lock className="size-2.5" /> : i + 1}
-            </Link>
-            {labels && (
-              <span className={cx("mt-1 whitespace-nowrap text-center text-[0.6rem] leading-tight",
-                current ? "font-semibold text-amber-700" : s.ok ? "text-slate-500" : "text-slate-400")}>
-                {t(`partners.stages.${s.key}.short`)}
-              </span>
-            )}
+          <li key={s.key} className={cx("relative flex min-w-0 flex-col items-center", labels ? "flex-auto px-1" : "flex-1")}>
+            {/* The line runs edge to edge in two halves, so steps may be as wide as their names. */}
+            {i > 0 && <span aria-hidden className={cx("absolute left-0 h-0.5 w-1/2 -translate-y-1/2", top, stages[i - 1]?.ok && s.ok ? "bg-emerald-400" : "bg-slate-200")} />}
+            {i < stages.length - 1 && <span aria-hidden className={cx("absolute right-0 h-0.5 w-1/2 -translate-y-1/2", top, s.ok && stages[i + 1]?.ok ? "bg-emerald-400" : "bg-slate-200")} />}
+            {href
+              ? <Link to={href} title={title} aria-label={title} onClick={(e) => e.stopPropagation()} className={inner}>{dot}{name}</Link>
+              : <span title={title} className={inner}>{dot}{name}</span>}
           </li>
         );
       })}

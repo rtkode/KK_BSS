@@ -4010,11 +4010,11 @@
       "title": "Onboarding",
       "complete": "Onboarding complete",
       "allDone": "Everything is in place",
-      "requiredLeft_one": "{count} required item left before it can go live",
-      "requiredLeft_other": "{count} required items left before it can go live",
+      "requiredLeft_one": "{count} required item left",
+      "requiredLeft_other": "{count} required items left",
       "ready": "Ready to activate",
-      "liveLeft_one": "Live, {count} item left to finish onboarding",
-      "liveLeft_other": "Live, {count} items left to finish onboarding",
+      "liveLeft_one": "Live, {count} item left",
+      "liveLeft_other": "Live, {count} items left",
       "counts": "{done} of {total} done",
       "next": "Next: {item}",
       "continue": "Continue setup",
@@ -4144,78 +4144,71 @@
     "hub": {
       "loading": "Loading…",
       "catalogues": {
-        "sub": "on sale · {total} in total",
+        "sub": "of {total} on sale",
         "add": "New catalogue"
       },
       "promotions": {
-        "sub": "live · {total} in total",
+        "sub": "of {total} live",
         "add": "New promotion"
       },
       "storefront": {
         "none": "Not set up",
         "open": "Open",
         "closed": "Closed",
-        "pick": "Pick a template to start",
-        "chatOn": "chatbot on",
-        "chatOff": "chatbot off"
+        "chatOn": "chatbot on"
       },
       "customers": {
-        "sub": "{active} active eSIMs",
-        "kyc_one": "{count} ID check",
-        "kyc_other": "{count} ID checks"
+        "sub": "in total, {active} active eSIMs",
+        "kyc_one": "in total, {count} ID check",
+        "kyc_other": "in total, {count} ID checks"
       },
       "payments": {
-        "sub_one": "{count} paid order in 30 days · {live} live gateways",
-        "sub_other": "{count} paid orders in 30 days · {live} live gateways",
-        "noGateway": "No payment gateway yet"
+        "sub": "in 30 days",
+        "noGateway": "No gateway yet"
       },
       "tokens": {
-        "off": "Off",
-        "offSub": "Customers can't buy tokens yet",
-        "sub": "customers hold {balance} {symbol}"
+        "offSub": "Off for now",
+        "sub": "holding {balance} {symbol}"
       },
       "wallet": {
         "none": "No wallet",
-        "ok": "{reserved} held for checkouts",
-        "low": "Running low · {reserved} held",
-        "paused": "Empty: sales have stopped"
+        "ok": "balance",
+        "low": "running low",
+        "paused": "sales stopped",
+        "held": "{reserved} held for checkouts"
       },
       "rates": {
         "sub": "{lines} rates · {currency}",
-        "none": "None",
         "noneSub": "Needs a rate card to sell"
       },
       "suppliers": {
         "none": "No supplier assigned"
       },
       "stock": {
-        "sub": "free / allocated SIMs"
+        "sub": "of {total} free"
       },
       "access": {
-        "sub": "modules switched on"
+        "sub": "of {total} modules on"
       },
       "users": {
-        "sub": "people who can sign in",
-        "later": "Made when it is activated"
-      },
-      "network": {
-        "none": "No accounts below"
+        "sub": "can sign in",
+        "later": "After activation"
       },
       "api": {
-        "live": "Live API approved",
-        "test": "Test keys only"
+        "live": "keys, live approved",
+        "test": "keys, test only",
+        "none": "No keys yet",
+        "noneLive": "No keys yet, live approved"
       },
       "invoices": {
         "clear": "Nothing due",
-        "sub": "Monthly invoices",
         "due_one": "{count} invoice due",
         "due_other": "{count} invoices due",
         "drafts_one": "{count} draft to issue",
         "drafts_other": "{count} drafts to issue"
       },
       "resellers": {
-        "sub": "{sims} SIMs with them · {free} available",
-        "none": "No resellers yet"
+        "sub": "with {sims} SIMs"
       },
       "todoItem": "To do: {item}",
       "todoMore": "+{count}",
@@ -4231,10 +4224,13 @@
       "mvno": {
         "ready": "Ready",
         "draft": "Draft",
-        "none": "None",
-        "subs": "active · {total} in total",
-        "cardSub": "What it pays for mobile plans",
-        "plansSub": "Monthly plans with a number"
+        "subs": "of {total} active",
+        "cardSub": "for mobile plans",
+        "plansSub": "monthly, with a number"
+      },
+      "noneYet": "None yet",
+      "usage": {
+        "sub": "in 30 days"
       }
     },
     "across": {
@@ -4464,12 +4460,12 @@
       },
       "catalogue": {
         "title": "Catalogue on sale",
-        "short": "Catalog",
+        "short": "Catalogue",
         "hint": "Put at least one catalogue on sale."
       },
       "payments": {
         "title": "Payment gateway",
-        "short": "Pay",
+        "short": "Payments",
         "hint": "Switch on a payment gateway. Needed before the storefront."
       },
       "tokens": {
@@ -14340,7 +14336,6 @@
     "plan": "Plan",
     "used": "Used",
     "none": "No usage in this period.",
-    "hubSub": "Last 30 days · {n} records",
     "fileUsage": "Usage",
     "invoice": {
       "title": "Bill this usage",
