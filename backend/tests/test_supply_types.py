@@ -91,7 +91,9 @@ def test_types_on_import_and_rate_cards(admin: Session) -> None:
     assert r.status_code == 422 and "more than one type" in r.text
     r = admin.post(f"{SUPPLIERS}/{sid}/rate-cards", json=card | {"supply_type": "local"})
     assert r.status_code == 201 and r.json()["supply_type"] == "local", r.text
-    states = {c["supply_type"]: c["state"] for c in admin.get(f"{SUPPLIERS}/{sid}/rate-cards").json()}
+    states = {
+        c["supply_type"]: c["state"] for c in admin.get(f"{SUPPLIERS}/{sid}/rate-cards").json()
+    }
     assert states == {"travel": "current", "local": "current"}
     travel = admin.get(f"{SUPPLIERS}/{sid}/rates").json()
     local = admin.get(f"{SUPPLIERS}/{sid}/rates", params={"supply_type": "local"}).json()
@@ -133,8 +135,11 @@ def test_catalogue_type_picks_the_esim(admin: Session, stripe: FakeStripe) -> No
     assert r.status_code == 422 and "more than one type" in r.text
     ids = {}
     for name, iso2, kind in (("India local", "IN", "local"), ("Japan travel", "JP", "travel")):
-        r = admin.post(CATS, params={"tenant_id": pid},
-                       json=body | {"name": name, "countries": [iso2], "supply_type": kind})
+        r = admin.post(
+            CATS,
+            params={"tenant_id": pid},
+            json=body | {"name": name, "countries": [iso2], "supply_type": kind},
+        )
         assert r.status_code == 201 and r.json()["supply_type"] == kind, r.text
         ids[iso2] = r.json()["id"]
         r = admin.post(f"{CATS}/{ids[iso2]}/status", json={

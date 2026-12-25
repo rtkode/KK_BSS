@@ -483,7 +483,7 @@ def preview_html(
         logo_url=logo,
         logo_dark_url=logo_dark,
         copy_text=tx["copy"],
-        **footer_texts(db, tenant_id, tx, name),
+        **footer_texts(db, tenant_id, tx, name),  # type: ignore[arg-type]
         lang=lang,
         asset_base=base,
         store_urls=store_urls(db, tenant_id),

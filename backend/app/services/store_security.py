@@ -72,7 +72,7 @@ def page_csp(
     `origin` (sandboxed pages): the page's own address, written out next to every 'self'. A
     sandboxed page has no origin, and Safari then matches 'self' with nothing: its calls to the
     Store API and the form that keeps the customer signed in were refused."""
-    page = _PAGE
+    page: tuple[str, ...] = _PAGE
     if sandboxed and origin:
         page = tuple(p.replace("'self'", f"'self' {origin}") for p in _PAGE)
     parts = [SANDBOX] if sandboxed else []

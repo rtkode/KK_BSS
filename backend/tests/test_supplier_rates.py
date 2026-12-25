@@ -755,7 +755,8 @@ def test_supplier_country_id_is_required_one_per_country_and_kept(admin: Session
              "Spain,ES-X,Movistar,0.004,\n")  # fmt: skip
     r = _upload(admin, sid, sheet, effective_from=day).json()
     assert [(e["row"], e["messages"]) for e in r["errors"]] == [
-        (7, ["Supplier Country ID ES-X differs from row 6 (ES-1)."])]
+        (7, ["Supplier Country ID ES-X differs from row 6 (ES-1)."])
+    ]
     warns = {w["row"]: w["messages"] for w in r["warnings"]}
     assert warns[5] == ["skipped_blank"] and "no_data_rate" in warns[4]
     lines = _by_country(r["preview"])
@@ -766,7 +767,11 @@ def test_supplier_country_id_is_required_one_per_country_and_kept(admin: Session
     cid = done["created"][0]["id"]
     card = admin.get(f"{API}/{sid}/rate-cards/{cid}").json()
     assert {k: v["supplier_ref"] for k, v in _by_country(card["items"]).items()} == {
-        "DE": "DE-9", "DE:Vodafone": "DE-9", "FR": "FR-2", "ES": "ES-1"}
+        "DE": "DE-9",
+        "DE:Vodafone": "DE-9",
+        "FR": "FR-2",
+        "ES": "ES-1",
+    }
     assert admin.post(f"{API}/{sid}/rate-cards/{cid}/publish", json=LIVE).status_code == 200
     eff = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
     assert eff["FR"]["supplier_ref"] == "FR-2" and eff["FR"]["data_per_mb"] is None
@@ -776,7 +781,8 @@ def test_supplier_country_id_is_required_one_per_country_and_kept(admin: Session
              "Portugal,0.004\n")  # fmt: skip
     r = _upload(admin, sid, later, ids=False, effective_from=SOON.isoformat()).json()
     assert [(e["country"], e["messages"]) for e in r["errors"]] == [
-        ("Portugal", ["No Supplier Country ID."])]
+        ("Portugal", ["No Supplier Country ID."])
+    ]
     assert _by_country(r["preview"])["FR"]["supplier_ref"] == "FR-2"
 
     # Typed lines keep the country's id when none is given.
@@ -784,8 +790,10 @@ def test_supplier_country_id_is_required_one_per_country_and_kept(admin: Session
         "mode": "full", "effective_from": SOON.isoformat(), "currency": "USD",
         "copy_from": "current"}).json()  # fmt: skip
     body = {k: d[k] for k in ("name", "mode", "effective_from", "currency", "notes")}
-    body["lines"] = [{"country_iso2": "FR", "data_per_mb": 0.007},
-                     {"country_iso2": "ES", "data_per_mb": 0.005, "supplier_ref": "ES-2"}]
+    body["lines"] = [
+        {"country_iso2": "FR", "data_per_mb": 0.007},
+        {"country_iso2": "ES", "data_per_mb": 0.005, "supplier_ref": "ES-2"},
+    ]
     saved = admin.put(f"{API}/{sid}/rate-cards/{d['id']}", json=body).json()
     refs = {x["country_iso2"]: x["supplier_ref"] for x in saved["items"]}
     assert refs == {"FR": "FR-2", "ES": "ES-2"}

@@ -443,7 +443,7 @@ def _wrap(
         r = _n(props, "box_radius", 28, 0, 48)
         round_ = props.get("box_round") if props.get("box_round") in BOX_ROUNDS else "all"
         corners = {"all": f"{r}px", "top": f"{r}px {r}px 0 0", "bottom": f"0 0 {r}px {r}px"}.get(
-            round_, "0"
+            str(round_), "0"
         )
         inset = _n(props, "box_inset", side, 0, 60)
         inside = _n(props, "box_padding", 24, 0, 120)
@@ -1198,7 +1198,7 @@ def _motion(p: dict[str, Any], ctx: Ctx) -> str:
 def dots_query(p: dict[str, Any]) -> str:
     shape = p.get("shape") if p.get("shape") in dots.SHAPES else "globe"
     palette = p.get("palette") if p.get("palette") in dots.PALETTES else "mixed"
-    return dots.query(shape, palette, _n(p, "variation", 1, 1, 99))
+    return dots.query(str(shape), str(palette), _n(p, "variation", 1, 1, 99))
 
 
 def _dots(p: dict[str, Any], ctx: Ctx) -> str:

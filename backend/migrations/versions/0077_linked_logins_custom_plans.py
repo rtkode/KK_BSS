@@ -26,16 +26,24 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.add_column("users", sa.Column("login_user_id", sa.BINARY(16), nullable=True))
-    op.create_foreign_key("fk_users_login_user_id_users", "users", "users",
-                          ["login_user_id"], ["id"], ondelete="CASCADE")
+    op.create_foreign_key(
+        "fk_users_login_user_id_users",
+        "users",
+        "users",
+        ["login_user_id"],
+        ["id"],
+        ondelete="CASCADE",
+    )
     op.create_index("ix_users_login_user_id", "users", ["login_user_id"])
     op.create_index("ix_users_email", "users", ["email"])
     op.drop_constraint("uq_users_email", "users", type_="unique")
     op.create_unique_constraint("uq_users_tenant_email", "users", ["tenant_id", "email"])
-    op.add_column("partner_catalogue_bundles",
-                  sa.Column("reseller_id", sa.BINARY(16), nullable=True))
-    op.create_index("ix_partner_catalogue_bundles_reseller_id", "partner_catalogue_bundles",
-                    ["reseller_id"])
+    op.add_column(
+        "partner_catalogue_bundles", sa.Column("reseller_id", sa.BINARY(16), nullable=True)
+    )
+    op.create_index(
+        "ix_partner_catalogue_bundles_reseller_id", "partner_catalogue_bundles", ["reseller_id"]
+    )
 
 
 def downgrade() -> None:

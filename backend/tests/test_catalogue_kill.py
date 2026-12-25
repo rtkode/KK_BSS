@@ -12,10 +12,11 @@ API = "/api/v1/catalogues"
 
 
 def test_kill_takes_a_catalogue_off_sale_into_the_killed_section(admin: Session) -> None:
-    pid, asia, india = _shop(admin)
+    pid, asia, _india = _shop(admin)
     url = f"{API}/{asia['id']}"
     promo = admin.post("/api/v1/promotions", params={"tenant_id": pid},
-                       json=_promo(catalogue_ids=[asia["id"]], scope="selected")).json()  # fmt: skip
+                       json=_promo(catalogue_ids=[asia["id"]], scope="selected"),
+                       ).json()  # fmt: skip
     assert promo.get("id"), promo
 
     # What it takes offline: its plans on sale, and the countries nothing else sells (China;
@@ -51,7 +52,9 @@ def test_kill_takes_a_catalogue_off_sale_into_the_killed_section(admin: Session)
 
     # View only: nothing about it changes, and it can't be deleted or killed again.
     assert admin.get(url).json()["name"] == "Asia Explorer"
-    assert admin.put(url, json=_body(asia["supplier_id"]) | {"confirm_live": True}).status_code == 422
+    assert (
+        admin.put(url, json=_body(asia["supplier_id"]) | {"confirm_live": True}).status_code == 422
+    )
     r = admin.post(f"{url}/status", json={"status": "active", "confirm_live": True,
                                           "confirm_below_cost": True})  # fmt: skip
     assert r.status_code == 422 and "killed" in r.text

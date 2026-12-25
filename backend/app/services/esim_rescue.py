@@ -358,8 +358,11 @@ def diagnose(db: Session, alarm: EsimAlarm) -> dict[str, Any]:
         left = keep
         kept_after[key] = sum(r[-1] for r in left)
 
-    cut("free", lambda r: not (r[0] == "available" and r[1]),
-        lambda r: r[0] if r[0] != "available" else "taken")
+    cut(
+        "free",
+        lambda r: not (r[0] == "available" and r[1]),
+        lambda r: r[0] if r[0] != "available" else "taken",
+    )
     cut("owner", lambda r: not (r[2] is None or r[2] in in_chain), lambda r: r[2])
     if supply_type:
         cut("type", lambda r: r[4] != supply_type, lambda r: r[4])
