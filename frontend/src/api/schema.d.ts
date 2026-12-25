@@ -2079,8 +2079,8 @@ export interface paths {
         put?: never;
         /**
          * Removal Run
-         * @description Remove them. Needs the one-time code and the confirmation words; takes a backup first
-         *     unless told not to, and stops if that backup fails.
+         * @description Remove them. Needs the confirmation words, and the one-time code when it is required;
+         *     takes a backup first unless told not to, and stops if that backup fails.
          */
         post: operations["removal_run_api_v1_system_database_removal_run_post"];
         delete?: never;
@@ -25356,6 +25356,8 @@ export interface components {
             accounts: components["schemas"]["RemovalAccount"][];
             /** Suppliers */
             suppliers: components["schemas"]["RemovalSupplier"][];
+            /** Code Required */
+            code_required: boolean;
             /** Code By Email */
             code_by_email: boolean;
             /** Has App */
@@ -25401,7 +25403,7 @@ export interface components {
              */
             free_sims: "return" | "delete";
             /** Code */
-            code: string;
+            code?: string | null;
             /** Confirm Word */
             confirm_word: string;
             /**

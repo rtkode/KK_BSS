@@ -143,9 +143,9 @@ export function RemoveDataTab({ goBackups }: { goBackups: () => void }) {
       </Card>
 
       {confirming && p && (
-        <ConfirmModal info={d} word={p.confirm_word} title={t("dbp.remove.confirmTitle", { names: picked })}
+        <ConfirmModal info={d} codeOptional={!d.code_required} word={p.confirm_word} title={t("dbp.remove.confirmTitle", { names: picked })}
           text={[t("dbp.remove.confirmText", { n: f.num(p.removed_total) }), p.live_paid_orders ? t("dbp.remove.liveWarn", { count: p.live_paid_orders, n: f.num(p.live_paid_orders) }) : ""].join(" ")}
-          action={t("dbp.remove.run")} onRun={(proof) => call(api.POST(`${BASE}/run`, { body: { ...body, ...proof } }))}
+          action={t("dbp.remove.run")} onRun={(proof) => call(api.POST(`${BASE}/run`, { body: { ...body, ...proof, code: proof.code || null } }))}
           onClose={() => setConfirming(false)}
           onDone={(out) => { setConfirming(false); setDone({ out, names: picked }); clear(); void qc.invalidateQueries(); }} />
       )}

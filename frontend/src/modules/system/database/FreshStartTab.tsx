@@ -174,9 +174,9 @@ export function PreviewView({ p, done }: { p: Preview; done?: boolean }) {
 
 type Proof = { code: string; confirm_word: string; backup_first: boolean; confirm: true };
 
-/** The last step before data goes: one-time code, typed confirmation, backup first. */
-export function ConfirmModal<R>({ info, word: expected, title, text, action, onRun, onClose, onDone }: {
-  info: Pick<Info, "backups_ok" | "code_by_email" | "has_app">; word: string; title: string; text: string; action: string;
+/** The last step before data goes: one-time code (can be left out when optional), typed confirmation, backup first. */
+export function ConfirmModal<R>({ info, codeOptional, word: expected, title, text, action, onRun, onClose, onDone }: {
+  info: Pick<Info, "backups_ok" | "code_by_email" | "has_app">; codeOptional?: boolean; word: string; title: string; text: string; action: string;
   onRun: (proof: Proof) => Promise<R>; onClose: () => void; onDone: (r: R) => void;
 }) {
   const t = useT();
@@ -198,7 +198,7 @@ export function ConfirmModal<R>({ info, word: expected, title, text, action, onR
   });
   const wordOk = word.trim().toLowerCase() === expected.trim().toLowerCase();
   const via = send.data?.via;
-  const ready = !!via && code.length >= 6 && wordOk && agree;
+  const ready = ((!!via && code.length >= 6) || (!!codeOptional && !code)) && wordOk && agree;
   const submit = (e: FormEvent) => { e.preventDefault(); if (ready) run.mutate(); };
   const hint = useMemo(() => (via === "email" ? t("dbp.fresh.codeSent", { email: send.data?.sent_to ?? "", minutes: send.data?.valid_minutes ?? 10 }) : via === "app" ? t("dbp.fresh.codeApp") : undefined), [via, send.data, t]);
   return (
@@ -206,7 +206,8 @@ export function ConfirmModal<R>({ info, word: expected, title, text, action, onR
       <form className="space-y-4" onSubmit={submit}>
         <Alert>{text}</Alert>
         <div className="rounded-xl border border-slate-200 p-4">
-          <p className="text-sm font-medium text-slate-800">{t("dbp.fresh.step1")}</p>
+          <p className="text-sm font-medium text-slate-800">{t(codeOptional ? "dbp.remove.codeOptional" : "dbp.fresh.step1")}</p>
+          {codeOptional && <p className="mt-1 text-xs text-slate-500">{t("dbp.remove.codeOptionalHint")}</p>}
           <div className="mt-3 flex flex-wrap items-end gap-3">
             <Button type="button" variant="secondary" busy={send.isPending} disabled={wait > 0} onClick={() => send.mutate()}>
               {info.code_by_email || !info.has_app ? <Mail className="mr-1 size-4" /> : <Smartphone className="mr-1 size-4" />}

@@ -5096,7 +5096,7 @@
           "system"
         ],
         "summary": "Removal Run",
-        "description": "Remove them. Needs the one-time code and the confirmation words; takes a backup first\nunless told not to, and stops if that backup fails.",
+        "description": "Remove them. Needs the confirmation words, and the one-time code when it is required;\ntakes a backup first unless told not to, and stops if that backup fails.",
         "operationId": "removal_run_api_v1_system_database_removal_run_post",
         "requestBody": {
           "content": {
@@ -80868,6 +80868,10 @@
             "type": "array",
             "title": "Suppliers"
           },
+          "code_required": {
+            "type": "boolean",
+            "title": "Code Required"
+          },
           "code_by_email": {
             "type": "boolean",
             "title": "Code By Email"
@@ -80897,6 +80901,7 @@
         "required": [
           "accounts",
           "suppliers",
+          "code_required",
           "code_by_email",
           "has_app",
           "backups_ok",
@@ -81001,9 +81006,16 @@
             "default": "return"
           },
           "code": {
-            "type": "string",
-            "maxLength": 8,
-            "minLength": 4,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Code"
           },
           "confirm_word": {
@@ -81024,7 +81036,6 @@
         },
         "type": "object",
         "required": [
-          "code",
           "confirm_word",
           "confirm"
         ],

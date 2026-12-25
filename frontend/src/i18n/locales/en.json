@@ -5092,7 +5092,9 @@
     },
     "remove": {
       "title": "Remove partners and suppliers for good",
-      "intro": "Pick the partners, resellers or suppliers to remove. Each goes with all its data. Preview exactly what goes, then confirm with a one-time code. Only a backup can bring it back.",
+      "intro": "Pick the partners, resellers or suppliers to remove. Each goes with all its data. Preview exactly what goes, then confirm. Only a backup can bring it back.",
+      "codeOptional": "1. One-time code (optional)",
+      "codeOptionalHint": "You can leave this out. If you type a code, it is checked.",
       "accounts": "Partners and resellers",
       "suppliers": "Suppliers",
       "accountsText": "Everything below a partner goes with it: sub-partners, resellers, users, customers, orders, shops, rate cards, invoices, usage and logs.",

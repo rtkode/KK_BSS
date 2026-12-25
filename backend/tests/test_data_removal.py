@@ -27,6 +27,7 @@ from app.models import (
     WalletHold,
 )
 from app.models.base import utcnow
+from app.modules.system import data_removal_router
 from tests.conftest import Session, db_config
 from tests.mvno_helpers import market
 from tests.test_payments import FakeStripe, stripe  # noqa: F401
@@ -83,6 +84,24 @@ def _mentions(db: Any, *ids: str) -> set[str]:
             if n.scalar():
                 found.add(f"{t.name}.{c.name}")
     return found
+
+
+def test_the_code_is_optional_but_checked_when_given(admin: Session, monkeypatch: Any) -> None:
+    s = _setup(admin)
+    assert admin.get(URL).json()["code_required"] is False
+    body = {"accounts": [s["acme_id"]], "backup_first": False, "confirm": True}
+    r = admin.post(f"{URL}/run", json={**body, "confirm_word": "Acme", "code": "000000"})
+    assert r.status_code == 403 and r.json()["detail"] == "invalid_code"
+    r = admin.post(f"{URL}/run", json={**body, "confirm_word": "wrong"})
+    assert r.status_code == 422 and r.json()["detail"] == "confirm_word_mismatch"
+    monkeypatch.setattr(data_removal_router, "CODE_REQUIRED", True)
+    r = admin.post(f"{URL}/run", json={**body, "confirm_word": "Acme"})
+    assert r.status_code == 403 and r.json()["detail"] == "invalid_code"
+    monkeypatch.undo()
+    r = admin.post(f"{URL}/run", json={**body, "confirm_word": "Acme"})
+    assert r.status_code == 200, r.text
+    with _db(admin) as db:
+        assert db.get(Tenant, uuid.UUID(s["acme_id"])) is None
 
 
 def test_only_the_super_admin_and_only_when_confirmed(admin: Session) -> None:

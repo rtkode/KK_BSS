@@ -1,10 +1,10 @@
 """Settings > Database server > Remove data: chosen partners, resellers and suppliers, each with
 everything that belongs to it (Super Admin). The one-time code is Fresh start's
-(POST /cleanup/code).
+(POST /cleanup/code); it is optional here while CODE_REQUIRED is off.
 
 1. GET  /removal          every partner, reseller and supplier, with what goes along with each
 2. POST /removal/preview  exactly what would be removed for a choice
-3. POST /removal/run      code + typed confirmation (+ optional backup first), then remove
+3. POST /removal/run      (code +) typed confirmation (+ optional backup first), then remove
 """
 
 from __future__ import annotations
@@ -29,6 +29,10 @@ from app.services import fresh_start as fs
 from app.services.media import media_url
 
 router = APIRouter(prefix="/system/database/removal", tags=["system"])
+
+# Off while the data is still test data. Turn on to ask for the one-time code every time; a code
+# that is given is checked either way.
+CODE_REQUIRED = False
 
 
 class RemovalAccount(BaseModel):
@@ -61,6 +65,7 @@ class RemovalSupplier(BaseModel):
 class RemovalInfo(BaseModel):
     accounts: list[RemovalAccount]
     suppliers: list[RemovalSupplier]
+    code_required: bool
     code_by_email: bool
     has_app: bool
     backups_ok: bool
@@ -83,7 +88,7 @@ class RemovalPreviewOut(fresh.CleanupPreviewOut):
 
 
 class RemovalRunIn(RemovalIn):
-    code: str = Field(min_length=4, max_length=8)
+    code: str | None = Field(default=None, min_length=4, max_length=8)
     confirm_word: str = Field(max_length=250)
     backup_first: bool = True
     confirm: Literal[True]
@@ -130,6 +135,7 @@ def removal_info(db: DbDep, ctx: AdminCtx) -> RemovalInfo:
     return RemovalInfo(
         accounts=accounts,
         suppliers=[RemovalSupplier(**s.__dict__) for s in svc.list_suppliers(db)],
+        code_required=CODE_REQUIRED,
         code_by_email=email_code.available(db, ctx.user, "cleanup"),
         has_app=bool(ctx.user.totp_enabled and ctx.user.totp_secret_enc),
         backups_ok=bool(shutil.which("mysqldump") and shutil.which("mysql")),
@@ -167,15 +173,18 @@ def removal_run(
     meta: MetaDep,
     ctx: AdminCtx,
 ) -> RemovalRunOut:
-    """Remove them. Needs the one-time code and the confirmation words; takes a backup first
-    unless told not to, and stops if that backup fails."""
+    """Remove them. Needs the confirmation words, and the one-time code when it is required;
+    takes a backup first unless told not to, and stops if that backup fails."""
     fresh.guard(ctx)
     word = svc.confirm_word(_plan(db, form))
     if form.confirm_word.strip().casefold() != word.casefold():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "confirm_word_mismatch")
     if mon.busy() is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "backup_busy")
-    fresh.check_code(request, db, settings, ctx, form.code)
+    if form.code is not None:
+        fresh.check_code(request, db, settings, ctx, form.code)
+    elif CODE_REQUIRED:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "invalid_code")
     db.commit()  # the used code (and 2FA step) is spent whatever happens next
 
     backup_id: str | None = None
@@ -206,6 +215,7 @@ def removal_run(
         removed_total=out.removed_total,
         removed=out.groups,
         backup_id=backup_id,
+        with_code=form.code is not None,
     )
     db.commit()
     return RemovalRunOut(**out.model_dump(), backup_id=backup_id)

@@ -5472,7 +5472,9 @@
     },
     "remove": {
       "title": "Eliminar socios y proveedores para siempre",
-      "intro": "Elija los socios, revendedores o proveedores que quiere eliminar. Cada uno se va con todos sus datos. Vea exactamente qué se borra y confirme con un código de un solo uso. Solo una copia de seguridad puede recuperarlo.",
+      "intro": "Elija los socios, revendedores o proveedores que quiere eliminar. Cada uno se va con todos sus datos. Vea exactamente qué se borra y confirme. Solo una copia de seguridad puede recuperarlo.",
+      "codeOptional": "1. Código de un solo uso (opcional)",
+      "codeOptionalHint": "Puede omitirlo. Si escribe un código, se comprueba.",
       "accounts": "Socios y revendedores",
       "suppliers": "Proveedores",
       "accountsText": "Todo lo que hay debajo de un socio se va con él: subsocios, revendedores, usuarios, clientes, pedidos, tiendas, tarifas, facturas, consumo y registros.",
