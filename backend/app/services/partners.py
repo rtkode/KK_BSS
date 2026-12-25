@@ -418,7 +418,7 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
         req("admin", "profile", "step:contacts"),
         req("terms", "commercial", "step:commercial"),
         req("suppliers", "commercial", "tab:suppliers"),
-        req("rate_card", "commercial", "tab:rates"),
+        req("rate_card", "commercial", _shop_tab(p, "rates", "mvnoCard")),
         *_rates_current(db, tenant),
         OnboardItem("access", "access", access_seen, False, "tab:access"),
     ]
@@ -443,7 +443,13 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
     # A partner isn't onboarded until it has a catalogue on sale (rajivt 2026-12-17). It doesn't
     # hold up activation: the catalogue can be made before or after.
     items.append(
-        OnboardItem("catalogue", "live", has_catalogue(db, tenant.id), True, "tab:catalogues")
+        OnboardItem(
+            "catalogue",
+            "live",
+            has_catalogue(db, tenant.id),
+            True,
+            _shop_tab(p, "catalogues", "mvnoPlans"),
+        )
     )
     if "storefront" in on and (p is None or "retail" in btypes.types_of(p)):
         sf = db.get(Storefront, tenant.id)
@@ -466,6 +472,12 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
         sims = db.scalar(select(SimCard.id).where(SimCard.partner_id == tenant.id).limit(1))
         items.append(OnboardItem("stock", "live", sims is not None, False, "tab:stock"))
     return items
+
+
+def _shop_tab(p: TenantProfile | None, travel: str, mobile: str) -> str:
+    """Where a step is done: the MVNO page for a partner that sells mobile plans only."""
+    types = btypes.types_of(p)
+    return f"tab:{mobile if 'mvno' in types and 'travel' not in types else travel}"
 
 
 def has_catalogue(db: Session, tenant_id: uuid.UUID) -> bool:
@@ -514,11 +526,18 @@ def stages(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[StageIt
             "details", missing is None, "required", f"step:{missing.step if missing else 'basics'}"
         ),
         StageItem("supplier", has_active_supplier(db, tenant.id), "required", "tab:suppliers"),
-        StageItem("rate_card", has_rate_card(db, tenant.id), "required", "tab:rates"),
+        StageItem(
+            "rate_card", has_rate_card(db, tenant.id), "required", _shop_tab(p, "rates", "mvnoCard")
+        ),
         StageItem(
             "activated", tenant.status is not TenantStatus.ONBOARDING, "required", "step:review"
         ),
-        StageItem("catalogue", has_catalogue(db, tenant.id), "required", "tab:catalogues"),
+        StageItem(
+            "catalogue",
+            has_catalogue(db, tenant.id),
+            "required",
+            _shop_tab(p, "catalogues", "mvnoPlans"),
+        ),
         StageItem(
             "payments", pay.active_gateway(db, tenant.id) is not None, "shop", "tab:payments"
         ),

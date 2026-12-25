@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, CheckCircle2, Infinity as InfinityIcon, MessageSquare, Phone, Rocket, ShieldAlert, Wifi } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, call, type Schemas } from "@/api/client";
+import { useMe } from "@/app/queries";
+import { partnerArea, usePartnerScope } from "@/modules/network/scope";
 import { getLanguage, useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, cx } from "@/ui";
 
@@ -42,6 +44,27 @@ export const useOverview = (tenant = "", enabled = true) => useQuery({
   enabled,
   queryKey: mvnoKeys.overview(tenant),
   queryFn: () => call(api.GET("/api/v1/mvno/overview", { params: { query: { tenant_id: tenant || undefined } } })),
+});
+
+/** Where an account's MVNO pages are: inside the partner for an account below the caller's, the
+ *  MVNO menu for its own (or when the caller has no access to the partner pages). */
+export function useMvnoLinks() {
+  const me = useMe().data;
+  const scope = usePartnerScope();
+  const inside = (id: string) => id !== me?.tenant_id && !!me?.permissions.includes("tenants.view");
+  return {
+    inside,
+    card: (id: string) => (inside(id) ? partnerArea(id, "mvnoCard") : `/mvno/rate-cards/${id}`),
+    plans: (id: string) => (inside(id) ? partnerArea(id, "mvnoPlans") : id === me?.tenant_id ? "/mvno/plans" : `/mvno/plans?tenant=${id}`),
+    subscribers: scope ? partnerArea(scope.tenantId, "mvnoSubs") : "/mvno/subscribers",
+    subscriber: (id: string) => (scope ? `${scope.base}/subscribers/${id}` : `/mvno/subscribers/${id}`),
+  };
+}
+
+export const useRateCard = (tenant: string, enabled = true) => useQuery({
+  enabled,
+  queryKey: mvnoKeys.card(tenant),
+  queryFn: () => call(api.GET("/api/v1/mvno/rate-cards/{tenant_id}", { params: { path: { tenant_id: tenant } } })),
 });
 
 export const usePlans = (tenant: string) => useQuery({
@@ -216,6 +239,16 @@ export function DriftNote({ rows, currency, canEdit, busy, onRefresh }: {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** The heading of an MVNO area inside a partner's page. */
+export function PanelHead({ title, hint, actions }: { title: string; hint?: string; actions?: ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0"><h2 className="text-lg font-semibold text-slate-900">{title}</h2>{hint && <p className="text-sm text-slate-500">{hint}</p>}</div>
+      {actions}
     </div>
   );
 }

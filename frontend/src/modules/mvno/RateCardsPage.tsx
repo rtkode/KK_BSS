@@ -1,13 +1,14 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, Wand2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { api, call, ApiError, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { NeedBar, StatePill, StateLegend, byState, legendOf, stateCard, type CardState } from "@/app/CardState";
 import { useT } from "@/i18n";
+import { partnerArea } from "@/modules/network/scope";
 import { Alert, Button, Card, Check, Field, Spinner, cx } from "@/ui";
-import { Allowance, DriftNote, FirmConfirm, MarginInput, decimals, money, mvnoKeys, priceWith, termLabel, useMvnoChanged, type Margin, type OfferPackage, type RateCard } from "./mvno";
+import { Allowance, DriftNote, FirmConfirm, MarginInput, PanelHead, decimals, money, mvnoKeys, priceWith, termLabel, useMvnoChanged, useMvnoLinks, useRateCard, type Margin, type OfferPackage, type RateCard } from "./mvno";
 import { PackagePlaces } from "./PackagesPage";
 
 type Row = Schemas["MvnoCardRow"];
@@ -16,6 +17,7 @@ const stateOf = (r: Row): CardState => (r.status === "active" ? (r.drift ? "part
 /** /mvno/rate-cards: what each partner right below pays. */
 export function MvnoRateCardsPage() {
   const t = useT();
+  const links = useMvnoLinks();
   const q = useQuery({ queryKey: mvnoKeys.cards, queryFn: () => call(api.GET("/api/v1/mvno/rate-cards")) });
   const [pick, setPick] = useState<CardState | null>(null);
   const rows = q.data ?? [];
@@ -31,7 +33,7 @@ export function MvnoRateCardsPage() {
             {byState(rows.filter((r) => !pick || stateOf(r) === pick), stateOf).map((r) => {
               const st = stateOf(r);
               return (
-                <Link key={r.tenant_id} to={`/mvno/rate-cards/${r.tenant_id}`} data-state={st} className={cx("flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md", stateCard(st))}>
+                <Link key={r.tenant_id} to={links.card(r.tenant_id)} data-state={st} className={cx("flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md", stateCard(st))}>
                   <div className="flex items-start justify-between gap-2 p-4">
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-semibold text-slate-900">{r.name}</h3>
@@ -52,11 +54,30 @@ export function MvnoRateCardsPage() {
   );
 }
 
-/** /mvno/rate-cards/:tenantId */
+/** A partner's MVNO rate card, inside the partner's own page. */
+export function MvnoRateCardPanel({ tenantId }: { tenantId: string }) {
+  const t = useT();
+  const q = useRateCard(tenantId);
+  if (q.isPending) return <Spinner />;
+  if (q.error) return <Alert>{q.error.message}</Alert>;
+  const { name, parent_name: parent, can_edit: can, status } = q.data;
+  return (
+    <>
+      <PanelHead title={t("mvno.card.title", { name })} hint={t("mvno.card.from", { name, parent })}
+        actions={can && status === "active" ? <Link to={partnerArea(tenantId, "mvnoPlans")} className="inline-flex items-center gap-1 text-sm font-medium text-brand">{t("mvno.card.toPlans", { name })}<ArrowRight className="size-4" /></Link> : undefined} />
+      <CardForm key={q.dataUpdatedAt} tenantId={tenantId} d={q.data} />
+    </>
+  );
+}
+
+/** /mvno/rate-cards/:tenantId: the caller's own card; a partner's opens inside the partner. */
 export function MvnoRateCardPage() {
   const t = useT();
   const { tenantId = "" } = useParams();
-  const q = useQuery({ queryKey: mvnoKeys.card(tenantId), queryFn: () => call(api.GET("/api/v1/mvno/rate-cards/{tenant_id}", { params: { path: { tenant_id: tenantId } } })) });
+  const links = useMvnoLinks();
+  const inside = links.inside(tenantId);
+  const q = useRateCard(tenantId, !inside);
+  if (inside) return <Navigate replace to={links.card(tenantId)} />;
   return (
     <div>
       <PageHeader title={q.data ? t(q.data.can_edit ? "mvno.card.title" : "mvno.card.mine", { name: q.data.name }) : t("mvno.cards.title")} subtitle={q.data ? t(q.data.can_edit ? "mvno.card.subtitle" : "mvno.card.mineSubtitle", { name: q.data.name, parent: q.data.parent_name }) : undefined}
@@ -121,7 +142,7 @@ function CardForm({ tenantId, d }: { tenantId: string; d: RateCard }) {
           {usable.length < d.packages.length && <p className="mt-3 text-xs text-amber-700">{t("mvno.card.otherCurrency", { count: d.packages.length - usable.length, currency })}</p>}
         </Card>
       )}
-      <div data-tour="mvno-card-lines" className="grid gap-3 xl:grid-cols-2">
+      <div data-tour="mvno-card-lines" className="grid gap-3 *:min-w-0 xl:grid-cols-2">
         {(can ? usable : d.packages).map((p) => (
           <article key={p.id} className="rounded-2xl bg-white p-4 ring-1 ring-slate-200/80">
             <div className="flex items-start justify-between gap-2">
@@ -130,7 +151,7 @@ function CardForm({ tenantId, d }: { tenantId: string; d: RateCard }) {
               {p.supplier_name && <span className="shrink-0 text-xs text-slate-400">{p.supplier_name}</span>}
             </div>
             <Allowance x={p} className="mt-3" />
-            <table className="mt-3 w-full text-sm">
+            <div className="mt-3 overflow-x-auto"><table className="w-full text-sm">
               <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-medium">{t("mvno.termHead")}</th><th className="py-1 font-medium">{t(can ? "mvno.cost" : "mvno.youPay")}</th>{can && <><th className="py-1 font-medium">{t("mvno.marginHead")}</th><th className="py-1 text-right font-medium">{t("mvno.partnerPays")}</th></>}</tr></thead>
               <tbody>
                 {p.terms.map((x) => {
@@ -147,7 +168,7 @@ function CardForm({ tenantId, d }: { tenantId: string; d: RateCard }) {
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           </article>
         ))}
       </div>

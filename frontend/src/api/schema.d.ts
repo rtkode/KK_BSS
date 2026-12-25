@@ -21299,6 +21299,8 @@ export interface components {
             active: number;
             /** Subscribers */
             subscribers: number;
+            /** Plans On Sale */
+            plans_on_sale: number;
         };
         /** MvnoActionIn */
         MvnoActionIn: {

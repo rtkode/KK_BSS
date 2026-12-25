@@ -1,34 +1,130 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Bell, CircleAlert, Plus, Star, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { ArrowDown, ArrowRight, ArrowUp, Bell, CircleAlert, Plus, Receipt, Star, Trash2 } from "lucide-react";
+import { Fragment, useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
-import { StatePill } from "@/app/CardState";
+import { NeedBar, StatePill, byState, stateCard, type CardState } from "@/app/CardState";
 import { useCan } from "@/app/access";
+import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { partnerArea } from "@/modules/network/scope";
 import { Alert, Badge, Button, Card, Check, Field, Modal, Spinner, cx } from "@/ui";
-import { Allowance, DriftNote, FirmConfirm, MarginInput, ROAMING, decimals, money, mvnoKeys, priceWith, termLabel, useMvnoChanged, useOverview, usePlans, type Margin, type OfferPackage, type PlansOut } from "./mvno";
+import { Allowance, DriftNote, FirmConfirm, MarginInput, PanelHead, ROAMING, decimals, money, mvnoKeys, priceWith, termLabel, useMvnoChanged, useMvnoLinks, useOverview, usePlans, useRateCard, type Margin, type OfferPackage, type PlansOut, type RateCard } from "./mvno";
 import { PackagePlaces } from "./PackagesPage";
 
-/** /mvno/plans: an account's own MVNO plans, with its margin, as its shop sells them. */
+/**
+ * /mvno/plans. Customers buy from a partner, so plans always belong to one: the platform picks the
+ * partner here and works in that partner's own page. A partner sees its own plans, and the
+ * partners below it.
+ */
 export function MvnoPlansPage() {
   const t = useT();
-  const [params, setParams] = useSearchParams();
-  const tenant = params.get("tenant") ?? "";
-  const q = usePlans(tenant);
+  const [params] = useSearchParams();
+  const me = useMe().data;
+  const links = useMvnoLinks();
   const over = useOverview();
-  const accounts = over.data?.accounts ?? [];
+  const tenant = params.get("tenant") || (me?.tenant_id ?? "");
+  if (tenant && links.inside(tenant)) return <Navigate replace to={links.plans(tenant)} />;
+  if (over.isPending || !me) return <Spinner />;
+  if (over.error) return <Alert>{over.error.message}</Alert>;
+  const own = tenant === me.tenant_id;
+  const below = over.data.accounts.filter((a) => !a.own);
+  if (own && over.data.platform) {
+    return (
+      <div>
+        <PageHeader refresh title={t("mvno.plans.partnersTitle")} subtitle={t("mvno.plans.partnersSubtitle")} />
+        {over.data.plans && <OwnPlans tenant={tenant} name={over.data.name} />}
+        {below.length ? <PartnerPlans rows={below} />
+          : <Card><p className="text-center text-sm text-slate-600">{t("mvno.cards.none")} <Link to="/network" className="font-medium text-brand">{t("mvno.cards.openPartners")}</Link></p></Card>}
+      </div>
+    );
+  }
+  const name = below.find((a) => a.id === tenant)?.name ?? over.data.name;
   return (
     <div>
-      <PageHeader title={t("mvno.plans.title")} subtitle={q.data ? t("mvno.plans.subtitle", { name: q.data.name }) : undefined}
-        actions={accounts.length > 1 ? (
-          <select aria-label={t("mvno.account.label")} value={tenant || over.data?.tenant_id} onChange={(e) => setParams(e.target.value === over.data?.tenant_id ? {} : { tenant: e.target.value })}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium outline-none focus:border-brand">
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>) : undefined} />
-      {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : <Editor key={`${tenant}:${q.dataUpdatedAt}`} tenant={tenant} d={q.data} />}
+      <PageHeader title={t("mvno.plans.title")} subtitle={t("mvno.plans.subtitle", { name })} />
+      <Plans tenant={tenant} />
+      {own && below.length > 0 && <section className="mt-8"><h2 className="mb-2 text-sm font-semibold text-slate-800">{t("mvno.plans.below")}</h2><PartnerPlans rows={below} /></section>}
+    </div>
+  );
+}
+
+/** A partner's MVNO plans, inside the partner's own page. */
+export function MvnoPlansPanel({ tenant }: { tenant: string }) {
+  const t = useT();
+  const q = usePlans(tenant);
+  return (
+    <>
+      {q.data && <PanelHead title={t("mvno.plans.titleOf", { name: q.data.name })} hint={t("mvno.plans.subtitle", { name: q.data.name })} />}
+      <Plans tenant={tenant} />
+    </>
+  );
+}
+
+function Plans({ tenant }: { tenant: string }) {
+  const q = usePlans(tenant);
+  const card = useRateCard(tenant);
+  if (q.isPending || card.isPending) return <Spinner />;
+  if (q.error) return <Alert>{q.error.message}</Alert>;
+  return <Editor key={`${tenant}:${q.dataUpdatedAt}`} tenant={tenant} d={q.data} card={card.data} />;
+}
+
+type Account = Schemas["MvnoAccount"];
+const planState = (a: Account): CardState => (a.rate_card === "active" && a.plans === "live" ? "live" : a.rate_card ? "part" : "off");
+
+/** One card per partner: whose shop sells mobile plans, and what the others still need. */
+function PartnerPlans({ rows }: { rows: Account[] }) {
+  const t = useT();
+  const links = useMvnoLinks();
+  return (
+    <div data-tour="mvno-plan-partners" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {byState(rows, planState).map((a) => {
+        const st = planState(a);
+        const card = a.rate_card === "active";
+        return (
+          <Link key={a.id} to={card ? links.plans(a.id) : links.card(a.id)} data-state={st} className={cx("flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md", stateCard(st))}>
+            <div className="flex items-start justify-between gap-2 p-4">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-semibold text-slate-900">{a.name}</h3>
+                <p className="mt-1 text-3xl font-semibold tabular-nums">{a.plans_on_sale}</p>
+                <p className="text-xs text-slate-500">{t("mvno.plans.onSale", { count: a.plans_on_sale })}</p>
+              </div>
+              <StatePill state={st}>{t(`mvno.account.${st}`)}</StatePill>
+            </div>
+            {st === "live" ? <p className="mt-auto border-t border-slate-100 px-4 py-2 text-xs text-slate-500">{t("mvno.activeNumbers", { count: a.active })}</p>
+              : <NeedBar className="mt-auto" action={<>{t("mvno.setUp")}<ArrowRight className="size-3.5" /></>}>{t(card ? "mvno.need.plans" : "mvno.need.rateCard")}</NeedBar>}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Plans made under the platform itself before plans had to belong to a partner: take them away. */
+function OwnPlans({ tenant, name }: { tenant: string; name: string }) {
+  const t = useT();
+  const changed = useMvnoChanged();
+  const d = usePlans(tenant).data;
+  const [ask, setAsk] = useState(false);
+  const remove = useMutation({
+    // A plan someone is subscribed to stays, off sale, so their subscription keeps renewing.
+    mutationFn: () => call(api.PUT("/api/v1/mvno/plans", {
+      body: { status: "off", confirm_live: true, currency: d!.currency, title: d!.title, intro: d!.intro, roaming_margin: d!.roaming_margin, show_roaming: d!.show_roaming, allow_esim: d!.allow_esim, allow_psim: d!.allow_psim, allow_port_in: d!.allow_port_in,
+        plans: d!.plans.filter((p) => p.subscribers > 0).map((p) => ({ id: p.id, package_id: p.package_id, name: p.name, tagline: p.tagline, popular: false, active: false, prices: Object.fromEntries(Object.entries(p.prices).map(([k, x]) => [k, { type: x.type as Margin, value: x.value }])) })) },
+    })),
+    onSuccess: () => { setAsk(false); changed(); },
+  });
+  const gone = (d?.plans ?? []).filter((p) => p.active || !p.subscribers);
+  const can = useCan("mvno.plans");
+  if (!gone.length) return null;
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+      <CircleAlert className="size-5 shrink-0 text-amber-600" />
+      <span className="min-w-0 flex-1">{t("mvno.plans.ownNote", { name, plans: gone.map((p) => p.name).join(", ") })}</span>
+      {can && <Button variant="secondary" onClick={() => setAsk(true)}>{t("mvno.plans.ownRemove")}</Button>}
+      {ask && <FirmConfirm danger title={t("mvno.plans.ownRemove")} intro={t("mvno.plans.ownRemoveIntro", { name })} lines={gone.map((p) => p.name)} name={name} go={t("mvno.plans.ownRemove")} busy={remove.isPending} error={remove.error?.message} onConfirm={() => remove.mutate()} onClose={() => setAsk(false)} />}
     </div>
   );
 }
@@ -36,8 +132,10 @@ export function MvnoPlansPage() {
 type Price = { on: boolean; type: Margin; value: string };
 type Plan = { key: string; id: string | null; package_id: string; name: string; tagline: string; popular: boolean; active: boolean; prices: Record<string, Price>; subscribers: number; on_sale: boolean };
 
-function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
+function Editor({ tenant, d, card }: { tenant: string; d: PlansOut; card: RateCard | undefined }) {
   const t = useT();
+  const links = useMvnoLinks();
+  const mine = !links.inside(tenant);
   const changed = useMvnoChanged();
   const can = useCan("mvno.plans");
   const [f, setF] = useState({ title: d.title ?? "", intro: d.intro ?? "", roaming_margin: String(d.roaming_margin), show_roaming: d.show_roaming, allow_esim: d.allow_esim, allow_psim: d.allow_psim, allow_port_in: d.allow_port_in, currency: d.currency ?? "USD" });
@@ -45,7 +143,6 @@ function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
     key: p.id, id: p.id, package_id: p.package_id, name: p.name, tagline: p.tagline ?? "", popular: p.popular, active: p.active, subscribers: p.subscribers, on_sale: p.on_sale,
     prices: Object.fromEntries(Object.entries(p.prices).map(([k, x]) => [k, { on: true, type: x.type as Margin, value: String(Number(x.value)) }])),
   })));
-  const [adding, setAdding] = useState(false);
   const [rules, setRules] = useState(false);
   const [firm, setFirm] = useState<"live" | "off" | "refresh" | null>(null);
   const packs = new Map(d.packages.map((p) => [p.id, p]));
@@ -69,18 +166,30 @@ function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
   });
   const err = save.error ?? refresh.error;
   const live = d.status === "live";
-  const link: Record<string, string> = tenant
-    ? { rate_card: `/mvno/rate-cards/${tenant}`, storefront: `/network/${tenant}?tab=storefront`, payments: `/network/${tenant}?tab=payments`, accounts: `/network/${tenant}?tab=access`, sims: "/mvno/sims" }
-    : { rate_card: "/mvno", storefront: "/storefronts", payments: "/payments", accounts: "/customers", sims: "/mvno/sims" };
+  const link: Record<string, string> = {
+    rate_card: links.card(tenant), sims: "/mvno/sims",
+    ...(mine ? { storefront: "/storefronts", payments: "/payments", accounts: "/customers" }
+      : { storefront: partnerArea(tenant, "storefront"), payments: partnerArea(tenant, "payments"), accounts: partnerArea(tenant, "access") }),
+  };
   const missing = Object.entries(d.needs).filter(([, ok]) => !ok).map(([k]) => k);
+  const add = (p: OfferPackage) => setPlans((o) => [...o, { key: `new-${p.id}-${o.length}`, id: null, package_id: p.id, name: p.name, tagline: "", popular: false, active: true, subscribers: 0, on_sale: false,
+    prices: Object.fromEntries(p.terms.map((x) => [String(x.term), { on: true, type: "percent" as Margin, value: "30" }])) }]);
   if (!d.packages.length && !d.plans.length) {
-    return <Card><p className="text-center text-sm text-slate-600">{t(d.currency_fixed ? "mvno.plans.noCard" : "mvno.plans.noPackages")}{!d.currency_fixed && <> <Link className="font-medium text-brand" to="/mvno/packages">{t("mvno.packages.title")}</Link></>}</p></Card>;
+    return (
+      <Card>
+        <div className="flex flex-col items-center gap-3 py-6 text-center">
+          <Receipt className="size-8 text-slate-400" />
+          <p className="max-w-md text-sm text-slate-600">{t(mine ? "mvno.plans.noCard" : card?.status === "draft" ? "mvno.plans.cardDraft" : "mvno.plans.cardMissing", { name: d.name })}</p>
+          {!mine && <Link to={links.card(tenant)} className="inline-flex items-center gap-1 text-sm font-medium text-brand">{t("mvno.plans.openCard")}<ArrowRight className="size-4" /></Link>}
+        </div>
+      </Card>
+    );
   }
   return (
     <div className="space-y-5">
       <div data-tour="mvno-plan-state" className={cx("flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1", live ? "ring-emerald-300" : "ring-slate-200/80")}>
         <StatePill state={live ? "live" : d.saved ? "part" : "off"}>{t(`mvno.plans.state.${d.saved ? d.status : "new"}`)}</StatePill>
-        <span className="min-w-0 flex-1 text-sm text-slate-600">{t("mvno.plans.onSaleCount", { count: d.plans.filter((p) => p.on_sale).length })}</span>
+        <span className="min-w-0 flex-1 basis-40 text-sm text-slate-600">{t("mvno.plans.onSaleCount", { count: d.plans.filter((p) => p.on_sale).length })}</span>
         <Button variant="secondary" onClick={() => setRules(true)}><Bell className="size-4" />{t("mvno.rules.title")}</Button>
       </div>
       {missing.length > 0 && (
@@ -92,7 +201,40 @@ function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
       <DriftNote rows={d.drift} currency={d.currency} canEdit={can} busy={refresh.isPending} onRefresh={() => setFirm("refresh")} />
       {err && !firm && <Alert>{err.message}</Alert>}
 
-      <div data-tour="mvno-plan-list" className="grid gap-3 xl:grid-cols-2">
+      {d.packages.length > 0 && (
+        <section data-tour="mvno-plan-card" className="rounded-2xl bg-white ring-1 ring-slate-200/80">
+          <header className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
+            <Receipt className="size-5 text-slate-500" />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold text-slate-900">{card ? t("mvno.plans.cardFrom", { parent: card.parent_name }) : t("mvno.plans.card")}</h3>
+              <p className="text-xs text-slate-500">{t("mvno.plans.cardHint", { name: d.name })}</p>
+            </div>
+            <Link to={links.card(tenant)} className="text-sm font-medium text-brand">{t("mvno.plans.openCard")}</Link>
+          </header>
+          <ul className="divide-y divide-slate-100">
+            {d.packages.map((p) => {
+              const placed = plans.some((x) => x.package_id === p.id);
+              return (
+                <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                  <div className="min-w-0 flex-1 basis-52">
+                    <p className="truncate text-sm font-semibold text-slate-900">{p.name}</p>
+                    <p className="text-xs text-slate-500"><PackagePlaces codes={p.countries} region={p.region_name} /> · {p.allowance}</p>
+                  </div>
+                  <dl className="flex flex-wrap gap-x-5 gap-y-1">
+                    {p.terms.map((x) => <div key={x.term}><dt className="text-xs text-slate-500">{termLabel(t, x.term)}</dt><dd className="text-sm font-semibold tabular-nums text-slate-900">{money(x.cost, p.currency)}</dd></div>)}
+                  </dl>
+                  <div className="flex w-36 justify-end">
+                    {placed ? <Badge tone="green">{t("mvno.plans.added")}</Badge> : can && <Button variant="secondary" onClick={() => add(p)}><Plus className="size-4" />{t("mvno.plans.add")}</Button>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {plans.length > 0 && <h3 className="text-sm font-semibold text-slate-900">{t("mvno.plans.inShop", { name: d.name })}</h3>}
+      <div data-tour="mvno-plan-list" className="grid gap-3 *:min-w-0 xl:grid-cols-2">
         {plans.map((p, i) => {
           const pack = packs.get(p.package_id);
           return (
@@ -110,7 +252,7 @@ function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
               {pack ? <>
                 <p className="mt-3 text-xs text-slate-500"><PackagePlaces codes={pack.countries} region={pack.region_name} /> · {pack.name}</p>
                 <Allowance x={pack} className="mt-2" />
-                <Prices pack={pack} currency={f.currency} prices={p.prices} disabled={!can} onChange={(prices) => patch(p.key, { prices })} />
+                <Prices pack={pack} name={d.name} card={mine ? undefined : card} currency={f.currency} prices={p.prices} disabled={!can} onChange={(prices) => patch(p.key, { prices })} />
               </> : <div className="mt-3"><Alert>{t("mvno.plans.packGone")}</Alert></div>}
               <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-sm">
                 <Check label={t("mvno.plans.sell")} checked={p.active} disabled={!can} onChange={(v) => patch(p.key, { active: v })} />
@@ -122,12 +264,9 @@ function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
             </article>
           );
         })}
-        {can && d.packages.length > 0 && (
-          <button type="button" onClick={() => setAdding(true)} className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 text-sm font-medium text-slate-600 hover:border-brand hover:text-brand"><Plus className="size-6" />{t("mvno.plans.add")}</button>
-        )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
         <Card title={t("mvno.plans.shop")}>
           <div className="space-y-4">
             <Field label={t("mvno.plans.shopTitle")} name="title" maxLength={120} disabled={!can} value={f.title} placeholder={t("mvno.plans.shopTitleHint")} onChange={(e) => set({ title: e.target.value })} />
@@ -154,11 +293,6 @@ function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
           <Button disabled={!plans.length} onClick={() => { save.reset(); setFirm("live"); }}>{t(live ? "mvno.plans.saveLive" : "mvno.plans.goLive")}</Button>
         </div>
       )}
-      {adding && <AddDialog packages={d.packages} taken={new Set(plans.map((p) => p.package_id))} onClose={() => setAdding(false)} onPick={(p) => {
-        setPlans((o) => [...o, { key: `new-${p.id}-${o.length}`, id: null, package_id: p.id, name: p.name, tagline: "", popular: false, active: true, subscribers: 0, on_sale: false,
-          prices: Object.fromEntries(p.terms.map((x) => [String(x.term), { on: true, type: "percent" as Margin, value: "30" }])) }]);
-        setAdding(false);
-      }} />}
       {rules && <RulesDialog tenant={tenant} can={can} onClose={() => setRules(false)} />}
       {firm && <FirmConfirm danger={firm === "off"} title={t(`mvno.plans.confirm.${firm}`)} intro={t(`mvno.plans.confirm.${firm}Intro`, { name: d.name })} name={d.name} go={t(`mvno.plans.confirm.${firm}`)} busy={save.isPending || refresh.isPending} error={err?.message}
         lines={firm === "live" ? plans.filter((p) => p.active).flatMap((p) => (packs.get(p.package_id)?.terms ?? []).filter((x) => p.prices[x.term]?.on).map((x) => `${p.name}, ${termLabel(t, x.term)}: ${money(priceWith(x.cost, p.prices[x.term]!.type, p.prices[x.term]!.value), f.currency)}`)) : undefined}
@@ -167,29 +301,35 @@ function Editor({ tenant, d }: { tenant: string; d: PlansOut }) {
   );
 }
 
-function Prices({ pack, currency, prices, disabled, onChange }: { pack: OfferPackage; currency: string; prices: Record<string, Price>; disabled: boolean; onChange: (p: Record<string, Price>) => void }) {
+/** What each term costs the partner, its margin and what the customer pays. The account above also
+ *  sees its own side of the sale (`card`): what it pays and what it earns. */
+function Prices({ pack, name, card, currency, prices, disabled, onChange }: { pack: OfferPackage; name: string; card?: RateCard; currency: string; prices: Record<string, Price>; disabled: boolean; onChange: (p: Record<string, Price>) => void }) {
   const t = useT();
   return (
-    <table className="mt-3 w-full text-sm">
-      <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-medium">{t("mvno.termHead")}</th><th className="py-1 font-medium">{t("mvno.cost")}</th><th className="py-1 font-medium">{t("mvno.marginHead")}</th><th className="py-1 text-right font-medium">{t("mvno.customerPays")}</th><th className="py-1 text-right font-medium">{t("mvno.profitHead")}</th></tr></thead>
+    <div className="mt-3 overflow-x-auto"><table className="w-full text-sm">
+      <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-medium">{t("mvno.termHead")}</th><th className="py-1 font-medium">{t("mvno.plans.pays", { name })}</th><th className="py-1 font-medium">{t("mvno.marginHead")}</th><th className="py-1 text-right font-medium">{t("mvno.customerPays")}</th><th className="py-1 text-right font-medium">{t("mvno.plans.earns", { name })}</th></tr></thead>
       <tbody>
         {pack.terms.map((x) => {
           const l = prices[x.term] ?? { on: false, type: "percent" as Margin, value: "30" };
           const price = priceWith(x.cost, l.type, l.value);
           const put = (v: Partial<Price>) => onChange({ ...prices, [x.term]: { ...l, ...v } });
           const profit = price == null ? null : price - Number(x.cost);
+          const above = card?.lines.find((y) => y.package_id === pack.id && y.term === x.term);
           return (
-            <tr key={x.term} className="border-t border-slate-100">
-              <td className="py-2 pr-2"><Check label={termLabel(t, x.term)} checked={l.on} disabled={disabled} onChange={(v) => put({ on: v })} /></td>
-              <td className="py-2 pr-2 tabular-nums text-slate-500">{money(x.cost, currency)}</td>
+            <Fragment key={x.term}>
+            <tr className="border-t border-slate-100">
+              <td className="whitespace-nowrap py-2 pr-3"><Check label={termLabel(t, x.term)} checked={l.on} disabled={disabled} onChange={(v) => put({ on: v })} /></td>
+              <td className="py-2 pr-2 tabular-nums text-slate-700">{money(x.cost, currency)}</td>
               <td className="py-2 pr-2"><MarginInput label={`${pack.name} ${termLabel(t, x.term)}`} disabled={disabled || !l.on} type={l.type} value={l.value} currency={currency} onType={(v) => put({ type: v })} onValue={(v) => put({ value: v })} /></td>
               <td className={cx("py-2 text-right font-semibold tabular-nums", l.on ? "text-slate-900" : "text-slate-300")}>{l.on ? money(price, currency) : "—"}</td>
               <td className={cx("py-2 pl-2 text-right tabular-nums", !l.on ? "text-slate-300" : profit != null && profit < 0 ? "text-red-600" : "text-emerald-700")}>{l.on ? money(profit, currency) : "—"}</td>
             </tr>
+            {above && card && <tr><td colSpan={5} className="pb-2 text-xs text-slate-500">{t("mvno.plans.aboveLine", { parent: card.parent_name, cost: money(above.cost, currency), profit: money(Number(above.price) - Number(above.cost), currency) })}</td></tr>}
+            </Fragment>
           );
         })}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -202,7 +342,7 @@ function RoamingTable({ d, margin, currency }: { d: PlansOut; margin: number; cu
   if (!d.roaming.length) return <p className="text-sm text-slate-500">{t("mvno.plans.noRoaming")}</p>;
   const rows = all ? d.roaming : d.roaming.slice(0, 5);
   return (
-    <div>
+    <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-medium">{t("mvno.country")}</th>{ROAMING.map((k) => <th key={k} className="py-1 text-right font-medium">{t(`mvno.roaming.${k}`)}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (
@@ -212,24 +352,6 @@ function RoamingTable({ d, margin, currency }: { d: PlansOut; margin: number; cu
       </table>
       {d.roaming.length > 5 && <button type="button" onClick={() => setAll(!all)} className="mt-2 text-sm font-medium text-brand">{t(all ? "mvno.hideDetails" : "mvno.plans.allCountries", { count: d.roaming.length })}</button>}
     </div>
-  );
-}
-
-function AddDialog({ packages, taken, onPick, onClose }: { packages: OfferPackage[]; taken: Set<string>; onPick: (p: OfferPackage) => void; onClose: () => void }) {
-  const t = useT();
-  return (
-    <Modal title={t("mvno.plans.add")} wide="xl" onClose={onClose}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {packages.map((p) => (
-          <button key={p.id} type="button" onClick={() => onPick(p)} className="rounded-2xl p-4 text-left ring-1 ring-slate-200 transition hover:ring-2 hover:ring-brand">
-            <span className="flex justify-between gap-2"><span className="truncate text-sm font-semibold">{p.name}</span>{taken.has(p.id) && <Badge>{t("mvno.plans.added")}</Badge>}</span>
-            <span className="text-xs text-slate-500"><PackagePlaces codes={p.countries} region={p.region_name} /></span>
-            <Allowance x={p} className="mt-2" />
-            <span className="mt-2 block text-xs text-slate-500">{p.terms.map((x) => `${termLabel(t, x.term)} ${money(x.cost, p.currency)}`).join(" · ")}</span>
-          </button>
-        ))}
-      </div>
-    </Modal>
   );
 }
 

@@ -8,7 +8,7 @@ import { useT } from "@/i18n";
 import { MarketsLine } from "@/modules/network/MarketsPicker";
 import { useAccountLinks } from "@/modules/network/scope";
 import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner, fmtDate } from "@/ui";
-import { FirmConfirm, PortKind, ROAMING, day, decimals, money, mvnoKeys, statusTone, termLabel, useMvnoChanged, type PortRow, type Subscription } from "./mvno";
+import { FirmConfirm, PortKind, ROAMING, day, decimals, money, mvnoKeys, statusTone, termLabel, useMvnoChanged, useMvnoLinks, type PortRow, type Subscription } from "./mvno";
 import { CodesDialog } from "./SimsPage";
 import { MovePortDialog, StartPortDialog } from "./ports";
 
@@ -18,11 +18,12 @@ type Action = Schemas["MvnoActionIn"]["action"];
 export function MvnoSubscriberPage() {
   const t = useT();
   const { id = "" } = useParams();
+  const links = useMvnoLinks();
   const q = useQuery({ queryKey: mvnoKeys.subscriber(id), queryFn: () => call(api.GET("/api/v1/mvno/subscribers/{sub_id}", { params: { path: { sub_id: id } } })) });
   return (
     <div>
       <PageHeader refresh title={q.data?.msisdn ?? q.data?.number ?? t("mvno.subs.title")} subtitle={q.data ? `${q.data.customer_name} · ${q.data.account_name}` : undefined}
-        actions={<Link to="/mvno/subscribers" className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("mvno.back")}</Link>} />
+        actions={<Link to={links.subscribers} className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("mvno.back")}</Link>} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : <Body s={q.data} />}
     </div>
   );

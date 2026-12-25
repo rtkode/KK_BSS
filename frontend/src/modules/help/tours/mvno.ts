@@ -42,7 +42,9 @@ export const mvnoSims = pageTour({
 export const mvnoPlans = pageTour({
   id: "mvnoPlans", module: "mvno", icon: Tags, pages: ["/mvno/plans"], need: ["mvno.view"], at: { path: "/mvno/plans" },
   steps: [
+    { id: "partners", target: tg("mvno-plan-partners"), optional: true },
     { id: "state", target: tg("mvno-plan-state"), optional: true },
+    { id: "card", target: tg("mvno-plan-card"), optional: true },
     { id: "list", target: tg("mvno-plan-list"), optional: true },
     { id: "roaming", target: tg("mvno-plan-roaming"), optional: true },
   ],

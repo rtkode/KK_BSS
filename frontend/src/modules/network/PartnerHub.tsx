@@ -30,7 +30,7 @@ export function usePartnerHub(id: string) {
  * Every area of a partner, in the four places people look for it: what it can sell from (supply),
  * what it sells, who buys and what is owed, and the account itself. The hub shows one column per
  * group and the bar inside an area uses the same groups, so an area is always in the same place.
- * The "mvno*" entries are pages of the MVNO module, shown for partners that sell mobile plans.
+ * The "mvno*" entries are the partner's MVNO side, shown for partners that sell mobile plans.
  */
 export const HUB_GROUPS: { key: string; hue: KpiHue; icon: LucideIcon; tabs: string[] }[] = [
   { key: "supply", hue: "orange", icon: Truck, tabs: ["suppliers", "rates", "mvnoCard", "stock", "usage"] },
@@ -83,8 +83,7 @@ export function PartnerHub({ p, tabs, fit }: { p: Partner; tabs: readonly string
   const usage = useAccountUsage(p.id, undefined, undefined, tabs.includes("usage")).data;
   const signIn = useSignIn(p).data;
   const can = (perm: string) => !!me?.permissions.includes(perm);
-  const sellsMobile = (p.profile.business_types ?? []).includes("mvno") && can("mvno.view");
-  const mobile = useOverview("", sellsMobile).data?.accounts.find((x) => x.id === p.id);
+  const mobile = useOverview(p.id, tabs.includes("mvnoPlans")).data?.accounts.find((x) => x.id === p.id);
   const [open, setOpen] = useState<string>("supply");
 
   // Onboarding items still open, by the area that fixes them (wizard steps belong to Details).
@@ -229,13 +228,11 @@ export function PartnerHub({ p, tabs, fit }: { p: Partner; tabs: readonly string
         const inUse = s === (key === "mvnoCard" ? "active" : "live");
         return {
           ...(s ? { value: t(`partners.hub.mvno.${inUse ? "ready" : "draft"}`), word: true, sub: t(`partners.hub.mvno.${key === "mvnoCard" ? "cardSub" : "plansSub"}`), state: inUse ? "on" as const : "off" as const } : none()),
-          to: key === "mvnoCard" ? `/mvno/rate-cards/${p.id}` : `/mvno/plans?tenant=${p.id}`,
         };
       }
       case "mvnoSubs":
         return {
           ...(mobile?.subscribers ? { value: fmt.num(mobile.active), sub: t("partners.hub.mvno.subs", { total: fmt.num(mobile.subscribers) }), state: "on" as const } : none()),
-          to: `/mvno/subscribers?tenant=${p.id}`,
         };
       default:
         return { value: null, sub: "", state: "on" };
@@ -244,8 +241,6 @@ export function PartnerHub({ p, tabs, fit }: { p: Partner; tabs: readonly string
 
   const shows = (x: string) => {
     if (x === "resellers") return !!hub?.resellers && tabs.includes(x);
-    if (x === "mvnoCard") return !!mobile && !mobile.own;
-    if (x.startsWith("mvno")) return !!mobile;
     return tabs.includes(x);
   };
   const groups = HUB_GROUPS.map((g) => ({

@@ -102,6 +102,7 @@ class MvnoAccount(BaseModel):
     plans: str | None
     active: int
     subscribers: int
+    plans_on_sale: int
 
 
 class MvnoOverview(BaseModel):
@@ -224,6 +225,7 @@ def _account_row(db: Session, t: Tenant, by: dict[uuid.UUID, dict[str, int]],
         id=t.id, name=t.name, own=own, rate_card=card.status if card else None,
         plans=cat.status if cat else None, active=c.get("active", 0) + c.get("past_due", 0),
         subscribers=sum(c.get(s, 0) for s in SUBSCRIPTION_OPEN),
+        plans_on_sale=len(svc.offers(db, t)) if cat and cat.status == "live" else 0,
     )  # fmt: skip
 
 
@@ -770,6 +772,9 @@ def plans(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> MvnoPl
 def save_plans(body: MvnoPlansIn, db: DbDep, meta: MetaDep, ctx: PlansCtx,
                tenant_id: uuid.UUID | None = None) -> MvnoPlansOut:  # fmt: skip
     t = account(db, ctx, tenant_id)
+    if t.type is TenantType.PLATFORM and body.status != "off":
+        # The platform sells to partners, on their rate cards; customers buy from a partner.
+        raise bad("MVNO plans belong to a partner. Pick the partner whose shop sells them.")
     old = db.get(MvnoCatalogue, t.id)
     live = body.status == "live" or (old is not None and old.status == "live")
     confirm_live(body.confirm_live, live, "live")

@@ -3895,9 +3895,9 @@
       "usage": "Usage",
       "resellerOverview": "Reseller hub",
       "resellers": "Resellers",
-      "mvnoCard": "Mobile rate card",
-      "mvnoPlans": "Mobile plans",
-      "mvnoSubs": "Mobile subscribers"
+      "mvnoCard": "MVNO rate card",
+      "mvnoPlans": "MVNO plans",
+      "mvnoSubs": "MVNO subscribers"
     },
     "page": {
       "continue": "Continue setup",
@@ -10272,6 +10272,14 @@
           "roaming": {
             "title": "Roaming in the shop",
             "body": "Your margin on roaming and the prices customers see."
+          },
+          "partners": {
+            "title": "Partners",
+            "body": "Every partner that sells mobile plans. Open one to build its plans."
+          },
+          "card": {
+            "title": "Rate card",
+            "body": "The packages the account above gave, with their price. Add the ones to sell."
           }
         }
       },
@@ -15378,7 +15386,9 @@
       "noSupplier": "This partner has no MVNO supplier yet.",
       "assign": "Give it one",
       "waiting": "{parent} hasn't given you a rate card yet.",
-      "numbers": "MVNO numbers"
+      "numbers": "MVNO numbers",
+      "from": "What {name} pays {parent} for each package.",
+      "toPlans": "Build the plans of {name}"
     },
     "back": "Back",
     "saveDraft": "Save as draft",
@@ -15478,7 +15488,6 @@
       "title": "MVNO plans",
       "subtitle": "What {name} sells, with its own margins.",
       "noCard": "No rate card in use yet, so there's nothing to sell. The account above sets it up.",
-      "noPackages": "Add supplier packages first.",
       "state": {
         "new": "Not set up",
         "draft": "Draft",
@@ -15501,7 +15510,7 @@
       "packGone": "This package is no longer offered to you, so the plan can't be sold.",
       "sell": "Sell this plan",
       "popular": "Most popular",
-      "add": "Add a plan",
+      "add": "Add to shop",
       "added": "Added",
       "shop": "In the shop",
       "shopTitle": "Heading",
@@ -15516,7 +15525,7 @@
       "roaming": "Roaming",
       "showRoaming": "Show roaming prices in the shop",
       "showRoamingHint": "Its own section under the plans, by country.",
-      "roamingMargin": "Your margin on roaming",
+      "roamingMargin": "Margin on roaming",
       "noRoaming": "No roaming costs have been set for your supplier.",
       "allCountries": "All {count} countries",
       "takeOff": "Take off sale",
@@ -15529,7 +15538,26 @@
         "offIntro": "Nobody new can subscribe at {name}. Existing subscriptions keep renewing.",
         "refresh": "Update prices, keep margins",
         "refreshIntro": "The plans of {name} move to today's costs with the same margins. People already subscribed keep the price they have."
-      }
+      },
+      "partnersTitle": "Partner MVNO plans",
+      "partnersSubtitle": "Pick a partner to build its plans from its rate card and put them in its shop.",
+      "below": "Partners below you",
+      "titleOf": "MVNO plans of {name}",
+      "onSale_one": "plan on sale",
+      "onSale_other": "plans on sale",
+      "cardFrom": "Rate card from {parent}",
+      "card": "Rate card",
+      "cardHint": "What {name} pays for each package. Add one to sell it in the shop.",
+      "openCard": "Open rate card",
+      "cardDraft": "The MVNO rate card for {name} is still a draft. Put it in use, then build the plans from it.",
+      "cardMissing": "{name} has no MVNO rate card yet. Set what it pays first, then build its plans from it.",
+      "inShop": "Plans in the shop of {name}",
+      "pays": "{name} pays",
+      "earns": "{name} earns",
+      "aboveLine": "{parent} pays {cost}, earns {profit}",
+      "ownNote": "These plans were made under {name}, not under a partner: {plans}. Customers should buy from a partner, so remove them and build the plans under the partner.",
+      "ownRemove": "Remove these plans",
+      "ownRemoveIntro": "They leave the shop of {name}. A plan with subscribers is only taken off sale, so nobody loses their number."
     },
     "rules": {
       "title": "Reminders and payments",

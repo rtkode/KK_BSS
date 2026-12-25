@@ -9,7 +9,7 @@ import type { Schemas } from "@/api/client";
 import { Kpi, KpiCard } from "@/modules/dashboard/widgets";
 import { CountText } from "@/app/CountUp";
 import { Alert, Card, Spinner, cx } from "@/ui";
-import { money, useOverview } from "./mvno";
+import { money, useMvnoLinks, useOverview } from "./mvno";
 
 type Overview = Schemas["MvnoOverview"];
 
@@ -114,7 +114,7 @@ function Steps({ d }: { d: Overview }) {
     ...(!d.platform ? [{ key: "myCard", icon: Receipt, ok: d.rate_card === "active", to: `/mvno/rate-cards/${d.tenant_id}`, note: t(d.rate_card === "active" ? "mvno.step.inUse" : "mvno.step.waitingAbove") }] : []),
     ...(canRates && (d.platform || partners.length) ? [{ key: "rateCards", icon: Receipt, ok: partners.some((a) => a.rate_card === "active"), to: "/mvno/rate-cards", note: t("mvno.step.cardsNote", { count: partners.filter((a) => a.rate_card === "active").length, total: partners.length }) }] : []),
     { key: "sims", icon: CardSim, ok: free > 0, to: "/mvno/sims", note: t("mvno.step.simsNote", { count: free }) },
-    { key: "plans", icon: Tags, ok: d.platform ? partners.some((a) => a.plans === "live") || d.plans === "live" : d.plans === "live", to: "/mvno/plans", note: d.platform ? t("mvno.step.shopsNote", { count: d.accounts.filter((a) => a.plans === "live").length }) : t("mvno.step.plansNote", { count: d.plans_on_sale }) },
+    { key: "plans", icon: Tags, ok: d.platform ? partners.some((a) => a.plans === "live") : d.plans === "live", to: "/mvno/plans", note: d.platform ? t("mvno.step.shopsNote", { count: partners.filter((a) => a.plans === "live").length }) : t("mvno.step.plansNote", { count: d.plans_on_sale }) },
     { key: "subscribers", icon: Users, ok: d.active > 0, to: "/mvno/subscribers", note: t("mvno.step.subsNote", { count: d.active }) },
   ];
   return (
@@ -144,10 +144,11 @@ function accountState(a: Overview["accounts"][number]): CardState {
 
 function AccountCard({ a }: { a: Overview["accounts"][number] }) {
   const t = useT();
+  const links = useMvnoLinks();
   const st = accountState(a);
   const need = a.rate_card !== "active" ? "rateCard" : a.plans !== "live" ? "plans" : null;
   return (
-    <Link to={a.rate_card === "active" ? `/mvno/plans?tenant=${a.id}` : `/mvno/rate-cards/${a.id}`} data-state={st}
+    <Link to={a.rate_card === "active" ? links.plans(a.id) : links.card(a.id)} data-state={st}
       className={cx("flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md", stateCard(st))}>
       <div className="flex items-start justify-between gap-2 p-4">
         <div className="min-w-0">

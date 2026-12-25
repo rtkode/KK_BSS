@@ -37,6 +37,9 @@ import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
 import { AccountPromotions } from "@/modules/promotions/PromotionsPage";
 import { ShopPanels } from "@/modules/storefronts/StorefrontEditor";
+import { MvnoPlansPanel } from "@/modules/mvno/PlansPage";
+import { MvnoRateCardPanel } from "@/modules/mvno/RateCardsPage";
+import { MvnoSubscribersPanel } from "@/modules/mvno/SubscribersPage";
 import { PaymentSettings } from "@/modules/payments/PaymentsPage";
 import { WalletPanel } from "@/modules/wallets/WalletsPage";
 import { TokenPanel } from "@/modules/tokens/TokensPage";
@@ -111,7 +114,7 @@ export function PartnerPage() {
         </div>
       )}
       {p.status === "suspended" && <div className={home ? "shrink-0" : "mb-5"}><Alert>{t("network.suspendedNote")}</Alert></div>}
-      {p.depth > 0 && p.type !== "platform" && p.type !== "reseller" && !p.rate_card && tab !== "rates" && !home && (
+      {p.depth > 0 && p.type !== "platform" && p.type !== "reseller" && !p.rate_card && tabs.includes("rates") && tab !== "rates" && !home && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200">
           <Coins className="size-4 shrink-0" />
           <span className="flex-1">{p.status === "onboarding" ? t("prates.flag.onboarding") : t("prates.flag.live")}</span>
@@ -132,6 +135,9 @@ export function PartnerPage() {
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
+      {tab === "mvnoCard" && <MvnoRateCardPanel tenantId={p.id} />}
+      {tab === "mvnoPlans" && <MvnoPlansPanel tenant={p.id} />}
+      {tab === "mvnoSubs" && <MvnoSubscribersPanel tenant={p.id} />}
       {tab === "invoices" && <PartnerInvoices tenantId={p.id} name={p.name} />}
       {tab === "usage" && <AccountUsagePanel tenantId={p.id} onInvoice={tabs.includes("invoices") ? (m) => setParams({ tab: "invoices", month: m }, { replace: true }) : undefined} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}

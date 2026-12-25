@@ -67906,6 +67906,10 @@
           "subscribers": {
             "type": "integer",
             "title": "Subscribers"
+          },
+          "plans_on_sale": {
+            "type": "integer",
+            "title": "Plans On Sale"
           }
         },
         "type": "object",
@@ -67916,7 +67920,8 @@
           "rate_card",
           "plans",
           "active",
-          "subscribers"
+          "subscribers",
+          "plans_on_sale"
         ],
         "title": "MvnoAccount"
       },

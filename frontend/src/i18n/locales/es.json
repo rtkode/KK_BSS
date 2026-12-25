@@ -2168,7 +2168,8 @@
     "There is nothing to send again.": "No hay nada que reenviar.",
     "The email couldn't be sent. Check the email settings.": "No se pudo enviar el correo. Revisa los ajustes de correo.",
     "Type the subscription's number to end it.": "Escribe el número de la suscripción para terminarla.",
-    "A payment for this just came in. Open it again first.": "Acaba de llegar un pago. Vuelve a abrirla primero."
+    "A payment for this just came in. Open it again first.": "Acaba de llegar un pago. Vuelve a abrirla primero.",
+    "MVNO plans belong to a partner. Pick the partner whose shop sells them.": "Los planes OMV pertenecen a un socio. Elige el socio cuya tienda los vende."
   },
   "geo": {
     "country": "País",
@@ -4275,9 +4276,9 @@
       "usage": "Consumo",
       "resellerOverview": "Centro del revendedor",
       "resellers": "Revendedores",
-      "mvnoCard": "Tarifa móvil",
-      "mvnoPlans": "Planes móviles",
-      "mvnoSubs": "Suscriptores móviles"
+      "mvnoCard": "Tarifa OMV",
+      "mvnoPlans": "Planes OMV",
+      "mvnoSubs": "Suscriptores OMV"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -10652,6 +10653,14 @@
           "roaming": {
             "title": "Roaming en la tienda",
             "body": "Tu margen del roaming y los precios que ven los clientes."
+          },
+          "partners": {
+            "title": "Socios",
+            "body": "Todos los socios que venden planes móviles. Abre uno para crear sus planes."
+          },
+          "card": {
+            "title": "Tarifa",
+            "body": "Los paquetes que dio la cuenta superior, con su precio. Añade los que quieras vender."
           }
         }
       },
@@ -16059,7 +16068,9 @@
       "noSupplier": "Este socio aún no tiene proveedor OMV.",
       "assign": "Asignar uno",
       "waiting": "{parent} aún no te ha dado una tarifa.",
-      "numbers": "Números OMV"
+      "numbers": "Números OMV",
+      "from": "Lo que {name} paga a {parent} por cada paquete.",
+      "toPlans": "Crear los planes de {name}"
     },
     "back": "Volver",
     "saveDraft": "Guardar borrador",
@@ -16159,7 +16170,6 @@
       "title": "Planes OMV",
       "subtitle": "Lo que vende {name}, con sus propios márgenes.",
       "noCard": "Aún no hay tarifa en uso, así que no hay nada que vender. La configura la cuenta superior.",
-      "noPackages": "Añade primero paquetes de proveedor.",
       "state": {
         "new": "Sin configurar",
         "draft": "Borrador",
@@ -16182,7 +16192,7 @@
       "packGone": "Este paquete ya no se te ofrece, así que el plan no se puede vender.",
       "sell": "Vender este plan",
       "popular": "Más popular",
-      "add": "Añadir un plan",
+      "add": "Añadir a la tienda",
       "added": "Añadido",
       "shop": "En la tienda",
       "shopTitle": "Título",
@@ -16197,7 +16207,7 @@
       "roaming": "Roaming",
       "showRoaming": "Mostrar precios de roaming en la tienda",
       "showRoamingHint": "Una sección propia bajo los planes, por país.",
-      "roamingMargin": "Tu margen del roaming",
+      "roamingMargin": "Margen del roaming",
       "noRoaming": "No se han definido costes de roaming para tu proveedor.",
       "allCountries": "Los {count} países",
       "takeOff": "Quitar de la venta",
@@ -16210,7 +16220,26 @@
         "offIntro": "Nadie nuevo puede suscribirse en {name}. Las suscripciones actuales se siguen renovando.",
         "refresh": "Actualizar precios y mantener márgenes",
         "refreshIntro": "Los planes de {name} pasan a los costes de hoy con los mismos márgenes. Quienes ya están suscritos conservan su precio."
-      }
+      },
+      "partnersTitle": "Planes OMV de los socios",
+      "partnersSubtitle": "Elige un socio para crear sus planes desde su tarifa y ponerlos en su tienda.",
+      "below": "Socios por debajo de ti",
+      "titleOf": "Planes OMV de {name}",
+      "onSale_one": "plan a la venta",
+      "onSale_other": "planes a la venta",
+      "cardFrom": "Tarifa de {parent}",
+      "card": "Tarifa",
+      "cardHint": "Lo que {name} paga por cada paquete. Añade uno para venderlo en la tienda.",
+      "openCard": "Abrir tarifa",
+      "cardDraft": "La tarifa OMV de {name} sigue en borrador. Ponla en uso y crea después los planes con ella.",
+      "cardMissing": "{name} aún no tiene tarifa OMV. Define primero lo que paga y crea después sus planes con ella.",
+      "inShop": "Planes en la tienda de {name}",
+      "pays": "{name} paga",
+      "earns": "{name} gana",
+      "aboveLine": "{parent} paga {cost}, gana {profit}",
+      "ownNote": "Estos planes se crearon en {name}, no en un socio: {plans}. Los clientes deben comprar a un socio, así que quítalos y crea los planes en el socio.",
+      "ownRemove": "Quitar estos planes",
+      "ownRemoveIntro": "Salen de la tienda de {name}. Un plan con suscriptores solo se quita de la venta, para que nadie pierda su número."
     },
     "rules": {
       "title": "Recordatorios y pagos",

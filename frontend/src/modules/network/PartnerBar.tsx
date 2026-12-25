@@ -12,7 +12,7 @@ import { partnerArea, usePartnerScope } from "./scope";
 // Resellers below an account are listed on its Resellers tab, never with its partners (rajivt
 // 2026-12-17); a reseller only ever has resellers below it, so it has no "network" tab.
 const RESELLER_TABS = new Set<string>(["overview", "details", "access", "usage", "stock", "resellers", "users"]);
-export const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "usage", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "resellers", "network", "users", "api"] as const;
+export const TABS = ["overview", "details", "access", "suppliers", "rates", "mvnoCard", "invoices", "usage", "catalogues", "mvnoPlans", "promotions", "storefront", "customers", "mvnoSubs", "payments", "wallet", "tokens", "stock", "resellers", "network", "users", "api"] as const;
 export type Tab = (typeof TABS)[number];
 
 /** The areas of a partner the caller may open, in the page's order. */
@@ -22,16 +22,22 @@ export function usePartnerTabs(p: Partner | undefined): Tab[] {
   if (!p) return [];
   const has = (perm: string) => !!me?.permissions.includes(perm);
   const notPlatform = p.type !== "platform";
+  const types = p.profile?.business_types ?? [];
+  const mobile = notPlatform && types.includes("mvno") && has("mvno.view");
+  // Mobile plans only: the travel rate card and catalogues don't apply, unless there is one.
+  const mobileOnly = types.includes("mvno") && !types.includes("travel") && !p.rate_card;
   return TABS.filter((x) => {
     if (p.type === "reseller" && !RESELLER_TABS.has(x)) return false;
     switch (x) {
       case "stock": return p.type === "reseller" || p.rights.allocate || p.stock.length > 0 || (hubData?.resellers?.count ?? 0) > 0;
       case "access": case "suppliers": return notPlatform;
       case "resellers": return notPlatform;
-      case "rates": return notPlatform && p.depth > 0;
+      case "rates": return notPlatform && p.depth > 0 && !mobileOnly;
+      case "mvnoCard": return mobile && p.depth > 0;
+      case "mvnoPlans": case "mvnoSubs": return mobile;
       case "invoices": return p.depth > 0 && notPlatform;
       case "usage": return notPlatform;
-      case "catalogues": return notPlatform && has("catalogue.view");
+      case "catalogues": return notPlatform && !mobileOnly && has("catalogue.view");
       case "promotions": return notPlatform && has("promo.view");
       case "storefront": return notPlatform && has("storefront.view");
       case "customers": return notPlatform && has("customers.view");

@@ -4,7 +4,7 @@ import { useT } from "@/i18n";
 import { usePartner } from "./partners";
 import { partnerArea, partnerScopeOf } from "./scope";
 
-const SUB_AREA: Record<string, string> = { catalogues: "catalogues", promotions: "promotions", customers: "customers", "rate-cards": "rates", setup: "details" };
+const SUB_AREA: Record<string, string> = { catalogues: "catalogues", promotions: "promotions", customers: "customers", "rate-cards": "rates", subscribers: "mvnoSubs", setup: "details" };
 
 /** The header's last crumbs inside a partner: the partner's name, then the area open in it,
  *  instead of a bare "Details" that says nothing about whose page this is. */

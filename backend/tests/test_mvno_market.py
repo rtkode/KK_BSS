@@ -38,6 +38,58 @@ def stripe(settings: Settings) -> Iterator[Provider]:
     fake.server.shutdown()
 
 
+def test_plans_belong_to_a_partner(admin: Session, stripe: Provider) -> None:
+    """The supplier charges the platform 8, the platform adds 20%: the partner pays 9.60, adds
+    10% and its customer pays 10.56."""
+    shop = market(admin)
+    pid, sid = shop["pid"], shop["sid"]
+    r = admin.post(f"{API}/packages", json=package(sid, "IN2", countries=["IN"], costs={"1": 8}))
+    pkg = r.json()["id"]
+    line = {"package_id": pkg, "term": 1, "margin_type": "percent", "margin_value": 20}
+    card = {"currency": "USD", "status": "active", "lines": [line], "confirm_live": True}
+    body = plans_body(pkg)
+    body["plans"][0]["prices"] = {"1": {"type": "percent", "value": 10}}
+
+    # The platform has no shop plans of its own, live or draft.
+    for state in ("live", "draft"):
+        r = admin.put(f"{API}/plans", json={**body, "status": state})
+        assert r.status_code == 422 and "belong to a partner" in r.text
+    # Nothing the partner's rate card doesn't have can be sold.
+    r = admin.put(f"{API}/plans", params={"tenant_id": pid}, json=body)
+    assert r.status_code == 422, r.text
+
+    r = admin.put(f"{API}/rate-cards/{pid}", json=card)
+    assert r.status_code == 200, r.text
+    r = admin.put(f"{API}/plans", params={"tenant_id": pid}, json=body)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert [(p["id"], p["terms"]) for p in d["packages"]] == [(pkg, [{"term": 1, "cost": "9.60"}])]
+    price = d["plans"][0]["prices"]["1"]
+    assert (price["cost"], price["price"]) == ("9.60", "10.56")
+    above = admin.get(f"{API}/rate-cards/{pid}").json()["lines"][0]
+    assert (above["cost"], above["price"]) == ("8.00", "9.60")
+    row = next(a for a in admin.get(f"{API}/overview").json()["accounts"] if a["id"] == pid)
+    assert (row["rate_card"], row["plans"], row["plans_on_sale"]) == ("active", "live", 1)
+    # The partner itself sees what it pays, never the supplier's cost.
+    boss = partner_user(admin, pid, "partner_admin")
+    own = boss.get(f"{API}/rate-cards/{pid}").json()
+    assert own["lines"][0]["cost"] == "9.60" and "8.00" not in str(own)
+
+
+def test_mobile_only_partner_is_sent_to_its_mvno_pages(admin: Session) -> None:
+    pid = make_tenant(admin, "Mobile Only")["tenant"]["id"]
+    d = admin.get(f"{PARTNERS}/{pid}").json()
+    basics = {"name": d["name"], "code": d["profile"]["code"] or "MOB"}
+    for types, tabs in ((["mvno", "retail"], ("tab:mvnoCard", "tab:mvnoPlans")),
+                        (["mvno", "travel"], ("tab:rates", "tab:catalogues"))):  # fmt: skip
+        r = admin.put(f"{PARTNERS}/{pid}/basics", json={**basics, "business_types": types})
+        assert r.status_code == 200, r.text
+        d = admin.get(f"{PARTNERS}/{pid}").json()
+        for rows in (d["onboarding"], d["stages"]):
+            by = {x["key"]: x["target"] for x in rows}
+            assert (by["rate_card"], by["catalogue"]) == tabs
+
+
 def test_chain_from_supplier_to_shop(admin: Session, stripe: Provider) -> None:
     shop = market(admin)
     pid, sid, pkg = shop["pid"], shop["sid"], shop["pkg"]

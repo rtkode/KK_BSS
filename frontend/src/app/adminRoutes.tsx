@@ -113,6 +113,7 @@ export const adminRoutes = (
     <Route path="network/:tenantId/catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><PartnerWorkspace area="catalogues"><CatalogueEditor /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/promotions/new" element={<Need any={["promo.manage"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/promotions/:promotionId" element={<Need any={["promo.view"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/subscribers/:id" element={<Need any={["mvno.view"]}><PartnerWorkspace area="mvnoSubs"><MvnoSubscriberPage /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/customers/:customerId" element={<Need any={["customers.view"]}><PartnerWorkspace area="customers"><CustomerPage /></PartnerWorkspace></Need>} />
     <Route path="catalogues" element={<Need any={["catalogue.view"]}><CataloguesPage /></Need>} />
     <Route path="catalogues/plans" element={<Need any={["catalogue.view"]}><AllPlansPage /></Need>} />
