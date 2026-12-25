@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
+import { useOverview } from "@/modules/mvno/mvno";
 import { Alert, Spinner, cx } from "@/ui";
 import { HUB_GROUPS, usePartnerHub } from "./PartnerHub";
 import { PartnerLogo, tierOf, usePartner, type Partner } from "./partners";
@@ -15,15 +16,21 @@ const RESELLER_TABS = new Set<string>(["overview", "details", "access", "usage",
 export const TABS = ["overview", "details", "access", "suppliers", "rates", "mvnoCard", "invoices", "usage", "catalogues", "mvnoPlans", "promotions", "storefront", "customers", "mvnoSubs", "payments", "wallet", "tokens", "stock", "resellers", "network", "users", "api"] as const;
 export type Tab = (typeof TABS)[number];
 
-/** The areas of a partner the caller may open, in the page's order. */
-export function usePartnerTabs(p: Partner | undefined): Tab[] {
+/** The areas of a partner the caller may open, in the page's order. The three MVNO areas show once
+ *  the partner works with MVNO: a rate card in use, plans on sale or subscribers (rajivt
+ *  2026-12-25). Before that only the one that is `current` shows, so the first rate card can be
+ *  made from the MVNO menu or an onboarding step. */
+export function usePartnerTabs(p: Partner | undefined, current?: string | null): Tab[] {
   const me = useMe().data;
   const hubData = usePartnerHub(p?.id ?? "").data;
-  if (!p) return [];
   const has = (perm: string) => !!me?.permissions.includes(perm);
-  const notPlatform = p.type !== "platform";
-  const types = p.profile?.business_types ?? [];
-  const mobile = notPlatform && types.includes("mvno") && has("mvno.view");
+  const notPlatform = !!p && p.type !== "platform";
+  const types = p?.profile?.business_types ?? [];
+  const sellsMobile = notPlatform && types.includes("mvno") && has("mvno.view");
+  const mvno = useOverview(p?.id ?? "", sellsMobile).data?.accounts.find((x) => x.id === p?.id);
+  if (!p) return [];
+  const inUse = !!mvno && (mvno.rate_card === "active" || mvno.plans === "live" || mvno.subscribers > 0);
+  const mobile = (x: Tab) => sellsMobile && (inUse || current === x);
   // Mobile plans only: the travel rate card and catalogues don't apply, unless there is one.
   const mobileOnly = types.includes("mvno") && !types.includes("travel") && !p.rate_card;
   return TABS.filter((x) => {
@@ -33,8 +40,8 @@ export function usePartnerTabs(p: Partner | undefined): Tab[] {
       case "access": case "suppliers": return notPlatform;
       case "resellers": return notPlatform;
       case "rates": return notPlatform && p.depth > 0 && !mobileOnly;
-      case "mvnoCard": return mobile && p.depth > 0;
-      case "mvnoPlans": case "mvnoSubs": return mobile;
+      case "mvnoCard": return mobile(x) && p.depth > 0;
+      case "mvnoPlans": case "mvnoSubs": return mobile(x);
       case "invoices": return p.depth > 0 && notPlatform;
       case "usage": return notPlatform;
       case "catalogues": return notPlatform && !mobileOnly && has("catalogue.view");
@@ -124,7 +131,7 @@ export function PartnerAreaNav({ p, tabs, current, inside }: { p: Partner; tabs:
 export function PartnerWorkspace({ area, item, children }: { area: Tab; item?: string; children: ReactNode }) {
   const scope = usePartnerScope();
   const q = usePartner(scope?.tenantId ?? "");
-  const tabs = usePartnerTabs(q.data);
+  const tabs = usePartnerTabs(q.data, area);
   if (!scope) return <>{children}</>;
   if (q.isPending) return <Spinner />;
   if (q.error) return <Alert>{q.error.message}</Alert>;

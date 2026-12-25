@@ -53,7 +53,7 @@ export function PartnerPage() {
   const { tenantId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const q = usePartner(tenantId);
-  const partnerTabs = usePartnerTabs(q.data);
+  const partnerTabs = usePartnerTabs(q.data, params.get("tab"));
   const me = useMe().data;
   const p = q.data;
   const onSaved = (x: Partner) => { qc.setQueryData(partnerKeys.one(x.id), x); void qc.invalidateQueries({ queryKey: partnerKeys.list }); void qc.invalidateQueries({ queryKey: keys.tenants }); };

@@ -1,6 +1,7 @@
 import { ArrowRight, ChevronDown, CircleCheck, Circle, Lock, Rocket } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Button, Modal, cx } from "@/ui";
 import type { Schemas } from "@/api/client";
@@ -37,6 +38,9 @@ type PanelProps = { p: Partner; goTab: (tab: string) => void; tabs: readonly str
 function useOnboarding({ p, goTab, tabs }: PanelProps) {
   const t = useT();
   const nav = useNavigate();
+  const mayMvno = !!useMe().data?.permissions.includes("mvno.view");
+  // The MVNO areas have no tab until the partner works with MVNO, but their steps still open.
+  const opens = (tab: string) => tabs.includes(tab) || (mayMvno && (tab === "mvnoCard" || tab === "mvnoPlans"));
   const items = p.onboarding ?? [];
   const done = items.filter((i) => i.ok).length;
   // What holds up activation: required items before "Go live" (the catalogue is required to be
@@ -51,7 +55,7 @@ function useOnboarding({ p, goTab, tabs }: PanelProps) {
   const reachable = (i: Item) => {
     const [kind, where] = i.target.split(":") as [string, string];
     if (kind === "step") return p.rights.manage;
-    return tabs.includes(where);
+    return opens(where);
   };
   const open = (i: Item) => {
     const [kind, where] = i.target.split(":") as [string, string];
@@ -66,7 +70,7 @@ function useOnboarding({ p, goTab, tabs }: PanelProps) {
   const stageLink = (s: Stage) => {
     const [kind, where] = s.target.split(":") as [string, string];
     if (kind === "step") return p.rights.manage ? stageHref(p.id, s) : `/network/${p.id}?tab=details`;
-    return tabs.includes(where) ? stageHref(p.id, s) : null;
+    return opens(where) ? stageHref(p.id, s) : null;
   };
 
   const finished = !left.length && !at;
