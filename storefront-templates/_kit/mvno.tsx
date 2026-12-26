@@ -33,12 +33,16 @@ type Port = {
   id: string; kind: "in" | "out"; status: string; msisdn: string; operator: string | null; scheduled_on: string | null; wanted_on: string | null;
   note: string | null; code: string | null; can_cancel: boolean; created_at: string | null;
 };
+/** Use abroad that goes on the next bill, one line per country and kind of use. */
+type Abroad = { country: string; kind: "data_mb" | "call_out" | "call_in" | "sms"; quantity: number; amount: number };
+/** What is used of this month's allowance, from the network's usage files. */
+type Used = { from: string | null; until: string | null; data_mb: number; minutes: number; sms: number; last_at: string | null };
 type Subscription = {
   id: string; number: string; status: string; plan: Facts; plan_name: string; allowance: string; term: number; price: number; currency: string;
   mode: "test" | "live"; form: SimForm; iccid: string | null; msisdn: string | null; tracking: string | null; started_at: string | null;
   period_start: string | null; period_end: string | null; ended_at: string | null; days_left: number; cancel_at_end: boolean; auto_debit: boolean;
   debits: boolean; card: { brand: string | null; last4: string; expires: string | null } | null; remind: boolean; debit_on: string | null;
-  stops_on: string | null; due: number; roaming_waiting: number; failure: string | null; can_pay: boolean; can_save_card: boolean; has_codes: boolean;
+  stops_on: string | null; due: number; roaming_waiting: number; roaming_lines?: Abroad[]; used?: Used; failure: string | null; can_pay: boolean; can_save_card: boolean; has_codes: boolean;
   ports: Port[];
   bills: { number: string; kind: string; status: string; amount: number; roaming: number; currency: string; paid_at: string | null; period_end: string | null }[];
 };
@@ -664,6 +668,8 @@ function PlanCard({ s, client, token, classes, onChange }: {
         {s.roaming_waiting > 0 && <div><dt>Roaming so far</dt><dd>{cash(s.roaming_waiting, s.currency)}, on your next bill</dd></div>}
         {s.iccid && <div><dt>{s.form === "esim" ? "eSIM" : "SIM card"}</dt><dd className="kk-acc-mono">{s.iccid}</dd></div>}
       </dl>
+      {s.used && s.period_start && !ended && <Usage u={s.used} f={s.plan} />}
+      {!!s.roaming_lines?.length && <Roamed rows={s.roaming_lines} currency={s.currency} />}
 
       {!ended && (
         <label className="kk-mob-switch">
@@ -722,6 +728,51 @@ function PlanCard({ s, client, token, classes, onChange }: {
         </ul>
       )}
     </article>
+  );
+}
+
+const round = (n: number) => +n.toFixed(1);
+const usedData = (mb: number) => gb(mb >= 1024 ? mb : round(mb));
+
+function Usage({ u, f }: { u: Used; f: Facts }) {
+  const rows = [
+    { name: "Data", used: usedData(u.data_mb), all: f.data_unlimited ? null : gb(f.data_mb ?? 0), part: f.data_mb ? u.data_mb / f.data_mb : 0, has: f.data_unlimited || !!f.data_mb || u.data_mb > 0 },
+    { name: "Calls", used: `${round(u.minutes)} min`, all: f.voice_unlimited ? null : `${f.voice_minutes ?? 0} min`, part: f.voice_minutes ? u.minutes / f.voice_minutes : 0, has: f.voice_unlimited || !!f.voice_minutes || u.minutes > 0 },
+    { name: "Texts", used: `${u.sms}`, all: f.sms_unlimited ? null : `${f.sms_count ?? 0}`, part: f.sms_count ? u.sms / f.sms_count : 0, has: f.sms_unlimited || !!f.sms_count || u.sms > 0 },
+  ].filter((r) => r.has);
+  return (
+    <section className="kk-mob-used" aria-label="Used this month">
+      <h4>Used this month{u.until ? <small>Starts again on {day(u.until)}</small> : null}</h4>
+      <div>
+        {rows.map((r) => (
+          <div key={r.name}>
+            <span>{r.name}</span>
+            <strong>{r.used}</strong>
+            <small>{r.all ? `of ${r.all}` : "Unlimited"}</small>
+            {r.all && <div className="kk-acc-meter" aria-hidden="true"><div style={{ width: `${Math.min(100, r.part * 100)}%` }} /></div>}
+          </div>
+        ))}
+      </div>
+      <p className="kk-acc-muted kk-acc-small">{u.last_at ? `Last used ${day(u.last_at)}. The newest use can take a few hours to show.` : "Nothing used yet. New use can take a few hours to show."}</p>
+    </section>
+  );
+}
+
+const ABROAD: Record<Abroad["kind"], (n: number) => string> = {
+  data_mb: (n) => `${usedData(n)} data`,
+  call_out: (n) => `${round(n)} min calls made`,
+  call_in: (n) => `${round(n)} min calls received`,
+  sms: (n) => `${n} SMS`,
+};
+
+function Roamed({ rows, currency }: { rows: Abroad[]; currency: string }) {
+  return (
+    <section className="kk-mob-used" aria-label="Used abroad">
+      <h4>Used abroad<small>On your next bill</small></h4>
+      <ul>
+        {rows.map((r) => <li key={`${r.country}-${r.kind}-${r.amount}`}><span>{countryName(r.country)} · {ABROAD[r.kind](r.quantity)}</span><strong>{cash(r.amount, currency)}</strong></li>)}
+      </ul>
+    </section>
   );
 }
 

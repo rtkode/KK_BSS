@@ -360,6 +360,32 @@ class MvnoUsageCharge(Base):
     used_on: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    # Made from supplier CDRs: more use is added to it until it is billed.
+    from_cdr: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class MvnoUsage(Base):
+    """One supplier CDR (usage_records.id) of a permanent SIM, and the subscription it is for."""
+
+    __tablename__ = "mvno_usage"
+    __table_args__ = (
+        Index("ix_mvno_usage_subscription", "subscription_id", "used_at"),
+        Index("ix_mvno_usage_waiting", "supplier_id", "roaming", "usage_charge_id"),
+    )
+
+    usage_id: Mapped[str] = mapped_column(SupplierId, primary_key=True)
+    subscription_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("mvno_subscriptions.id", ondelete="CASCADE"), nullable=False
+    )
+    supplier_id: Mapped[str] = mapped_column(SupplierId, nullable=False)
+    used_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    country_iso2: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)  # data_mb|call_out|call_in|sms
+    quantity: Mapped[Decimal] = mapped_column(Numeric(16, 6), nullable=False)
+    # Used outside the plan's countries: billed apart, not taken from the monthly allowance.
+    roaming: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # The roaming line it was priced on (kept when that line is removed: it stays unbilled).
+    usage_charge_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
 
 
 class MvnoPortRequest(Base, TimestampMixin):

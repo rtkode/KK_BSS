@@ -26,7 +26,11 @@ export type AccountService = {
   status_note: string | null;
   iccid: string | null;
   data_mb: number | null;
+  data_unlimited?: boolean;
   data_used_mb: number | null;
+  voice_used_minutes?: number | null;
+  sms_used?: number | null;
+  last_used_at?: string | null;
   voice_minutes: number | null;
   sms_count: number | null;
   validity_days: number | null;
@@ -849,7 +853,9 @@ function EsimCard({ s, client, token, classes }: { s: AccountService; client: Ac
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [label, tone] = STATUS[s.status] ?? [s.status, "off"];
-  const used = s.data_mb && s.data_used_mb != null ? Math.min(100, (s.data_used_mb / s.data_mb) * 100) : null;
+  // Used so far, from the networks' usage files (a plan can be in use before its status says so).
+  const shown = s.data_used_mb != null && s.status !== "cancelled";
+  const used = shown && s.data_mb && !s.data_unlimited ? Math.min(100, (s.data_used_mb! / s.data_mb) * 100) : null;
   const resend = async () => {
     setBusy(true);
     setMsg("");
@@ -876,14 +882,16 @@ function EsimCard({ s, client, token, classes }: { s: AccountService; client: Ac
         <span className={`kk-acc-badge is-${tone}`}>{label}</span>
       </div>
       {s.status_note && <p className="kk-acc-muted kk-acc-small">{s.status_note}</p>}
-      {used != null && s.status === "active" && (
+      {used != null && (
         <div className="kk-acc-meter" aria-label={`${fmtData(s.data_used_mb)} of ${fmtData(s.data_mb)} used`}>
           <div style={{ width: `${used}%` }} />
         </div>
       )}
       <dl className="kk-acc-facts">
-        <div><dt>Data</dt><dd>{s.data_used_mb != null && s.status === "active" ? `${fmtData(s.data_used_mb)} of ${fmtData(s.data_mb)} used` : fmtData(s.data_mb)}</dd></div>
-        {s.service === "full" && <div><dt>Calls / texts</dt><dd>{s.voice_minutes ?? 0} min · {s.sms_count ?? 0} SMS</dd></div>}
+        <div><dt>Data</dt><dd>{!shown ? (s.data_unlimited ? "Unlimited" : fmtData(s.data_mb)) : s.data_unlimited ? `${fmtData(s.data_used_mb)} used, unlimited` : `${fmtData(s.data_used_mb)} of ${fmtData(s.data_mb)} used`}</dd></div>
+        {s.service === "full" && <div><dt>Calls / texts</dt><dd>{shown && s.voice_used_minutes != null
+          ? `${Math.ceil(s.voice_used_minutes)} of ${s.voice_minutes ?? 0} min · ${s.sms_used ?? 0} of ${s.sms_count ?? 0} SMS used` : `${s.voice_minutes ?? 0} min · ${s.sms_count ?? 0} SMS`}</dd></div>}
+        {shown && s.last_used_at && <div><dt>Last used</dt><dd>{day(s.last_used_at)}</dd></div>}
         <div><dt>{s.status === "active" ? "Ends" : s.status === "expired" ? "Ended" : "Valid for"}</dt>
           <dd>{s.expires_at ? `${day(s.expires_at)}${s.status === "active" && s.days_left != null ? ` (${s.days_left} days left)` : ""}` : s.validity_days ? `${s.validity_days} days from first use` : "—"}</dd></div>
         {s.iccid && <div><dt>ICCID</dt><dd className="kk-acc-mono">{s.iccid}</dd></div>}

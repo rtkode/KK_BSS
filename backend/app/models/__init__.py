@@ -54,6 +54,7 @@ from app.models.mvno import (
     MvnoSettings,
     MvnoSim,
     MvnoSubscription,
+    MvnoUsage,
     MvnoUsageCharge,
 )
 from app.models.partner import TenantProfile, TenantSupplier
@@ -215,6 +216,7 @@ __all__ = [
     "MvnoSettings",
     "MvnoSim",
     "MvnoSubscription",
+    "MvnoUsage",
     "MvnoUsageCharge",
     "PartnerCatalogue",
     "PartnerInvoice",

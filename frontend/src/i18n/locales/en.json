@@ -16428,6 +16428,33 @@
       "completed": "Done",
       "rejected": "Rejected",
       "cancelled": "Cancelled"
+    },
+    "list": {
+      "button": "Import a file",
+      "title": "Import packages and roaming",
+      "hint": "An Excel file with a sheet of packages and a sheet of roaming costs, or a CSV with one of them. What isn't in the file stays as it is.",
+      "new": "New",
+      "change": "Changes",
+      "same": "As it is",
+      "count": {
+        "changes": "New or changed",
+        "same": "Already the same",
+        "wrong": "With a problem"
+      },
+      "save_one": "Save {count} row",
+      "save_other": "Save {count} rows",
+      "saved_one": "{count} row saved.",
+      "saved_other": "{count} rows saved.",
+      "confirmTitle": "Change prices in use",
+      "confirmIntro": "Partners already use these. New roaming costs show in shops at once. Selling prices of packages don't move by themselves; partners see that a cost moved."
+    },
+    "month": {
+      "title": "Used this month",
+      "of": "of {total}",
+      "last": "Last used {date}.",
+      "none": "No usage read from the supplier's files yet.",
+      "until": "Starts again on {date}.",
+      "unpriced": "Used in {countries} without a roaming cost from the supplier. It goes on the next bill once you add one."
     }
   }
 }

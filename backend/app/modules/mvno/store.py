@@ -41,7 +41,7 @@ from app.modules.storefronts.public import (
     with_resume,
 )
 from app.services import customer_auth as auth
-from app.services import customers, mvno, mvno_ports, mvno_sims, payments, wallets
+from app.services import customers, mvno, mvno_ports, mvno_sims, mvno_usage, payments, wallets
 from app.services import mvno_billing as billing
 from app.services import storefronts as shops
 from app.services.tenants import module_enabled
@@ -245,7 +245,9 @@ def _out(db: Session, settings: Settings, s: MvnoSubscription) -> dict[str, Any]
     rules = mvno.rules_for(db, s.tenant_id)
     ch = billing.open_charge(db, s)
     end = billing.as_utc(s.period_end) if s.period_end else None
-    waiting = sum((u.amount for u in billing.usage_waiting(db, s)), 0)
+    abroad = billing.usage_waiting(db, s)
+    waiting = sum((u.amount for u in abroad), 0)
+    used = mvno_usage.month(db, s, now)
     due = float(ch.amount) if ch is not None else float(s.price) + float(waiting)
     ports = db.scalars(select(MvnoPortRequest).where(MvnoPortRequest.subscription_id == s.id)
                        .order_by(MvnoPortRequest.created_at.desc()).limit(5))  # fmt: skip
@@ -274,6 +276,13 @@ def _out(db: Session, settings: Settings, s: MvnoSubscription) -> dict[str, Any]
         "stops_on": _iso(end + timedelta(days=rules.grace_days))
         if end is not None and s.status == "past_due" else None,
         "due": due, "roaming_waiting": float(waiting),
+        "roaming_lines": mvno_usage.roaming_lines(abroad),
+        # Used of this month's allowance, from the supplier's usage files.
+        "used": {
+            "from": _iso(used.start), "until": _iso(used.end), "data_mb": float(used.data_mb),
+            "minutes": float(used.minutes), "sms": float(used.sms),
+            "last_at": _iso(used.last_used_at),
+        },
         "failure": ch.failure if ch is not None and ch.attempts else None,
         "can_pay": (ch is not None and ch.kind == "final") or billing.can_renew(s),
         "can_save_card": billing.gateway_for(db, s) is not None,

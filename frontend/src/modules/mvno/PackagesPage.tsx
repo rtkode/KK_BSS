@@ -10,6 +10,7 @@ import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { MarketsPicker } from "@/modules/network/MarketsPicker";
 import { Alert, Button, Card, Check, EmptyRow, Field, Modal, Select, Spinner, cx } from "@/ui";
 import { Allowance, FirmConfirm, ROAMING, Segments, TERMS, decimals, money, mvnoKeys, termLabel, useMvnoChanged, type Package } from "./mvno";
+import { PriceListButton } from "./PriceListImport";
 
 type Supplier = Schemas["MvnoSupplier"];
 
@@ -29,7 +30,7 @@ export function MvnoPackagesPage() {
   return (
     <div>
       <PageHeader refresh title={t("mvno.packages.title")} subtitle={t("mvno.packages.subtitle")}
-        actions={view === "packages" && suppliers.length > 0 ? <Button onClick={() => setEdit("new")}><Plus className="size-4" />{t("mvno.packages.add")}</Button> : undefined} />
+        actions={suppliers.length > 0 ? <><PriceListButton suppliers={suppliers} supplier={supplier} />{view === "packages" && <Button onClick={() => setEdit("new")}><Plus className="size-4" />{t("mvno.packages.add")}</Button>}</> : undefined} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : suppliers.length === 0 ? (
         <Card><div className="space-y-3 text-center text-sm text-slate-600"><p>{t("mvno.packages.noSupplier")}</p>
           <Link to="/suppliers" className="font-medium text-brand">{t("mvno.packages.openSuppliers")}</Link></div></Card>

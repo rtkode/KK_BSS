@@ -43,7 +43,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.models.mvno import PORT_OPEN, SUBSCRIPTION_OPEN
 from app.services import mvno as svc
-from app.services import mvno_sims, partners
+from app.services import mvno_import, mvno_sims, mvno_usage, partners
 from app.services import sim_inventory as inv
 from app.services.supplier_rates import RateFileError
 from app.services.tenants import module_enabled
@@ -424,7 +424,111 @@ def save_roaming(supplier_id: str, body: MvnoRoamingIn, db: DbDep, meta: MetaDep
         raise bad(e) from None
     record(db, meta, ctx, "mvno.roaming_saved", "supplier", s.id,
            after={"countries": n, "currency": body.currency})  # fmt: skip
+    # Use abroad that had no rate until now goes on the subscribers' next bills.
+    mvno_usage.price_supplier(db, s.id)
     return _roaming(db, s.id)
+
+
+# ---------------------------------------------------------------- a price list from a file
+
+
+class MvnoListPackage(MvnoAllowance):
+    line: int
+    code: str
+    name: str
+    allowance: str
+    currency: str
+    costs: dict[str, str]
+    action: Literal["new", "change", "same"]
+    used: bool
+    errors: list[str]
+
+
+class MvnoListRoaming(BaseModel):
+    line: int
+    country_iso2: str | None
+    country: str
+    currency: str
+    data_mb: float | None
+    call_out: float | None
+    call_in: float | None
+    sms: float | None
+    action: Literal["new", "change", "same"]
+    errors: list[str]
+
+
+class MvnoPriceListOut(BaseModel):
+    packages: list[MvnoListPackage]
+    roaming: list[MvnoListRoaming]
+    good: int
+    wrong: int
+    changes: int  # good rows that add or change something
+    live: bool  # partners already pay for something it changes
+    saved: bool
+
+
+@router.post("/suppliers/{supplier_id}/import", response_model=MvnoPriceListOut)
+def import_price_list(supplier_id: str, db: DbDep, meta: MetaDep, ctx: PackagesCtx,
+                      file: Annotated[UploadFile, File()],
+                      apply: Annotated[bool, Form()] = False,
+                      skip_errors: Annotated[bool, Form()] = False,
+                      confirmed: Annotated[bool, Form(alias="confirm_live")] = False,
+                      ) -> MvnoPriceListOut:  # fmt: skip
+    """Check a file with a supplier's packages and roaming rates and, with `apply`, save it."""
+    s = db.get(Supplier, supplier_id[:36])
+    if s is None or "local" not in (s.supply_types or []):
+        raise not_found()
+    data = file.file.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE:
+        raise bad("The file is larger than 10 MB.")
+    try:
+        pl = mvno_import.read(db, s, file.filename or "", data, ctx.user.email)
+    except RateFileError as e:
+        raise bad(e) from None
+    has_roaming = (
+        db.scalar(select(MvnoRoamingRate.id).where(MvnoRoamingRate.supplier_id == s.id).limit(1))
+        is not None
+    )
+    live = pl.live_with(has_roaming)
+    out = MvnoPriceListOut(
+        packages=[MvnoListPackage(
+            line=r.line, code=r.raw["code"], name=r.raw["name"],
+            allowance=svc.allowance_text(r.raw), currency=r.raw["currency"].upper(),
+            costs=r.raw["costs"], action=r.action, used=r.used, errors=r.errors,
+            **{k: r.raw[k] for k in MvnoAllowance.model_fields}) for r in pl.packages],
+        roaming=[MvnoListRoaming(
+            line=r.line, country_iso2=r.iso, country=r.country, currency=r.currency,
+            action=r.action, errors=r.errors,
+            **{k: float(v) if (v := r.rates.get(k)) is not None else None
+               for k in svc.ROAMING_KINDS}) for r in pl.roaming],
+        good=len(pl.packages) + len(pl.roaming) - pl.wrong, wrong=pl.wrong,
+        changes=pl.changes, live=live, saved=False,
+    )  # fmt: skip
+    if not apply:
+        return out
+    if pl.wrong and not skip_errors:
+        raise bad(f"{pl.wrong} rows have problems. Fix them, or import the rest without them.")
+    if not pl.changes:
+        raise bad("There is nothing new in this file.")
+    confirm_live(confirmed, live, "active")
+    try:
+        packages, countries = mvno_import.save(db, s, pl, ctx.user.email)
+    except svc.MvnoError as e:
+        db.rollback()
+        raise bad(e) from None
+    record(db, meta, ctx, "mvno.price_list_imported", "supplier", s.id,
+           after={"file": (file.filename or "")[:200], "packages": packages,
+                  "roaming_countries": countries})  # fmt: skip
+    if countries:
+        mvno_usage.price_supplier(db, s.id)
+    return out.model_copy(update={"saved": True})
+
+
+@router.get("/price-list/template")
+def price_list_template(ctx: PackagesCtx) -> Response:
+    return Response(mvno_import.template(), headers={
+        "content-disposition": 'attachment; filename="mvno-price-list.xlsx"'},
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")  # fmt: skip
 
 
 # ---------------------------------------------------------------- partners' rate cards
