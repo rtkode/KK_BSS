@@ -9,9 +9,10 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Check, EmptyRow, Spinner, cx, fmtDate } from "@/ui";
 import {
-  KYC_STATUSES, SERVICE_STATUSES, fmtData, fmtDay, statusTone, useCustomerAccounts, useCustomers, useCustomersChanged,
+  KYC_STATUSES, SERVICE_STATUSES, statusTone, useCustomerAccounts, useCustomers, useCustomersChanged,
   useServices, type Service,
 } from "./customers";
+import { PlanCard, PlanCards, byEsim, planCount } from "./PlanCard";
 
 type Tab = "customers" | "services";
 
@@ -240,6 +241,7 @@ function ServicesTab({ tenant, status, setStatus }: { tenant: string; status: st
   );
 }
 
+/** One row per eSIM, with every plan on it as a small card. */
 export function ServiceTable({ rows, loading, error, showCustomer }: { rows?: Service[]; loading?: boolean; error?: string; showCustomer?: boolean }) {
   const t = useT();
   const links = useAccountLinks();
@@ -257,7 +259,8 @@ export function ServiceTable({ rows, loading, error, showCustomer }: { rows?: Se
     onSuccess: (r) => { setNote({ ok: r.ok, text: r.message }); changed(); },
     onError: (e) => setNote({ ok: false, text: e.message }),
   });
-  const cols = showCustomer ? 7 : 6;
+  const cols = showCustomer ? 4 : 3;
+  const groups = byEsim(rows ?? []);
   return (
     <div className="space-y-2">
       {note && <Alert tone={note.ok ? "success" : "error"}>{note.text}</Alert>}
@@ -266,68 +269,58 @@ export function ServiceTable({ rows, loading, error, showCustomer }: { rows?: Se
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               {showCustomer && <th className="px-4 py-2.5">{t("customers.col.customer")}</th>}
-              <th className="px-4 py-2.5">{t("customers.col.plan")}</th>
               <th className="px-4 py-2.5">{t("customers.col.esim")}</th>
-              <th className="px-4 py-2.5">{t("customers.col.status")}</th>
-              <th className="px-4 py-2.5">{t("customers.col.usage")}</th>
-              <th className="px-4 py-2.5">{t("customers.col.validity")}</th>
+              <th className="w-full px-4 py-2.5">{t("customers.col.plan")}</th>
               <th className="px-4 py-2.5" />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? <EmptyRow cols={cols}><Spinner /></EmptyRow> : error ? <EmptyRow cols={cols}>{error}</EmptyRow>
-              : !rows?.length ? <EmptyRow cols={cols}>{t("customers.noServices")}</EmptyRow>
-              : rows.map((s) => (
-                <tr key={s.id} className="align-top hover:bg-slate-50">
-                  {showCustomer && (
-                    <td className="px-4 py-2.5">
-                      <Link to={links.customer(s.customer_id)} className="font-medium text-slate-900 hover:text-brand">{s.customer_name}</Link>
-                      <div className="text-xs text-slate-500">{s.tenant_name}</div>
-                    </td>
-                  )}
-                  <td className="px-4 py-2.5">
-                    <div className="font-medium text-slate-800">{s.plan_name}</div>
-                    <div className="text-xs text-slate-500">
-                      {s.service === "full" ? t("customers.full", { min: s.voice_minutes ?? 0, sms: s.sms_count ?? 0 }) : t("customers.dataOnly")}
-                      {" · "}{t(`customers.billing.${s.billing_type}`)}{s.order_number && <> · {s.order_number}</>}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    {s.sim_id ? <Link to={`/inventory/sims/${s.sim_id}`} className="font-mono text-xs text-slate-700 hover:text-brand">{s.iccid}</Link> : <span className="text-xs text-slate-400">{t("customers.notIssued")}</span>}
-                    {s.msisdn && <div className="text-xs text-slate-500">{s.msisdn}</div>}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <Badge tone={statusTone(s.status)}>{t(`customers.status.${s.status}`)}</Badge>
-                    {s.status_note && <div className="mt-1 max-w-56 text-xs text-slate-500">{s.status_note}</div>}
-                  </td>
-                  <td className="px-4 py-2.5 text-xs text-slate-600">
-                    <div>{t("customers.dataOf", { used: s.data_used_mb == null ? "—" : fmtData(s.data_used_mb), total: s.data_unlimited ? t("catalogues.unlimited") : fmtData(s.data_mb) })}</div>
-                    {s.usage_updated_at ? <div className="text-slate-400">{fmtDate(s.usage_updated_at)}</div> : <div className="text-slate-400">{t("customers.noUsage")}</div>}
-                  </td>
-                  <td className="px-4 py-2.5 text-xs text-slate-600">
-                    <div>{t("customers.days", { count: s.validity_days ?? 0 })}</div>
-                    {s.expires_at ? <div>{t("customers.until", { date: fmtDay(s.expires_at), count: s.days_left ?? 0 })}</div>
-                      : s.status === "ready" ? <div className="text-slate-400">{t("customers.startsOnUse")}</div> : null}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    {canManage && (
-                      <div className="flex flex-wrap justify-end gap-1.5">
-                        {s.status === "awaiting_stock" && <Button busy={act.isPending} onClick={() => act.mutate({ s, action: "issue" })}>{t("customers.issue")}</Button>}
-                        {s.sim_id && ["ready", "active", "suspended"].includes(s.status) && (
-                          <Button variant="secondary" busy={act.isPending} onClick={() => act.mutate({ s, action: "resend" })}><Mail className="size-3.5" />{t("customers.resend")}</Button>
-                        )}
-                        {s.moves.length > 0 && (
-                          <select value="" onChange={(e) => { if (e.target.value && window.confirm(t("customers.confirmStatus", { status: t(`customers.status.${e.target.value}`) }))) act.mutate({ s, action: "status", status: e.target.value }); }}
-                            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                            <option value="">{t("customers.change")}</option>
-                            {s.moves.map((m) => <option key={m} value={m}>{t(`customers.move.${m}`)}</option>)}
-                          </select>
-                        )}
-                      </div>
+              : !groups.length ? <EmptyRow cols={cols}>{t("customers.noServices")}</EmptyRow>
+              : groups.map((plans) => {
+                const s = plans[0]!;
+                const sendable = plans.find((p) => p.sim_id && ["ready", "active", "suspended"].includes(p.status));
+                return (
+                  <tr key={s.id} className="align-top">
+                    {showCustomer && (
+                      <td className="px-4 py-3">
+                        <Link to={links.customer(s.customer_id)} className="font-medium text-slate-900 hover:text-brand">{s.customer_name}</Link>
+                        <div className="text-xs text-slate-500">{s.tenant_name}</div>
+                      </td>
                     )}
-                  </td>
-                </tr>
-              ))}
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {s.sim_id ? <Link to={`/inventory/sims/${s.sim_id}`} className="font-mono text-xs text-slate-700 hover:text-brand">{s.iccid}</Link> : <span className="text-xs text-slate-400">{t("customers.notIssued")}</span>}
+                      {s.msisdn && <div className="text-xs text-slate-500">{s.msisdn}</div>}
+                      {s.sim_id && <div className="mt-1 text-xs font-semibold text-slate-700">{t("customers.plansOn", { count: planCount(plans) })}</div>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <PlanCards>
+                        {plans.map((p) => (
+                          <PlanCard key={p.id} plan={p}>
+                            {canManage && (p.status === "awaiting_stock" || p.moves.length > 0) && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {p.status === "awaiting_stock" && <Button busy={act.isPending} onClick={() => act.mutate({ s: p, action: "issue" })}>{t("customers.issue")}</Button>}
+                                {p.moves.length > 0 && (
+                                  <select value="" aria-label={t("customers.change")} onChange={(e) => { if (e.target.value && window.confirm(t("customers.confirmStatus", { status: t(`customers.status.${e.target.value}`) }))) act.mutate({ s: p, action: "status", status: e.target.value }); }}
+                                    className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+                                    <option value="">{t("customers.change")}</option>
+                                    {p.moves.map((m) => <option key={m} value={m}>{t(`customers.move.${m}`)}</option>)}
+                                  </select>
+                                )}
+                              </div>
+                            )}
+                          </PlanCard>
+                        ))}
+                      </PlanCards>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {canManage && sendable && (
+                        <Button variant="secondary" busy={act.isPending} onClick={() => act.mutate({ s: sendable, action: "resend" })}><Mail className="size-3.5" />{t("customers.resend")}</Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
           </tbody>
         </table>
       </div>

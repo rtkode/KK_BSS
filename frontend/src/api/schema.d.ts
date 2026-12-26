@@ -9744,7 +9744,9 @@ export interface paths {
         };
         /**
          * List Services
-         * @description Every service, for monitoring: who holds which eSIM, on which plan, until when.
+         * @description Every service, for monitoring: who holds which eSIM, on which plan, until when. The other
+         *     plans on a matching service's eSIM come along (after the matches), so an eSIM is always shown
+         *     with everything on it.
          */
         get: operations["list_services_api_v1_customers_services_get"];
         put?: never;
@@ -28542,6 +28544,11 @@ export interface components {
             events: components["schemas"]["SimEventOut"][];
             /** Moves */
             moves: string[];
+            /**
+             * Plans
+             * @default []
+             */
+            plans: components["schemas"]["SimPlanOut"][];
         };
         /** SimEventOut */
         SimEventOut: {
@@ -28650,6 +28657,47 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+        };
+        /**
+         * SimPlanOut
+         * @description A plan on the SIM (a customer can put several plans on one eSIM).
+         */
+        SimPlanOut: {
+            /** Id */
+            id: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Service */
+            service: string;
+            /** Data Mb */
+            data_mb: number | null;
+            /** Data Unlimited */
+            data_unlimited: boolean;
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Countries */
+            countries: string[];
+            /** Status */
+            status: string;
+            /** Data Used Mb */
+            data_used_mb: number | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Order Number */
+            order_number: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** SimSecrets */
         SimSecrets: {

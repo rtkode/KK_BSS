@@ -31,11 +31,13 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
 from app.models import (
+    CustomerService,
     SimCard,
     SimEvent,
     SimIccid,
     SimImportBatch,
     SimStockLevel,
+    StoreOrder,
     Supplier,
     Tenant,
     TenantType,
@@ -47,6 +49,7 @@ from app.modules.suppliers.s2p import profile_slots
 from app.services import audit, geo_legacy
 from app.services import sim_inventory as svc
 from app.services import suppliers as supplier_svc
+from app.services.fulfilment import summary_values
 from app.services.media import media_url
 from app.services.partners import assigned_supplier_ids, descendants
 from app.services.supplier_rates import RateFileError
@@ -200,6 +203,27 @@ class BatchOut(BaseModel):
     undone_by: str | None
 
 
+class SimPlanOut(BaseModel):
+    """A plan on the SIM (a customer can put several plans on one eSIM)."""
+
+    id: str
+    customer_id: str
+    plan_name: str
+    service: str
+    data_mb: float | None
+    data_unlimited: bool
+    voice_minutes: int | None
+    sms_count: int | None
+    validity_days: int | None
+    countries: list[str]
+    status: str
+    data_used_mb: float | None
+    expires_at: datetime | None
+    days_left: int | None
+    order_number: str | None
+    created_at: datetime
+
+
 class SimDetail(SimOut):
     msisdn2: str | None
     msisdn3: str | None
@@ -220,6 +244,7 @@ class SimDetail(SimOut):
     batch: BatchOut | None
     events: list[SimEventOut]
     moves: list[str]
+    plans: list[SimPlanOut] = []  # first bought first
 
 
 class SimPage(BaseModel):
@@ -1135,6 +1160,24 @@ def _sim(db: Session, sim_id: str) -> SimCard:
     return s
 
 
+def _plans(db: Session, sim_id: str) -> list[SimPlanOut]:
+    rows = db.execute(
+        select(CustomerService, StoreOrder.number)
+        .outerjoin(StoreOrder, StoreOrder.id == CustomerService.order_id)
+        .where(CustomerService.sim_id == sim_id)
+        .order_by(CustomerService.created_at, CustomerService.id)
+    ).tuples()
+    return [SimPlanOut(
+        id=p.id, customer_id=p.customer_id, plan_name=p.plan_name, service=p.service,
+        data_mb=float(p.data_mb) if p.data_mb is not None else None,
+        data_unlimited=p.data_unlimited, voice_minutes=p.voice_minutes, sms_count=p.sms_count,
+        validity_days=p.validity_days, countries=list(p.countries or []), status=p.status,
+        data_used_mb=float(p.data_used_mb) if p.data_used_mb is not None else None,
+        expires_at=p.expires_at, days_left=summary_values(p)["days_left"],
+        order_number=number, created_at=p.created_at,
+    ) for p, number in rows]  # fmt: skip
+
+
 def _detail(db: Session, s: SimCard) -> SimDetail:
     sup = db.get(Supplier, s.supplier_id)
     assert sup is not None
@@ -1154,7 +1197,7 @@ def _detail(db: Session, s: SimCard) -> SimDetail:
         events=[SimEventOut(id=e.id, at=e.at, action=e.action, from_status=e.from_status,
                             to_status=e.to_status, changes=e.changes or {}, note=e.note,
                             actor=e.actor) for e in events],
-        moves=list(svc.MOVES[s.status]),
+        moves=list(svc.MOVES[s.status]), plans=_plans(db, s.id),
     )  # fmt: skip
 
 

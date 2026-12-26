@@ -22,7 +22,7 @@ from typing import Any
 from sqlalchemy import select
 
 from app.core.ratelimit import RateLimiter
-from app.models import Customer, StoreOrder
+from app.models import Customer, CustomerService, StoreOrder
 from app.services import customer_auth
 from tests.conftest import Session
 from tests.test_customers import _pay
@@ -248,6 +248,19 @@ def test_partner_a_one_supplier(admin: Session, stripe: FakeStripe) -> None:  # 
     assert _plans(full) == [("IN", "3 GB"), ("JP", "2 GB")]
     assert _order_signed_in(admin, shop, o["id"], OTHER)["esim"]["iccid"].startswith("••••")
     assert _profile(admin, pid) == {sup(10001): [("IN", "3 GB"), ("JP", "2 GB")]}
+    # Staff opening the eSIM see both plans, first bought first, each with its own order.
+    sim = admin.get(f"{INV}/sims/by-iccid/{sup(10001)}").json()
+    assert [(p["countries"], p["data_mb"]) for p in sim["plans"]] == [(["IN"], 3072), (["JP"], 2048)]
+    assert sim["plans"][1]["order_number"] == o["number"] != sim["plans"][0]["order_number"]
+    assert admin.get(f"{INV}/sims/by-iccid/{sup(10002)}").json()["plans"] == []
+    # A search that finds one plan brings the eSIM's other plan with it.
+    first = sim["plans"][0]
+    with admin.client.app.state.database.session() as db:
+        db.get(CustomerService, first["id"]).plan_name = "Only this one"
+        db.commit()
+    found = admin.get("/api/v1/customers/services",
+                      params={"tenant_id": pid, "q": "Only this"}).json()  # fmt: skip
+    assert [s["id"] for s in found] == [p["id"] for p in sim["plans"]]
 
     # Customer Q takes the other road: India 3 GB, then Japan 2 GB on a new eSIM: 2 eSIMs.
     assert _buy(admin, shop, "IN", 3, email=OTHER)["esim"]["iccid"] == sup(10002)
