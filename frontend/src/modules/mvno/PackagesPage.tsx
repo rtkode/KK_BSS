@@ -64,6 +64,29 @@ export function MvnoPackagesPage() {
   );
 }
 
+/** One supplier's MVNO side on the supplier's own page (its rate card, MVNO tab): the same packages
+ *  and roaming costs as MVNO > Supplier packages, edited here or there. */
+export function MvnoSupplierPanel({ supplierId, view, adding, onAdded }: { supplierId: string; view: "packages" | "roaming"; adding: boolean; onAdded: () => void }) {
+  const t = useT();
+  const q = useQuery({ queryKey: mvnoKeys.packages, queryFn: () => call(api.GET("/api/v1/mvno/packages")) });
+  const [edit, setEdit] = useState<Package | null>(null);
+  if (q.isPending) return <Spinner />;
+  if (q.error) return <Alert>{q.error.message}</Alert>;
+  const supplier = q.data.suppliers.find((s) => s.id === supplierId);
+  if (!supplier) return <Alert tone="info">{t("mvno.onSupplier.inactive")}</Alert>;
+  const rows = q.data.packages.filter((p) => p.supplier_id === supplierId);
+  if (view === "roaming") return <RoamingEditor supplier={supplier} />;
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((p) => <PackageCard key={p.id} p={p} onEdit={() => setEdit(p)} />)}
+        {rows.length === 0 && <p className="col-span-full py-10 text-center text-sm text-slate-500">{t("mvno.onSupplier.none")}</p>}
+      </div>
+      {(edit || adding) && <PackageDialog p={edit} suppliers={[supplier]} supplier={supplierId} onClose={() => { setEdit(null); onAdded(); }} />}
+    </>
+  );
+}
+
 function Places({ codes, region }: { codes: string[]; region: string | null }) {
   const names = useGeoNames();
   const countries = useCountries();
@@ -94,7 +117,7 @@ function PackageCard({ p, onEdit }: { p: Package; onEdit: () => void }) {
         <span className="ml-1 text-sm font-normal text-slate-500">{t("mvno.packages.costFor", { term: termLabel(t, Number(p.costs["1"] ? 1 : Object.keys(p.costs)[0])) })}</span></p>
       <Allowance x={p} className="mt-3" />
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-500">
-        <span className="truncate">{p.supplier_name} · {t("mvno.packages.used", { cards: p.on_cards, subs: p.subscribers })}</span>
+        <span className="truncate"><Link to={`/suppliers/${p.supplier_id}/rates?type=local`} className="hover:text-slate-800 hover:underline">{p.supplier_name}</Link> · {t("mvno.packages.used", { cards: p.on_cards, subs: p.subscribers })}</span>
         <button type="button" onClick={onEdit} className="inline-flex shrink-0 items-center gap-1 font-medium text-brand"><Pencil className="size-3.5" />{t("common.edit")}</button>
       </div>
     </article>
