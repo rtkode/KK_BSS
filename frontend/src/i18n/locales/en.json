@@ -8068,7 +8068,7 @@
           },
           "help": {
             "title": "Help and guides",
-            "body": "Guides for the page you are on come first, then every guide by module. A dot means this page has a guide you haven't done yet. Press ? to open it."
+            "body": "This button opens animated workflows of how the system works, and the guides. Guides for the page you are on come first, then every guide by module. A dot means this page has a guide you haven't done yet. Press ? to open them."
           },
           "account": {
             "title": "Your account",
@@ -10346,6 +10346,692 @@
           }
         }
       }
+    }
+  },
+  "flows": {
+    "ui": {
+      "title": "How the system works",
+      "subtitle": "Watch each process from start to finish. Click any stop to jump to it.",
+      "menu": "Workflow process",
+      "modules": "Modules",
+      "supplier": "Supplier",
+      "supplierHint": "From signing up to its bill, animated",
+      "partner": "Partner",
+      "partnerHint": "A chart of every module, each one animated",
+      "reseller": "Reseller",
+      "resellerHint": "From stock to commission, animated",
+      "guidesHint": "Step-by-step help on the real screens",
+      "chart": "Process chart",
+      "chartIntro": "The way a partner goes, from joining to earning. Click a module to watch how it works.",
+      "steps": "Steps",
+      "stepOf": "Step {n} of {total}",
+      "openPage": "Open this page",
+      "seeThis": "See this path",
+      "pause": "Pause",
+      "play": "Play",
+      "replay": "Play this step again",
+      "nowSee": "Now see {name}",
+      "nextModule": "Next: {name}"
+    },
+    "phases": {
+      "setup": "Set up",
+      "prepare": "Prepare what to sell",
+      "sell": "Sell",
+      "earn": "Run and earn"
+    },
+    "supplier": {
+      "name": "Supplier",
+      "steps": {
+        "master": {
+          "title": "Create the supplier",
+          "body": "A network company agrees to work with you. You create it once in the system, as a draft. Nobody can use it until it goes live."
+        },
+        "details": {
+          "title": "Fill in the details",
+          "body": "Who the supplier is, who to call, what it provides and on which payment terms. Data only, or full service with calls and SMS."
+        },
+        "api": {
+          "title": "Connect the API",
+          "body": "The API is how our system talks to the supplier’s system. You save the server address and the secret keys.",
+          "note": "Use a test connection first, then the live one. Keys are never shown in full."
+        },
+        "cdr": {
+          "title": "Set up usage files",
+          "body": "CDRs are the files that say who used what. The supplier drops them in a secure folder, and the system collects and reads them on a timer."
+        },
+        "handshake": {
+          "title": "The handshake",
+          "body": "Check connection sends a first call with the keys. When the supplier’s server answers and accepts the keys, both systems are connected.",
+          "note": "If it fails, the reason is shown, so the address or the key can be corrected."
+        }
+      },
+      "mvno": {
+        "name": "MVNO",
+        "summary": "A mobile line in one country, with a permanent number. Plans at a fixed price per month or year.",
+        "sims": {
+          "title": "SIM type",
+          "body": "An MVNO supplier gives permanent SIMs, each with its own phone number. It can offer eSIM, physical SIM, or both.",
+          "note": "MVNO SIMs are kept apart from travel SIMs."
+        },
+        "country": {
+          "title": "Operating country",
+          "body": "An MVNO works in one home country. Data, calls and SMS are for daily use there, like a normal mobile line."
+        },
+        "live": {
+          "title": "Go live",
+          "body": "The system checks that everything needed is there. Then you activate the supplier, and prices, stock and partners can use it."
+        },
+        "plans": {
+          "title": "Plans and packages",
+          "body": "Each package gives an amount of data, calls and SMS every month. The supplier’s base price is fixed, for a month or a year.",
+          "note": "Terms of 3 and 6 months can be priced too. The prices here are only examples."
+        },
+        "numbers": {
+          "title": "Load SIMs and numbers",
+          "body": "The SIMs and their phone numbers are loaded into MVNO stock, then given to the partners who will sell them."
+        },
+        "bill": {
+          "title": "Fixed monthly cost",
+          "body": "The supplier’s cost is the number of active lines times the fixed rate. It is the same whether customers use a little or a lot.",
+          "note": "Use abroad (roaming) is priced apart and added to the next bill."
+        }
+      },
+      "travel": {
+        "name": "Travel SIMs",
+        "summary": "Data for trips in many countries. A rate per MB for each country, billed by what is used.",
+        "sims": {
+          "title": "SIM type",
+          "body": "A travel supplier gives SIMs for trips. It can offer eSIM, physical SIM, or both.",
+          "note": "Most travellers choose eSIM: they scan a code and need no delivery."
+        },
+        "countries": {
+          "title": "Countries served",
+          "body": "A travel supplier covers many countries. You mark each one, with its networks and what works there.",
+          "note": "Importing the supplier’s rate sheet selects the countries for you."
+        },
+        "live": {
+          "title": "Go live",
+          "body": "The system checks that everything needed is there. Then you activate the supplier, and prices, stock and partners can use it."
+        },
+        "rates": {
+          "title": "Base rate for every country",
+          "body": "Travel data is bought by the MB, and each country has its own rate. All the rates together are the supplier’s rate card.",
+          "note": "Only one rate card is live at a time. The rates here are only examples."
+        },
+        "stock": {
+          "title": "Load the SIM stock",
+          "body": "The supplier sends a file of SIMs. It is loaded into the inventory, then SIMs are given to partners."
+        },
+        "usage": {
+          "title": "A traveller uses data",
+          "body": "The phone connects in the country. The supplier writes the use in a CDR file, and our system matches it to the right SIM and customer."
+        },
+        "bill": {
+          "title": "The bill, by usage",
+          "body": "The MBs used in each country are multiplied by that country’s rate. Added up, they make the supplier’s bill for the month.",
+          "note": "Fixed charges, such as eSIM activation, are added when the supplier has them."
+        }
+      },
+      "fork": {
+        "title": "Which kind of supplier?",
+        "body": "The supplier is connected. From here the way splits, because the two kinds are sold and billed differently. Pick one to follow it. You can watch the other one after."
+      }
+    },
+    "onboarding": {
+      "name": "Onboarding",
+      "summary": "Create the partner and open its account",
+      "steps": {
+        "create": {
+          "title": "Create the partner",
+          "body": "The account above creates the partner. It starts as a locked draft, so nobody can sign in yet."
+        },
+        "business": {
+          "title": "What will it sell?",
+          "body": "Choose travel SIMs, MVNO, or both. Add retail when it will sell to customers in its own online shop."
+        },
+        "details": {
+          "title": "Fill in the details",
+          "body": "Country and currency, the legal company, and the first person who will sign in."
+        },
+        "terms": {
+          "title": "How will it pay?",
+          "body": "Postpaid gets an invoice after the month. Prepaid pays from a wallet that is filled first."
+        },
+        "access": {
+          "title": "Choose its access",
+          "body": "Decide which modules it can use: full, view only, or off.",
+          "note": "A partner can never give the accounts below it more than it has itself."
+        },
+        "activate": {
+          "title": "Activate",
+          "body": "With a supplier and a rate card in place, you activate it. The first admin gets an email and signs in on the partner’s own page."
+        }
+      }
+    },
+    "supply": {
+      "name": "Suppliers and SIM stock",
+      "summary": "What the partner can sell from",
+      "steps": {
+        "assign": {
+          "title": "Give it suppliers",
+          "body": "Choose which active suppliers this partner may sell from. Its prices and its SIMs come only from these.",
+          "note": "If a supplier stops, everything sold on it goes off sale automatically."
+        },
+        "allocate": {
+          "title": "Hand over SIMs",
+          "body": "SIMs move from the main stock into the partner’s own stock, ready to sell."
+        },
+        "life": {
+          "title": "The life of a SIM",
+          "body": "Every SIM can be followed: free, sold to a customer, then in use."
+        },
+        "withdraw": {
+          "title": "Take SIMs back",
+          "body": "SIMs that are not sold can be taken back. A reason is asked for, and a record is kept."
+        }
+      }
+    },
+    "rates": {
+      "name": "Rate card",
+      "summary": "What the partner pays, with your margin",
+      "steps": {
+        "cost": {
+          "title": "Start from the cost",
+          "body": "The card starts with what the supplier charges today, for every country."
+        },
+        "margin": {
+          "title": "Add a margin",
+          "body": "You add your margin, as a percentage or an amount. The result is what the partner pays.",
+          "note": "The figures in these pictures are only examples."
+        },
+        "use": {
+          "title": "Put it in use",
+          "body": "Once the card is active, it sets the cost in the partner’s catalogues and the prices on its invoices."
+        },
+        "change": {
+          "title": "When a cost changes",
+          "body": "Prices never move by themselves. You get an alert, and one click makes a new version on today’s costs with the same margins."
+        },
+        "chain": {
+          "title": "The same at every level",
+          "body": "A partner can have partners of its own. Each level adds its margin and only sees what it pays itself."
+        }
+      }
+    },
+    "catalogues": {
+      "name": "Travel catalogues",
+      "summary": "Travel plans, countries and prices",
+      "steps": {
+        "kind": {
+          "title": "Choose the kind",
+          "body": "A catalogue sells single countries, a region such as Europe, or one global plan."
+        },
+        "bundles": {
+          "title": "Add the bundles",
+          "body": "A bundle is what the customer buys: an amount of data for a number of days."
+        },
+        "price": {
+          "title": "Set the prices",
+          "body": "The cost comes from the rate card. The partner adds its own margin to get the selling price.",
+          "note": "Each country can have its own price, or be switched off."
+        },
+        "sale": {
+          "title": "Put it on sale",
+          "body": "Review it and confirm by typing its name. The plans then appear in the shop."
+        }
+      }
+    },
+    "mvno": {
+      "name": "MVNO plans",
+      "summary": "Monthly lines with a permanent number",
+      "steps": {
+        "card": {
+          "title": "The price chain",
+          "body": "The supplier’s fixed price gets a margin on the partner’s rate card. The partner adds its own for the customer.",
+          "note": "Nothing can be sold below its cost."
+        },
+        "plans": {
+          "title": "Build the plans",
+          "body": "The partner turns packages into its own plans, with its own names and prices, and puts them on sale."
+        },
+        "subscribe": {
+          "title": "A customer subscribes",
+          "body": "The first payment is made and a SIM with a permanent number is assigned. An eSIM works at once. A physical SIM starts when it is switched on."
+        },
+        "renew": {
+          "title": "It renews",
+          "body": "Before the period ends, the customer is told. With auto debit the saved card is charged. Without it, the customer renews by hand."
+        },
+        "failed": {
+          "title": "If a payment fails",
+          "body": "The customer gets an email with a way to pay, and the card is tried again. The line keeps working for some days, then it is paused.",
+          "note": "The number is kept. Paying brings the line back."
+        },
+        "port": {
+          "title": "Keep an old number",
+          "body": "A customer can bring a number from another network, or take it away. Your team moves the request along until it is done."
+        }
+      }
+    },
+    "offers": {
+      "name": "Promotions and tokens",
+      "summary": "Discounts, and paying with tokens",
+      "steps": {
+        "promo": {
+          "title": "Create a promotion",
+          "body": "Set the discount, which plans it covers and the dates. Customers get a code, or it is applied for them."
+        },
+        "checkout": {
+          "title": "Used at checkout",
+          "body": "The code takes the discount off the price before the customer pays.",
+          "note": "The system warns you when a discount goes below cost."
+        },
+        "topup": {
+          "title": "Customers buy tokens",
+          "body": "Tokens are the shop’s own credit. The customer pays by card and the tokens go into their wallet."
+        },
+        "spend": {
+          "title": "Pay with tokens",
+          "body": "Tokens pay for plans. If there are not enough, the card pays the rest."
+        }
+      }
+    },
+    "payments": {
+      "name": "Payment gateway",
+      "summary": "How the shop takes money",
+      "steps": {
+        "connect": {
+          "title": "Connect a gateway",
+          "body": "The partner adds its own account at a payment company, such as Stripe, using its keys."
+        },
+        "verify": {
+          "title": "Check both ways",
+          "body": "The system checks the keys. The gateway is then set to report every payment back."
+        },
+        "live": {
+          "title": "Test, then live",
+          "body": "Try it with test payments first. When it works, switch to live, and the shop may open."
+        },
+        "money": {
+          "title": "Where the money goes",
+          "body": "A customer’s payment goes through the partner’s own gateway to the partner.",
+          "note": "What the partner owes for the plans is settled apart, by invoice or wallet."
+        }
+      }
+    },
+    "storefront": {
+      "name": "Storefront",
+      "summary": "The partner’s own online shop",
+      "steps": {
+        "needs": {
+          "title": "What it needs first",
+          "body": "The shop stays locked until the partner has a supplier, a rate card, a catalogue on sale and a payment gateway."
+        },
+        "design": {
+          "title": "Make it look right",
+          "body": "Pick a template, add the logo, colours and words, and check it in the preview."
+        },
+        "domain": {
+          "title": "Use its own address",
+          "body": "The partner can use its own web address. The system shows which records to add and checks them."
+        },
+        "open": {
+          "title": "Open the shop",
+          "body": "Switch it on and customers can buy. Travel plans and mobile plans can be sold side by side.",
+          "note": "If a supplier or a catalogue stops, its plans leave the shop."
+        }
+      }
+    },
+    "orders": {
+      "name": "Orders and delivery",
+      "summary": "From choosing a plan to being online",
+      "steps": {
+        "choose": {
+          "title": "The customer chooses",
+          "body": "In the shop, the customer picks where they are going and the plan that fits."
+        },
+        "which": {
+          "title": "New eSIM or the same one?",
+          "body": "A new customer gets a new eSIM. Someone who already has one can add the plan to it."
+        },
+        "pay": {
+          "title": "They pay",
+          "body": "The gateway takes the payment and tells the system. The order is marked paid."
+        },
+        "deliver": {
+          "title": "The eSIM is sent",
+          "body": "The system takes an eSIM from the partner’s stock and emails the QR code. The customer scans it.",
+          "note": "All of this happens by itself, with nobody pressing a button."
+        },
+        "rescue": {
+          "title": "If no eSIM is free",
+          "body": "An alarm is raised and the customer is told at once. The system can keep trying, or a person can issue it."
+        }
+      }
+    },
+    "billing": {
+      "name": "Usage and invoices",
+      "summary": "What was used, and who pays whom",
+      "steps": {
+        "usage": {
+          "title": "Use is recorded",
+          "body": "The customer uses data. The supplier’s CDR file reports it, and the system matches it to the SIM and its partner."
+        },
+        "rated": {
+          "title": "Priced at every level",
+          "body": "The same use is priced once for each level: what is owed to the supplier, and what the partner owes.",
+          "note": "Each account sees only its own price, never the one above it."
+        },
+        "invoice": {
+          "title": "The monthly invoice",
+          "body": "After the month ends, the use and the fixed charges become an invoice. It is approved, issued, and then paid."
+        },
+        "profit": {
+          "title": "The profit",
+          "body": "What the partner pays, less what the supplier costs, is the profit. It can be followed during the month."
+        }
+      }
+    },
+    "wallet": {
+      "name": "Prepaid wallet",
+      "summary": "For partners who pay first",
+      "steps": {
+        "topup": {
+          "title": "Fill the wallet",
+          "body": "A prepaid partner sends money and its wallet is topped up."
+        },
+        "sale": {
+          "title": "A sale uses it",
+          "body": "When a customer starts to pay, the partner’s cost is set aside. When the payment succeeds, it is taken.",
+          "note": "If the customer does not pay, the money set aside is released."
+        },
+        "low": {
+          "title": "Low balance warning",
+          "body": "When the balance falls below the warning limit, the partner is told, so it can top up in time."
+        },
+        "empty": {
+          "title": "With no balance",
+          "body": "The shop hides its plans, so nothing is sold that cannot be paid for. After a top-up they come back.",
+          "note": "Customers who already have a mobile line keep it."
+        }
+      }
+    },
+    "resellers": {
+      "name": "Resellers",
+      "summary": "People who sell for a commission",
+      "steps": {
+        "add": {
+          "title": "Add a reseller",
+          "body": "A reseller sells for the partner. It gets its own sign-in and an agreed commission, with no shop or billing to run."
+        },
+        "stock": {
+          "title": "Give it SIMs",
+          "body": "SIMs with a plan already on them move from the partner’s stock to the reseller."
+        },
+        "voucher": {
+          "title": "Sell a voucher",
+          "body": "The reseller prints a voucher with a QR code and sells it to the buyer."
+        },
+        "install": {
+          "title": "The buyer installs it",
+          "body": "The buyer scans the code. As soon as the SIM is on the phone, its plan starts.",
+          "note": "A SIM that is never installed earns no commission."
+        },
+        "commission": {
+          "title": "Commission is earned",
+          "body": "The reseller earns its commission on that SIM, and the partner sees what it owes."
+        }
+      }
+    },
+    "n": {
+      "above": "Account above",
+      "access": "Access",
+      "active": "Live",
+      "activeNumbers": "Active lines",
+      "address": "Address",
+      "agreement": "Agreement",
+      "alarm": "Alarm",
+      "alert": "Alert",
+      "api": "Supplier’s API",
+      "approved": "Approved",
+      "askedFor": "Asked for",
+      "assigned": "With a customer",
+      "autoDebit": "Auto debit",
+      "available": "Free",
+      "big": "Large",
+      "brand": "Your brand",
+      "bundles": "Bundles",
+      "buyer": "Buyer",
+      "buysTokens": "Tokens",
+      "calls": "Calls",
+      "card": "Card",
+      "catalogue": "Catalogue",
+      "catalogueOnSale": "Catalogue on sale",
+      "catalogues": "Catalogues",
+      "cdrFile": "CDR file",
+      "cdrFiles": "CDR files",
+      "checkKeys": "Checks the keys",
+      "checks": "Ready?",
+      "code": "Code",
+      "colours": "Colours",
+      "commission": "Commission",
+      "company": "Company",
+      "confirm": "Confirm",
+      "connected": "Connected",
+      "connection": "Connection",
+      "contacts": "Contacts",
+      "cost": "Cost",
+      "costColumn": "Cost",
+      "costFromCard": "Cost, from the rate card",
+      "costIn": "Today’s rates",
+      "countries": "Countries",
+      "country": "Country",
+      "countryId": "Country ID",
+      "currency": "Currency",
+      "customer": "Customer",
+      "customerBuys": "Customer buys",
+      "customerPays": "Customer pays",
+      "customerTold": "Customer is told",
+      "data": "Data",
+      "dataOnly": "Data only",
+      "dateSet": "Date set",
+      "dates": "Dates",
+      "details": "Details",
+      "discount": "Discount",
+      "dns": "Domain records",
+      "domain": "Web address",
+      "draft": "Draft",
+      "draftInvoice": "Draft invoice",
+      "email": "Email",
+      "emptyWallet": "Empty wallet",
+      "encrypted": "Encrypted",
+      "esim": "eSIM",
+      "esimHow": "Scan a QR code",
+      "ex1gb7": "1 GB, 7 days",
+      "ex2gb": "2 GB data",
+      "ex100min": "100 minutes",
+      "ex200sms": "200 SMS",
+      "ex5gb30": "5 GB, 30 days",
+      "exNumber": "With a permanent number",
+      "exUnlimited": "Unlimited, 15 days",
+      "firstAdmin": "First admin",
+      "firstPayment": "First payment",
+      "firstTime": "For a first purchase",
+      "fixedCharges": "Fixed charges",
+      "fixedRate": "Fixed monthly rate",
+      "folder": "Supplier’s folder",
+      "france": "France",
+      "full": "Full",
+      "fullService": "Data, calls and SMS",
+      "gateway": "Payment gateway",
+      "global": "Global",
+      "grace": "Days of grace",
+      "hasOne": "Add the plan to it",
+      "held": "Set aside",
+      "hello": "Hello, with the keys",
+      "helloBack": "Accepted",
+      "home": "One home country",
+      "inUse": "In use",
+      "installed": "Installed",
+      "invoices": "Invoices",
+      "issued": "Issued",
+      "japan": "Japan",
+      "keys": "Secret keys",
+      "legalName": "Legal name",
+      "limit": "Warning limit",
+      "liveMode": "Live",
+      "locked": "Locked",
+      "logo": "Logo",
+      "mainStock": "Main stock",
+      "margin": "Your margin",
+      "marginKept": "Same margins",
+      "market": "Market",
+      "matched": "Matched to the SIM",
+      "medium": "Medium",
+      "mobilePlans": "Mobile plans",
+      "money": "Money",
+      "month": "Month ends",
+      "monthCost": "Cost this month",
+      "monthly": "1 month",
+      "months": "Monthly or yearly",
+      "mvno": "MVNO",
+      "mvnoWhat": "Monthly lines",
+      "nameCode": "Name and code",
+      "network": "Home network",
+      "networks": "Networks",
+      "newEsim": "New eSIM",
+      "newVersion": "New version",
+      "nextPeriod": "Next period starts",
+      "noRealMoney": "No real money",
+      "noStock": "No eSIM free",
+      "numberKept": "The number is kept",
+      "numberStock": "MVNO stock",
+      "off": "Off",
+      "oldNetwork": "Old network",
+      "onSale": "On sale",
+      "onTimer": "Every few minutes",
+      "order": "Order",
+      "ownSignIn": "Its own sign-in",
+      "package": "Package",
+      "packages": "Packages",
+      "paid": "Paid",
+      "partner": "Partner",
+      "partnerBank": "Partner’s account",
+      "partnerPays": "Partner pays",
+      "partnerShare": "Partner owes",
+      "partnerStock": "Partner’s stock",
+      "partners": "Partners",
+      "paused": "Paused",
+      "payment": "Payment terms",
+      "paymentNews": "Reports payments",
+      "paysInShop": "Pays in the shop",
+      "people": "People to call",
+      "peopleBox": "People",
+      "perCountry": "For each country",
+      "periodEnds": "Period is ending",
+      "phone": "Phone",
+      "pinPuk": "PIN and PUK",
+      "plan": "Plan",
+      "planOnSim": "Already on the SIM",
+      "planPrice": "Plan price",
+      "planStarts": "Plan starts",
+      "plansBack": "Plans are back",
+      "plansHidden": "Plans hidden",
+      "plus10": "+ 10%",
+      "plus20": "+ 20%",
+      "plusMargin": "+ margin",
+      "postpaid": "Postpaid",
+      "postpaidHow": "Invoice after the month",
+      "preview": "Preview",
+      "prices": "Prices",
+      "printed": "Printed with a QR code",
+      "profit": "Profit",
+      "promotion": "Promotion",
+      "psim": "Physical SIM",
+      "psimHow": "Sent to the customer",
+      "qrCode": "QR code",
+      "rateCard": "Rate card",
+      "rateMoved": "A rate changed",
+      "rateSheet": "Rate sheet",
+      "rates": "Rate cards",
+      "reasonKept": "Reason is kept",
+      "record": "Record",
+      "refused": "Card refused",
+      "regional": "Region",
+      "reminder": "Reminder",
+      "request": "Request",
+      "reseller": "Reseller",
+      "retail": "Retail",
+      "retailWhat": "Its own online shop",
+      "retry": "Tried again",
+      "revenue": "Partner pays",
+      "review": "Review",
+      "sameEsim": "Same eSIM",
+      "sameNumber": "Same number",
+      "scanned": "Code is scanned",
+      "sellingPrice": "Selling price",
+      "served": "Countries served",
+      "services": "Services",
+      "shop": "Shop",
+      "shopMayOpen": "Shop may open",
+      "signedCall": "With the keys",
+      "signsIn": "Admin signs in",
+      "simAndNumber": "SIM assigned",
+      "simFile": "SIM file",
+      "simNumber": "SIM number",
+      "simsGiven": "SIMs given",
+      "phoneNumber": "Phone number",
+      "single": "One country",
+      "small": "Small",
+      "sms": "SMS",
+      "sold": "Sold",
+      "stock": "SIM stock",
+      "subPartner": "Partner below",
+      "sum": "Added up",
+      "supplier": "Supplier",
+      "supplierA": "Supplier A",
+      "supplierB": "Supplier B",
+      "supplierInvoice": "Supplier’s bill",
+      "supplierRates": "Supplier’s rate",
+      "supplierShare": "Owed to supplier",
+      "supportDesk": "Support desk",
+      "system": "Our system",
+      "taken": "Taken from wallet",
+      "template": "Template",
+      "terms": "Terms",
+      "testMode": "Test",
+      "testThenLive": "Test, then live",
+      "theRest": "Pays the rest",
+      "timer": "Timer",
+      "todaysCost": "For every country",
+      "tokenWallet": "Token wallet",
+      "topUp": "Top up",
+      "travelPlans": "Travel plans",
+      "travelSims": "Travel SIMs",
+      "travelWhat": "Data for trips",
+      "traveller": "Traveller",
+      "tryAgain": "Try again",
+      "typeName": "Type its name",
+      "unlocked": "Shop unlocked",
+      "unsoldSims": "Unsold SIMs",
+      "updateRates": "Update rates",
+      "usa": "USA",
+      "usage": "Usage",
+      "usageWhat": "Data, calls, SMS",
+      "viewOnly": "View only",
+      "voucher": "Voucher",
+      "wallet": "Wallet",
+      "walletHow": "Pays from its balance",
+      "welcome": "Welcome email",
+      "whatWorks": "What works there",
+      "whichPlans": "Which plans",
+      "withNetwork": "With the network",
+      "words": "Words",
+      "yearly": "12 months",
+      "yourMargin": "Your margin",
+      "yourName": "Your names",
+      "yourNetwork": "Your network",
+      "yourPlans": "Partner’s plans"
     }
   },
   "campaigns": {
