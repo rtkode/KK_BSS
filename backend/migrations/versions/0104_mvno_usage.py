@@ -7,8 +7,8 @@ waits. usage_records.match_status "mvno" marks the records this is for.
 
 mvno_usage_charges.from_cdr: the line was made from CDRs, so more use can be added to it.
 
-Revision ID: 0102
-Revises: 0101
+Revision ID: 0104
+Revises: 0103
 Create Date: 2026-12-26 09:00:00
 """
 
@@ -18,8 +18,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import mysql
 
-revision: str = "0102"
-down_revision: str | None = "0101"
+revision: str = "0104"
+down_revision: str | None = "0103"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

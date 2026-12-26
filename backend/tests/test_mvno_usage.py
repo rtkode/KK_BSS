@@ -258,6 +258,10 @@ def test_price_list_from_a_file(admin: Session, stripe: Provider) -> None:
     d = send(text.encode(), "roaming.csv").json()
     assert d["wrong"] == 1 and "USD" in d["roaming"][0]["errors"][0]
     assert send(b"a,b\n1,2\n", "x.csv").status_code == 422
+    # Packages are for the supplier's one country: another is refused, none is filled in.
+    text = "Code,Name,Country,Data (MB),Currency,Cost 1 month\nX1,X1,FR,1,USD,1\nX2,X2,,1,USD,1\n"
+    d = send(text.encode(), "packages.csv").json()
+    assert "GB" in d["packages"][0]["errors"][0] and not d["packages"][1]["errors"], d
 
     # The sample file can be loaded as it is.
     r = admin.get(f"{API}/price-list/template")

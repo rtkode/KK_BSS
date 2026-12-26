@@ -6,6 +6,7 @@ is known by its headings). A CSV file holds one of them.
 Packages: a package with a code already known is changed, a new code is added, and packages not
 in the file stay as they are. An empty cost means that term isn't offered, an empty allowance
 that the package has none of it, and "Unlimited" is understood.
+Every package is for the one country the supplier operates in (it may be left out once known).
 Roaming: countries in the file get its rates, the others stay as they are.
 """
 
@@ -40,7 +41,6 @@ PACKAGE_HEADS = {
     "code": ("packagecode", "plancode", "productcode", "code", "sku"),
     "name": ("packagename", "planname", "productname", "name", "package", "plan"),
     "countries": ("country", "countries", "countrycode", "countrycodes", "iso", "iso2"),
-    "region_name": ("region", "regionname"),
     "data_mb": ("datamb", "data", "datainmb"),
     "data_gb": ("datagb", "gb"),
     "voice_minutes": ("voiceminutes", "voice", "minutes", "callminutes", "voicemin"),
@@ -224,7 +224,6 @@ def _package_row(n: int, rec: dict[str, Any], match: Any) -> PackageRow:
             r.errors.append(f"Cost for {term} months not understood: {_text(v)[:30]}.")
     r.raw = {
         "code": _text(rec.get("code")), "name": _text(rec.get("name")), "countries": codes,
-        "region_name": _text(rec.get("region_name")) or None,
         "data_mb": data, "data_unlimited": data_un, "voice_minutes": voice,
         "voice_unlimited": voice_un, "sms_count": sms, "sms_unlimited": sms_un,
         "currency": _text(rec.get("currency")), "costs": costs,
@@ -252,7 +251,6 @@ def _check_packages(db: Session, s: Supplier, rows: list[PackageRow], actor: str
         if old is not None:
             r.package, r.used = old, old.id in used
             r.raw["code"] = old.code
-            r.raw["region_name"] = r.raw["region_name"] or old.region_name
         r.raw["active"] = old.active if old is not None else True
         if r.errors:
             continue
