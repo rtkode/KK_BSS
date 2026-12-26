@@ -933,10 +933,12 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
 /** Sits beside the page icon, lined up with its middle (the icon is 48px, 56px for partner logos). */
 const BACK_CLS = "mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:border-slate-300 hover:bg-white hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 -mr-1.5";
 
-/** The top of a page. `refresh` adds the shared refresh button, for pages whose data can change
+/** The top of a page. The line under the title stays on one small line so the page's data gets the
+ *  room (hover shows it all when it is cut); `subtitleIsData` keeps it at reading size where it
+ *  holds facts (a customer's email, a SIM's supplier) instead of a description. `refresh` adds the shared refresh button, for pages whose data can change
  *  while they are open (lists, dashboards, inboxes); leave it off forms and settings. */
-export function PageHeader({ title, subtitle, actions, icon, refresh, eyebrow, back }: {
-  title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode; refresh?: boolean; eyebrow?: string;
+export function PageHeader({ title, subtitle, subtitleIsData, actions, icon, refresh, eyebrow, back }: {
+  title: string; subtitle?: string; subtitleIsData?: boolean; actions?: ReactNode; icon?: ReactNode; refresh?: boolean; eyebrow?: string;
   /** The page to go back to when it wasn't opened from another page (false: never show the back button). */
   back?: BackFallback | false;
 }) {
@@ -946,17 +948,19 @@ export function PageHeader({ title, subtitle, actions, icon, refresh, eyebrow, b
   const Icon = here?.item.icon ?? LayoutDashboard;
   return (
     <div data-tour="page-header" className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
-      <div data-tour="page-title" className="flex min-w-0 items-start gap-4">
+      <div data-tour="page-title" className="flex min-w-0 flex-1 basis-80 items-start gap-4">
         {back !== false && <BackButton fallback={back || undefined} className={BACK_CLS} />}
         {icon ?? (
           <span className="brand-tile hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
             <Icon className="h-6 w-6" strokeWidth={1.9} />
           </span>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{eyebrow ?? here?.group?.label ?? t("layout.overview")}</p>
           <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
-          {subtitle && <p className="mt-2 max-w-3xl text-[0.92rem] leading-relaxed text-slate-500">{subtitle}</p>}
+          {subtitle && (
+            <p title={subtitle} className={cx("mt-1 truncate leading-normal", subtitleIsData ? "text-[0.92rem] text-slate-500" : "text-[0.46rem] text-slate-600")}>{subtitle}</p>
+          )}
         </div>
       </div>
       {(actions || refresh) && (

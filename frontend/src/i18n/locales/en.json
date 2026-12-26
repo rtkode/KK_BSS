@@ -4539,13 +4539,7 @@
       "shops_other": "{count} shops open",
       "countries_one": "in {count} country",
       "countries_other": "in {count} countries",
-      "split": "{partners} top level · {sub} below",
-      "pipeline": "Onboarding pipeline: where partners wait",
-      "waiting_one": "{count} partner waiting on a step",
-      "waiting_other": "{count} partners waiting on a step",
-      "allReady": "Nobody is waiting on a step",
-      "clear": "Show all",
-      "ready": "Fully set up"
+      "split": "{partners} top level · {sub} below"
     },
     "groups": {
       "pending_one": "Needs action · {count} partner",

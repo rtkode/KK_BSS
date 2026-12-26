@@ -29,7 +29,7 @@ export function CustomerPage() {
   return (
     <div>
       <PageHeader refresh back={scope ? { to: back, label: t("partners.tabs.customers"), fixed: true } : undefined} title={c ? [c.title, c.first_name, c.last_name].filter(Boolean).join(" ") || c.email : t("customers.title")}
-        subtitle={c ? `${c.email} · ${c.tenant_name}` : undefined}
+        subtitleIsData subtitle={c ? `${c.email} · ${c.tenant_name}` : undefined}
         actions={<div className="flex items-center gap-3">
           {c && canManage && <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" />{t("customers.edit")}</Button>}
           <Link to={back} className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("customers.back")}</Link>

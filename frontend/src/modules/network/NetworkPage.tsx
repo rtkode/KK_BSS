@@ -40,8 +40,6 @@ export function NetworkPage() {
   const [status, setStatus] = useState<string>("all");
   const [tier, setTier] = useState<string>("all");
   const [country, setCountry] = useState<string>("");
-  // Onboarding stage filter: partners whose next required step is this one.
-  const [stage, setStage] = useState<string>("");
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [view, setView] = useState<"cards" | "tree">(() => {
     try { return localStorage.getItem("partners.view") === "tree" ? "tree" : "cards"; } catch { return "cards"; }
@@ -62,15 +60,14 @@ export function NetworkPage() {
     const walk = (n: Node, chain: Node[]): void => {
       const hit = (status === "all" || n.status === status || (status === "no_rate_card" && n.depth > 0 && !n.rate_card)) && (tier === "all" || n.tier === tier)
         && (!country || n.country_iso2 === country)
-        && (!stage || (n.depth > 0 && nextStage(n.stages ?? [])?.key === stage))
         && (!term || n.name.toLowerCase().includes(term) || (n.code ?? "").toLowerCase().includes(term));
       if (hit) { keep.add(n.id); chain.forEach((c) => keep.add(c.id)); }
       n.kids.forEach((k) => walk(k, [...chain, n]));
     };
     if (root) walk(root, []);
     return keep;
-  }, [root, q, status, tier, country, stage]);
-  const filtering = !!(q.trim() || status !== "all" || tier !== "all" || country || stage);
+  }, [root, q, status, tier, country]);
+  const filtering = !!(q.trim() || status !== "all" || tier !== "all" || country);
   const usedCountries = useMemo(() => [...new Set((list.data?.items ?? []).map((i) => i.country_iso2).filter(Boolean) as string[])], [list.data]);
 
   const k = list.data?.kpis;
@@ -93,7 +90,7 @@ export function NetworkPage() {
       {list.error && <Alert>{list.error.message}</Alert>}
       {list.isPending && <Spinner />}
       {k && root && (
-        <NetworkHero root={root} kpis={k} status={status} setStatus={setStatus} stage={stage} setStage={setStage} />
+        <NetworkHero root={root} kpis={k} status={status} setStatus={setStatus} />
       )}
 
       <AcrossPartners root={root} />
@@ -517,16 +514,13 @@ function MoreToggle({ more, setMore }: { more: boolean; setMore: (v: boolean) =>
   );
 }
 
-const PIPELINE = ["details", "supplier", "rate_card", "activated", "catalogue", "payments"] as const;
-
 /**
  * The page's head in the app's key-info style: live partners in the biggest figure, the month's
- * business beside it, and the onboarding pipeline (how many partners wait at each step; a click
- * shows them).
+ * business beside it. Where each partner is in its onboarding shows on its own card.
  */
-function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
+function NetworkHero({ root, kpis, status, setStatus }: {
   root: Node; kpis: NonNullable<ReturnType<typeof usePartners>["data"]>["kpis"];
-  status: string; setStatus: (s: string) => void; stage: string; setStage: (s: string) => void;
+  status: string; setStatus: (s: string) => void;
 }) {
   const t = useT();
   const fmt = useFmt();
@@ -551,13 +545,6 @@ function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
   };
   const customers = all.reduce((a, n) => a + (n.figures?.customers ?? 0), 0);
   const shops = all.filter((n) => n.figures?.shop_open).length;
-  const waiting = new Map<string, number>();
-  for (const n of all) {
-    if (n.status === "suspended") continue;
-    const at = nextStage(n.stages ?? []);
-    if (at) waiting.set(at.key, (waiting.get(at.key) ?? 0) + 1);
-  }
-  const pendingTotal = [...waiting.values()].reduce((a, b) => a + b, 0);
   const chip = (on: boolean) => cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 transition", on && "ring-2");
   const figs = [
     { key: "sales", value: top ? money(top[1].total, top[0]) : "0", sub: t("partners.hero.orders", { count: top?.[1].orders ?? 0 }), test: !!top?.[1].test },
@@ -593,43 +580,6 @@ function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
           ))}
         </div>
       </div>
-      {all.length > 0 && (
-        <div className="relative border-t border-slate-100 bg-slate-50/60 px-6 py-4 lg:px-8">
-          <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("partners.hero.pipeline")}</h2>
-            <span className="text-xs text-slate-500">
-              {pendingTotal ? t("partners.hero.waiting", { count: pendingTotal }) : t("partners.hero.allReady")}
-              {stage && <button type="button" onClick={() => setStage("")} className="ml-2 font-medium text-brand hover:underline">{t("partners.hero.clear")}</button>}
-            </span>
-          </div>
-          <ol className="grid grid-cols-3 gap-2 sm:grid-cols-7">
-            {PIPELINE.map((key, i) => {
-              const n = waiting.get(key) ?? 0;
-              const on = stage === key;
-              return (
-                <li key={key}>
-                  <button type="button" disabled={!n} onClick={() => setStage(on ? "" : key)}
-                    className={cx("group relative w-full rounded-xl px-3 py-2.5 text-left ring-1 transition",
-                      on ? "bg-amber-50 ring-2 ring-amber-400" : n ? "bg-white ring-slate-200 hover:ring-amber-300" : "bg-white/60 ring-slate-100")}>
-                    <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-slate-400">
-                      <span className={cx("grid size-4 place-items-center rounded-full text-[0.55rem] text-white", key === "payments" ? "bg-sky-500" : "bg-amber-500", !n && "bg-slate-300")}>{i + 1}</span>
-                      <span className="truncate">{t(`partners.stages.${key}.short`)}</span>
-                    </span>
-                    <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", n ? "text-slate-900" : "text-slate-300")}><CountUp value={n} /></span>
-                  </button>
-                </li>
-              );
-            })}
-            <li>
-              <button type="button" disabled={!ready} onClick={() => { setStage(""); setStatus(status === "active" ? "all" : "active"); }}
-                className={cx("w-full rounded-xl px-3 py-2.5 text-left ring-1 transition", ready ? "bg-emerald-50 ring-emerald-200 hover:ring-emerald-300" : "bg-white/60 ring-slate-100")}>
-                <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-emerald-700"><CircleCheck className="size-4" />{t("partners.hero.ready")}</span>
-                <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", ready ? "text-emerald-700" : "text-slate-300")}><CountUp value={ready} /></span>
-              </button>
-            </li>
-          </ol>
-        </div>
-      )}
     </section>
   );
 }

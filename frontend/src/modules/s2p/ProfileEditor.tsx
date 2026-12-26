@@ -78,7 +78,7 @@ export function ProfileEditor() {
 
   return (
     <>
-      <PageHeader title={t("s2p.editor.title", { name: profile.name })} subtitle={s2p.name} back={{ to: `/s2p/${s2p.id}`, label: s2p.name }} />
+      <PageHeader title={t("s2p.editor.title", { name: profile.name })} subtitleIsData subtitle={s2p.name} back={{ to: `/s2p/${s2p.id}`, label: s2p.name }} />
       <p className="mb-4 max-w-3xl text-sm text-slate-600">{t("s2p.editor.intro")}</p>
       {locked && <div className="mb-4"><Alert tone="info"><span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4" />{t("s2p.editor.locked")}</span></Alert></div>}
 

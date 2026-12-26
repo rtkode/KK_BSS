@@ -22,7 +22,7 @@ export function MvnoSubscriberPage() {
   const q = useQuery({ queryKey: mvnoKeys.subscriber(id), queryFn: () => call(api.GET("/api/v1/mvno/subscribers/{sub_id}", { params: { path: { sub_id: id } } })) });
   return (
     <div>
-      <PageHeader refresh title={q.data?.msisdn ?? q.data?.number ?? t("mvno.subs.title")} subtitle={q.data ? `${q.data.customer_name} · ${q.data.account_name}` : undefined}
+      <PageHeader refresh title={q.data?.msisdn ?? q.data?.number ?? t("mvno.subs.title")} subtitleIsData subtitle={q.data ? `${q.data.customer_name} · ${q.data.account_name}` : undefined}
         actions={<Link to={links.subscribers} className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("mvno.back")}</Link>} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : <Body s={q.data} />}
     </div>
