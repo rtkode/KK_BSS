@@ -2408,7 +2408,8 @@
       "technical_contact": "A technical or support contact",
       "commercial": "Currency and billing",
       "required": "Required to activate",
-      "recommended": "Recommended"
+      "recommended": "Recommended",
+      "mvno_country": "The MVNO operating country"
     },
     "page": {
       "continueSetup": "Continue setup",
@@ -2959,6 +2960,26 @@
       "moved": "{count} costs moved",
       "below": "{count} below cost",
       "build": "Build a card"
+    },
+    "parts": {
+      "travelText": "Many countries on the map, with a rate for each.",
+      "mvnoText": "One operating country, with monthly plans.",
+      "countries_one": "{count} country",
+      "countries_other": "{count} countries",
+      "noCountry": "No operating country yet"
+    },
+    "mvno": {
+      "intro": "Say which country the supplier operates in, then add its monthly plans. Every plan is for that country, all the way to the shop.",
+      "country": "Operating country",
+      "countryHint": "One country only. All this supplier's subscription plans are for it: the rate cards, the partners' plans and the shop follow.",
+      "pick": "Choose the country",
+      "change": "Change",
+      "needed": "Choose the country this MVNO supplier operates in.",
+      "first": "Choose the operating country first. Then add the plans and roaming costs here.",
+      "noRight": "The plans are added under MVNO by someone who may manage supplier packages.",
+      "operates": "Operates in {country}",
+      "confirmTitle": "Move the plans to {country}?",
+      "confirmIntro": "Plans already on sale will be for {country}, also on partners' rate cards and in their shops. Prices stay the same, so check the plan names."
     }
   },
   "inventory": {
@@ -8182,7 +8203,7 @@
           },
           "coverage": {
             "title": "Countries",
-            "body": "Add whole regions or single countries, then say what works in each (data, voice, SMS), on which technologies and networks."
+            "body": "Add whole regions or single countries, then say what works in each (data, voice, SMS), on which technologies and networks. For an MVNO supplier, choose the one country it operates in and add its monthly plans."
           },
           "coverageSheet": {
             "title": "Import a rate sheet",
@@ -16041,12 +16062,13 @@
       "costs": "What the supplier charges",
       "costsHint": "The cost of the whole term. Leave a term empty if it isn't sold.",
       "where": "Where it works",
-      "region": "Region name",
-      "regionHint": "For example Europe",
       "active": "On sale",
       "activeHint": "Off: nobody new can buy it. Existing subscribers keep it.",
       "confirmTitle": "Change a package in use",
-      "confirmIntro": "{name} is on {cards} rate cards and has {subs} subscribers. Selling prices don't move by themselves; partners see that a cost moved."
+      "confirmIntro": "{name} is on {cards} rate cards and has {subs} subscribers. Selling prices don't move by themselves; partners see that a cost moved.",
+      "countryFixed": "The country {supplier} operates in. All its packages are for it.",
+      "country": "Country",
+      "countryFirst": "The country {supplier} operates in. Its later packages will be for it too."
     },
     "perMonth": "{price} a month",
     "supplier": "Supplier",

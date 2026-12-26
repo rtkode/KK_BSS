@@ -6375,6 +6375,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{supplier_id}/mvno-country": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Mvno Country
+         * @description The one country an MVNO supplier operates in (step 4). Its packages are for that country,
+         *     and so are the rate cards, partners' plans and shops built on them.
+         */
+        put: operations["save_mvno_country_api_v1_suppliers__supplier_id__mvno_country_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/{supplier_id}/connections": {
         parameters: {
             query?: never;
@@ -21583,6 +21604,16 @@ export interface components {
              */
             confirm_live: boolean;
         };
+        /** MvnoCountryForm */
+        MvnoCountryForm: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
+        };
         /** MvnoCustomerSubscriptions */
         MvnoCustomerSubscriptions: {
             /** Mvno */
@@ -21883,7 +21914,7 @@ export interface components {
             /** Name */
             name: string;
             /** Countries */
-            countries: string[];
+            countries?: string[];
             /** Region Name */
             region_name?: string | null;
             /** Currency */
@@ -22694,6 +22725,8 @@ export interface components {
             name: string;
             /** Currency */
             currency: string | null;
+            /** Country */
+            country: string | null;
             /** Packages */
             packages: number;
             /** Roaming */
@@ -29684,6 +29717,8 @@ export interface components {
              *     ]
              */
             supply_types: string[];
+            /** Mvno Country */
+            mvno_country?: string | null;
             /** Technologies */
             technologies: string[];
             /** Smdp Address */
@@ -45085,6 +45120,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CoverageListForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_mvno_country_api_v1_suppliers__supplier_id__mvno_country_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MvnoCountryForm"];
             };
         };
         responses: {

@@ -19,6 +19,7 @@ import { type Adapter, useAdapters } from "./integrations";
 import { CDR_SETTINGS, CdrBox } from "./cdr";
 import { SetupRateImport, importedLines, postSheet, sheetCountries, sheetForm, type PendingImport } from "./SetupRateImport";
 import { rateKeys, useRateCards } from "./rates";
+import { MvnoSetup, RateParts, type RatePart } from "./MvnoSetup";
 
 const STEP_ICONS: Record<StepKey, string> = {
   company: "1", contacts: "2", services: "3", coverage: "4", api: "5", portals: "6", review: "7",
@@ -50,7 +51,7 @@ export function SupplierWizard() {
         subtitle={t("suppliers.wizard.subtitle")}
         actions={<Link to={s ? `/suppliers/${s.id}` : "/suppliers"} className="text-sm font-medium text-slate-600 hover:text-slate-900">{s ? t("suppliers.wizard.toOverview") : t("suppliers.wizard.backToList")}</Link>}
       />
-      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav data-tour="wizard-steps" aria-label={t("suppliers.wizard.steps")}>
           <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
             {STEPS.map((k, i) => {
@@ -79,7 +80,8 @@ export function SupplierWizard() {
         </nav>
 
         <div className="min-w-0">
-          <StepBody key={`${step}-${s?.updated_at ?? "new"}`} step={step} s={s} index={index}
+          {/* The countries step saves the MVNO country on its own: that mustn't clear the map. */}
+          <StepBody key={step === "coverage" ? step : `${step}-${s?.updated_at ?? "new"}`} step={step} s={s} index={index}
             onNext={() => go(STEPS[Math.min(STEPS.length - 1, index + 1)]!)}
             onBack={() => index > 0 && go(STEPS[index - 1]!)} />
         </div>
@@ -116,16 +118,21 @@ function useStepSave<B>(s: Supplier | undefined, run: (body: B) => Promise<Suppl
   });
 }
 
-function StepCard({ title, intro, children, onSubmit, footer }: { title: string; intro: string; children: ReactNode; onSubmit: () => void; footer: ReactNode }) {
+/** `plain`: the content has forms of its own, so only the buttons below are the step's form. */
+function StepCard({ title, intro, children, onSubmit, footer, plain }: { title: string; intro: string; children: ReactNode; onSubmit: () => void; footer: ReactNode; plain?: boolean }) {
+  const submit = (e: FormEvent) => { e.preventDefault(); onSubmit(); };
+  const card = (
+    <Card title={title}>
+      <p className="-mt-1 mb-5 text-sm text-slate-500">{intro}</p>
+      <div className="space-y-5">{children}</div>
+    </Card>
+  );
+  const bar = "sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur";
+  if (plain) return <div data-tour="wizard-form">{card}<form data-tour="wizard-footer" className={bar} onSubmit={submit}>{footer}</form></div>;
   return (
-    <form data-tour="wizard-form" onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
-      <Card title={title}>
-        <p className="-mt-1 mb-5 text-sm text-slate-500">{intro}</p>
-        <div className="space-y-5">{children}</div>
-      </Card>
-      <div data-tour="wizard-footer" className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
-        {footer}
-      </div>
+    <form data-tour="wizard-form" onSubmit={submit}>
+      {card}
+      <div data-tour="wizard-footer" className={bar}>{footer}</div>
     </form>
   );
 }
@@ -403,6 +410,14 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
   const names = useGeoNames();
   const countries = useCountries();
   const regions = useRegions();
+  // Travel (and IoT) suppliers have a map of countries; an MVNO supplier has the one country it
+  // operates in, with its plans. A supplier of both fills in both parts.
+  const types = s.supply_types ?? ["travel"];
+  const withMvno = types.includes("local");
+  const withMap = !withMvno || types.length > 1;
+  const [params] = useSearchParams();
+  const [part, setPart] = useState<RatePart>(!withMap || (withMvno && params.get("part") === "mvno") ? "mvno" : "travel");
+  const [missing, setMissing] = useState(false);
   const hasVoice = s.services.includes("voice");
   const hasSms = s.services.includes("sms");
   const fresh = (iso2: string): CovRow => ({ country_iso2: iso2, data: true, voice: hasVoice, sms: hasSms, technologies: [...s.technologies], networks: "", is_active: true, notes: "" });
@@ -468,7 +483,13 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
 
   const qc = useQueryClient();
   const save = useStepSave(s, async () => {
-    const body: Schemas["CoverageListForm"] = { countries: rows.map((r) => ({ ...r, networks: textToNetworks(r.networks), notes: r.notes || null })) };
+    if (withMvno && !s.mvno_country) {
+      setPart("mvno");
+      setMissing(true); // said beside the country itself
+      throw new Error(t("suppliers.mvno.needed"));
+    }
+    setMissing(false);
+    const body: Schemas["CoverageListForm"] = { countries: !withMap ? [] : rows.map((r) => ({ ...r, networks: textToNetworks(r.networks), notes: r.notes || null })) };
     const saved = await call(api.PUT("/api/v1/suppliers/{supplier_id}/coverage", { params: { path: { supplier_id: s.id } }, body }));
     if (sheet) {
       // Rows for countries taken off the list since the import are left out of the rate card.
@@ -481,9 +502,19 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
   }, onNext);
 
   if (countries.isPending) return <Spinner />;
+  const parts = withMvno && withMap ? <RateParts s={s} value={part} onChange={setPart} countries={rows.length} /> : null;
+  const footer = <Footer index={index} busy={save.isPending} error={missing ? null : save.error} onBack={onBack} />;
+  if (part === "mvno") {
+    return (
+      <StepCard plain title={t("suppliers.steps.coverage.title")} intro={t("suppliers.mvno.intro")} onSubmit={() => save.mutate(undefined)} footer={footer}>
+        {parts}
+        <MvnoSetup s={s} missing={missing} />
+      </StepCard>
+    );
+  }
   return (
-    <StepCard title={t("suppliers.steps.coverage.title")} intro={t("suppliers.steps.coverage.intro")} onSubmit={() => save.mutate(undefined)}
-      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+    <StepCard title={t("suppliers.steps.coverage.title")} intro={t("suppliers.steps.coverage.intro")} onSubmit={() => save.mutate(undefined)} footer={footer}>
+      {parts}
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-sm font-semibold text-slate-900">{t("suppliers.coverage.add")}</h3>
         <Button type="button" variant="secondary" data-tour="wizard-import-sheet" onClick={() => setSheetOpen(true)} className="ml-auto">

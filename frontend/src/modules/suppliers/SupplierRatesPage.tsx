@@ -19,7 +19,7 @@ import {
   useEffectiveRates, useRateCards, useRateRights, type EffectiveLine, type RateField, NoDataChip, SupplierRef,
 } from "./rates";
 import { SupplierCharges } from "./SupplierCharges";
-import { StatusBadge, SupplyTabs, SupplyTypePicker, mainSupply, useSupplier } from "./suppliers";
+import { StatusBadge, SupplyTabs, SupplyTypePicker, mainSupply, useSupplier, useSupplierRights } from "./suppliers";
 
 /** One supplier's rate card: the rates in force on a day (table or map), and its versions. */
 export function SupplierRatesPage() {
@@ -40,6 +40,7 @@ export function SupplierRatesPage() {
   // own); rates per MB for local plans, as every supplier type has them, are its third view.
   const mayMvno = !!useMe().data?.permissions.includes("mvno.packages");
   const mvno = supply === "local" && mayMvno;
+  const maySetUp = useSupplierRights().manage;
   const part = !mvno || params.get("mvno") === "usage" ? "usage" : params.get("mvno") === "roaming" ? "roaming" : "packages";
   const [addPackage, setAddPackage] = useState(false);
   const eff = useEffectiveRates(supplierId, on, types.length > 1 ? supply : undefined);
@@ -148,6 +149,10 @@ export function SupplierRatesPage() {
           <Segments value={part} onChange={(v) => set("mvno", v === "packages" ? null : v)} label={t("supply.long.local")}
             options={[{ value: "packages", label: t("mvno.packages.tab") }, { value: "roaming", label: t("mvno.roaming.tab") }, { value: "usage", label: t("mvno.onSupplier.usage") }]} />
           <Link to={`/mvno/packages?supplier=${s.id}${part === "roaming" ? "&view=roaming" : ""}`} className="text-sm font-medium text-brand hover:underline">{t("mvno.onSupplier.open")}</Link>
+          <span className="ml-auto flex items-center gap-2 text-sm text-slate-700">
+            {s.mvno_country ? <><Flag iso2={s.mvno_country} className="h-3.5 w-5 rounded-[2px]" /> {t("suppliers.mvno.operates", { country: nameOf(s.mvno_country) })}</> : t("suppliers.parts.noCountry")}
+            {maySetUp && <Link to={`/suppliers/${s.id}/setup?step=coverage&part=mvno`} className="font-medium text-brand hover:underline">{t(s.mvno_country ? "suppliers.mvno.change" : "suppliers.mvno.pick")}</Link>}
+          </span>
         </div>
       )}
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-slate-600">

@@ -79,7 +79,7 @@ export function MvnoSupplierPanel({ supplierId, view, adding, onAdded }: { suppl
   if (view === "roaming") return <RoamingEditor supplier={supplier} />;
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))]">
         {rows.map((p) => <PackageCard key={p.id} p={p} onEdit={() => setEdit(p)} />)}
         {rows.length === 0 && <p className="col-span-full py-10 text-center text-sm text-slate-500">{t("mvno.onSupplier.none")}</p>}
       </div>
@@ -145,9 +145,15 @@ function PackageDialog({ p, suppliers, supplier, onClose }: { p: Package | null;
   const first = suppliers.find((s) => s.id === (p?.supplier_id ?? supplier)) ?? suppliers[0]!;
   const amt = (v: number | null | undefined, u: boolean, div = 1): Amount => ({ value: v ? String(+(v / div).toFixed(3)) : "", unlimited: u });
   const [f, setF] = useState({
-    supplier_id: first.id, code: p?.code ?? "", name: p?.name ?? "", region_name: p?.region_name ?? "", currency: p?.currency ?? first.currency ?? "USD", active: p?.active ?? true,
+    supplier_id: first.id, code: p?.code ?? "", name: p?.name ?? "", currency: p?.currency ?? first.currency ?? "USD", active: p?.active ?? true,
   });
-  const [places, setPlaces] = useState<string[]>(p?.countries ?? []);
+  // Every package is for the country its supplier operates in; the first one says which.
+  const names = useGeoNames();
+  const [picked, setPicked] = useState(p?.countries.length === 1 ? p.countries[0]! : "");
+  const from = suppliers.find((s) => s.id === f.supplier_id) ?? first;
+  const country = from.country ?? picked;
+  const list = useMemo(() => [...(countries.data ?? [])].sort((a, b) => names.country(a).localeCompare(names.country(b))), [countries.data, names]);
+  const home = list.find((c) => c.iso2 === country);
   const gb = !p?.data_mb || p.data_mb >= 1024;
   const [unit, setUnit] = useState<"GB" | "MB">(gb ? "GB" : "MB");
   const [data, setData] = useState(amt(p?.data_mb, p?.data_unlimited ?? false, gb ? 1024 : 1));
@@ -159,7 +165,7 @@ function PackageDialog({ p, suppliers, supplier, onClose }: { p: Package | null;
   const save = useMutation({
     mutationFn: (confirm: boolean) => {
       const body: Schemas["MvnoPackageIn"] = {
-        ...f, region_name: f.region_name.trim() || null, countries: places,
+        ...f, countries: country ? [country] : [],
         costs: Object.fromEntries(TERMS.map((n) => [n, costs[n]?.trim() || null])),
         data_mb: data.unlimited || !data.value ? null : Math.round(Number(data.value) * (unit === "GB" ? 1024 : 1)), data_unlimited: data.unlimited,
         voice_minutes: voice.unlimited || !voice.value ? null : Math.round(Number(voice.value)), voice_unlimited: voice.unlimited,
@@ -210,12 +216,18 @@ function PackageDialog({ p, suppliers, supplier, onClose }: { p: Package | null;
               hint={n > 1 && Number(costs[n]) > 0 ? t("mvno.perMonth", { price: money(Number(costs[n]) / n, f.currency) }) : undefined} />)}
           </div>
         </section>
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h3 className="text-sm font-semibold text-slate-800">{t("mvno.packages.where")}</h3>
-            {places.length > 1 && <Field className="w-72" label={t("mvno.packages.region")} name="region" maxLength={80} value={f.region_name} placeholder={t("mvno.packages.regionHint")} onChange={(e) => set({ region_name: e.target.value })} />}
-          </div>
-          {countries.data ? <MarketsPicker countries={countries.data} value={places} onChange={setPlaces} /> : <Spinner />}
+        <section className="space-y-2" data-tour="mvno-package-country">
+          <h3 className="text-sm font-semibold text-slate-800">{t("mvno.packages.where")}</h3>
+          {from.country ? (
+            <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              <Flag iso2={from.country} className="h-4 w-6 rounded-[2px]" /><span className="font-medium text-slate-900">{home ? names.country(home) : from.country}</span>
+              <span className="text-xs text-slate-500">{t("mvno.packages.countryFixed", { supplier: from.name })}</span>
+            </p>
+          ) : (
+            <Select className="sm:w-80" label={t("mvno.packages.country")} name="country" value={picked} onChange={(e) => setPicked(e.target.value)}
+              options={[{ value: "", label: "—" }, ...list.map((c) => ({ value: c.iso2, label: names.country(c) }))]} />
+          )}
+          {!from.country && <p className="text-xs text-slate-500">{t("mvno.packages.countryFirst", { supplier: from.name })}</p>}
         </section>
         <Check label={t("mvno.packages.active")} hint={t("mvno.packages.activeHint")} checked={f.active} onChange={(v) => set({ active: v })} />
         {err && <Alert>{err.message}</Alert>}
@@ -223,7 +235,7 @@ function PackageDialog({ p, suppliers, supplier, onClose }: { p: Package | null;
           {p && p.on_cards === 0 && p.subscribers === 0 && <Button type="button" variant="danger" busy={del.isPending} onClick={() => del.mutate()}><Trash2 className="size-4" />{t("common.delete")}</Button>}
           <span className="flex-1" />
           <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" busy={save.isPending} disabled={!places.length}>{t("common.save")}</Button>
+          <Button type="submit" busy={save.isPending} disabled={!country}>{t("common.save")}</Button>
         </div>
       </form>
     </Modal>

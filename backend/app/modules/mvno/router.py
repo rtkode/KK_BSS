@@ -236,7 +236,8 @@ class MvnoPackageIn(MvnoAllowance):
     supplier_id: str = Field(max_length=36)
     code: str = Field(min_length=1, max_length=40)
     name: str = Field(min_length=1, max_length=120)
-    countries: list[str] = Field(max_length=260)
+    # The supplier's operating country; left empty, it is filled in.
+    countries: list[str] = Field(default_factory=list, max_length=260)
     region_name: str | None = Field(None, max_length=80)
     currency: str = Field(min_length=3, max_length=3)
     costs: dict[Literal["1", "3", "6", "12"], str | float | None]
@@ -264,6 +265,8 @@ class MvnoSupplier(BaseModel):
     id: str
     name: str
     currency: str | None
+    # The country it operates in: all its packages are for it.
+    country: str | None
     packages: int
     roaming: int
     roaming_currency: str | None
@@ -301,11 +304,11 @@ def packages(db: DbDep, ctx: PackagesCtx) -> MvnoPackagesOut:
     }  # fmt: skip
     return MvnoPackagesOut(
         suppliers=[MvnoSupplier(
-            id=s.id, name=s.name, currency=getattr(s, "currency", None),
+            id=s.id, name=s.name, currency=getattr(s, "currency", None), country=s.mvno_country,
             packages=sum(1 for p in rows if p.supplier_id == s.id),
             roaming=roaming.get(s.id, (0, ""))[0], roaming_currency=roaming.get(s.id, (0, None))[1],
         ) for s in sup.values()
-            if s.status == "active" or any(p.supplier_id == s.id for p in rows)],
+            if s.status in ("active", "draft") or any(p.supplier_id == s.id for p in rows)],
         packages=[_package(p, sup[p.supplier_id].name if p.supplier_id in sup else "",
                            cards.get(p.id, 0), subs.get(p.id, 0)) for p in rows],
     )  # fmt: skip
