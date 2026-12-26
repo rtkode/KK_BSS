@@ -1,27 +1,86 @@
-import { CheckCircle2, ChevronDown, CircleHelp, Compass, GraduationCap, Hand, Play, RotateCcw, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Compass, GraduationCap, Hand, Play, RotateCcw, Search, Workflow, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
+import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Spinner, cx } from "@/ui";
 import { modesOf, onPage, stepsFor } from "./engine";
+import { flowsFor } from "./flows/menu";
 import { useHelp } from "./HelpProvider";
 import { MODULE_ORDER } from "./tours";
 import type { Tour, TourMode } from "./types";
 
-/** The Help button in the header: opens the Help centre; a dot marks a guide for this page not yet done. */
+/** The question mark in the header: how the system works (animated workflows), and the guides.
+ * A dot marks a guide for this page not yet done. */
 export function HelpButton({ className }: { className?: string }) {
   const t = useT();
-  const { tours, done, openCenter } = useHelp();
+  const me = useMe().data;
+  const { tours, done, openCenter, openFlow } = useHelp();
   const { pathname } = useLocation();
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setAt(null), []);
+  useEffect(close, [pathname, close]);
+  useEffect(() => {
+    if (!at) return;
+    panel.current?.querySelector("button")?.focus({ preventScroll: true });
+    const down = (e: PointerEvent) => { if (![btn, panel].some((r) => r.current?.contains(e.target as Node))) close(); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "Tab") { close(); btn.current?.focus(); }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const rows = [...(panel.current?.querySelectorAll("button") ?? [])];
+      const i = rows.indexOf(document.activeElement as HTMLButtonElement);
+      rows[(i + (e.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length]?.focus();
+    };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    window.addEventListener("resize", close);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); window.removeEventListener("resize", close); };
+  }, [at, close]);
+  const toggle = () => {
+    const r = btn.current?.getBoundingClientRect();
+    setAt(at || !r ? null : { top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+  };
+
   const fresh = tours.some((tr) => onPage(tr, pathname) && !done.has(tr.id));
+  const flows = flowsFor(me?.tenant_type);
+  const row = "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left outline-none transition-colors hover:bg-slate-100 focus-visible:bg-slate-100";
   return (
-    <button type="button" data-tour="help-button" onClick={() => openCenter(true)} aria-label={t("help.ui.open")} title={`${t("help.ui.open")} (?)`}
-      className={cx("relative flex items-center gap-1.5 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-2.5 md:pr-3", className)}>
-      <CircleHelp className="size-4" />
-      <span className="hidden text-sm md:inline">{t("help.ui.button")}</span>
-      {fresh && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-brand ring-2 ring-paper" aria-hidden />}
-    </button>
+    <>
+      <button ref={btn} type="button" data-tour="help-button" onClick={toggle} aria-haspopup="menu" aria-expanded={!!at} aria-label={t("help.ui.open")} title={t("help.ui.open")}
+        className={cx("relative flex items-center gap-1.5 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-2.5 md:pr-3", className)}>
+        <CircleHelp className="size-4" />
+        <span className="hidden text-sm md:inline">{t("help.ui.button")}</span>
+        {fresh && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-brand ring-2 ring-paper" aria-hidden />}
+      </button>
+      {at && createPortal(
+        <div ref={panel} role="menu" aria-label={t("help.ui.open")} data-help-menu style={at}
+          className="pop-in fixed z-[80] w-[min(20rem,calc(100vw-1rem))] rounded-2xl bg-white p-1.5 shadow-[0_16px_48px_-12px_rgba(15,20,35,0.35)] ring-1 ring-slate-200">
+          {flows.length > 0 && (
+            <>
+              <p className="flex items-center gap-2 px-2.5 pb-1 pt-2 text-xs font-semibold text-slate-500"><Workflow className="size-3.5" />{t("flows.ui.menu")}</p>
+              {flows.map(({ key, icon: Icon }) => (
+                <button key={key} type="button" role="menuitem" data-help-flow={key} onClick={() => { close(); btn.current?.focus(); openFlow(key); }} className={row}>
+                  <span className="brand-tile-soft flex size-9 shrink-0 items-center justify-center rounded-lg"><Icon className="size-4" /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">{t(`flows.ui.${key}`)}</span><span className="block text-xs text-slate-500">{t(`flows.ui.${key}Hint`)}</span></span>
+                  <ChevronRight className="size-4 shrink-0 text-slate-400" />
+                </button>
+              ))}
+              <div className="mx-2.5 my-1.5 border-t border-slate-100" />
+            </>
+          )}
+          <button type="button" role="menuitem" data-help-guides onClick={() => { close(); openCenter(true); }} className={row}>
+            <span className="brand-tile-soft flex size-9 shrink-0 items-center justify-center rounded-lg"><GraduationCap className="size-4" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">{t("help.center.title")}</span><span className="block text-xs text-slate-500">{t("flows.ui.guidesHint")}</span></span>
+            <kbd className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500 ring-1 ring-inset ring-slate-200">?</kbd>
+          </button>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 

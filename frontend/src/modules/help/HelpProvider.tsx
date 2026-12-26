@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMe } from "@/app/queries";
 import { type Active, matchPlace, paramsFromUrl, placeUrl, readActive, readDone, stepsFor, writeActive, writeDone } from "./engine";
@@ -6,6 +6,9 @@ import { TOURS } from "./tours";
 import type { Tour, TourMode } from "./types";
 import { TourLayer } from "./TourLayer";
 import { HelpCenter } from "./HelpCenter";
+import type { FlowKey } from "./flows/menu";
+
+const FlowGuide = lazy(() => import("./flows/FlowGuide"));
 
 type Help = {
   /** Guides this person may use (rights and account type). */
@@ -14,6 +17,8 @@ type Help = {
   done: Set<string>;
   centerOpen: boolean;
   openCenter: (open: boolean) => void;
+  /** Opens the animated workflows ("How the system works") on one of them. */
+  openFlow: (flow: FlowKey) => void;
   /** Starts a guide. Resolves to false when it has nothing to show yet (e.g. no supplier). */
   start: (id: string, mode: TourMode) => Promise<boolean>;
   go: (i: number) => void;
@@ -42,6 +47,8 @@ export function HelpProvider({ children }: { children: ReactNode }) {
   const [active, setActiveState] = useState<Active | null>(readActive);
   const [done, setDone] = useState<Set<string>>(() => new Set(readDone()));
   const [centerOpen, openCenter] = useState(false);
+  const [flow, openFlow] = useState<FlowKey | null>(null);
+  const closeFlow = useCallback(() => openFlow(null), []);
 
   const tours = useMemo(() => TOURS.filter((tr) => {
     if (!me) return false;
@@ -126,19 +133,20 @@ export function HelpProvider({ children }: { children: ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       const typing = !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-      if (e.key === "?" && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); openCenter((v) => !v); }
+      if (e.key === "?" && !flow && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); openCenter((v) => !v); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [flow]);
 
-  const value = useMemo<Help>(() => ({ tours, active, done, centerOpen, openCenter, start, go, pause, stop, resetProgress }),
+  const value = useMemo<Help>(() => ({ tours, active, done, centerOpen, openCenter, openFlow, start, go, pause, stop, resetProgress }),
     [tours, active, done, centerOpen, start, go, pause, stop, resetProgress]);
 
   return (
     <Ctx.Provider value={value}>
       {children}
       {active && tour && step && <TourLayer tour={tour} steps={steps} active={active} />}
+      {flow && <Suspense fallback={null}><FlowGuide start={flow} onClose={closeFlow} /></Suspense>}
       {centerOpen && <HelpCenter onClose={() => openCenter(false)} />}
     </Ctx.Provider>
   );

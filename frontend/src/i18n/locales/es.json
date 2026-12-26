@@ -8455,7 +8455,7 @@
           },
           "help": {
             "title": "Ayuda y guías",
-            "body": "Primero las guías de la página en la que estás y después todas por módulo. Un punto indica que esta página tiene una guía que aún no has hecho. Pulsa ? para abrirla."
+            "body": "Este botón abre los procesos animados de cómo funciona el sistema, y las guías. Primero las guías de la página en la que estás y después todas por módulo. Un punto indica que esta página tiene una guía que aún no has hecho. Pulsa ? para abrirlas."
           },
           "account": {
             "title": "Tu cuenta",
@@ -10733,6 +10733,692 @@
           }
         }
       }
+    }
+  },
+  "flows": {
+    "ui": {
+      "title": "Cómo funciona el sistema",
+      "subtitle": "Vea cada proceso de principio a fin. Haga clic en una parada para ir a ella.",
+      "menu": "Procesos paso a paso",
+      "modules": "Módulos",
+      "supplier": "Proveedor",
+      "supplierHint": "Del alta a su factura, animado",
+      "partner": "Socio",
+      "partnerHint": "Un mapa de los módulos, cada uno animado",
+      "reseller": "Revendedor",
+      "resellerHint": "Del stock a la comisión, animado",
+      "guidesHint": "Ayuda paso a paso en las pantallas reales",
+      "chart": "Mapa del proceso",
+      "chartIntro": "El camino de un socio, desde que entra hasta que gana. Haga clic en un módulo para ver cómo funciona.",
+      "steps": "Pasos",
+      "stepOf": "Paso {n} de {total}",
+      "openPage": "Abrir esta página",
+      "seeThis": "Ver este camino",
+      "pause": "Pausar",
+      "play": "Reproducir",
+      "replay": "Repetir este paso",
+      "nowSee": "Ver ahora {name}",
+      "nextModule": "Siguiente: {name}"
+    },
+    "phases": {
+      "setup": "Preparar la cuenta",
+      "prepare": "Preparar la oferta",
+      "sell": "Vender",
+      "earn": "Operar y ganar"
+    },
+    "supplier": {
+      "name": "Proveedor",
+      "steps": {
+        "master": {
+          "title": "Crear el proveedor",
+          "body": "Una empresa de red acuerda trabajar con usted. Se crea una vez en el sistema, como borrador. Nadie puede usarla hasta que se active."
+        },
+        "details": {
+          "title": "Completar los datos",
+          "body": "Quién es el proveedor, a quién llamar, qué ofrece y con qué condiciones de pago. Solo datos, o servicio completo con llamadas y SMS."
+        },
+        "api": {
+          "title": "Conectar la API",
+          "body": "La API es la forma en que nuestro sistema habla con el del proveedor. Se guardan la dirección del servidor y las claves secretas.",
+          "note": "Use primero una conexión de prueba y luego la real. Las claves nunca se muestran completas."
+        },
+        "cdr": {
+          "title": "Configurar los archivos de uso",
+          "body": "Los CDR son los archivos que dicen quién usó qué. El proveedor los deja en una carpeta segura y el sistema los recoge y lee cada cierto tiempo."
+        },
+        "handshake": {
+          "title": "El primer saludo",
+          "body": "Comprobar conexión envía una primera llamada con las claves. Cuando el servidor del proveedor responde y acepta las claves, los dos sistemas quedan conectados.",
+          "note": "Si falla, se muestra el motivo para corregir la dirección o la clave."
+        }
+      },
+      "mvno": {
+        "name": "MVNO",
+        "summary": "Una línea móvil en un país, con número permanente. Planes a precio fijo por mes o por año.",
+        "sims": {
+          "title": "Tipo de SIM",
+          "body": "Un proveedor MVNO entrega SIM permanentes, cada una con su número de teléfono. Puede ofrecer eSIM, SIM física o ambas.",
+          "note": "Las SIM de MVNO se guardan aparte de las de viaje."
+        },
+        "country": {
+          "title": "País de operación",
+          "body": "Un MVNO opera en un solo país. Los datos, las llamadas y los SMS son para el uso diario allí, como una línea móvil normal."
+        },
+        "live": {
+          "title": "Activar",
+          "body": "El sistema comprueba que está todo lo necesario. Después se activa el proveedor, y los precios, el stock y los socios ya pueden usarlo."
+        },
+        "plans": {
+          "title": "Planes y paquetes",
+          "body": "Cada paquete da una cantidad de datos, llamadas y SMS al mes. El precio base del proveedor es fijo, por un mes o por un año.",
+          "note": "También se pueden poner precios a 3 y 6 meses. Estos precios son solo ejemplos."
+        },
+        "numbers": {
+          "title": "Cargar SIM y números",
+          "body": "Las SIM y sus números de teléfono se cargan en el stock MVNO y luego se entregan a los socios que los venderán."
+        },
+        "bill": {
+          "title": "Coste mensual fijo",
+          "body": "El coste del proveedor es el número de líneas activas por la tarifa fija. Es el mismo si los clientes usan poco o mucho.",
+          "note": "El uso en el extranjero (roaming) tiene precio aparte y se suma a la siguiente factura."
+        }
+      },
+      "travel": {
+        "name": "SIM de viaje",
+        "summary": "Datos para viajes en muchos países. Una tarifa por MB en cada país, facturada según el uso.",
+        "sims": {
+          "title": "Tipo de SIM",
+          "body": "Un proveedor de viaje entrega SIM para viajes. Puede ofrecer eSIM, SIM física o ambas.",
+          "note": "La mayoría de los viajeros elige eSIM: escanean un código y no hay envío."
+        },
+        "countries": {
+          "title": "Países con servicio",
+          "body": "Un proveedor de viaje cubre muchos países. Se marca cada uno, con sus redes y lo que funciona allí.",
+          "note": "Al importar la hoja de tarifas del proveedor, los países se seleccionan solos."
+        },
+        "live": {
+          "title": "Activar",
+          "body": "El sistema comprueba que está todo lo necesario. Después se activa el proveedor, y los precios, el stock y los socios ya pueden usarlo."
+        },
+        "rates": {
+          "title": "Tarifa base por país",
+          "body": "Los datos de viaje se compran por MB y cada país tiene su tarifa. Todas juntas forman la tarjeta de tarifas del proveedor.",
+          "note": "Solo hay una tarjeta activa a la vez. Estas tarifas son solo ejemplos."
+        },
+        "stock": {
+          "title": "Cargar el stock de SIM",
+          "body": "El proveedor envía un archivo de SIM. Se carga en el inventario y luego se entregan SIM a los socios."
+        },
+        "usage": {
+          "title": "Un viajero usa datos",
+          "body": "El teléfono se conecta en el país. El proveedor anota el uso en un archivo CDR y nuestro sistema lo asocia a la SIM y al cliente correctos."
+        },
+        "bill": {
+          "title": "La factura, según el uso",
+          "body": "Los MB usados en cada país se multiplican por la tarifa de ese país. La suma es la factura del proveedor del mes.",
+          "note": "Se suman los cargos fijos, como la activación de eSIM, si el proveedor los tiene."
+        }
+      },
+      "fork": {
+        "title": "¿Qué tipo de proveedor?",
+        "body": "El proveedor está conectado. Aquí el camino se divide, porque los dos tipos se venden y se facturan de forma distinta. Elija uno para seguirlo. Después puede ver el otro."
+      }
+    },
+    "onboarding": {
+      "name": "Alta del socio",
+      "summary": "Crear el socio y abrir su cuenta",
+      "steps": {
+        "create": {
+          "title": "Crear el socio",
+          "body": "La cuenta superior crea el socio. Empieza como borrador bloqueado, así que nadie puede entrar todavía."
+        },
+        "business": {
+          "title": "¿Qué va a vender?",
+          "body": "Elija SIM de viaje, MVNO o ambos. Añada venta al público si venderá a clientes en su propia tienda en línea."
+        },
+        "details": {
+          "title": "Completar los datos",
+          "body": "País y moneda, la empresa legal y la primera persona que entrará."
+        },
+        "terms": {
+          "title": "¿Cómo va a pagar?",
+          "body": "Con pospago recibe una factura al terminar el mes. Con prepago paga desde un monedero que se llena antes."
+        },
+        "access": {
+          "title": "Elegir su acceso",
+          "body": "Decida qué módulos puede usar: completo, solo ver o apagado.",
+          "note": "Un socio nunca puede dar a las cuentas inferiores más de lo que tiene."
+        },
+        "activate": {
+          "title": "Activar",
+          "body": "Con un proveedor y una tarjeta de tarifas listos, se activa. El primer administrador recibe un correo y entra en la página propia del socio."
+        }
+      }
+    },
+    "supply": {
+      "name": "Proveedores y stock de SIM",
+      "summary": "De dónde vende el socio",
+      "steps": {
+        "assign": {
+          "title": "Asignar proveedores",
+          "body": "Elija con qué proveedores activos puede vender este socio. Sus precios y sus SIM salen solo de ellos.",
+          "note": "Si un proveedor se detiene, todo lo que depende de él sale de la venta automáticamente."
+        },
+        "allocate": {
+          "title": "Entregar SIM",
+          "body": "Las SIM pasan del stock principal al stock propio del socio, listas para vender."
+        },
+        "life": {
+          "title": "La vida de una SIM",
+          "body": "Cada SIM se puede seguir: libre, vendida a un cliente y luego en uso."
+        },
+        "withdraw": {
+          "title": "Recuperar SIM",
+          "body": "Las SIM no vendidas se pueden recuperar. Se pide un motivo y queda registrado."
+        }
+      }
+    },
+    "rates": {
+      "name": "Tarjeta de tarifas",
+      "summary": "Lo que paga el socio, con su margen",
+      "steps": {
+        "cost": {
+          "title": "Partir del coste",
+          "body": "La tarjeta empieza con lo que cobra hoy el proveedor en cada país."
+        },
+        "margin": {
+          "title": "Añadir un margen",
+          "body": "Se añade el margen, en porcentaje o en importe. El resultado es lo que paga el socio.",
+          "note": "Las cifras de estos dibujos son solo ejemplos."
+        },
+        "use": {
+          "title": "Ponerla en uso",
+          "body": "Cuando la tarjeta está activa, fija el coste en los catálogos del socio y los precios de sus facturas."
+        },
+        "change": {
+          "title": "Cuando cambia un coste",
+          "body": "Los precios nunca cambian solos. Recibe un aviso y, con un clic, se crea una versión con los costes de hoy y los mismos márgenes."
+        },
+        "chain": {
+          "title": "Igual en cada nivel",
+          "body": "Un socio puede tener sus propios socios. Cada nivel añade su margen y solo ve lo que paga."
+        }
+      }
+    },
+    "catalogues": {
+      "name": "Catálogos de viaje",
+      "summary": "Planes de viaje, países y precios",
+      "steps": {
+        "kind": {
+          "title": "Elegir el tipo",
+          "body": "Un catálogo vende países sueltos, una región como Europa o un plan global."
+        },
+        "bundles": {
+          "title": "Añadir los paquetes",
+          "body": "Un paquete es lo que compra el cliente: una cantidad de datos para unos días."
+        },
+        "price": {
+          "title": "Poner los precios",
+          "body": "El coste viene de la tarjeta de tarifas. El socio añade su margen y obtiene el precio de venta.",
+          "note": "Cada país puede tener su precio, o apagarse."
+        },
+        "sale": {
+          "title": "Ponerlo a la venta",
+          "body": "Se revisa y se confirma escribiendo su nombre. Los planes aparecen entonces en la tienda."
+        }
+      }
+    },
+    "mvno": {
+      "name": "Planes MVNO",
+      "summary": "Líneas mensuales con número permanente",
+      "steps": {
+        "card": {
+          "title": "La cadena de precios",
+          "body": "El precio fijo del proveedor recibe un margen en la tarjeta del socio. El socio añade el suyo para el cliente.",
+          "note": "Nada se puede vender por debajo de su coste."
+        },
+        "plans": {
+          "title": "Crear los planes",
+          "body": "El socio convierte los paquetes en planes propios, con sus nombres y precios, y los pone a la venta."
+        },
+        "subscribe": {
+          "title": "Un cliente se suscribe",
+          "body": "Se hace el primer pago y se asigna una SIM con número permanente. La eSIM funciona al momento. La SIM física empieza al activarse."
+        },
+        "renew": {
+          "title": "Se renueva",
+          "body": "Antes de que termine el periodo se avisa al cliente. Con cobro automático se carga la tarjeta guardada. Sin él, el cliente renueva a mano."
+        },
+        "failed": {
+          "title": "Si falla un pago",
+          "body": "El cliente recibe un correo para pagar y se reintenta la tarjeta. La línea sigue unos días y luego se pausa.",
+          "note": "El número se conserva. Al pagar, la línea vuelve."
+        },
+        "port": {
+          "title": "Conservar un número",
+          "body": "Un cliente puede traer su número de otra red o llevárselo. Su equipo avanza la solicitud hasta completarla."
+        }
+      }
+    },
+    "offers": {
+      "name": "Promociones y tokens",
+      "summary": "Descuentos y pago con tokens",
+      "steps": {
+        "promo": {
+          "title": "Crear una promoción",
+          "body": "Se fijan el descuento, los planes y las fechas. El cliente recibe un código, o se aplica solo."
+        },
+        "checkout": {
+          "title": "Se usa al pagar",
+          "body": "El código resta el descuento antes de que el cliente pague.",
+          "note": "El sistema avisa si un descuento queda por debajo del coste."
+        },
+        "topup": {
+          "title": "El cliente compra tokens",
+          "body": "Los tokens son el crédito propio de la tienda. El cliente paga con tarjeta y los tokens entran en su monedero."
+        },
+        "spend": {
+          "title": "Pagar con tokens",
+          "body": "Los tokens pagan los planes. Si no alcanzan, la tarjeta paga el resto."
+        }
+      }
+    },
+    "payments": {
+      "name": "Pasarela de pago",
+      "summary": "Cómo cobra la tienda",
+      "steps": {
+        "connect": {
+          "title": "Conectar una pasarela",
+          "body": "El socio añade su propia cuenta en una empresa de pagos, como Stripe, con sus claves."
+        },
+        "verify": {
+          "title": "Comprobar en ambos sentidos",
+          "body": "El sistema comprueba las claves. Después la pasarela queda lista para avisar de cada pago."
+        },
+        "live": {
+          "title": "Probar y activar",
+          "body": "Primero se prueba con pagos de prueba. Cuando funciona, se pasa a real y la tienda puede abrir."
+        },
+        "money": {
+          "title": "A dónde va el dinero",
+          "body": "El pago del cliente llega al socio por su propia pasarela.",
+          "note": "Lo que el socio debe por los planes se liquida aparte, por factura o monedero."
+        }
+      }
+    },
+    "storefront": {
+      "name": "Tienda en línea",
+      "summary": "La tienda propia del socio",
+      "steps": {
+        "needs": {
+          "title": "Lo que necesita antes",
+          "body": "La tienda está bloqueada hasta que el socio tenga proveedor, tarjeta de tarifas, catálogo a la venta y pasarela de pago."
+        },
+        "design": {
+          "title": "Darle su imagen",
+          "body": "Elija una plantilla, añada logo, colores y textos, y revísela en la vista previa."
+        },
+        "domain": {
+          "title": "Usar su propia dirección",
+          "body": "El socio puede usar su propia dirección web. El sistema indica qué registros añadir y los comprueba."
+        },
+        "open": {
+          "title": "Abrir la tienda",
+          "body": "Se enciende y los clientes ya pueden comprar. Los planes de viaje y los móviles se venden juntos.",
+          "note": "Si se detiene un proveedor o un catálogo, sus planes salen de la tienda."
+        }
+      }
+    },
+    "orders": {
+      "name": "Pedidos y entrega",
+      "summary": "De elegir un plan a estar en línea",
+      "steps": {
+        "choose": {
+          "title": "El cliente elige",
+          "body": "En la tienda, el cliente elige a dónde va y el plan que le conviene."
+        },
+        "which": {
+          "title": "¿eSIM nueva o la misma?",
+          "body": "Un cliente nuevo recibe una eSIM nueva. Quien ya tiene una puede añadirle el plan."
+        },
+        "pay": {
+          "title": "Paga",
+          "body": "La pasarela cobra y avisa al sistema. El pedido queda pagado."
+        },
+        "deliver": {
+          "title": "Se envía la eSIM",
+          "body": "El sistema toma una eSIM del stock del socio y envía el código QR por correo. El cliente lo escanea.",
+          "note": "Todo ocurre solo, sin que nadie pulse un botón."
+        },
+        "rescue": {
+          "title": "Si no hay eSIM libre",
+          "body": "Salta una alarma y se avisa al cliente de inmediato. El sistema puede seguir intentándolo, o una persona la emite."
+        }
+      }
+    },
+    "billing": {
+      "name": "Uso y facturas",
+      "summary": "Qué se usó y quién paga a quién",
+      "steps": {
+        "usage": {
+          "title": "Se registra el uso",
+          "body": "El cliente usa datos. El archivo CDR del proveedor lo informa y el sistema lo asocia a la SIM y a su socio."
+        },
+        "rated": {
+          "title": "Con precio en cada nivel",
+          "body": "El mismo uso recibe un precio por nivel: lo que se debe al proveedor y lo que debe el socio.",
+          "note": "Cada cuenta ve solo su precio, nunca el del nivel superior."
+        },
+        "invoice": {
+          "title": "La factura mensual",
+          "body": "Al terminar el mes, el uso y los cargos fijos se convierten en una factura. Se aprueba, se emite y se paga."
+        },
+        "profit": {
+          "title": "La ganancia",
+          "body": "Lo que paga el socio, menos lo que cuesta el proveedor, es la ganancia. Se puede seguir durante el mes."
+        }
+      }
+    },
+    "wallet": {
+      "name": "Monedero prepago",
+      "summary": "Para socios que pagan antes",
+      "steps": {
+        "topup": {
+          "title": "Llenar el monedero",
+          "body": "Un socio prepago envía dinero y se recarga su monedero."
+        },
+        "sale": {
+          "title": "Una venta lo usa",
+          "body": "Cuando un cliente empieza a pagar, se reserva el coste del socio. Si el pago se completa, se descuenta.",
+          "note": "Si el cliente no paga, el dinero reservado se libera."
+        },
+        "low": {
+          "title": "Aviso de saldo bajo",
+          "body": "Cuando el saldo baja del límite de aviso, se avisa al socio para que recargue a tiempo."
+        },
+        "empty": {
+          "title": "Sin saldo",
+          "body": "La tienda oculta sus planes, así no se vende nada que no se pueda pagar. Al recargar, vuelven.",
+          "note": "Los clientes que ya tienen una línea móvil la conservan."
+        }
+      }
+    },
+    "resellers": {
+      "name": "Revendedores",
+      "summary": "Quienes venden por comisión",
+      "steps": {
+        "add": {
+          "title": "Añadir un revendedor",
+          "body": "Un revendedor vende para el socio. Tiene su propio acceso y una comisión acordada, sin tienda ni facturación."
+        },
+        "stock": {
+          "title": "Entregarle SIM",
+          "body": "SIM con un plan ya asignado pasan del stock del socio al revendedor."
+        },
+        "voucher": {
+          "title": "Vender un cupón",
+          "body": "El revendedor imprime un cupón con código QR y se lo vende al comprador."
+        },
+        "install": {
+          "title": "El comprador la instala",
+          "body": "El comprador escanea el código. En cuanto la SIM está en el teléfono, empieza su plan.",
+          "note": "Una SIM que nunca se instala no genera comisión."
+        },
+        "commission": {
+          "title": "Se gana la comisión",
+          "body": "El revendedor gana su comisión por esa SIM y el socio ve lo que debe."
+        }
+      }
+    },
+    "n": {
+      "above": "Cuenta superior",
+      "access": "Acceso",
+      "active": "Activo",
+      "activeNumbers": "Líneas activas",
+      "address": "Dirección",
+      "agreement": "Acuerdo",
+      "alarm": "Alarma",
+      "alert": "Aviso",
+      "api": "API del proveedor",
+      "approved": "Aprobada",
+      "askedFor": "Solicitado",
+      "assigned": "Con un cliente",
+      "autoDebit": "Cobro automático",
+      "available": "Libre",
+      "big": "Grande",
+      "brand": "Su marca",
+      "bundles": "Paquetes",
+      "buyer": "Comprador",
+      "buysTokens": "Tokens",
+      "calls": "Llamadas",
+      "card": "Tarjeta",
+      "catalogue": "Catálogo",
+      "catalogueOnSale": "Catálogo a la venta",
+      "catalogues": "Catálogos",
+      "cdrFile": "Archivo CDR",
+      "cdrFiles": "Archivos CDR",
+      "checkKeys": "Comprueba las claves",
+      "checks": "¿Listo?",
+      "code": "Código",
+      "colours": "Colores",
+      "commission": "Comisión",
+      "company": "Empresa",
+      "confirm": "Confirmar",
+      "connected": "Conectados",
+      "connection": "Conexión",
+      "contacts": "Contactos",
+      "cost": "Coste",
+      "costColumn": "Coste",
+      "costFromCard": "Coste, de la tarjeta",
+      "costIn": "Tarifas de hoy",
+      "countries": "Países",
+      "country": "País",
+      "countryId": "ID de país",
+      "currency": "Moneda",
+      "customer": "Cliente",
+      "customerBuys": "El cliente compra",
+      "customerPays": "El cliente paga",
+      "customerTold": "Se avisa al cliente",
+      "data": "Datos",
+      "dataOnly": "Solo datos",
+      "dateSet": "Fecha fijada",
+      "dates": "Fechas",
+      "details": "Datos",
+      "discount": "Descuento",
+      "dns": "Registros del dominio",
+      "domain": "Dirección web",
+      "draft": "Borrador",
+      "draftInvoice": "Factura borrador",
+      "email": "Correo",
+      "emptyWallet": "Monedero vacío",
+      "encrypted": "Cifradas",
+      "esim": "eSIM",
+      "esimHow": "Se escanea un QR",
+      "ex1gb7": "1 GB, 7 días",
+      "ex2gb": "2 GB de datos",
+      "ex100min": "100 minutos",
+      "ex200sms": "200 SMS",
+      "ex5gb30": "5 GB, 30 días",
+      "exNumber": "Con número permanente",
+      "exUnlimited": "Ilimitado, 15 días",
+      "firstAdmin": "Primer administrador",
+      "firstPayment": "Primer pago",
+      "firstTime": "Para la primera compra",
+      "fixedCharges": "Cargos fijos",
+      "fixedRate": "Tarifa mensual fija",
+      "folder": "Carpeta del proveedor",
+      "france": "Francia",
+      "full": "Completo",
+      "fullService": "Datos, llamadas y SMS",
+      "gateway": "Pasarela de pago",
+      "global": "Global",
+      "grace": "Días de gracia",
+      "hasOne": "Se le añade el plan",
+      "held": "Reservado",
+      "hello": "Saludo con las claves",
+      "helloBack": "Aceptado",
+      "home": "Un solo país",
+      "inUse": "En uso",
+      "installed": "Instalada",
+      "invoices": "Facturas",
+      "issued": "Emitida",
+      "japan": "Japón",
+      "keys": "Claves secretas",
+      "legalName": "Razón social",
+      "limit": "Límite de aviso",
+      "liveMode": "Real",
+      "locked": "Bloqueado",
+      "logo": "Logo",
+      "mainStock": "Stock principal",
+      "margin": "Su margen",
+      "marginKept": "Mismos márgenes",
+      "market": "Mercado",
+      "matched": "Asociado a la SIM",
+      "medium": "Mediano",
+      "mobilePlans": "Planes móviles",
+      "money": "Dinero",
+      "month": "Fin de mes",
+      "monthCost": "Coste de este mes",
+      "monthly": "1 mes",
+      "months": "Mensual o anual",
+      "mvno": "MVNO",
+      "mvnoWhat": "Líneas mensuales",
+      "nameCode": "Nombre y código",
+      "network": "Red nacional",
+      "networks": "Redes",
+      "newEsim": "eSIM nueva",
+      "newVersion": "Nueva versión",
+      "nextPeriod": "Empieza otro periodo",
+      "noRealMoney": "Sin dinero real",
+      "noStock": "Sin eSIM libre",
+      "numberKept": "El número se conserva",
+      "numberStock": "Stock MVNO",
+      "off": "Apagado",
+      "oldNetwork": "Red anterior",
+      "onSale": "A la venta",
+      "onTimer": "Cada pocos minutos",
+      "order": "Pedido",
+      "ownSignIn": "Su propio acceso",
+      "package": "Paquete",
+      "packages": "Paquetes",
+      "paid": "Pagado",
+      "partner": "Socio",
+      "partnerBank": "Cuenta del socio",
+      "partnerPays": "El socio paga",
+      "partnerShare": "El socio debe",
+      "partnerStock": "Stock del socio",
+      "partners": "Socios",
+      "paused": "En pausa",
+      "payment": "Condiciones de pago",
+      "paymentNews": "Avisa de los pagos",
+      "paysInShop": "Paga en la tienda",
+      "people": "Personas de contacto",
+      "peopleBox": "Personas",
+      "perCountry": "En cada país",
+      "periodEnds": "Termina el periodo",
+      "phone": "Teléfono",
+      "pinPuk": "PIN y PUK",
+      "plan": "Plan",
+      "planOnSim": "Ya en la SIM",
+      "planPrice": "Precio del plan",
+      "planStarts": "Empieza el plan",
+      "plansBack": "Vuelven los planes",
+      "plansHidden": "Planes ocultos",
+      "plus10": "+ 10 %",
+      "plus20": "+ 20 %",
+      "plusMargin": "+ margen",
+      "postpaid": "Pospago",
+      "postpaidHow": "Factura al terminar el mes",
+      "preview": "Vista previa",
+      "prices": "Precios",
+      "printed": "Impreso con código QR",
+      "profit": "Ganancia",
+      "promotion": "Promoción",
+      "psim": "SIM física",
+      "psimHow": "Se envía al cliente",
+      "qrCode": "Código QR",
+      "rateCard": "Tarjeta de tarifas",
+      "rateMoved": "Cambió una tarifa",
+      "rateSheet": "Hoja de tarifas",
+      "rates": "Tarjetas de tarifas",
+      "reasonKept": "Se guarda el motivo",
+      "record": "Ficha",
+      "refused": "Tarjeta rechazada",
+      "regional": "Región",
+      "reminder": "Recordatorio",
+      "request": "Solicitud",
+      "reseller": "Revendedor",
+      "retail": "Venta al público",
+      "retailWhat": "Su propia tienda en línea",
+      "retry": "Se reintenta",
+      "revenue": "El socio paga",
+      "review": "Revisar",
+      "sameEsim": "La misma eSIM",
+      "sameNumber": "Mismo número",
+      "scanned": "Se escanea el código",
+      "sellingPrice": "Precio de venta",
+      "served": "Países con servicio",
+      "services": "Servicios",
+      "shop": "Tienda",
+      "shopMayOpen": "La tienda puede abrir",
+      "signedCall": "Con las claves",
+      "signsIn": "Entra el administrador",
+      "simAndNumber": "SIM asignada",
+      "simFile": "Archivo de SIM",
+      "simNumber": "Número de SIM",
+      "simsGiven": "SIM entregadas",
+      "phoneNumber": "Número de teléfono",
+      "single": "Un país",
+      "small": "Pequeño",
+      "sms": "SMS",
+      "sold": "Vendida",
+      "stock": "Stock de SIM",
+      "subPartner": "Socio inferior",
+      "sum": "Suma",
+      "supplier": "Proveedor",
+      "supplierA": "Proveedor A",
+      "supplierB": "Proveedor B",
+      "supplierInvoice": "Factura del proveedor",
+      "supplierRates": "Tarifa del proveedor",
+      "supplierShare": "Se debe al proveedor",
+      "supportDesk": "Soporte",
+      "system": "Nuestro sistema",
+      "taken": "Se descuenta",
+      "template": "Plantilla",
+      "terms": "Condiciones",
+      "testMode": "Prueba",
+      "testThenLive": "Prueba y luego real",
+      "theRest": "Paga el resto",
+      "timer": "Temporizador",
+      "todaysCost": "En cada país",
+      "tokenWallet": "Monedero de tokens",
+      "topUp": "Recarga",
+      "travelPlans": "Planes de viaje",
+      "travelSims": "SIM de viaje",
+      "travelWhat": "Datos para viajes",
+      "traveller": "Viajero",
+      "tryAgain": "Reintento",
+      "typeName": "Escribir su nombre",
+      "unlocked": "Tienda desbloqueada",
+      "unsoldSims": "SIM sin vender",
+      "updateRates": "Actualizar",
+      "usa": "EE. UU.",
+      "usage": "Uso",
+      "usageWhat": "Datos, llamadas, SMS",
+      "viewOnly": "Solo ver",
+      "voucher": "Cupón",
+      "wallet": "Monedero",
+      "walletHow": "Paga con su saldo",
+      "welcome": "Correo de bienvenida",
+      "whatWorks": "Qué funciona allí",
+      "whichPlans": "Qué planes",
+      "withNetwork": "En la red",
+      "words": "Textos",
+      "yearly": "12 meses",
+      "yourMargin": "Su margen",
+      "yourName": "Sus nombres",
+      "yourNetwork": "Su red",
+      "yourPlans": "Planes del socio"
     }
   },
   "campaigns": {
