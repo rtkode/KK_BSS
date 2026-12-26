@@ -9,7 +9,7 @@ import { api, call, setCsrfToken, type Branding } from "@/api/client";
 import { useI18n, useT } from "@/i18n";
 import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
-import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
+import { initials, moduleHome, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
 import { RefreshButton } from "./RefreshButton";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
@@ -457,7 +457,7 @@ function HeaderBar({ me, account, onSignOut, onSearch, onMenu }: { me: Me; accou
         <nav aria-label={t("layout.breadcrumb")} className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
           {here?.group && (
             <>
-              <span className="hidden truncate text-slate-400 sm:inline">{here.group.label}</span>
+              <Link to={moduleHome(here.group)} className="hidden truncate text-slate-500 hover:text-slate-900 sm:inline">{here.group.label}</Link>
               <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 sm:inline" />
             </>
           )}

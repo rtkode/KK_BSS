@@ -59,6 +59,10 @@ const NETWORK = "/network";
 /** A module that opens to show its pages. */
 export type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[] };
 
+/** Where a module's name in the breadcrumb leads: Partner network where the module has it (its
+ *  other pages are run through it), else the module's first page. */
+export const moduleHome = (g: { items: NavItem[] }): string => (g.items.find((i) => i.to === NETWORK) ?? g.items[0]!).to;
+
 export type NavEntry = { kind: "link"; item: NavItem } | { kind: "group"; group: NavGroup };
 
 type MenuModule = Schemas["MenuModule"];

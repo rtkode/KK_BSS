@@ -5,7 +5,7 @@ import type { Branding } from "@/api/client";
 import { useT } from "@/i18n";
 import { cx } from "@/ui";
 import { BrandMark } from "../BrandingProvider";
-import { useNav } from "../nav";
+import { moduleHome, useNav } from "../nav";
 import { cockpitLink, useCockpitModules, type CockpitModule } from "./cockpit";
 
 const hueStyle = (m: { hue: string }) => ({ "--hue": `var(--hue-${m.hue})` }) as CSSProperties;
@@ -40,7 +40,7 @@ export function CockpitBar({ branding, onSearch, right }: { branding?: Branding;
             {label && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 sm:inline" />}
             {current && current.module.items.length > 1 && (
               <>
-                <span className="hidden shrink-0 text-slate-500 md:inline">{current.module.label}</span>
+                <Link to={cockpitLink(moduleHome(current.module))} className="hidden shrink-0 text-slate-500 hover:text-slate-900 md:inline">{current.module.label}</Link>
                 <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 md:inline" />
               </>
             )}
