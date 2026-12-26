@@ -23537,6 +23537,8 @@ export interface components {
             billing_model: string;
             /** Wallet Threshold */
             wallet_threshold?: number | null;
+            /** Wallet Currency */
+            wallet_currency?: string | null;
             /**
              * Billing Type
              * @default usage

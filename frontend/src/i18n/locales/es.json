@@ -8035,7 +8035,7 @@
       "noLimit": "Sin límite de aviso",
       "low": "Bajo: menos del límite de {amount}",
       "paused": "Última venta sin cubrir",
-      "empty": "Vacío: planes ocultos en la tienda",
+      "empty": "Vacío: recargue para vender",
       "askAbove": "Pida a {name} que lo recargue."
     }
   },

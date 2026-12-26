@@ -43,10 +43,11 @@ from app.models import (
     TenantTree,
     TenantType,
     User,
+    Wallet,
 )
 from app.models.supplier import new_id
 from app.services import business_types as btypes
-from app.services import resellers, wallets
+from app.services import resellers
 
 LEVELS = ("off", "view", "full")
 RANK = {"off": 0, "view": 1, "full": 2}
@@ -308,6 +309,11 @@ class CheckItem:
     ok: bool
 
 
+def _wallet_limit(db: Session, tenant_id: uuid.UUID) -> bool:
+    w = db.get(Wallet, tenant_id)
+    return w is not None and w.low_balance_threshold is not None
+
+
 def checklist(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[CheckItem]:
     lv = levels(db, tenant.id)
     inventory_on = lv.get("inventory", "off") != "off"
@@ -330,7 +336,7 @@ def checklist(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Chec
             bool(
                 p
                 and (p.billing_model != "postpaid" or p.payment_terms_days)
-                and (p.billing_model != "wallet" or wallets.threshold_of(db, tenant.id))
+                and (p.billing_model != "wallet" or _wallet_limit(db, tenant.id))
             ),
         ),
         CheckItem("admin", "contacts", bool(p and p.admin_email)),

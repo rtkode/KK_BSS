@@ -75148,6 +75148,17 @@
             ],
             "title": "Wallet Threshold"
           },
+          "wallet_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Currency"
+          },
           "billing_type": {
             "type": "string",
             "title": "Billing Type",

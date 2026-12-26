@@ -7559,7 +7559,7 @@
     "lastRefusal": "Last sale turned away on {date}: {reason}",
     "alertLine": "An email and a notice go out when it drops below {amount}.",
     "noAlertLine": "No warning limit set. Set one so a warning goes out before sales stop.",
-    "topUp": "Top up",
+    "topUp": "Refill",
     "correct": "Correct",
     "alertLevel": "Warning limit",
     "howToTopUp": "To add funds, pay {name} as agreed. They top up the wallet and you get a receipt by email.",
@@ -7608,7 +7608,7 @@
       "adjustment": "Correction"
     },
     "dlg": {
-      "topUpTitle": "Top up {name}",
+      "topUpTitle": "Refill {name}",
       "topUpIntro": "Enter the money you have received from this account. It is available for sales straight away.",
       "amount": "Amount ({currency})",
       "reference": "Payment reference",
@@ -7654,7 +7654,7 @@
       "noLimit": "No warning limit set",
       "low": "Low: under the {amount} limit",
       "paused": "Last sale not covered",
-      "empty": "Empty: plans hidden from shop",
+      "empty": "Empty: refill to sell",
       "askAbove": "Ask {name} to refill it."
     }
   },

@@ -195,7 +195,8 @@ class PartnerProfile(BaseModel):
     support_email: str | None
     support_phone: str | None
     billing_model: str
-    wallet_threshold: float | None = None  # wallet billing: the balance to warn at
+    wallet_threshold: float | None = None  # wallet billing: the balance to warn at ...
+    wallet_currency: str | None = None  # ... and its currency, that of the rate card
     billing_type: str = "usage"
     billing_email: str | None
     credit_limit: float | None
@@ -817,7 +818,10 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         hidden_above=sorted(screens.hidden_for_account(db, t.parent_id)) if t.parent_id else [],
         # The account above's internal notes about you stay with it.
         profile=_profile_out(p).model_copy(
-            update={"wallet_threshold": wallets.threshold_of(db, t.id)}
+            update={
+                "wallet_threshold": wallets.threshold_of(db, t.id),
+                "wallet_currency": wallets.currency_of(db, t),
+            }
             | ({} if below else {"notes": None})
         ),
         modules=modules,

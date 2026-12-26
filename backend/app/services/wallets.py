@@ -127,6 +127,14 @@ def ensure(db: Session, tenant_id: uuid.UUID, by: str | None = None) -> Wallet:
                    reserved=ZERO, alert_state="ok", updated_by=by)  # fmt: skip
         db.add(w)
         db.flush()
+    elif w.last_top_up_at is None and not w.balance and not w.reserved:
+        # Opened with the billing details, before the partner had a rate card: sales are priced
+        # in the card's currency, so a wallet nobody has used yet moves to it.
+        card = pr.active_card(db, tenant_id)
+        if card is not None and card.currency != w.currency and db.scalar(
+                select(WalletEntry.id).where(WalletEntry.tenant_id == tenant_id).limit(1)) is None:
+            w.currency = card.currency
+            db.flush()
     return w
 
 
@@ -134,6 +142,12 @@ def threshold_of(db: Session, tenant_id: uuid.UUID) -> Decimal | None:
     """The balance the account is warned at (required for an account on wallet billing)."""
     w = db.get(Wallet, tenant_id)
     return w.low_balance_threshold if w is not None else None
+
+
+def currency_of(db: Session, t: Tenant) -> str:
+    """The currency of the account's wallet, or the one it would open in."""
+    w = db.get(Wallet, t.id)
+    return w.currency if w is not None else wallet_currency(db, t.id)
 
 
 def set_threshold(db: Session, tenant_id: uuid.UUID, amount: Decimal, by: str) -> None:

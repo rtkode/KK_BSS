@@ -414,7 +414,7 @@ function CommercialStep({ p, index, onNext, onBack }: StepProps) {
         <div className="grid gap-3 sm:grid-cols-3">
           {f.billing_model === "wallet" ? (
             <Field label={`${t("partners.commercial.walletLimit")} *`} inputMode="decimal" required name="wallet_threshold" value={f.wallet_threshold} placeholder="0.00"
-              hint={t("partners.commercial.walletLimitHint", { currency: cur })} onChange={(e) => set("wallet_threshold", e.target.value)} />
+              hint={t("partners.commercial.walletLimitHint", { currency: pr.wallet_currency ?? cur })} onChange={(e) => set("wallet_threshold", e.target.value)} />
           ) : <Field label={t("partners.commercial.creditLimit")} inputMode="decimal" disabled={f.billing_model !== "postpaid"}
             hint={f.billing_model !== "postpaid" ? t("partners.billFlow.creditPostpaidOnly") : cur ? t("partners.commercial.inCurrency", { currency: cur }) : undefined}
             value={f.billing_model === "postpaid" ? f.credit_limit : ""} onChange={(e) => set("credit_limit", e.target.value)} placeholder="0.00" />}
@@ -766,7 +766,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
         [t("partners.company.email"), pr.email ?? ""], [t("partners.company.city"), pr.city ?? ""]])}
       {block("commercial", [[t("partners.commercial.billing"), t(`partners.billing.${pr.billing_model}`)],
         [t("partners.billingType.title"), t(`partners.billingType.${pr.billing_type ?? "usage"}`)],
-        [t("partners.commercial.walletLimit"), pr.billing_model === "wallet" && pr.wallet_threshold != null ? `${pr.wallet_threshold.toLocaleString()} ${pr.currency ?? ""}` : ""],
+        [t("partners.commercial.walletLimit"), pr.billing_model === "wallet" && pr.wallet_threshold != null ? `${pr.wallet_threshold.toLocaleString()} ${pr.wallet_currency ?? ""}` : ""],
         [t("partners.commercial.creditLimit"), pr.credit_limit != null ? `${pr.credit_limit.toLocaleString()} ${pr.currency ?? ""}` : ""],
         [t("partners.commercial.terms"), pr.payment_terms_days != null ? t("partners.review.days", { count: pr.payment_terms_days }) : ""],
         [t("partners.commercial.commission"), pr.commission_pct != null ? `${pr.commission_pct}%` : ""]])}

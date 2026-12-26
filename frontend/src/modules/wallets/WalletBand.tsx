@@ -118,7 +118,7 @@ function Own({ w, className }: { w: WalletRow; className?: string }) {
         </Link>
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/80 ring-1 ring-inset ring-slate-900/5"><div className={cx("h-full rounded-full", STATE_TONE[w.state].bar)} style={{ width: `${fillPct(w)}%` }} /></div>
         <p className={cx("mt-1.5 text-xs font-medium", tone.note)}>
-          {note(w)}{mood !== "ok" && <> {t("wallets.band.askAbove", { name: above })}</>}
+          {note(w)}{mood !== "ok" && <>. {t("wallets.band.askAbove", { name: above })}</>}
         </p>
         {d?.plans && d.plans.hidden > 0 && (
           <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-red-700"><EyeOff className="size-3.5 shrink-0" />{t("wallets.plansHidden", { hidden: d.plans.hidden, total: d.plans.total })}</p>

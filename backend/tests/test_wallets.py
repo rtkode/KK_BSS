@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sqlalchemy import text
 
 from app.core.config import Settings
 from app.core.deps import Mailer
@@ -264,3 +265,21 @@ def test_plans_the_wallet_cant_pay_for_are_hidden(admin: Session, stripe: FakeSt
     assert nova.get(entries, params={"service": "mvno"}).json() == []
     # Money in belongs to neither.
     assert {e["service"] for e in d["entries"] if e["kind"] == "top_up"} == {None}
+
+
+def test_unused_wallet_follows_the_rate_card(admin: Session, stripe: FakeStripe  # noqa: F811
+                                             ) -> None:  # fmt: skip
+    """Billing details come before the rate card in the set-up: the wallet opened then takes the
+    card's currency, or no sale could ever be paid from it. Once used it never changes."""
+    pid, _, _, _ = _selling_shop(admin)
+    _on_wallet(admin, pid)
+    db_of = admin.client.app.state.database.session  # type: ignore[attr-defined]
+    with db_of() as db:
+        db.execute(text("UPDATE wallets SET currency = 'INR'"))
+        db.commit()
+    assert admin.get(W).json()["wallets"][0]["currency"] == "USD"
+    admin.post(f"{W}/{pid}/top-ups", json={"amount": 100})
+    with db_of() as db:
+        db.execute(text("UPDATE wallets SET currency = 'INR'"))
+        db.commit()
+    assert admin.get(W).json()["wallets"][0]["currency"] == "INR"
