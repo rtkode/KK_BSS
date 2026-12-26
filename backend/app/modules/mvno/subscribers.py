@@ -40,7 +40,7 @@ from app.models import (
     Tenant,
 )
 from app.models.mvno import PORT_OPEN
-from app.services import mvno, mvno_ports, mvno_sims, partners
+from app.services import mvno, mvno_ports, mvno_sims, mvno_usage, partners
 from app.services import mvno_billing as svc
 from app.services.tenants import module_enabled
 
@@ -132,6 +132,28 @@ class MvnoUsageOut(BaseModel):
     billed: bool
 
 
+class MvnoMonthOut(BaseModel):
+    """What was used of the running month's allowance, from the supplier's usage files."""
+
+    start: datetime | None
+    end: datetime | None
+    data_mb: float
+    minutes: float
+    sms: float
+    last_used_at: datetime | None
+    # Countries used that have no roaming rate, so that use can't be billed yet.
+    unpriced: list[str]
+
+
+class MvnoPlanAllowance(BaseModel):
+    data_mb: int | None = None
+    data_unlimited: bool = False
+    voice_minutes: int | None = None
+    voice_unlimited: bool = False
+    sms_count: int | None = None
+    sms_unlimited: bool = False
+
+
 class MvnoPortOut(BaseModel):
     id: str
     subscription_id: str
@@ -171,6 +193,8 @@ class MvnoSubscriptionOut(MvnoSubscriptionRow):
     sim_status: str | None
     sim_codes: list[str]
     roaming_waiting: float
+    plan: MvnoPlanAllowance
+    month: MvnoMonthOut
     bills: list[MvnoBillOut]
     events: list[MvnoEventOut]
     usage: list[MvnoUsageOut]
@@ -310,6 +334,7 @@ def _detail(db: Session, ctx: SessionContext, s: MvnoSubscription) -> MvnoSubscr
                        .order_by(MvnoCharge.created_at.desc()).limit(60))  # fmt: skip
     events = db.scalars(select(MvnoEvent).where(MvnoEvent.subscription_id == s.id)
                         .order_by(MvnoEvent.id.desc()).limit(100))  # fmt: skip
+    used = mvno_usage.month(db, s)
     open_port = next((p.kind for p in ports if p.status in PORT_OPEN), None)
     return MvnoSubscriptionOut(
         **_row(s, c, name, open_port),
@@ -321,6 +346,12 @@ def _detail(db: Session, ctx: SessionContext, s: MvnoSubscription) -> MvnoSubscr
         sim_codes=(sim.secret_fields or []) if sim else [],
         roaming_waiting=float(sum((Decimal(u.amount) for u in usage if u.charge_id is None),
                                   Decimal(0))),
+        plan=MvnoPlanAllowance(**{k: s.plan.get(k) for k in MvnoPlanAllowance.model_fields
+                                  if s.plan.get(k) is not None}),
+        month=MvnoMonthOut(
+            start=used.start, end=used.end, data_mb=float(used.data_mb),
+            minutes=float(used.minutes), sms=float(used.sms), last_used_at=used.last_used_at,
+            unpriced=used.unpriced),
         bills=[_bill(b, str(ctx.user.tenant_id)) for b in bills],
         events=[MvnoEventOut(at=e.at, kind=e.kind, text=e.text, actor=e.actor) for e in events],
         usage=[MvnoUsageOut(

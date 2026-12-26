@@ -10216,6 +10216,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mvno/suppliers/{supplier_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Price List
+         * @description Check a file with a supplier's packages and roaming rates and, with `apply`, save it.
+         */
+        post: operations["import_price_list_api_v1_mvno_suppliers__supplier_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mvno/price-list/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price List Template */
+        get: operations["price_list_template_api_v1_mvno_price_list_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mvno/rate-cards": {
         parameters: {
             query?: never;
@@ -13283,6 +13320,26 @@ export interface components {
             exclude?: string | null;
             /** Columns */
             columns?: string | null;
+        };
+        /** Body_import_price_list_api_v1_mvno_suppliers__supplier_id__import_post */
+        Body_import_price_list_api_v1_mvno_suppliers__supplier_id__import_post: {
+            /** File */
+            file: string;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+            /**
+             * Skip Errors
+             * @default false
+             */
+            skip_errors: boolean;
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** Body_import_sims_api_v1_mvno_sims_import_post */
         Body_import_sims_api_v1_mvno_sims_import_post: {
@@ -21592,6 +21649,79 @@ export interface components {
             /** Errors */
             errors: string[];
         };
+        /** MvnoListPackage */
+        MvnoListPackage: {
+            /** Data Mb */
+            data_mb?: number | null;
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
+            /** Voice Minutes */
+            voice_minutes?: number | null;
+            /**
+             * Voice Unlimited
+             * @default false
+             */
+            voice_unlimited: boolean;
+            /** Sms Count */
+            sms_count?: number | null;
+            /**
+             * Sms Unlimited
+             * @default false
+             */
+            sms_unlimited: boolean;
+            /** Line */
+            line: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Allowance */
+            allowance: string;
+            /** Currency */
+            currency: string;
+            /** Costs */
+            costs: {
+                [key: string]: string;
+            };
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "new" | "change" | "same";
+            /** Used */
+            used: boolean;
+            /** Errors */
+            errors: string[];
+        };
+        /** MvnoListRoaming */
+        MvnoListRoaming: {
+            /** Line */
+            line: number;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Data Mb */
+            data_mb: number | null;
+            /** Call Out */
+            call_out: number | null;
+            /** Call In */
+            call_in: number | null;
+            /** Sms */
+            sms: number | null;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "new" | "change" | "same";
+            /** Errors */
+            errors: string[];
+        };
         /** MvnoManualPaymentIn */
         MvnoManualPaymentIn: {
             /** Note */
@@ -21609,6 +21739,26 @@ export interface components {
             profit: number;
             /** Bills */
             bills: number;
+        };
+        /**
+         * MvnoMonthOut
+         * @description What was used of the running month's allowance, from the supplier's usage files.
+         */
+        MvnoMonthOut: {
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+            /** Data Mb */
+            data_mb: number;
+            /** Minutes */
+            minutes: number;
+            /** Sms */
+            sms: number;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Unpriced */
+            unpriced: string[];
         };
         /** MvnoOfferPackage */
         MvnoOfferPackage: {
@@ -21811,6 +21961,30 @@ export interface components {
             suppliers: components["schemas"]["MvnoSupplier"][];
             /** Packages */
             packages: components["schemas"]["MvnoPackageOut"][];
+        };
+        /** MvnoPlanAllowance */
+        MvnoPlanAllowance: {
+            /** Data Mb */
+            data_mb?: number | null;
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
+            /** Voice Minutes */
+            voice_minutes?: number | null;
+            /**
+             * Voice Unlimited
+             * @default false
+             */
+            voice_unlimited: boolean;
+            /** Sms Count */
+            sms_count?: number | null;
+            /**
+             * Sms Unlimited
+             * @default false
+             */
+            sms_unlimited: boolean;
         };
         /** MvnoPlanIn */
         MvnoPlanIn: {
@@ -22070,6 +22244,23 @@ export interface components {
             type: "percent" | "amount" | "price";
             /** Value */
             value: string | number;
+        };
+        /** MvnoPriceListOut */
+        MvnoPriceListOut: {
+            /** Packages */
+            packages: components["schemas"]["MvnoListPackage"][];
+            /** Roaming */
+            roaming: components["schemas"]["MvnoListRoaming"][];
+            /** Good */
+            good: number;
+            /** Wrong */
+            wrong: number;
+            /** Changes */
+            changes: number;
+            /** Live */
+            live: boolean;
+            /** Saved */
+            saved: boolean;
         };
         /** MvnoRoamingIn */
         MvnoRoamingIn: {
@@ -22423,6 +22614,8 @@ export interface components {
             sim_codes: string[];
             /** Roaming Waiting */
             roaming_waiting: number;
+            plan: components["schemas"]["MvnoPlanAllowance"];
+            month: components["schemas"]["MvnoMonthOut"];
             /** Bills */
             bills: components["schemas"]["MvnoBillOut"][];
             /** Events */
@@ -52989,6 +53182,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_price_list_api_v1_mvno_suppliers__supplier_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_price_list_api_v1_mvno_suppliers__supplier_id__import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvnoPriceListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    price_list_template_api_v1_mvno_price_list_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

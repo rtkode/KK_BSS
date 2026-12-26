@@ -32694,6 +32694,78 @@
         }
       }
     },
+    "/api/v1/mvno/suppliers/{supplier_id}/import": {
+      "post": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Import Price List",
+        "description": "Check a file with a supplier's packages and roaming rates and, with `apply`, save it.",
+        "operationId": "import_price_list_api_v1_mvno_suppliers__supplier_id__import_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_price_list_api_v1_mvno_suppliers__supplier_id__import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvnoPriceListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mvno/price-list/template": {
+      "get": {
+        "tags": [
+          "mvno"
+        ],
+        "summary": "Price List Template",
+        "operationId": "price_list_template_api_v1_mvno_price_list_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/mvno/rate-cards": {
       "get": {
         "tags": [
@@ -42670,6 +42742,35 @@
           "file"
         ],
         "title": "Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post"
+      },
+      "Body_import_price_list_api_v1_mvno_suppliers__supplier_id__import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          },
+          "skip_errors": {
+            "type": "boolean",
+            "title": "Skip Errors",
+            "default": false
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_price_list_api_v1_mvno_suppliers__supplier_id__import_post"
       },
       "Body_import_sims_api_v1_mvno_sims_import_post": {
         "properties": {
@@ -68828,6 +68929,222 @@
         ],
         "title": "MvnoImportRow"
       },
+      "MvnoListPackage": {
+        "properties": {
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_unlimited": {
+            "type": "boolean",
+            "title": "Data Unlimited",
+            "default": false
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "voice_unlimited": {
+            "type": "boolean",
+            "title": "Voice Unlimited",
+            "default": false
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "sms_unlimited": {
+            "type": "boolean",
+            "title": "Sms Unlimited",
+            "default": false
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "allowance": {
+            "type": "string",
+            "title": "Allowance"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "costs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Costs"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "new",
+              "change",
+              "same"
+            ],
+            "title": "Action"
+          },
+          "used": {
+            "type": "boolean",
+            "title": "Used"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "code",
+          "name",
+          "allowance",
+          "currency",
+          "costs",
+          "action",
+          "used",
+          "errors"
+        ],
+        "title": "MvnoListPackage"
+      },
+      "MvnoListRoaming": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "call_out": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Out"
+          },
+          "call_in": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call In"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "new",
+              "change",
+              "same"
+            ],
+            "title": "Action"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "country_iso2",
+          "country",
+          "currency",
+          "data_mb",
+          "call_out",
+          "call_in",
+          "sms",
+          "action",
+          "errors"
+        ],
+        "title": "MvnoListRoaming"
+      },
       "MvnoManualPaymentIn": {
         "properties": {
           "note": {
@@ -68875,6 +69192,77 @@
           "bills"
         ],
         "title": "MvnoMoneyLine"
+      },
+      "MvnoMonthOut": {
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "data_mb": {
+            "type": "number",
+            "title": "Data Mb"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "sms": {
+            "type": "number",
+            "title": "Sms"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "unpriced": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unpriced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "data_mb",
+          "minutes",
+          "sms",
+          "last_used_at",
+          "unpriced"
+        ],
+        "title": "MvnoMonthOut",
+        "description": "What was used of the running month's allowance, from the supplier's usage files."
       },
       "MvnoOfferPackage": {
         "properties": {
@@ -69447,6 +69835,60 @@
           "packages"
         ],
         "title": "MvnoPackagesOut"
+      },
+      "MvnoPlanAllowance": {
+        "properties": {
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_unlimited": {
+            "type": "boolean",
+            "title": "Data Unlimited",
+            "default": false
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "voice_unlimited": {
+            "type": "boolean",
+            "title": "Voice Unlimited",
+            "default": false
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "sms_unlimited": {
+            "type": "boolean",
+            "title": "Sms Unlimited",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "MvnoPlanAllowance"
       },
       "MvnoPlanIn": {
         "properties": {
@@ -70228,6 +70670,55 @@
           "value"
         ],
         "title": "MvnoPriceIn"
+      },
+      "MvnoPriceListOut": {
+        "properties": {
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoListPackage"
+            },
+            "type": "array",
+            "title": "Packages"
+          },
+          "roaming": {
+            "items": {
+              "$ref": "#/components/schemas/MvnoListRoaming"
+            },
+            "type": "array",
+            "title": "Roaming"
+          },
+          "good": {
+            "type": "integer",
+            "title": "Good"
+          },
+          "wrong": {
+            "type": "integer",
+            "title": "Wrong"
+          },
+          "changes": {
+            "type": "integer",
+            "title": "Changes"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "packages",
+          "roaming",
+          "good",
+          "wrong",
+          "changes",
+          "live",
+          "saved"
+        ],
+        "title": "MvnoPriceListOut"
       },
       "MvnoRoamingIn": {
         "properties": {
@@ -71450,6 +71941,12 @@
             "type": "number",
             "title": "Roaming Waiting"
           },
+          "plan": {
+            "$ref": "#/components/schemas/MvnoPlanAllowance"
+          },
+          "month": {
+            "$ref": "#/components/schemas/MvnoMonthOut"
+          },
           "bills": {
             "items": {
               "$ref": "#/components/schemas/MvnoBillOut"
@@ -71527,6 +72024,8 @@
           "sim_status",
           "sim_codes",
           "roaming_waiting",
+          "plan",
+          "month",
           "bills",
           "events",
           "usage",

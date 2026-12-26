@@ -404,7 +404,9 @@ def list_records(
     if file_id:
         conds.append(UsageRecord.file_id == file_id)
     if match:
-        conds.append(UsageRecord.match_status == match)
+        # Permanent (MVNO) SIMs have a status of their own, and are matched too.
+        found = ("matched", "mvno") if match == "matched" else (match,)
+        conds.append(UsageRecord.match_status.in_(found))
     if usage_type:
         conds.append(UsageRecord.usage_type == usage_type)
     if q and q.strip():

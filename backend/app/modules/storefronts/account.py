@@ -34,7 +34,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.services import catalogues as cat
 from app.services import customer_auth as auth
-from app.services import customers, fulfilment, payments, tokens
+from app.services import customers, fulfilment, payments, rating, tokens
 from app.services import storefronts as svc
 from app.services.tenants import module_enabled
 
@@ -97,12 +97,19 @@ def _days_left(s: CustomerService) -> int | None:
     return max(0, (s.expires_at - utcnow()).days)
 
 
-def _service(s: CustomerService, numbers: dict[str, str]) -> dict[str, Any]:
+def _service(s: CustomerService, numbers: dict[str, str],
+             used: rating.PlanUsage | None = None) -> dict[str, Any]:  # fmt: skip
+    """`used`: from the supplier's usage files; none read yet leaves the figures empty."""
+    seen = used if used is not None and used.records else None
     return {
         "id": s.id, "plan_name": s.plan_name, "service": s.service, "status": s.status,
         "status_note": s.status_note if s.status in ("pending_kyc", "awaiting_stock") else None,
         "iccid": s.iccid, "data_mb": _num(s.data_mb),
-        "data_unlimited": s.data_unlimited, "data_used_mb": _num(s.data_used_mb),
+        "data_unlimited": s.data_unlimited,
+        "data_used_mb": float(seen.mb) if seen else _num(s.data_used_mb),
+        "voice_used_minutes": float(seen.minutes) if seen else None,
+        "sms_used": float(seen.sms) if seen else None,
+        "last_used_at": _iso(seen.last_used_at) if seen else None,
         "voice_minutes": s.voice_minutes, "sms_count": s.sms_count,
         "validity_days": s.validity_days, "countries": len(s.countries or []),
         "issued_at": _iso(s.issued_at), "activated_at": _iso(s.activated_at),
@@ -139,10 +146,11 @@ def _account(db: Any, shop: svc.Shop, c: Customer, settings: Settings) -> dict[s
     ))  # fmt: skip
     numbers = {o.id: o.number for o in orders}
     services = sorted(c.services, key=lambda s: s.created_at, reverse=True)
+    used = {u.service_id: u for u in rating.customer_usage(db, c.id)}
     br = db.get(Branding, shop.tenant.id)
     return {
         "customer": _profile(c),
-        "services": [_service(s, numbers) for s in services],
+        "services": [_service(s, numbers, used.get(s.id)) for s in services],
         "orders": [_order(o) for o in orders if o.status != "pending" or o.customer_id == c.id],
         "help": {
             "shop_name": shop.storefront.display_name or shop.tenant.name,

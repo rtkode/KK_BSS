@@ -17088,6 +17088,33 @@
       "completed": "Completada",
       "rejected": "Rechazada",
       "cancelled": "Cancelada"
+    },
+    "list": {
+      "button": "Importar un archivo",
+      "title": "Importar paquetes y roaming",
+      "hint": "Un archivo de Excel con una hoja de paquetes y otra de costes de roaming, o un CSV con uno de los dos. Lo que no está en el archivo queda como está.",
+      "new": "Nuevo",
+      "change": "Cambia",
+      "same": "Sin cambios",
+      "count": {
+        "changes": "Nuevos o cambiados",
+        "same": "Ya iguales",
+        "wrong": "Con un problema"
+      },
+      "save_one": "Guardar {count} fila",
+      "save_other": "Guardar {count} filas",
+      "saved_one": "{count} fila guardada.",
+      "saved_other": "{count} filas guardadas.",
+      "confirmTitle": "Cambiar precios en uso",
+      "confirmIntro": "Los socios ya los usan. Los nuevos costes de roaming se ven en las tiendas al momento. Los precios de venta de los paquetes no cambian solos; los socios ven que un coste cambió."
+    },
+    "month": {
+      "title": "Usado este mes",
+      "of": "de {total}",
+      "last": "Último uso: {date}.",
+      "none": "Todavía no se ha leído ningún uso de los archivos del proveedor.",
+      "until": "Vuelve a empezar el {date}.",
+      "unpriced": "Usado en {countries} sin coste de roaming del proveedor. Irá en la próxima factura cuando añada uno."
     }
   }
 }

@@ -47,6 +47,7 @@ from app.models import (
     CatalogueBundle,
     CustomerService,
     GeoCountry,
+    MvnoUsage,
     SimCard,
     SupplierApiCall,
     SupplierCdrFile,
@@ -58,7 +59,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.supplier import new_id
-from app.services import rating, supplier_api
+from app.services import mvno_usage, rating, supplier_api
 
 log = logging.getLogger(__name__)
 
@@ -427,6 +428,8 @@ def import_file(
         _read_into(db, c, f, data)
         f.status, f.imported_at = "imported", utcnow()
         db.flush()
+        # Permanent (MVNO) SIMs: usage goes to their subscription, roaming on its next bill.
+        mvno_usage.after_import(db, c.supplier_id)
         # A reseller's voucher SIM seen in use is installed: its plan starts before rating.
         from app.services import reseller_activation
 
@@ -848,6 +851,9 @@ def _store(
     if not fresh:
         return
     sims = _match(db, c.supplier_id, list(fresh.values()))
+    permanent = mvno_usage.find_sims(
+        db, c.supplier_id, [r for k, r in fresh.items() if k not in sims]
+    )
     now = utcnow()
     for r in fresh.values():
         sim, svc = sims.get(r["event_key"], (None, None))
@@ -858,10 +864,17 @@ def _store(
             partner_id=sim.partner_id if sim else None,
             customer_service_id=svc.id if svc else None, order_id=svc.order_id if svc else None,
         )  # fmt: skip
-        if not sim:
+        if own := permanent.get(r["event_key"]):
+            r.update(match_status="mvno", partner_id=own.partner_id)
+        elif not sim:
             f.rows_unmatched += 1
     rows = list(fresh.values())
+    # Which subscription used them, and with it the shop (tenant) they belong to.
+    links = mvno_usage.links(db, [(r, permanent[r["event_key"]]) for r in rows
+                                  if r["event_key"] in permanent])  # fmt: skip
     db.execute(insert(UsageRecord), rows)
+    if links:
+        db.execute(insert(MvnoUsage), links)
     _add_daily(db, c.supplier_id, rows)
     f.rows_imported += len(fresh)
 

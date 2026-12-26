@@ -344,6 +344,7 @@ function RecordsTable({ supplierId, fileId, onClearFile }: { supplierId: string;
                 <td className="px-2 py-2">
                   <span className="font-mono text-xs text-slate-800">{r.iccid ?? r.imsi ?? r.msisdn}</span>
                   {r.match_status === "unmatched" && <span className="ml-2"><Badge tone="amber">{t("cdrFiles.unmatched")}</Badge></span>}
+                  {r.match_status === "mvno" && <span className="ml-2"><Badge tone="blue">{t("mvno.title")}</Badge></span>}
                 </td>
                 <td className="px-2 py-2">{t(`cdrFiles.usage.${r.usage_type}`)}</td>
                 <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">

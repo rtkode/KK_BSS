@@ -8,6 +8,7 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Segments } from "@/modules/mvno/mvno";
 import { MvnoSupplierPanel } from "@/modules/mvno/PackagesPage";
+import { PriceListButton } from "@/modules/mvno/PriceListImport";
 import { Alert, Button, Card, Modal, Select, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { AddRatesDialog, servedBy } from "./AddRatesDialog";
@@ -131,7 +132,7 @@ export function SupplierRatesPage() {
       <PageHeader refresh back={cameFromMaster ? { to: "/suppliers/rates" } : { to: `/suppliers/${s.id}`, label: s.name }}
         title={t("suppliers.rates.title", { name: s.short_name || s.name })}
         subtitle={t(part === "usage" ? "suppliers.rates.subtitle" : "mvno.onSupplier.subtitle")}
-        actions={part === "packages" ? <Button onClick={() => setAddPackage(true)}><Plus className="h-4 w-4" /> {t("mvno.packages.add")}</Button> : part === "roaming" ? undefined : (
+        actions={part !== "usage" ? <><PriceListButton suppliers={[{ id: s.id, name: s.name }]} />{part === "packages" && <Button onClick={() => setAddPackage(true)}><Plus className="h-4 w-4" /> {t("mvno.packages.add")}</Button>}</> : (
           <>
             <DownloadMenu href={exportUrl(s.id, on)} />
             {rights.manage && <Button variant="secondary" onClick={() => setCreating(true)}><FilePlus2 className="h-4 w-4" /> {t("suppliers.rates.newVersion")}</Button>}

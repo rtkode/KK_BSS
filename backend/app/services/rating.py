@@ -350,6 +350,7 @@ def rate_usage(db: Session, *, supplier_id: str | None = None, file_id: str | No
     while done < limit:
         q = select(UsageRecord).where(
             UsageRecord.superseded_by.is_(None),
+            UsageRecord.match_status != "mvno",  # billed with the subscription (mvno_usage)
             ~exists().where(and_(RatedCharge.usage_id == UsageRecord.id,
                                  RatedCharge.level == 0)),
         )  # fmt: skip
@@ -580,7 +581,7 @@ def unrated_count(db: Session, lo: datetime, hi: datetime) -> int:
     return int(db.scalar(
         select(func.count()).select_from(UsageRecord).where(
             UsageRecord.started_at >= lo, UsageRecord.started_at < hi,
-            UsageRecord.superseded_by.is_(None),
+            UsageRecord.superseded_by.is_(None), UsageRecord.match_status != "mvno",
             ~exists().where(and_(RatedCharge.usage_id == UsageRecord.id, RatedCharge.level == 0)))
     ) or 0)  # fmt: skip
 

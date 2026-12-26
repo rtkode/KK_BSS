@@ -144,22 +144,25 @@ def usage(
     keys = [by] if by is not None else []
     day = func.date(u.started_at)
     charged = u.supplier_charge.is_not(None)
+    # Permanent SIMs are paid for with their package, so no per-MB rate is expected.
+    mvno = u.match_status == "mvno"
     q = (
         select(
-            *keys, u.supplier_id, day, u.usage_type, u.country_iso2, u.mccmnc, charged,
+            *keys, u.supplier_id, day, u.usage_type, u.country_iso2, u.mccmnc, charged, mvno,
             func.count(), func.sum(u.match_status == "unmatched"),
             func.coalesce(func.sum(func.coalesce(u.bytes_billable, u.bytes_total)), 0),
             func.coalesce(func.sum(u.bytes_total), 0), func.coalesce(func.sum(u.seconds), 0),
             func.coalesce(func.sum(u.events), 0), func.sum(u.supplier_charge),
         )
         .where(u.superseded_by.is_(None), *conds)
-        .group_by(*keys, u.supplier_id, day, u.usage_type, u.country_iso2, u.mccmnc, charged)
+        .group_by(*keys, u.supplier_id, day, u.usage_type, u.country_iso2, u.mccmnc, charged,
+                  mvno)
     )  # fmt: skip
     out: dict[Any, Totals] = {}
     priced = _Rates(db) if cost else None
     for row in db.execute(q):
         k = row[0] if keys else None
-        (sid, d, kind, iso2, mccmnc, has_charge, n, unm, billed, total, secs, events,
+        (sid, d, kind, iso2, mccmnc, has_charge, is_mvno, n, unm, billed, total, secs, events,
          charge) = row[len(keys):]  # fmt: skip
         day_ = d if isinstance(d, date) else date.fromisoformat(str(d))
         t = out.setdefault(k, Totals())
@@ -186,6 +189,8 @@ def usage(
         line = priced.line(sid, day_, iso2, mccmnc)
         amount = _price(line, kind, int(billed), secs, events) if line else None
         if amount is None or line is None:
+            if is_mvno:
+                continue
             t.unpriced += n
             if gaps is not None:
                 g = gaps.setdefault((sid, iso2 or "", kind), Gap(sid, iso2 or None, kind))

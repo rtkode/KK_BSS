@@ -7,7 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { MarketsLine } from "@/modules/network/MarketsPicker";
 import { useAccountLinks } from "@/modules/network/scope";
-import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner, fmtDate } from "@/ui";
+import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner, fmtDate, cx } from "@/ui";
 import { FirmConfirm, PortKind, ROAMING, day, decimals, money, mvnoKeys, statusTone, termLabel, useMvnoChanged, useMvnoLinks, type PortRow, type Subscription } from "./mvno";
 import { CodesDialog } from "./SimsPage";
 import { MovePortDialog, StartPortDialog } from "./ports";
@@ -77,6 +77,7 @@ function Body({ s }: { s: Subscription }) {
       )}
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">
+          {s.started_at && <MonthCard s={s} />}
           <Card title={t("mvno.bills")}>
             <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-sm">
               <thead className="text-left text-xs text-slate-500"><tr><th className="py-1.5 font-medium">{t("mvno.bill")}</th><th className="py-1.5 font-medium">{t("mvno.statusHead")}</th><th className="py-1.5 text-right font-medium">{t("mvno.amount")}</th><th className="py-1.5 text-right font-medium">{t("mvno.yourProfit")}</th></tr></thead>
@@ -131,6 +132,31 @@ function Body({ s }: { s: Subscription }) {
 
 function Tile({ icon: Icon, label, children }: { icon: typeof Phone; label: string; children: React.ReactNode }) {
   return <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80"><p className="mb-1.5 flex items-center gap-1.5 truncate text-xs font-medium text-slate-500"><Icon className="size-4 shrink-0" />{label}</p>{children}</div>;
+}
+
+/** This month's allowance and what is used of it, from the supplier's usage files. */
+function MonthCard({ s }: { s: Subscription }) {
+  const t = useT();
+  const { month: m, plan: p } = s;
+  const n = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const rows = [
+    [t("mvno.data"), m.data_mb, p.data_mb, p.data_unlimited, (v: number) => (v >= 1024 ? `${+(v / 1024).toFixed(2)} GB` : `${n(v)} MB`)],
+    [t("mvno.voice"), m.minutes, p.voice_minutes, p.voice_unlimited, (v: number) => t("mvno.min", { count: Math.round(v * 10) / 10 })],
+    [t("mvno.sms"), m.sms, p.sms_count, p.sms_unlimited, n],
+  ] as const;
+  return (
+    <Card title={t("mvno.month.title")}>
+      <div className="grid gap-4 sm:grid-cols-3">{rows.map(([label, used, total, unlimited, show]) => (
+        <div key={label}>
+          <p className="text-xs text-slate-500">{label}</p>
+          <p className="mt-0.5 text-2xl font-semibold tabular-nums text-slate-900">{show(used)}</p>
+          <p className="text-xs text-slate-500">{unlimited ? t("mvno.unlimited") : t("mvno.month.of", { total: total ? show(total) : "0" })}</p>
+          {!unlimited && !!total && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={cx("h-full rounded-full", used > total ? "bg-red-500" : "bg-brand")} style={{ width: `${Math.min(100, (used / total) * 100)}%` }} /></div>}
+        </div>))}</div>
+      <p className="mt-3 text-xs text-slate-500">{m.last_used_at ? t("mvno.month.last", { date: fmtDate(m.last_used_at) }) : t("mvno.month.none")}{m.end && ` ${t("mvno.month.until", { date: day(m.end) })}`}</p>
+      {m.unpriced.length > 0 && <div className="mt-3"><Alert tone="info">{t("mvno.month.unpriced", { countries: m.unpriced.join(", ") })}</Alert></div>}
+    </Card>
+  );
 }
 
 function PayDialog({ s, onClose }: { s: Subscription; onClose: () => void }) {

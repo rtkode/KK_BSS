@@ -196,6 +196,10 @@ def usage_waiting(db: Session, s: MvnoSubscription) -> list[MvnoUsageCharge]:
 def _bill(db: Session, s: MvnoSubscription, kind: str, period_key: str,
           plan_amount: Decimal) -> MvnoCharge:  # fmt: skip
     """A new bill: the term's price (if any) and the roaming not billed yet."""
+    if kind != "first":
+        from app.services import mvno_usage
+
+        mvno_usage.price_roaming(db, s)
     usage = usage_waiting(db, s) if kind != "first" else []
     roaming = sum((Decimal(u.amount) for u in usage), Decimal(0))
     chain = [{**x, "cost": "0", "gets": "0"} for x in s.chain or []]
@@ -914,11 +918,32 @@ def add_usage(db: Session, s: MvnoSubscription, *, country: str, kind: str, quan
         raise MvnoError("Enter how much was used.") from None
     if not 0 < qty <= 10_000_000:
         raise MvnoError("Enter how much was used.")
+    iso = country.strip().upper()
+    use = price_use(db, s, iso, kind, qty)
+    if use is None:
+        raise MvnoError("There is no roaming rate for that country. Ask the platform to add it.")
+    price, amount, chain = use
+    if amount <= 0:
+        raise MvnoError("That comes to less than 0.01, so there is nothing to bill.")
+    u = MvnoUsageCharge(
+        subscription_id=s.id, country_iso2=iso, kind=kind, quantity=qty, unit_price=price,
+        amount=amount, currency=s.currency, used_on=used_on, created_by=actor, chain=chain,
+    )  # fmt: skip
+    db.add(u)
+    event(db, s, "roaming", f"Roaming in {iso}: {cash(amount, s.currency)}, on the next bill.",
+          actor)  # fmt: skip
+    db.flush()
+    return u
+
+
+def price_use(db: Session, s: MvnoSubscription, iso: str, kind: str, qty: Decimal,
+              ) -> tuple[Decimal, Decimal, list[dict[str, Any]]] | None:  # fmt: skip
+    """(price of one, amount, what each account pays) for use abroad at today's roaming rates;
+    None when the country or that kind of use has no rate."""
     tenant = db.get(Tenant, s.tenant_id)
     assert tenant is not None
     cat = db.get(MvnoCatalogue, tenant.id)
     book = mvno.Book(db, tenant)
-    iso = country.strip().upper()
     prices = mvno.roaming_prices(db, tenant, s.supplier_id or "", s.currency,
                                  cat.roaming_margin if cat else 0, book)  # fmt: skip
     price = prices.get(iso, {}).get(kind)
@@ -926,20 +951,9 @@ def add_usage(db: Session, s: MvnoSubscription, *, country: str, kind: str, quan
         MvnoRoamingRate.supplier_id == s.supplier_id, MvnoRoamingRate.country_iso2 == iso
     ))  # fmt: skip
     if price is None or rate is None:
-        raise MvnoError("There is no roaming rate for that country. Ask the platform to add it.")
+        return None
     amount = (price * qty).quantize(CENT, ROUND_HALF_UP)
-    if amount <= 0:
-        raise MvnoError("That comes to less than 0.01, so there is nothing to bill.")
-    u = MvnoUsageCharge(
-        subscription_id=s.id, country_iso2=iso, kind=kind, quantity=qty, unit_price=price,
-        amount=amount, currency=s.currency, used_on=used_on, created_by=actor,
-        chain=book.roaming_chain(Decimal(getattr(rate, kind)) * qty, amount),
-    )  # fmt: skip
-    db.add(u)
-    event(db, s, "roaming", f"Roaming in {iso}: {cash(amount, s.currency)}, on the next bill.",
-          actor)  # fmt: skip
-    db.flush()
-    return u
+    return price, amount, book.roaming_chain(Decimal(getattr(rate, kind)) * qty, amount)
 
 
 # ---------------------------------------------------------------- events from the provider

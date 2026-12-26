@@ -66,6 +66,7 @@ GROUPS: tuple[Group, ...] = (
         (
             "mvno_events",
             "mvno_port_requests",
+            "mvno_usage",
             "mvno_usage_charges",
             "mvno_charges",
             "mvno_subscriptions",

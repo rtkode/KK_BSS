@@ -160,7 +160,8 @@ class UsageRecord(Base):
     supplier_charge: Mapped[Decimal | None] = mapped_column(Numeric(16, 6), nullable=True)
     seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     events: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # SMS count
-    # matched (to a SIM) or unmatched (no SIM with that ICCID / IMSI / MSISDN)
+    # matched (to a travel SIM), mvno (a permanent SIM, see mvno_usage: never rated here) or
+    # unmatched (no SIM with that ICCID / IMSI / MSISDN)
     match_status: Mapped[str] = mapped_column(String(10), nullable=False, default="unmatched",
                                               index=True)  # fmt: skip
     # A corrected re-send replaces this record: the new one's id (the old row stays as it was).
