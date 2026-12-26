@@ -960,7 +960,7 @@ export function PageHeader({ title, subtitle, subtitleIsData, actions, icon, ref
           <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{eyebrow ?? here?.group?.label ?? t("layout.overview")}</p>
           <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
           {subtitle && (
-            <p title={subtitle} className={cx("mt-1 truncate leading-normal", subtitleIsData ? "text-[0.92rem] text-slate-500" : "text-[0.46rem] text-slate-600")}>{subtitle}</p>
+            <p title={subtitle} className={cx("mt-1 truncate leading-normal", subtitleIsData ? "text-[0.92rem] text-slate-500" : "text-[0.6875rem] text-slate-600")}>{subtitle}</p>
           )}
         </div>
       </div>
