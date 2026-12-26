@@ -935,8 +935,9 @@ const BACK_CLS = "mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center round
 
 /** The top of a page. The line under the title stays on one small line so the page's data gets the
  *  room (hover shows it all when it is cut); `subtitleIsData` keeps it at reading size where it
- *  holds facts (a customer's email, a SIM's supplier) instead of a description. `refresh` adds the shared refresh button, for pages whose data can change
- *  while they are open (lists, dashboards, inboxes); leave it off forms and settings. */
+ *  holds facts (a customer's email, a SIM's supplier) instead of a description.
+ *  `refresh` adds the shared refresh button, for pages whose data can change while they are open
+ *  (lists, dashboards, inboxes); leave it off forms and settings. */
 export function PageHeader({ title, subtitle, subtitleIsData, actions, icon, refresh, eyebrow, back }: {
   title: string; subtitle?: string; subtitleIsData?: boolean; actions?: ReactNode; icon?: ReactNode; refresh?: boolean; eyebrow?: string;
   /** The page to go back to when it wasn't opened from another page (false: never show the back button). */
