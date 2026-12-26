@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
+import { Segments } from "@/modules/mvno/mvno";
+import { MvnoSupplierPanel } from "@/modules/mvno/PackagesPage";
 import { Alert, Button, Card, Modal, Select, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { AddRatesDialog, servedBy } from "./AddRatesDialog";
@@ -32,6 +35,12 @@ export function SupplierRatesPage() {
   // A supplier of several types (travel, local, ...) keeps rates per type: ?type= picks one.
   const types = sup.data?.supply_types ?? [];
   const supply = params.get("type") && types.includes(params.get("type")!) ? params.get("type")! : mainSupply(types);
+  // The MVNO tab opens on the supplier's monthly packages and roaming costs (the MVNO module's
+  // own); rates per MB for local plans, as every supplier type has them, are its third view.
+  const mayMvno = !!useMe().data?.permissions.includes("mvno.packages");
+  const mvno = supply === "local" && mayMvno;
+  const part = !mvno || params.get("mvno") === "usage" ? "usage" : params.get("mvno") === "roaming" ? "roaming" : "packages";
+  const [addPackage, setAddPackage] = useState(false);
   const eff = useEffectiveRates(supplierId, on, types.length > 1 ? supply : undefined);
   const allCards = useRateCards(supplierId);
   const cards = { ...allCards, data: allCards.data?.filter((c) => (c.supply_type ?? "travel") === supply) };
@@ -121,8 +130,8 @@ export function SupplierRatesPage() {
     <>
       <PageHeader refresh back={cameFromMaster ? { to: "/suppliers/rates" } : { to: `/suppliers/${s.id}`, label: s.name }}
         title={t("suppliers.rates.title", { name: s.short_name || s.name })}
-        subtitle={t("suppliers.rates.subtitle")}
-        actions={(
+        subtitle={t(part === "usage" ? "suppliers.rates.subtitle" : "mvno.onSupplier.subtitle")}
+        actions={part === "packages" ? <Button onClick={() => setAddPackage(true)}><Plus className="h-4 w-4" /> {t("mvno.packages.add")}</Button> : part === "roaming" ? undefined : (
           <>
             <DownloadMenu href={exportUrl(s.id, on)} />
             {rights.manage && <Button variant="secondary" onClick={() => setCreating(true)}><FilePlus2 className="h-4 w-4" /> {t("suppliers.rates.newVersion")}</Button>}
@@ -133,12 +142,20 @@ export function SupplierRatesPage() {
         )}
       />
       <SupplyTabs types={types} value={supply} onChange={(v) => set("type", v === mainSupply(types) ? null : v)} />
+      {mvno && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Segments value={part} onChange={(v) => set("mvno", v === "packages" ? null : v)} label={t("supply.long.local")}
+            options={[{ value: "packages", label: t("mvno.packages.tab") }, { value: "roaming", label: t("mvno.roaming.tab") }, { value: "usage", label: t("mvno.onSupplier.usage") }]} />
+          <Link to={`/mvno/packages?supplier=${s.id}${part === "roaming" ? "&view=roaming" : ""}`} className="text-sm font-medium text-brand hover:underline">{t("mvno.onSupplier.open")}</Link>
+        </div>
+      )}
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         <StatusBadge status={s.status} />
         <span className="font-mono text-xs text-slate-500">{s.code}</span>
-        <span className="text-xs text-slate-500">· {t("suppliers.rates.units")}</span>
+        {part === "usage" && <span className="text-xs text-slate-500">· {t("suppliers.rates.units")}</span>}
       </div>
 
+      {part !== "usage" ? <MvnoSupplierPanel supplierId={s.id} view={part} adding={addPackage} onAdded={() => setAddPackage(false)} /> : <>
       {drafts.length > 0 && rights.manage && (
         <div className="mb-4"><Alert tone="info">
           {t("suppliers.rates.draftsWaiting", { count: drafts.length })}{" "}
@@ -347,6 +364,8 @@ export function SupplierRatesPage() {
           )}
         </Card>
       </div>
+
+      </>}
 
       {importing && <RateSheetImport supplier={s} supplyType={supply} onClose={() => setImporting(false)} />}
       {creating && <NewVersionDialog supplierId={s.id} currency={currency} on={on} supplyType={supply} types={types} onClose={() => setCreating(false)} />}

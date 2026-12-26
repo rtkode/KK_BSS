@@ -15876,6 +15876,13 @@
     }
   },
   "mvno": {
+    "onSupplier": {
+      "subtitle": "Lo que cobra este proveedor por los planes mensuales con número y por el roaming. Son las mismas tarifas que en el menú MVNO.",
+      "usage": "Tarifas por MB",
+      "open": "Abrir en MVNO",
+      "none": "Este proveedor aún no tiene paquetes MVNO. Añade el primero.",
+      "inactive": "Este proveedor no está activo y no tiene paquetes MVNO. Actívalo para añadirlos."
+    },
     "title": "OMV",
     "subtitle": "Planes mensuales con número permanente, del proveedor al cliente.",
     "unlimited": "Ilimitado",

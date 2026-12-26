@@ -15194,6 +15194,13 @@
     }
   },
   "mvno": {
+    "onSupplier": {
+      "subtitle": "What this supplier charges for monthly plans with a number, and for roaming. The same rates as in the MVNO menu.",
+      "usage": "Rates per MB",
+      "open": "Open in MVNO",
+      "none": "No MVNO packages from this supplier yet. Add the first one.",
+      "inactive": "This supplier isn’t active and has no MVNO packages. Activate it to add some."
+    },
     "title": "MVNO",
     "subtitle": "Monthly plans with a permanent number, from the supplier to the customer.",
     "unlimited": "Unlimited",
