@@ -8203,7 +8203,7 @@
     "issue": "Emitir eSIM",
     "resend": "Reenviar eSIM",
     "change": "Cambiar…",
-    "confirmStatus": "¿Cambiar este servicio a \"{status}\"? Su SIM cambia con él.",
+    "confirmStatus": "¿Cambiar este servicio a \"{status}\"? Su SIM cambia con él, pero solo termina con su último plan.",
     "field": {
       "email": "Email",
       "title": "Tratamiento",

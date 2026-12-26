@@ -7822,7 +7822,7 @@
     "issue": "Issue eSIM",
     "resend": "Resend eSIM",
     "change": "Change…",
-    "confirmStatus": "Change this service to \"{status}\"? Its SIM changes with it.",
+    "confirmStatus": "Change this service to \"{status}\"? Its SIM changes with it, but only ends with its last plan.",
     "field": {
       "email": "Email",
       "title": "Title",

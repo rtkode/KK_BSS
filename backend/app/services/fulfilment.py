@@ -633,11 +633,27 @@ MOVES: dict[str, tuple[str, ...]] = {
 }
 SIM_STATUS = {"active": "active", "suspended": "suspended", "cancelled": "terminated",
               "expired": "terminated"}  # fmt: skip
+RUNNING = ("ready", "active", "suspended")
+
+
+def _sim_after(db: Session, service: CustomerService, before: str, to: str) -> str | None:
+    """The status a SIM takes when one of its plans changes (None: it stays as it is). A SIM ends
+    with its last plan: while another plan on it still runs, ending this one leaves the SIM alone,
+    except that a SIM paused with this plan is switched back on for an active one."""
+    new = SIM_STATUS.get(to)
+    if new != "terminated":
+        return new
+    others = set(db.scalars(select(CustomerService.status).where(
+        CustomerService.sim_id == service.sim_id, CustomerService.id != service.id,
+        CustomerService.status.in_(RUNNING))))  # fmt: skip
+    if not others:
+        return new
+    return "active" if before == "suspended" and "active" in others else None
 
 
 def set_status(db: Session, service: CustomerService, to: str, note: str | None,
                actor: str) -> None:  # fmt: skip
-    """Change a service by hand (switched on, paused, ended), and its SIM with it."""
+    """Change a service by hand (switched on, paused, ended), and its SIM with it (_sim_after)."""
     if to not in MOVES.get(service.status, ()):
         raise FulfilmentError(f"A {service.status.replace('_', ' ')} service can't be set to"
                               f" {to.replace('_', ' ')}.")  # fmt: skip
@@ -652,7 +668,7 @@ def set_status(db: Session, service: CustomerService, to: str, note: str | None,
     if to in ("cancelled", "expired"):
         service.ended_at = now
     sim = db.get(SimCard, service.sim_id) if service.sim_id else None
-    new = SIM_STATUS.get(to)
+    new = _sim_after(db, service, before, to) if sim is not None else None
     if sim is not None and new and sim.status != new and sim.status != "terminated":
         db.add(SimEvent(
             id=str(uuid.uuid4()), sim_id=sim.id, at=now, action="status", from_status=sim.status,
