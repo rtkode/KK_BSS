@@ -182,6 +182,7 @@ export function SupplierSummaryView({ s, editable }: { s: Supplier; editable: bo
       </Block>
 
       <Block title={t("suppliers.steps.coverage.title")} step="coverage" editable={editable} s={s}>
+        {s.supply_types?.includes("local") && <div className="mb-4"><Facts rows={[[t("suppliers.mvno.country"), country(s.mvno_country)]]} /></div>}
         <div className="mb-3 grid grid-cols-4 gap-2 text-center">
           {[[active.length, t("suppliers.coverage.countries")], [counts.voice, t("suppliers.service.voice")], [counts.sms, t("suppliers.service.sms")], [counts.networks, t("suppliers.coverage.networks")]].map(([n, l]) => (
             <div key={String(l)} className="rounded-xl bg-slate-50 py-2">

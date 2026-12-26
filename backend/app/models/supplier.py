@@ -96,6 +96,8 @@ class Supplier(TimestampMixin, Base):
     supply_types: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=lambda: [DEFAULT_SUPPLY_TYPE]
     )
+    # MVNO suppliers operate in one country: every MVNO package of theirs is for it.
+    mvno_country: Mapped[str | None] = mapped_column(String(2), nullable=True)
     technologies: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     smdp_address: Mapped[str | None] = mapped_column(String(255), nullable=True)  # eSIM SM-DP+
     default_apn: Mapped[str | None] = mapped_column(String(100), nullable=True)

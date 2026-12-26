@@ -19272,6 +19272,59 @@
         }
       }
     },
+    "/api/v1/suppliers/{supplier_id}/mvno-country": {
+      "put": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Save Mvno Country",
+        "description": "The one country an MVNO supplier operates in (step 4). Its packages are for that country,\nand so are the rate cards, partners' plans and shops built on them.",
+        "operationId": "save_mvno_country_api_v1_suppliers__supplier_id__mvno_country_put",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MvnoCountryForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/{supplier_id}/connections": {
       "put": {
         "tags": [
@@ -68634,6 +68687,26 @@
         "type": "object",
         "title": "MvnoConfirmIn"
       },
+      "MvnoCountryForm": {
+        "properties": {
+          "country_iso2": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Iso2"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2"
+        ],
+        "title": "MvnoCountryForm"
+      },
       "MvnoCustomerSubscriptions": {
         "properties": {
           "mvno": {
@@ -69281,7 +69354,6 @@
           "supplier_id",
           "code",
           "name",
-          "countries",
           "currency",
           "costs"
         ],
@@ -71730,6 +71802,17 @@
             ],
             "title": "Currency"
           },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "packages": {
             "type": "integer",
             "title": "Packages"
@@ -71755,6 +71838,7 @@
           "id",
           "name",
           "currency",
+          "country",
           "packages",
           "roaming",
           "roaming_currency"
@@ -94385,6 +94469,17 @@
             "default": [
               "travel"
             ]
+          },
+          "mvno_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mvno Country"
           },
           "technologies": {
             "items": {

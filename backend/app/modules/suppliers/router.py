@@ -46,6 +46,7 @@ from app.models.sim_inventory import SimCard
 from app.models.supplier import DEFAULT_SUPPLY_TYPE, new_id
 from app.models.supplier_rate import SupplierRateCard
 from app.services import audit, geo_legacy, supplier_api, supplier_env, supplier_offline
+from app.services import mvno as mvno_svc
 from app.services import suppliers as svc
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
@@ -295,6 +296,7 @@ class SupplierDetail(BaseModel):
     plan_types: list[str]
     sim_types: list[str]
     supply_types: list[str] = ["travel"]
+    mvno_country: str | None = None
     technologies: list[str]
     smdp_address: str | None
     default_apn: str | None
@@ -513,6 +515,12 @@ class CoverageForm(BaseModel):
 
 class CoverageListForm(BaseModel):
     countries: list[CoverageForm] = Field(default_factory=list, max_length=400)
+
+
+class MvnoCountryForm(BaseModel):
+    country_iso2: str = Field(min_length=2, max_length=2)
+    # Packages on sale move to the new country: that needs a firm yes.
+    confirm_live: bool = False
 
 
 # Step 5
@@ -738,6 +746,8 @@ class SupplierLegacyResult(BaseModel):
 
 
 def _checks(s: Supplier) -> list[SupplierCheck]:
+    types = svc.supply_types(s)
+    mvno = "local" in types
     has_contact = bool(s.email or s.phone) or any(c.email or c.phone for c in s.contacts)
     live_api = any(c.is_active and c.environment == "production" for c in s.connections)
     needs_smdp = "esim" in s.sim_types
@@ -745,7 +755,11 @@ def _checks(s: Supplier) -> list[SupplierCheck]:
         SupplierCheck(key="company", ok=bool(s.name and s.code), required=True),
         SupplierCheck(key="contact", ok=has_contact, required=True),
         SupplierCheck(key="services", ok=bool(s.services and s.sim_types), required=True),
-        SupplierCheck(key="coverage", ok=any(c.is_active for c in s.coverage), required=True),
+        # Where it has service: a map of countries, and for MVNO the one it operates in.
+        *([SupplierCheck(key="coverage", ok=any(c.is_active for c in s.coverage), required=True)]
+          if types != ["local"] else []),
+        *([SupplierCheck(key="mvno_country", ok=bool(s.mvno_country), required=True)]
+          if mvno else []),
         SupplierCheck(key="access", ok=live_api or bool(s.portals), required=True),
         SupplierCheck(key="smdp", ok=not needs_smdp or bool(s.smdp_address), required=False),
         SupplierCheck(key="technical_contact",
@@ -800,7 +814,8 @@ def _detail(s: Supplier) -> SupplierDetail:
         phone=s.phone, support_email=s.support_email, support_phone=s.support_phone,
         support_hours=s.support_hours, services=s.services or [],
         plan_types=svc.plan_types(s) if s.services else [], sim_types=s.sim_types or [],
-        supply_types=svc.supply_types(s), technologies=s.technologies or [],
+        supply_types=svc.supply_types(s), mvno_country=s.mvno_country,
+        technologies=s.technologies or [],
         smdp_address=s.smdp_address,
         default_apn=s.default_apn, currency=s.currency, billing_model=s.billing_model,
         payment_terms_days=s.payment_terms_days, contract_start=s.contract_start,
@@ -1054,6 +1069,9 @@ def save_coverage(
     )
     if len(known) != len(codes):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "country_not_found")
+    if svc.supply_types(s) == ["local"] and s.mvno_country:
+        _serve_only(s, s.mvno_country)
+        return _save(db, meta, ctx, s, before, 4, "supplier.coverage_updated")
     existing = {c.country_iso2: c for c in s.coverage}
     rows = []
     for f in form.countries:
@@ -1067,6 +1085,43 @@ def save_coverage(
         rows.append(c)
     s.coverage = rows
     return _save(db, meta, ctx, s, before, 4, "supplier.coverage_updated")
+
+
+def _serve_only(s: Supplier, iso2: str) -> None:
+    """A supplier of MVNO plans alone has service in its operating country, and nowhere else."""
+    kept = [c for c in s.coverage if c.country_iso2 == iso2]
+    if kept:
+        kept[0].is_active = True
+    s.coverage = kept or [SupplierCountry(
+        country_iso2=iso2, data=True, voice="voice" in s.services, sms="sms" in s.services,
+        technologies=list(s.technologies or []), networks=[], is_active=True,
+    )]  # fmt: skip
+
+
+@router.put("/{supplier_id}/mvno-country", response_model=SupplierDetail)
+def save_mvno_country(
+    supplier_id: str, form: MvnoCountryForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> SupplierDetail:
+    """The one country an MVNO supplier operates in (step 4). Its packages are for that country,
+    and so are the rate cards, partners' plans and shops built on them."""
+    s = _get(db, supplier_id, edit=True)
+    before = _snapshot(s)
+    with db.no_autoflush:
+        try:
+            moved = mvno_svc.set_operating_country(db, s, form.country_iso2)
+        except mvno_svc.MvnoError as e:
+            db.rollback()
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(e)]) from None
+        if moved and not form.confirm_live:
+            db.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, ["confirm_live", "active"])
+        if moved and "mvno.packages" not in ctx.permissions:
+            db.rollback()
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "forbidden")
+    if svc.supply_types(s) == ["local"]:
+        _serve_only(s, s.mvno_country or "")
+    return _save(db, meta, ctx, s, before, min(s.setup_step - 1, 4),
+                 "supplier.mvno_country_updated")  # fmt: skip
 
 
 @router.put("/{supplier_id}/connections", response_model=SupplierDetail)

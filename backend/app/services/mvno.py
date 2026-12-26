@@ -146,6 +146,32 @@ def clean_countries(db: Session, raw: list[str]) -> list[str]:
     return codes
 
 
+def set_operating_country(db: Session, s: Supplier, raw: str) -> list[MvnoPackage]:
+    """Give an MVNO supplier the one country it operates in, and move the packages on sale there
+    (returned; nothing is written to them when there are none). A package customers still
+    subscribe to is never moved to another country."""
+    if "local" not in (s.supply_types or []):
+        raise MvnoError(f"{s.name} isn't an MVNO supplier (set on the first step).")
+    codes = clean_countries(db, [raw])
+    if len(codes) != 1:
+        raise MvnoError("Pick the country the supplier operates in.")
+    moved = [p for p in db.scalars(select(MvnoPackage).where(
+        MvnoPackage.supplier_id == s.id, MvnoPackage.active.is_(True)
+    ).order_by(MvnoPackage.name)) if list(p.countries or []) != codes]  # fmt: skip
+    held = set(db.scalars(select(MvnoSubscription.package_id).where(
+        MvnoSubscription.package_id.in_([p.id for p in moved] or ["-"]),
+        MvnoSubscription.status.in_(SUBSCRIPTION_OPEN))))  # fmt: skip
+    if names := [p.name for p in moved if p.id in held]:
+        raise MvnoError(
+            f"Customers are subscribed to {', '.join(names)}, for another country. Switch"
+            " it off first: they keep it, and nobody new can buy it."
+        )
+    for p in moved:
+        p.countries, p.region_name = codes, None
+    s.mvno_country = codes[0]
+    return moved
+
+
 def clean_costs(raw: dict[str, Any]) -> dict[str, str]:
     """{term: cost}, only the terms with a cost."""
     out: dict[str, str] = {}
@@ -174,14 +200,19 @@ def save_package(db: Session, p: MvnoPackage, raw: dict[str, Any], actor: str) -
         MvnoPackage.supplier_id == p.supplier_id, MvnoPackage.code == code))  # fmt: skip
     if twin is not None and twin != p.id:
         raise MvnoError(f"{s.name} already has a package with the code {code}.")
-    countries = clean_countries(db, raw.get("countries") or [])
+    # Every package is for the one country the supplier operates in; the first package says
+    # which, when the supplier's setup hasn't.
+    home = [s.mvno_country] if s.mvno_country else []
+    countries = clean_countries(db, raw.get("countries") or []) or home
     if not countries:
-        raise MvnoError("Pick the country or region the plan is for.")
-    region = str(raw.get("region_name") or "").strip()[:80] or None
-    if len(countries) > 1 and not region:
-        raise MvnoError("Give the region a name: the package covers more than one country.")
+        raise MvnoError(f"Pick the country {s.name} operates in.")
+    if home and countries != home:
+        raise MvnoError(f"{s.name} operates in {home[0]}: its packages are for that country.")
+    if len(countries) > 1:
+        raise MvnoError("An MVNO package is for one country: the one its supplier operates in.")
+    s.mvno_country = countries[0]
     p.code, p.name = code[:40], name[:120]
-    p.countries, p.region_name = countries, region if len(countries) > 1 else None
+    p.countries, p.region_name = countries, None
     p.data_mb, p.data_unlimited = _allowance(raw, "data_mb", "data_unlimited", "Data")
     p.voice_minutes, p.voice_unlimited = _allowance(raw, "voice_minutes", "voice_unlimited",
                                                     "Minutes")  # fmt: skip

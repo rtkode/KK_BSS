@@ -17,6 +17,7 @@ from tests.mvno_helpers import (
     API,
     ROAMING,
     Provider,
+    Shopper,
     lines,
     load_sims,
     make_mvno,
@@ -45,7 +46,7 @@ def test_plans_belong_to_a_partner(admin: Session, stripe: Provider) -> None:
     10% and its customer pays 10.56."""
     shop = market(admin)
     pid, sid = shop["pid"], shop["sid"]
-    r = admin.post(f"{API}/packages", json=package(sid, "IN2", countries=["IN"], costs={"1": 8}))
+    r = admin.post(f"{API}/packages", json=package(sid, "GB8", costs={"1": 8}))
     pkg = r.json()["id"]
     line = {"package_id": pkg, "term": 1, "margin_type": "percent", "margin_value": 20}
     card = {"currency": "USD", "status": "active", "lines": [line], "confirm_live": True}
@@ -123,14 +124,17 @@ def test_chain_from_supplier_to_shop(admin: Session, stripe: Provider) -> None:
     dest = admin.client.get(f"{STORE}/stores/{shop['slug']}/destinations/IN").json()
     assert dest["plans"]
 
-    # Unlimited everything at another price, for a region.
+    # Unlimited everything at another price; the country is the supplier's own.
     r = admin.post(f"{API}/packages", json=package(
-        sid, "EUMAX", countries=["FR", "DE", "ES"], region_name="Europe", data_mb=None,
+        sid, "MAX", countries=[], data_mb=None,
         data_unlimited=True, voice_minutes=None, voice_unlimited=True, sms_count=1000,
         costs={"1": 25}))  # fmt: skip
     assert r.status_code == 201 and "nlimited" in r.json()["allowance"], r.text
-    # The same code twice, no cost, no country, nothing in it.
-    for bad in (package(sid, "UK2"), package(sid, "X", costs={}), package(sid, "X", countries=[]),
+    assert r.json()["countries"] == ["GB"]
+    # The same code twice, no cost, another country or several, nothing in it.
+    for bad in (package(sid, "UK2"), package(sid, "X", costs={}),
+                package(sid, "X", countries=["FR"]),
+                package(sid, "X", countries=["GB", "FR"], region_name="Two"),
                 package(sid, "X", data_mb=None, voice_minutes=None, sms_count=None),
                 package(sid, "X", costs={"1": -5})):  # fmt: skip
         assert admin.post(f"{API}/packages", json=bad).status_code == 422, bad
@@ -312,3 +316,69 @@ def test_reminder_rules(admin: Session, stripe: Provider) -> None:
     for bad in ({"alert_days": 0}, {"grace_days": 0}, {"remind_days": []}, {"retry_days": [9]}):
         r = admin.put(f"{API}/rules", params=q, json={**body, **bad})
         assert r.status_code == 422, (bad, r.text)
+
+
+def test_an_mvno_supplier_operates_in_one_country(admin: Session, stripe: Provider) -> None:
+    shop = market(admin)
+    sid, pkg = shop["sid"], shop["pkg"]
+    url = f"/api/v1/suppliers/{sid}"
+
+    # The first package said which country (this supplier sells travel eSIMs too: its map stays).
+    s = admin.get(url).json()
+    assert s["mvno_country"] == "GB" and "travel" in s["supply_types"]
+    served = {c["country_iso2"] for c in s["coverage"]}
+    assert {c["key"] for c in s["checks"]} >= {"coverage", "mvno_country"}
+    listed = admin.get(f"{API}/packages").json()["suppliers"]
+    assert next(x for x in listed if x["id"] == sid)["country"] == "GB"
+
+    # Another country moves the packages on sale, after a firm yes, all the way to the shop.
+    def move(iso2: str, **over: Any) -> Any:
+        return admin.put(f"{url}/mvno-country", json={"country_iso2": iso2, **over})
+
+    assert move("ZZ", confirm_live=True).status_code == 422
+    r = move("FR")
+    assert r.status_code == 409 and r.json()["detail"][0] == "confirm_live"
+    assert admin.get(url).json()["mvno_country"] == "GB"
+    r = move("FR", confirm_live=True)
+    assert r.status_code == 200 and r.json()["mvno_country"] == "FR", r.text
+    assert {c["country_iso2"] for c in r.json()["coverage"]} == served
+    assert [p["countries"] for p in admin.get(f"{API}/packages").json()["packages"]] == [["FR"]]
+    card = admin.get(f"{API}/rate-cards/{shop['pid']}").json()
+    assert next(p for p in card["packages"] if p["id"] == pkg)["countries"] == ["FR"]
+    shelf = admin.client.get(f"{STORE}/stores/{shop['slug']}/mvno").json()
+    assert "FR" in str(shelf["plans"][0]) and "GB" not in str(shelf["plans"][0]["countries"])
+
+
+def test_a_package_with_subscribers_keeps_its_country(
+    admin: Session, stripe: Provider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shop = market(admin)
+    who = Shopper(admin, shop, stripe, monkeypatch)
+    who.buy()
+    r = admin.put(f"/api/v1/suppliers/{shop['sid']}/mvno-country",
+                  json={"country_iso2": "FR", "confirm_live": True})  # fmt: skip
+    assert r.status_code == 422 and "subscribed" in r.text
+
+
+def test_setting_up_a_supplier_of_mvno_plans_alone(admin: Session) -> None:
+    r = admin.post("/api/v1/suppliers", json={
+        "name": "Isle Mobile", "code": "ISLE", "supply_types": ["local"]})  # fmt: skip
+    assert r.status_code == 201, r.text
+    url = f"/api/v1/suppliers/{r.json()['id']}"
+    assert admin.put(f"{url}/contacts", json={"email": "a@isle.example.com"}).status_code == 200
+    r = admin.put(f"{url}/services", json={
+        "services": ["data", "voice", "sms"], "plan_types": ["full"], "sim_types": ["psim"],
+        "technologies": ["4g"]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    keys = {c["key"]: c["ok"] for c in r.json()["checks"]}
+    assert keys["mvno_country"] is False and "coverage" not in keys
+    r = admin.put(f"{url}/mvno-country", json={"country_iso2": "GB"})
+    assert r.status_code == 200 and r.json()["setup_step"] == 4, r.text
+    # A package can be added while it is still a draft, before the step is finished.
+    sid = r.json()["id"]
+    assert admin.post(f"{API}/packages", json=package(sid)).status_code == 201
+    assert sid in {x["id"] for x in admin.get(f"{API}/packages").json()["suppliers"]}
+    r = admin.put(f"{url}/coverage", json={"countries": []})
+    assert r.status_code == 200 and r.json()["setup_step"] == 5
+    assert [c["country_iso2"] for c in r.json()["coverage"]] == ["GB"]
+    assert next(c for c in r.json()["checks"] if c["key"] == "mvno_country")["ok"]

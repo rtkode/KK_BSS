@@ -2789,7 +2789,8 @@
       "technical_contact": "Un contacto técnico o de soporte",
       "commercial": "Moneda y facturación",
       "required": "Obligatorio para activar",
-      "recommended": "Recomendado"
+      "recommended": "Recomendado",
+      "mvno_country": "El país de operación MVNO"
     },
     "page": {
       "continueSetup": "Seguir configurando",
@@ -3340,6 +3341,26 @@
       "moved": "{count} costes cambiados",
       "below": "{count} bajo coste",
       "build": "Crear tarifa"
+    },
+    "parts": {
+      "travelText": "Muchos países en el mapa, con una tarifa para cada uno.",
+      "mvnoText": "Un país de operación, con planes mensuales.",
+      "countries_one": "{count} país",
+      "countries_other": "{count} países",
+      "noCountry": "Sin país de operación"
+    },
+    "mvno": {
+      "intro": "Indica en qué país opera el proveedor y añade sus planes mensuales. Todos los planes son para ese país, hasta la tienda.",
+      "country": "País de operación",
+      "countryHint": "Un solo país. Todos los planes de suscripción de este proveedor son para él: las tarifas, los planes de los socios y la tienda lo siguen.",
+      "pick": "Elige el país",
+      "change": "Cambiar",
+      "needed": "Elige el país en el que opera este proveedor MVNO.",
+      "first": "Elige primero el país de operación. Después añade aquí los planes y los costes de roaming.",
+      "noRight": "Los planes los añade en MVNO alguien que pueda gestionar los paquetes de proveedores.",
+      "operates": "Opera en {country}",
+      "confirmTitle": "¿Pasar los planes a {country}?",
+      "confirmIntro": "Los planes que ya están a la venta serán para {country}, también en las tarifas de los socios y en sus tiendas. Los precios no cambian, así que revisa los nombres de los planes."
     }
   },
   "inventory": {
@@ -8563,7 +8584,7 @@
           },
           "coverage": {
             "title": "Países",
-            "body": "Añade regiones enteras o países sueltos y después indica qué funciona en cada uno (datos, voz, SMS), con qué tecnologías y redes."
+            "body": "Añade regiones enteras o países sueltos y después indica qué funciona en cada uno (datos, voz, SMS), con qué tecnologías y redes. Para un proveedor MVNO, elige el único país en el que opera y añade sus planes mensuales."
           },
           "coverageSheet": {
             "title": "Importar una hoja de tarifas",
@@ -16723,12 +16744,13 @@
       "costs": "Lo que cobra el proveedor",
       "costsHint": "El coste del plazo completo. Deja vacío un plazo si no se vende.",
       "where": "Dónde funciona",
-      "region": "Nombre de la región",
-      "regionHint": "Por ejemplo, Europa",
       "active": "A la venta",
       "activeHint": "Desactivado: nadie nuevo puede comprarlo. Los suscriptores actuales lo conservan.",
       "confirmTitle": "Cambiar un paquete en uso",
-      "confirmIntro": "{name} está en {cards} tarifas y tiene {subs} suscriptores. Los precios de venta no cambian solos; los socios ven que un coste ha cambiado."
+      "confirmIntro": "{name} está en {cards} tarifas y tiene {subs} suscriptores. Los precios de venta no cambian solos; los socios ven que un coste ha cambiado.",
+      "countryFixed": "El país en el que opera {supplier}. Todos sus paquetes son para él.",
+      "country": "País",
+      "countryFirst": "El país en el que opera {supplier}. Sus próximos paquetes también serán para él."
     },
     "perMonth": "{price} al mes",
     "supplier": "Proveedor",
