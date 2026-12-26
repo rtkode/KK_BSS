@@ -31137,7 +31137,7 @@
           "customers"
         ],
         "summary": "List Services",
-        "description": "Every service, for monitoring: who holds which eSIM, on which plan, until when.",
+        "description": "Every service, for monitoring: who holds which eSIM, on which plan, until when. The other\nplans on a matching service's eSIM come along (after the matches), so an eSIM is always shown\nwith everything on it.",
         "operationId": "list_services_api_v1_customers_services_get",
         "parameters": [
           {
@@ -91190,6 +91190,14 @@
             },
             "type": "array",
             "title": "Moves"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/SimPlanOut"
+            },
+            "type": "array",
+            "title": "Plans",
+            "default": []
           }
         },
         "type": "object",
@@ -91608,6 +91616,156 @@
           "counts"
         ],
         "title": "SimPage"
+      },
+      "SimPlanOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_unlimited": {
+            "type": "boolean",
+            "title": "Data Unlimited"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "data_used_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Used Mb"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "plan_name",
+          "service",
+          "data_mb",
+          "data_unlimited",
+          "voice_minutes",
+          "sms_count",
+          "validity_days",
+          "countries",
+          "status",
+          "data_used_mb",
+          "expires_at",
+          "days_left",
+          "order_number",
+          "created_at"
+        ],
+        "title": "SimPlanOut",
+        "description": "A plan on the SIM (a customer can put several plans on one eSIM)."
       },
       "SimSecrets": {
         "properties": {

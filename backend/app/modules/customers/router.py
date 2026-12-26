@@ -461,7 +461,9 @@ def list_services(
     expiring_days: Annotated[int | None, Query(ge=1, le=365)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
 ) -> list[ServiceOut]:  # fmt: skip
-    """Every service, for monitoring: who holds which eSIM, on which plan, until when."""
+    """Every service, for monitoring: who holds which eSIM, on which plan, until when. The other
+    plans on a matching service's eSIM come along (after the matches), so an eSIM is always shown
+    with everything on it."""
     scope = _scope(db, ctx, tenant_id)
     ful.refresh_expired(db, scope)
     stmt = select(CustomerService).where(CustomerService.tenant_id.in_(scope or [uuid.uuid4()]))
@@ -479,6 +481,12 @@ def list_services(
             Customer.email.like(term), CustomerService.msisdn.like(term),
         ))  # fmt: skip
     rows = list(db.scalars(stmt.order_by(CustomerService.created_at.desc()).limit(limit)))
+    sims = {s.sim_id for s in rows if s.sim_id}
+    if sims:
+        rows += db.scalars(select(CustomerService).where(
+            CustomerService.sim_id.in_(sims), CustomerService.tenant_id.in_(scope),
+            CustomerService.id.not_in([s.id for s in rows]),
+        ).order_by(CustomerService.created_at.desc()))  # fmt: skip
     names = _names(db, {s.tenant_id for s in rows})
     numbers = _numbers(db, rows)
     return [_service_out(s, names, numbers) for s in rows]

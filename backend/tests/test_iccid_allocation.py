@@ -17,12 +17,14 @@ Partner B on both, Australia and the USA sold by both suppliers.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import select
 
 from app.core.ratelimit import RateLimiter
-from app.models import Customer, StoreOrder
+from app.models import Customer, CustomerService, StoreOrder
+from app.models.base import utcnow
 from app.services import customer_auth
 from tests.conftest import Session
 from tests.test_customers import _pay
@@ -248,6 +250,20 @@ def test_partner_a_one_supplier(admin: Session, stripe: FakeStripe) -> None:  # 
     assert _plans(full) == [("IN", "3 GB"), ("JP", "2 GB")]
     assert _order_signed_in(admin, shop, o["id"], OTHER)["esim"]["iccid"].startswith("••••")
     assert _profile(admin, pid) == {sup(10001): [("IN", "3 GB"), ("JP", "2 GB")]}
+    # Staff opening the eSIM see both plans, first bought first, each with its own order.
+    sim = admin.get(f"{INV}/sims/by-iccid/{sup(10001)}").json()
+    on_it = [(p["countries"], p["data_mb"]) for p in sim["plans"]]
+    assert on_it == [(["IN"], 3072), (["JP"], 2048)]
+    assert sim["plans"][1]["order_number"] == o["number"] != sim["plans"][0]["order_number"]
+    assert admin.get(f"{INV}/sims/by-iccid/{sup(10002)}").json()["plans"] == []
+    # A search that finds one plan brings the eSIM's other plan with it.
+    first = sim["plans"][0]
+    with admin.client.app.state.database.session() as db:
+        db.get(CustomerService, first["id"]).plan_name = "Only this one"
+        db.commit()
+    found = admin.get("/api/v1/customers/services",
+                      params={"tenant_id": pid, "q": "Only this"}).json()  # fmt: skip
+    assert [s["id"] for s in found] == [p["id"] for p in sim["plans"]]
 
     # Customer Q takes the other road: India 3 GB, then Japan 2 GB on a new eSIM: 2 eSIMs.
     assert _buy(admin, shop, "IN", 3, email=OTHER)["esim"]["iccid"] == sup(10002)
@@ -330,3 +346,44 @@ def test_partner_b_two_suppliers(admin: Session, stripe: FakeStripe) -> None:  #
         sup(10002): [("JP", "2 GB")],
         sup(10003): [("US", "3 GB")],
     }
+
+
+def test_an_esim_ends_with_its_last_plan(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
+    s1, _ = _suppliers(admin)
+    shop = _partner_shop(admin, "Partner A", "PARTA", [s1])
+    _give_stock(admin, shop["pid"], s1, [10001])
+    _catalogue(admin, shop["pid"], s1, "Catalogue 1", ["IN", "JP", "AU"])
+    _open(admin, shop)
+    _buy(admin, shop, "IN", 3)
+    for iso2 in ("JP", "AU"):
+        _buy(admin, shop, iso2, 2, esim=_esim(_choice(admin, shop, iso2, 2), 10001))
+
+    def sim() -> dict[str, Any]:
+        return dict(admin.get(f"{INV}/sims/by-iccid/{sup(10001)}").json())
+
+    def move(service_id: str, to: str) -> None:
+        r = admin.post(f"/api/v1/customers/services/{service_id}/status", json={"status": to})
+        assert r.status_code == 200, r.text
+
+    india, japan, australia = (p["id"] for p in sim()["plans"])
+    for p in (india, japan):
+        move(p, "active")
+    assert sim()["status"] == "active"
+    # India runs out (found when a list is read): Japan still runs, so the eSIM stays on.
+    with admin.client.app.state.database.session() as db:
+        db.get(CustomerService, india).expires_at = utcnow() - timedelta(hours=1)
+        db.commit()
+    admin.get("/api/v1/customers/services", params={"tenant_id": shop["pid"]})
+    assert [p["status"] for p in sim()["plans"]] == ["expired", "active", "ready"]
+    assert sim()["status"] == "active"
+    # Cancelling a finished plan doesn't touch it either.
+    move(india, "cancelled")
+    assert sim()["status"] == "active"
+    # Australia is paused (the SIM with it) and then cancelled: back on for Japan.
+    move(australia, "suspended")
+    assert sim()["status"] == "suspended"
+    move(australia, "cancelled")
+    assert sim()["status"] == "active"
+    # The last plan ends: so does the eSIM.
+    move(japan, "expired")
+    assert sim()["status"] == "terminated"

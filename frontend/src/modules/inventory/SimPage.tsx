@@ -7,6 +7,7 @@ import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx, fmtDate } from "@/ui";
+import { PlanCard, PlanCards, planCount } from "@/modules/customers/PlanCard";
 import { fmtDay } from "@/modules/suppliers/rates";
 import { EditSimDialog, StatusDialog } from "./SimDialogs";
 import { FormChip, Iccid, SimStatusBadge, fmtMoney, invKeys, useInventoryRights, useServiceName, useSim, type SimDetail } from "./inventory";
@@ -76,6 +77,17 @@ export function SimPage() {
                   </tbody>
                 </table>
               </div>
+            </Card>
+          )}
+
+          {(s.plans.length > 0 || ["assigned", "active", "suspended"].includes(s.status)) && (
+            <Card title={t("inventory.detail.plans")} actions={s.plans.length > 0 && <span className="text-sm font-semibold text-slate-700">{t("customers.plansOn", { count: planCount(s.plans) })}</span>}>
+              {s.plans.length === 0 ? <p className="text-sm text-slate-500">{t("inventory.detail.noPlans")}</p> : (
+                <>
+                  <p className="-mt-1 mb-3 text-sm text-slate-600">{t("inventory.detail.plansHint")}</p>
+                  <PlanCards>{s.plans.map((p) => <PlanCard key={p.id} plan={p} />)}</PlanCards>
+                </>
+              )}
             </Card>
           )}
 
@@ -224,7 +236,9 @@ function Holder({ sim }: { sim: SimDetail }) {
 function EventItem({ e }: { e: SimDetail["events"][number] }) {
   const t = useT();
   const dot = e.action === "secrets_viewed" ? "bg-amber-500" : e.action === "status" ? "bg-indigo-500" : "bg-slate-400";
-  const fields = Object.keys(e.changes).filter((k) => k !== "fields");
+  const fields = Object.keys(e.changes).filter((k) => k !== "fields" && k !== "service");
+  // Edits record [before, after]; the shop records the value alone.
+  const now = (v: unknown) => String((Array.isArray(v) ? v[1] : v) ?? "—");
   let title: React.ReactNode;
   if (e.action === "status") title = <span className="inline-flex flex-wrap items-center gap-1">{t("inventory.event.status")} {e.from_status && <SimStatusBadge status={e.from_status} />} → {e.to_status && <SimStatusBadge status={e.to_status} />}</span>;
   else title = t(`inventory.event.${e.action}`);
@@ -234,7 +248,7 @@ function EventItem({ e }: { e: SimDetail["events"][number] }) {
       <div className="text-sm font-medium text-slate-800">{title}</div>
       {e.action === "edited" && fields.length > 0 && <div className="text-xs text-slate-600">{fields.map((k) => k === "secrets" ? t("inventory.event.codes") : t(`inventory.fields.${k}`)).join(", ")}</div>}
       {e.action !== "edited" && e.action !== "secrets_viewed" && fields.length > 0 && (
-        <div className="text-xs text-slate-600">{fields.map((k) => `${t(`inventory.fields.${k}`)}: ${(e.changes[k] as unknown[])?.[1] ?? "—"}`).join(" · ")}</div>
+        <div className="text-xs text-slate-600">{fields.map((k) => `${t(`inventory.fields.${k}`)}: ${now(e.changes[k])}`).join(" · ")}</div>
       )}
       {e.note && <div className="text-xs italic text-slate-600">“{e.note}”</div>}
       <div className="flex items-center gap-1 text-xs text-slate-500"><History className="h-3 w-3" />{fmtDate(e.at)}{e.actor ? ` · ${e.actor}` : ""}</div>
