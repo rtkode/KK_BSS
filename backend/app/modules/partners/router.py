@@ -195,6 +195,7 @@ class PartnerProfile(BaseModel):
     support_email: str | None
     support_phone: str | None
     billing_model: str
+    wallet_threshold: float | None = None  # wallet billing: the balance to warn at
     billing_type: str = "usage"
     billing_email: str | None
     credit_limit: float | None
@@ -451,6 +452,8 @@ class CommercialIn(BaseModel):
     billing_type: BillingType = "usage"
     billing_email: EmailStr | None = None
     credit_limit: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    # Wallet billing: warn when the balance drops below this. Left out: the level it has.
+    wallet_threshold: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
     commission_pct: Decimal | None = Field(
         default=None, ge=0, le=100, max_digits=5, decimal_places=2
@@ -463,6 +466,7 @@ class CommercialIn(BaseModel):
         "billing_email",
         "notes",
         "credit_limit",
+        "wallet_threshold",
         "commission_pct",
         "payment_terms_days",
         "contract_start",
@@ -812,7 +816,10 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         hidden_screens=(p.hidden_screens or []) if p else [],
         hidden_above=sorted(screens.hidden_for_account(db, t.parent_id)) if t.parent_id else [],
         # The account above's internal notes about you stay with it.
-        profile=_profile_out(p) if below else _profile_out(p).model_copy(update={"notes": None}),
+        profile=_profile_out(p).model_copy(
+            update={"wallet_threshold": wallets.threshold_of(db, t.id)}
+            | ({} if below else {"notes": None})
+        ),
         modules=modules,
         suppliers=suppliers,
         checklist=[CheckOut(key=c.key, step=c.step, ok=c.ok) for c in partners.checklist(db, t, p)],
@@ -1216,14 +1223,20 @@ def save_commercial(
         raise _bad("The contract can't end before it starts.")
     if form.billing_model == "postpaid" and not form.payment_terms_days:
         raise _bad("Postpaid partners need payment terms (days).")
+    if form.billing_model == "wallet" and not (
+        form.wallet_threshold or wallets.threshold_of(db, t.id)
+    ):
+        raise _bad("Set the wallet's warning limit: the balance to warn at.")
     was = p.billing_model
-    for k, v in form.model_dump().items():
+    for k, v in form.model_dump(exclude={"wallet_threshold"}).items():
         setattr(p, k, str(v) if k == "billing_email" and v else v)
     # Only postpaid buys on credit: a credit limit means nothing for prepaid or wallet billing.
     if p.billing_model != "postpaid":
         p.credit_limit = None
     if p.billing_model == "wallet":
         _open_wallet(db, ctx, t)
+        if form.wallet_threshold:
+            wallets.set_threshold(db, t.id, form.wallet_threshold, ctx.user.email)
         if was != "wallet":
             _record(db, meta, ctx, t, "wallet.billing_on", {"previous": was})
     _bump(p, "commercial")
@@ -1233,7 +1246,8 @@ def save_commercial(
         ctx,
         t,
         "partner.updated",
-        {"step": "commercial", "billing_model": p.billing_model, "billing_type": p.billing_type},
+        {"step": "commercial", "billing_model": p.billing_model, "billing_type": p.billing_type}
+        | ({"wallet_threshold": float(form.wallet_threshold)} if form.wallet_threshold else {}),
     )
     db.flush()
     return _detail(db, ctx, t)

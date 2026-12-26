@@ -36,12 +36,21 @@ from app.core.deps import (
     MailerDep,
     MetaDep,
     SessionContext,
+    SettingsDep,
     require,
     tenant_in_scope,
 )
-from app.models import StoreOrder, Tenant, TenantProfile, TenantType, Wallet, WalletEntry
+from app.models import (
+    MvnoCharge,
+    StoreOrder,
+    Tenant,
+    TenantProfile,
+    TenantType,
+    Wallet,
+    WalletEntry,
+)
 from app.models.base import utcnow
-from app.services import audit, finance, partners
+from app.services import audit, finance, mvno, partners, storefronts
 from app.services import wallets as svc
 from app.services.media import media_url
 
@@ -49,6 +58,7 @@ router = APIRouter(prefix="/wallets", tags=["wallets"])
 
 ViewCtx = Annotated[SessionContext, Depends(require("wallet.view"))]
 ManageCtx = Annotated[SessionContext, Depends(require("wallet.manage"))]
+SERVICE_NAMES = {"esim": "eSIM", "mvno": "MVNO"}
 Money = Annotated[Decimal, Field(max_digits=12, decimal_places=2)]
 
 
@@ -97,11 +107,25 @@ class EntryOut(BaseModel):
     seller_name: str | None
     description: str | None
     reference: str | None
+    service: Literal["esim", "mvno"] | None  # what a sale (or its refund) was for
     note: str | None  # the account above's own note: not shown to the account itself
     created_by: str | None  # who entered it; the account itself sees the account above's name
 
 
+class ServiceSpend(BaseModel):
+    amount: float  # sales less refunds
+    count: int  # sales
+
+
+class HiddenPlans(BaseModel):
+    """What the account's own shop leaves out because a wallet can't pay for it."""
+
+    hidden: int
+    total: int
+
+
 class HoldOut(BaseModel):
+    service: Literal["esim", "mvno"]
     order_id: str
     order_number: str | None
     amount: float
@@ -115,10 +139,13 @@ class Period(BaseModel):
     refunds: float
     adjustments: float
     sale_count: int
+    esim: ServiceSpend
+    mvno: ServiceSpend
 
 
 class WalletDetail(BaseModel):
     wallet: WalletOut
+    plans: HiddenPlans | None  # null: no open shop taking live payments
     period: Period
     holds: list[HoldOut]
     entries: list[EntryOut]
@@ -137,7 +164,7 @@ class AdjustIn(BaseModel):
 
 
 class SettingsIn(BaseModel):
-    threshold: Money | None = Field(default=None, ge=0)
+    threshold: Money = Field(gt=0)
     currency: str | None = Field(default=None, min_length=3, max_length=3)
 
 
@@ -238,6 +265,7 @@ def _entries_out(db: Session, ctx: SessionContext, t: Tenant,
             order_number=e.order_number,
             seller_name=sellers.get(e.seller_id) if e.seller_id else None,
             description=e.description,
+            service=e.service if e.service in ("esim", "mvno") else None,
             reference=e.reference,
             note=e.note if above or e.kind == "adjustment" else None,
             created_by=(e.created_by if above else holder_name) if e.created_by else None,
@@ -257,6 +285,16 @@ def _window(start: date | None, end: date | None) -> tuple[datetime | None, date
     lo = datetime.combine(start, time.min, tzinfo=UTC) if start else None
     hi = datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC) if end else None
     return lo, hi
+
+
+def _hidden(db: Session, t: Tenant, test_orders: bool) -> HiddenPlans | None:
+    if svc.cover_for(db, t.id, test_orders) is None:
+        return None
+    shelf = storefronts.Shelf.load(db, t.id, test_orders)
+    mobile = sum(len(o.prices) for o in mvno.offers(db, t))
+    shown = sum(len(o.prices) for o in mvno.shop_offers(db, t, test_orders=test_orders))
+    total = len(shelf.offers()) + len(shelf.hidden) + mobile
+    return HiddenPlans(hidden=len(shelf.hidden) + mobile - shown, total=total)
 
 
 # ---------------------------------------------------------------- endpoints
@@ -300,7 +338,7 @@ def my_wallet(db: DbDep, ctx: CurrentDep) -> MeOut:
 
 
 @router.get("/{tenant_id}", response_model=WalletDetail)
-def get_wallet(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx,
+def get_wallet(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx, settings: SettingsDep,
                days: Annotated[int, Query(ge=1, le=366)] = 30) -> WalletDetail:  # fmt: skip
     t, w = _wallet_tenant(db, ctx, tenant_id)
     since = utcnow() - timedelta(days=days)
@@ -309,11 +347,17 @@ def get_wallet(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx,
         WalletEntry.tenant_id == t.id, WalletEntry.kind == "sale",
         WalletEntry.created_at >= since))))  # fmt: skip
     holds = svc.open_holds(db, t.id)
+    held = [h.order_id for h in holds] or ["-"]
     numbers = dict(db.execute(select(StoreOrder.id, StoreOrder.number).where(
-        StoreOrder.id.in_([h.order_id for h in holds] or ["-"]))).tuples().all())  # fmt: skip
+        StoreOrder.id.in_(held))).tuples().all())  # fmt: skip
+    numbers |= dict(db.execute(select(MvnoCharge.id, MvnoCharge.number).where(
+        MvnoCharge.id.in_(held))).tuples().all())  # fmt: skip
+    by_service = {k: ServiceSpend(amount=float(v.amount), count=v.count)
+                  for k, v in svc.spent(db, t.id, since).items()}  # fmt: skip
     rows = svc.entries(db, t.id, limit=51)
     return WalletDetail(
         wallet=_out(db, ctx, t, w),
+        plans=_hidden(db, t, settings.wallet_charge_test_orders),
         period=Period(
             days=days,
             top_ups=float(sums["top_up"]),
@@ -321,9 +365,12 @@ def get_wallet(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx,
             refunds=float(sums["refund"]),
             adjustments=float(sums["adjustment"]),
             sale_count=sale_count,
+            esim=by_service["esim"],
+            mvno=by_service["mvno"],
         ),
         holds=[
             HoldOut(
+                service="mvno" if h.service == "mvno" else "esim",
                 order_id=h.order_id,
                 order_number=numbers.get(h.order_id),
                 amount=float(h.amount),
@@ -340,13 +387,15 @@ def get_wallet(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx,
 def list_entries(
     tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx,
     kind: Annotated[str | None, Query(max_length=12)] = None,
+    service: Literal["esim", "mvno"] | None = None,
     before: Annotated[int | None, Query(ge=1)] = None,
     start: date | None = None, end: date | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> list[EntryOut]:  # fmt: skip
     t, _ = _wallet_tenant(db, ctx, tenant_id)
     lo, hi = _window(start, end)
-    rows = svc.entries(db, t.id, kind=kind or None, before=before, start=lo, end=hi, limit=limit)
+    rows = svc.entries(db, t.id, kind=kind or None, service=service, before=before, start=lo,
+                       end=hi, limit=limit)  # fmt: skip
     return _entries_out(db, ctx, t, rows)
 
 
@@ -359,9 +408,10 @@ def entries_csv(
     lo, hi = _window(start, end)
     rows = _entries_out(db, ctx, t, svc.entries(db, t.id, start=lo, end=hi, limit=100_000))
     body = finance.to_csv(
-        ["Date (UTC)", "Type", "Description", "Order", "Shop", "Reference", "Amount", "Balance",
-         "Currency", "Note", "By"],
-        ([e.created_at.strftime("%Y-%m-%d %H:%M:%S"), e.kind, e.description, e.order_number,
+        ["Date (UTC)", "Type", "Service", "Description", "Order", "Shop", "Reference", "Amount",
+         "Balance", "Currency", "Note", "By"],
+        ([e.created_at.strftime("%Y-%m-%d %H:%M:%S"), e.kind, SERVICE_NAMES.get(e.service or ""),
+          e.description, e.order_number,
           e.seller_name, e.reference, f"{e.amount:.2f}", f"{e.balance_after:.2f}", e.currency,
           e.note, e.created_by] for e in reversed(rows)),
     )  # fmt: skip
@@ -373,7 +423,7 @@ def entries_csv(
 @router.post("/{tenant_id}/top-ups", response_model=WalletDetail,
              status_code=status.HTTP_201_CREATED)  # fmt: skip
 def top_up(tenant_id: uuid.UUID, body: TopUpIn, db: DbDep, meta: MetaDep, mailer: MailerDep,
-           ctx: ManageCtx) -> WalletDetail:  # fmt: skip
+           settings: SettingsDep, ctx: ManageCtx) -> WalletDetail:  # fmt: skip
     """Money received from the account: add it to its wallet (sales start again at once)."""
     t, w = _manageable(db, ctx, tenant_id)
     before = float(svc.cents(w.balance))
@@ -388,13 +438,13 @@ def top_up(tenant_id: uuid.UUID, body: TopUpIn, db: DbDep, meta: MetaDep, mailer
              "balance": float(e.balance_after)}, {"balance": before})  # fmt: skip
     db.commit()  # before answering, so a page reloading right after sees the new figures
     svc.send_alerts(db, mailer.send)
-    return get_wallet(t.id, db, ctx)
+    return get_wallet(t.id, db, ctx, settings)
 
 
 @router.post("/{tenant_id}/adjustments", response_model=WalletDetail,
              status_code=status.HTTP_201_CREATED)  # fmt: skip
 def adjust(tenant_id: uuid.UUID, body: AdjustIn, db: DbDep, meta: MetaDep, mailer: MailerDep,
-           ctx: ManageCtx) -> WalletDetail:  # fmt: skip
+           settings: SettingsDep, ctx: ManageCtx) -> WalletDetail:  # fmt: skip
     """A correction in (positive) or out (negative), with the reason, which the account sees."""
     t, w = _manageable(db, ctx, tenant_id)
     before = float(svc.cents(w.balance))
@@ -407,13 +457,14 @@ def adjust(tenant_id: uuid.UUID, body: AdjustIn, db: DbDep, meta: MetaDep, maile
              "balance": float(e.balance_after)}, {"balance": before})  # fmt: skip
     db.commit()  # before answering, so a page reloading right after sees the new figures
     svc.send_alerts(db, mailer.send)
-    return get_wallet(t.id, db, ctx)
+    return get_wallet(t.id, db, ctx, settings)
 
 
 @router.put("/{tenant_id}/settings", response_model=WalletDetail)
 def save_settings(tenant_id: uuid.UUID, body: SettingsIn, db: DbDep, meta: MetaDep,
-                  mailer: MailerDep, ctx: ManageCtx) -> WalletDetail:  # fmt: skip
-    """The low-balance alert level (empty: warn only when sales stop), and the currency while
+                  mailer: MailerDep, settings: SettingsDep,
+                  ctx: ManageCtx) -> WalletDetail:  # fmt: skip
+    """The low-balance alert level (required while it pays by wallet), and the currency while
     the wallet has never been used."""
     t, _ = _manageable(db, ctx, tenant_id)
     w = svc.lock(db, [t.id])[t.id]
@@ -428,7 +479,7 @@ def save_settings(tenant_id: uuid.UUID, body: SettingsIn, db: DbDep, meta: MetaD
                 ["The currency can't change once the wallet has been used."],
             )
         w.currency = cur
-    w.low_balance_threshold = svc.cents(body.threshold) if body.threshold is not None else None
+    w.low_balance_threshold = svc.cents(body.threshold)
     w.updated_by = ctx.user.email
     svc.review(db, w)
     db.flush()
@@ -443,4 +494,4 @@ def save_settings(tenant_id: uuid.UUID, body: SettingsIn, db: DbDep, meta: MetaD
     )
     db.commit()  # before answering, so a page reloading right after sees the new figures
     svc.send_alerts(db, mailer.send)
-    return get_wallet(t.id, db, ctx)
+    return get_wallet(t.id, db, ctx, settings)

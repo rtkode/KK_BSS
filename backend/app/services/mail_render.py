@@ -365,6 +365,20 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "available", "balance", "threshold", "wallet_url"),
     ),
     TemplateDef(
+        "wallet_low_below",
+        "Wallet of an account below running low",
+        "Sent to the users who top up wallets when the wallet of an account below drops below its"
+        " warning limit.",
+        "{{partner_name}}'s wallet is running low",
+        "# A wallet needs a top-up soon\n\nHello {{name}}, the prepaid wallet of"
+        " **{{partner_name}}** is down to **{{available}}**, below its warning limit of"
+        " {{threshold}}.\n\nEach of its sales is paid from this wallet. When it runs out, its plans"
+        " are hidden from its shop until the wallet is topped up.\n\n{{button}}",
+        "Top up the wallet",
+        "wallet_url",
+        (*_COMMON, "partner_name", "available", "balance", "threshold", "wallet_url"),
+    ),
+    TemplateDef(
         "wallet_paused_below",
         "Wallet of an account below empty",
         "Sent to the users who top up wallets when the wallet of an account below runs out and its"

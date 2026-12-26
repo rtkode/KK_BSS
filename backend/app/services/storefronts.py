@@ -41,7 +41,7 @@ from app.models import (
 )
 from app.services import business_types as btypes
 from app.services import catalogues as cat
-from app.services import customers, mvno
+from app.services import customers, mvno, wallets
 from app.services import storefront_builder as builder
 from app.services import storefront_templates as tpl
 from app.services import suppliers as supplier_svc
@@ -218,9 +218,13 @@ class Shelf:
     tokens: TokenSettings | None = None
     # Per country, the supplier shown when two or more suppliers sell it (see `shown`).
     defaults: dict[str, str] = field(default_factory=dict)
+    # Plans a prepaid wallet behind the shop can't pay for now (see wallets.Cover): not shown,
+    # and turned away at the checkout if somebody still has the page open.
+    hidden: dict[str, Offer] = field(default_factory=dict)
 
     @classmethod
-    def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
+    def load(cls, db: Session, tenant_id: uuid.UUID, test_orders: bool = False) -> Shelf:
+        """`test_orders`: the WALLET_CHARGE_TEST_ORDERS setting (see wallets.cover_for)."""
         card = cat.active_rate_card(db, tenant_id)
         # With the Catalogue module switched off for the account, nothing is on sale.
         on = module_enabled(db, tenant_id, "catalogue")
@@ -238,17 +242,27 @@ class Shelf:
         found = db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
         countries = {g.iso2: g for g in found}
         currency = card.currency if card else None
-        return cls(currency, rows, countries, plans, token_svc.active(db, tenant_id, currency),
-                   cat.country_defaults(db, tenant_id))  # fmt: skip
+        shelf = cls(currency, rows, countries, plans, token_svc.active(db, tenant_id, currency),
+                    cat.country_defaults(db, tenant_id))  # fmt: skip
+        shelf._hide_unpaid(wallets.cover_for(db, tenant_id, test_orders))
+        return shelf
+
+    def _hide_unpaid(self, cover: wallets.Cover | None) -> None:
+        if cover is None:
+            return
+        self.hidden = {o.id: o for o in self.offers()
+                       if cover.empty or not cover.plan(o.catalogue, o.bundle, o.countries)
+                       }  # fmt: skip
+        self.catalogues = [c for c in self.catalogues if self.catalogue_offers(c)]
 
     def sells(self, c: PartnerCatalogue, b: CatalogueBundle) -> bool:
         return _sellable(c, b, self.plans)
 
     def offers(self) -> list[Offer]:
-        return [o for c in self.catalogues for o in _offers(c, self.plans)]
+        return [o for c in self.catalogues for o in self.catalogue_offers(c)]
 
     def catalogue_offers(self, c: PartnerCatalogue) -> list[Offer]:
-        return _offers(c, self.plans)
+        return [o for o in _offers(c, self.plans) if o.id not in self.hidden]
 
     def offer(self, plan_id: str) -> Offer | None:
         return next((o for o in self.offers() if o.id == plan_id), None)

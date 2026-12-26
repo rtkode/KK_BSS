@@ -1,19 +1,21 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  ArrowDownLeft, ArrowRight, ArrowUpRight, BellRing, CircleCheck, Clock, Download, Hourglass, PauseCircle, Plus, RotateCcw, Search, SlidersHorizontal, Wallet, Wrench,
+  ArrowDownLeft, ArrowRight, ArrowUpRight, BellRing, Download, EyeOff, Hourglass, PauseCircle, Plus, RotateCcw, Search, SlidersHorizontal, Wallet, Wrench,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
-import { Alert, Badge, Button, Field, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { Alert, Badge, Button, Spinner, cx, fmtDate } from "@/ui";
 import { StatePill, stateCard } from "@/app/CardState";
 import { PartnerLogo } from "@/modules/network/partners";
 import {
-  ENTRY_KINDS, STATE_TONE, fillPct, fmtMoney, useWallet, useWalletSaved, useWallets, walletKeys,
-  type WalletDetail, type WalletEntry, type WalletRow,
+  ENTRY_KINDS, SERVICES, STATE_TONE, fillPct, fmtMoney, useWallet, useWallets, walletKeys,
+  type Service, type WalletDetail, type WalletEntry, type WalletRow,
 } from "./wallets";
+import { AdjustDialog, SettingsDialog, TopUpDialog } from "./dialogs";
+import { ServiceTag } from "./WalletBand";
 
 /** Partners > Wallets: the caller's own prepaid wallet and those of the accounts below it. */
 export function WalletsPage() {
@@ -200,6 +202,11 @@ export function WalletPanel({ tenantId }: { tenantId: string }) {
             </div>
             <p className={cx("mt-1 text-4xl font-semibold tabular-nums tracking-tight", w.available <= 0 ? "text-red-600" : "text-slate-900")}>{fmtMoney(w.available, w.currency)}</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className={cx("h-full rounded-full transition-all", tone.bar)} style={{ width: `${fillPct(w)}%` }} /></div>
+            {d.plans && d.plans.hidden > 0 && (
+              <p className="mt-3 flex items-center gap-2 text-sm font-medium text-red-700" data-testid="plans-hidden">
+                <EyeOff className="size-4 shrink-0" />{t("wallets.plansHidden", { hidden: d.plans.hidden, total: d.plans.total })}
+              </p>
+            )}
             <p className="mt-2 text-xs text-slate-500">
               {w.threshold != null ? t("wallets.alertLine", { amount: fmtMoney(w.threshold, w.currency) }) : t("wallets.noAlertLine")}
             </p>
@@ -235,7 +242,7 @@ export function WalletPanel({ tenantId }: { tenantId: string }) {
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {d.holds.map((h) => (
               <li key={h.order_id} className="flex items-center justify-between py-2">
-                <span className="font-mono text-xs text-slate-600">{h.order_number ?? h.order_id.slice(0, 8)}</span>
+                <span className="flex items-center gap-2"><ServiceTag service={h.service} /><span className="font-mono text-xs text-slate-600">{h.order_number ?? h.order_id.slice(0, 8)}</span></span>
                 <span className="text-xs text-slate-500">{fmtDate(h.created_at)}</span>
                 <span className="font-medium tabular-nums text-slate-800">{fmtMoney(h.amount, w.currency)}</span>
               </li>
@@ -246,9 +253,9 @@ export function WalletPanel({ tenantId }: { tenantId: string }) {
 
       <Ledger tenantId={tenantId} d={d} />
 
-      {dialog === "topup" && <TopUpDialog d={d} onClose={() => setDialog(null)} />}
-      {dialog === "adjust" && <AdjustDialog d={d} onClose={() => setDialog(null)} />}
-      {dialog === "settings" && <SettingsDialog d={d} onClose={() => setDialog(null)} />}
+      {dialog === "topup" && <TopUpDialog w={w} onClose={() => setDialog(null)} />}
+      {dialog === "adjust" && <AdjustDialog w={w} onClose={() => setDialog(null)} />}
+      {dialog === "settings" && <SettingsDialog w={w} onClose={() => setDialog(null)} />}
     </div>
   );
 }
@@ -276,39 +283,73 @@ function Period({ icon, label, value }: { icon: ReactNode; label: string; value:
 
 // ---------------------------------------------------------------- the ledger
 
+/** ?show=orders|esim|mvno opens the ledger on the orders taken from the wallet: where a click on
+ *  the balance anywhere else in the app leads. */
+function useShow(): [string, string, (kind: string, service: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const show = params.get("show") ?? "";
+  const service = SERVICES.includes(show as Service) ? show : "";
+  const kind = params.get("kind") ?? (show ? "sale" : "");
+  return [kind, service, (k, s) => {
+    const next = new URLSearchParams(params);
+    next.set("show", s || "all");
+    next.set("kind", k);
+    setParams(next, { replace: true });
+  }];
+}
+
 function Ledger({ tenantId, d }: { tenantId: string; d: WalletDetail }) {
   const t = useT();
-  const [kind, setKind] = useState("");
+  const [kind, service, setShow] = useShow();
+  const box = useRef<HTMLDivElement>(null);
+  const came = useRef(!!(kind || service));
+  useEffect(() => { if (came.current) box.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }, []);
   const [extra, setExtra] = useState<WalletEntry[]>([]);
   const [done, setDone] = useState(!d.more);
+  const narrowed = !!(kind || service);
+  const query = { ...(kind && { kind }), ...(service && { service: service as Service }) };
   const filtered = useQuery({
-    queryKey: walletKeys.entries(tenantId, kind),
-    enabled: !!kind,
-    queryFn: () => call(api.GET("/api/v1/wallets/{tenant_id}/entries", { params: { path: { tenant_id: tenantId }, query: { kind, limit: 200 } } })),
+    queryKey: walletKeys.entries(tenantId, kind, service),
+    enabled: narrowed,
+    queryFn: () => call(api.GET("/api/v1/wallets/{tenant_id}/entries", { params: { path: { tenant_id: tenantId }, query: { ...query, limit: 200 } } })),
   });
+  const cur = d.wallet.currency;
+  const spent = { "": d.period.esim.amount + d.period.mvno.amount, esim: d.period.esim.amount, mvno: d.period.mvno.amount };
+  const count = { "": d.period.esim.count + d.period.mvno.count, esim: d.period.esim.count, mvno: d.period.mvno.count };
   const more = useMutation({
     mutationFn: (before: number) => call(api.GET("/api/v1/wallets/{tenant_id}/entries", { params: { path: { tenant_id: tenantId }, query: { before, limit: 50 } } })),
     onSuccess: (rows) => { setExtra((x) => [...x, ...rows]); if (rows.length < 50) setDone(true); },
   });
-  const rows = kind ? (filtered.data ?? []) : [...d.entries, ...extra];
+  const rows = narrowed ? (filtered.data ?? []) : [...d.entries, ...extra];
   const showNote = rows.some((e) => e.note);
   return (
-    <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <div ref={box} data-testid="wallet-ledger" className="scroll-mt-24 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">{t("wallets.ledger.title")}</h3>
           <p className="text-xs text-slate-500">{t("wallets.ledger.hint")}</p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t("wallets.ledger.type")}
+          <select value={kind} onChange={(e) => setShow(e.target.value, service)} aria-label={t("wallets.ledger.type")}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand">
             <option value="">{t("wallets.ledger.allTypes")}</option>
             {ENTRY_KINDS.map((k) => <option key={k} value={k}>{t(`wallets.kind.${k}`)}</option>)}
           </select>
-          <a href={`/api/v1/wallets/${tenantId}/entries.csv`} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
+          <a href={`/api/v1/wallets/${tenantId}/entries.csv?${new URLSearchParams(query)}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
             <Download className="size-4" />{t("wallets.ledger.csv")}
           </a>
         </div>
+      </div>
+      <div role="tablist" aria-label={t("wallets.ledger.service")} className="grid grid-cols-3 gap-2 border-b border-slate-100 px-5 pb-4">
+        {(["", ...SERVICES] as const).map((s) => (
+          // Top-ups and corrections belong to no service: picking one shows its orders and refunds.
+          <button key={s} type="button" role="tab" aria-selected={service === s} onClick={() => setShow(s && kind !== "refund" ? "sale" : kind, s)}
+            className={cx("min-w-0 rounded-xl px-3 py-2 text-left ring-1 transition sm:px-4", service === s ? "bg-brand/5 ring-2 ring-brand" : "bg-white ring-slate-200 hover:ring-slate-300")}>
+            <span className="flex items-center gap-2 text-xs font-medium text-slate-600">{s ? <ServiceTag service={s} /> : t("wallets.ledger.allServices")}</span>
+            <span className="mt-1 block truncate text-base font-semibold tabular-nums text-slate-900 sm:text-lg">{fmtMoney(spent[s], cur)}</span>
+            <span className="block truncate text-[11px] text-slate-500">{t("wallets.ledger.spent", { count: count[s], days: d.period.days })}</span>
+          </button>
+        ))}
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
@@ -323,14 +364,14 @@ function Ledger({ tenantId, d }: { tenantId: string; d: WalletDetail }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {kind && filtered.isPending ? (
+            {narrowed && filtered.isPending ? (
               <tr><td colSpan={6} className="py-6"><Spinner /></td></tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan={6} className="py-10 text-center text-sm text-slate-500">{t("wallets.ledger.empty")}</td></tr>
+              <tr><td colSpan={6} className="py-10 text-center text-sm text-slate-500">{t(narrowed ? "wallets.ledger.noneMatch" : "wallets.ledger.empty")}</td></tr>
             ) : rows.map((e) => (
               <tr key={e.id} className="hover:bg-slate-50/60">
                 <td className="whitespace-nowrap px-5 py-3 text-xs text-slate-500">{fmtDate(e.created_at)}</td>
-                <td className="px-3 py-3"><KindPill kind={e.kind} /></td>
+                <td className="px-3 py-3"><span className="flex items-center gap-1.5"><KindPill kind={e.kind} />{e.service && <ServiceTag service={e.service} />}</span></td>
                 <td className="px-3 py-3">
                   <p className="text-slate-800">{e.kind === "sale" || e.kind === "refund" ? <>{e.description}{e.order_number && <span className="ml-1.5 font-mono text-xs text-slate-500">{e.order_number}</span>}</> : t(`wallets.kind.${e.kind}`)}</p>
                   <p className="text-xs text-slate-500">
@@ -347,7 +388,7 @@ function Ledger({ tenantId, d }: { tenantId: string; d: WalletDetail }) {
           </tbody>
         </table>
       </div>
-      {!kind && !done && rows.length > 0 && (
+      {!narrowed && !done && rows.length > 0 && (
         <div className="border-t border-slate-100 p-3 text-center">
           <Button variant="secondary" busy={more.isPending} onClick={() => more.mutate(rows[rows.length - 1]!.id)}>{t("wallets.ledger.more")}</Button>
         </div>
@@ -367,137 +408,3 @@ function KindPill({ kind }: { kind: string }) {
   const s = style[kind] ?? style.sale!;
   return <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", s.cls)}>{s.icon}{t(`wallets.kind.${kind}`)}</span>;
 }
-
-// ---------------------------------------------------------------- dialogs
-
-const toNum = (s: string) => Number(s.replace(",", "."));
-const validMoney = (s: string) => /^\d{1,10}([.,]\d{1,2})?$/.test(s.trim());
-
-function TopUpDialog({ d, onClose }: { d: WalletDetail; onClose: () => void }) {
-  const t = useT();
-  const w = d.wallet;
-  const saved = useWalletSaved(w.tenant_id);
-  const [amount, setAmount] = useState("");
-  const [reference, setReference] = useState("");
-  const [note, setNote] = useState("");
-  const m = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/wallets/{tenant_id}/top-ups", { params: { path: { tenant_id: w.tenant_id } },
-      body: { amount: toNum(amount), reference: reference.trim() || null, note: note.trim() || null } })),
-    onSuccess: (x) => { saved(x); onClose(); },
-  });
-  const ok = validMoney(amount) && toNum(amount) > 0;
-  const after = ok ? w.balance + toNum(amount) : null;
-  const submit = (e: FormEvent) => { e.preventDefault(); if (ok) m.mutate(); };
-  return (
-    <Modal title={t("wallets.dlg.topUpTitle", { name: w.name })} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-slate-600">{t("wallets.dlg.topUpIntro")}</p>
-        <Field label={t("wallets.dlg.amount", { currency: w.currency })} inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
-        <div className="flex flex-wrap gap-2">
-          {[100, 250, 500, 1000].map((v) => (
-            <button key={v} type="button" onClick={() => setAmount(String(v))} className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200">{fmtMoney(v, w.currency)}</button>
-          ))}
-        </div>
-        <Field label={t("wallets.dlg.reference")} hint={t("wallets.dlg.referenceHint")} value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} />
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("wallets.dlg.note")}</span>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000}
-            className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" />
-          <span className="mt-1 block text-xs text-slate-500">{t("wallets.dlg.noteHint")}</span>
-        </label>
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
-          <span className="text-slate-500">{t("wallets.dlg.newBalance")}</span>
-          <span className="font-semibold tabular-nums text-slate-900">{after != null ? fmtMoney(after, w.currency) : "—"}</span>
-        </div>
-        {w.state === "paused" && <p className="flex items-center gap-2 text-xs text-emerald-700"><CircleCheck className="size-4" />{t("wallets.dlg.resumes")}</p>}
-        {m.error && <Alert>{m.error.message}</Alert>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" disabled={!ok} busy={m.isPending}>{t("wallets.dlg.addFunds")}</Button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function AdjustDialog({ d, onClose }: { d: WalletDetail; onClose: () => void }) {
-  const t = useT();
-  const w = d.wallet;
-  const saved = useWalletSaved(w.tenant_id);
-  const [dir, setDir] = useState<"in" | "out">("out");
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
-  const value = validMoney(amount) ? toNum(amount) * (dir === "out" ? -1 : 1) : 0;
-  const m = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/wallets/{tenant_id}/adjustments", { params: { path: { tenant_id: w.tenant_id } }, body: { amount: value, reason: reason.trim() } })),
-    onSuccess: (x) => { saved(x); onClose(); },
-  });
-  const ok = value !== 0 && reason.trim().length >= 3;
-  return (
-    <Modal title={t("wallets.dlg.adjustTitle")} onClose={onClose}>
-      <form onSubmit={(e) => { e.preventDefault(); if (ok) m.mutate(); }} className="space-y-4">
-        <p className="text-sm text-slate-600">{t("wallets.dlg.adjustIntro")}</p>
-        <div className="inline-flex rounded-xl bg-slate-100 p-1 text-sm">
-          {(["out", "in"] as const).map((x) => (
-            <button key={x} type="button" onClick={() => setDir(x)} className={cx("rounded-lg px-3 py-1.5 font-medium", dir === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}>
-              {t(`wallets.dlg.${x}`)}
-            </button>
-          ))}
-        </div>
-        <Field label={t("wallets.dlg.amount", { currency: w.currency })} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("wallets.dlg.reason")}</span>
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={2000}
-            className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" />
-          <span className="mt-1 block text-xs text-slate-500">{t("wallets.dlg.reasonHint")}</span>
-        </label>
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
-          <span className="text-slate-500">{t("wallets.dlg.newBalance")}</span>
-          <span className={cx("font-semibold tabular-nums", w.balance + value < 0 ? "text-red-600" : "text-slate-900")}>{value ? fmtMoney(w.balance + value, w.currency) : "—"}</span>
-        </div>
-        {m.error && <Alert>{m.error.message}</Alert>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" disabled={!ok} busy={m.isPending}>{t("wallets.dlg.saveCorrection")}</Button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function SettingsDialog({ d, onClose }: { d: WalletDetail; onClose: () => void }) {
-  const t = useT();
-  const w = d.wallet;
-  const saved = useWalletSaved(w.tenant_id);
-  const [threshold, setThreshold] = useState(w.threshold != null ? String(w.threshold) : "");
-  const [currency, setCurrency] = useState(w.currency);
-  const okThreshold = threshold.trim() === "" || validMoney(threshold);
-  const okCurrency = /^[A-Za-z]{3}$/.test(currency);
-  const m = useMutation({
-    mutationFn: () => call(api.PUT("/api/v1/wallets/{tenant_id}/settings", { params: { path: { tenant_id: w.tenant_id } },
-      body: { threshold: threshold.trim() === "" ? null : toNum(threshold), currency: w.can_change_currency ? currency.toUpperCase() : null } })),
-    onSuccess: (x) => { saved(x); onClose(); },
-  });
-  return (
-    <Modal title={t("wallets.dlg.settingsTitle")} onClose={onClose}>
-      <form onSubmit={(e) => { e.preventDefault(); if (okThreshold && okCurrency) m.mutate(); }} className="space-y-4">
-        <Field label={t("wallets.dlg.threshold", { currency: w.currency })} hint={t("wallets.dlg.thresholdHint")} inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder={t("wallets.dlg.thresholdNone")} />
-        <div className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
-          <p className="flex items-center gap-1.5 font-medium text-slate-700"><BellRing className="size-3.5" />{t("wallets.dlg.whoTitle")}</p>
-          <p className="mt-1">{t("wallets.dlg.whoBody")}</p>
-        </div>
-        {w.can_change_currency ? (
-          <Field label={t("wallets.currency")} hint={t("wallets.dlg.currencyHint")} maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} />
-        ) : (
-          <p className="flex items-center gap-1.5 text-xs text-slate-500"><Clock className="size-3.5" />{t("wallets.dlg.currencyFixed", { currency: w.currency })}</p>
-        )}
-        {m.error && <Alert>{m.error.message}</Alert>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" disabled={!okThreshold || !okCurrency} busy={m.isPending}>{t("common.save")}</Button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-

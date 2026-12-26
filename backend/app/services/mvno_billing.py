@@ -58,7 +58,7 @@ from app.models.base import utcnow
 from app.models.mvno import PORT_OPEN, SUBSCRIPTION_OPEN
 from app.services import customers as cust
 from app.services import fulfilment as ful
-from app.services import mvno, mvno_sims, payments, stripe_api
+from app.services import mvno, mvno_sims, payments, stripe_api, wallets
 from app.services import payment_providers as providers
 from app.services.mvno import CENT, MvnoError, term_text
 from app.services.storefronts import addresses
@@ -251,6 +251,39 @@ def can_renew(s: MvnoSubscription) -> bool:
                 and as_utc(s.period_end) - utcnow() <= timedelta(days=RENEW_EARLY))  # fmt: skip
 
 
+# ---------------------------------------------------------------- the prepaid wallets
+
+
+def _wallet_bill(s: MvnoSubscription, ch: MvnoCharge) -> wallets.Bill:
+    what = term_text(s.term) if ch.plan_amount else "roaming"
+    return wallets.Bill(ch.id, ch.number, s.tenant_id, f"{s.plan.get('name')}, {what}", "mvno")
+
+
+def wallet_charges(db: Session, settings: Settings, ch: MvnoCharge) -> list[wallets.Charge]:
+    """What the bill costs each account that pays by wallet: its own MVNO rate card's price."""
+    if not wallets.charged(settings.wallet_charge_test_orders, ch.mode):
+        return []
+    return [wallets.Charge(tid, wallets.cents(x["cost"]), ch.currency)
+            for x in ch.chain or [] if wallets.on_wallet(db, tid := uuid.UUID(x["tenant_id"]))
+            ]  # fmt: skip
+
+
+def hold(db: Session, settings: Settings, s: MvnoSubscription, ch: MvnoCharge) -> None:
+    """Hold a new subscription's cost while the customer pays. Raises wallets.Refused."""
+    charges = wallet_charges(db, settings, ch)
+    wallets.hold(db, wallets.reserve(db, charges), charges, _wallet_bill(s, ch))
+
+
+def _take(db: Session, settings: Settings, s: MvnoSubscription, ch: MvnoCharge) -> None:
+    """The bill is paid: its cost leaves the wallets, held before or not. A customer's service
+    never stops for the shop's wallet, so this may take it below zero."""
+    bill = _wallet_bill(s, ch)
+    wallets.capture(db, bill)
+    for c in wallets.debit(db, bill, wallet_charges(db, settings, ch)):
+        event(db, s, "attention", f"Bill {ch.number}: {cash(c.amount, c.currency)} couldn't be"
+              " taken from the prepaid wallet, which is in another currency.")  # fmt: skip
+
+
 # ---------------------------------------------------------------- selling
 
 
@@ -414,6 +447,7 @@ def drop_unpaid(db: Session, ch: MvnoCharge) -> None:
     if s is None or s.status != "pending_payment":
         return
     ch.status, ch.failure = "void", ch.failure or "Not paid."
+    wallets.release(db, _wallet_bill(s, ch))
     s.status, s.ended_at, s.end_reason = "cancelled", utcnow(), "The first payment wasn't made."
     close_ports(db, s, "The subscription wasn't paid.")
     event(db, s, "cancelled", "The first payment wasn't made.")
@@ -660,6 +694,7 @@ def follow_up(db: Session, settings: Settings, send: Send, base_url: str = "", *
         if (s.marks or {}).get("card_done"):
             finish_card(db, settings, s)
     db.flush()
+    wallets.send_alerts(db, send)
     return n
 
 
@@ -680,6 +715,7 @@ def _handle(db: Session, settings: Settings, send: Send, charge_id: str, base_ur
                   " Refund it at the payment provider.")  # fmt: skip
             return 1
         extend(db, s, ch)
+    _take(db, settings, s, ch)
     mail_to(db, settings, send, s, "customer_mvno_paid", base_url,
             amount=cash(ch.amount, ch.currency), bill_number=ch.number,
             paid_on=day_text(ch.paid_at))  # fmt: skip
@@ -819,6 +855,7 @@ def end(db: Session, s: MvnoSubscription, status: str, why: str, actor: str = "s
     ch = open_charge(db, s)
     if ch is not None:
         ch.status, ch.next_try_at, ch.failure = "void", None, why[:500]
+        wallets.release(db, _wallet_bill(s, ch))
         for u in db.scalars(select(MvnoUsageCharge).where(MvnoUsageCharge.charge_id == ch.id)):
             u.charge_id = None
         db.flush()
@@ -957,6 +994,9 @@ def refunded(db: Session, ch: MvnoCharge) -> str:
     s = lock(db, ch.subscription_id)
     if s is not None:
         event(db, s, "refunded", f"{cash(ch.amount, ch.currency)} refunded. Bill {ch.number}.")
+        bill = _wallet_bill(s, ch)
+        wallets.release(db, bill)
+        wallets.refund(db, bill)
         if ch.kind == "first" and s.status in ("pending_payment", "pending_kyc", "awaiting_sim"):
             if s.status == "pending_payment":
                 s.status = "awaiting_sim"

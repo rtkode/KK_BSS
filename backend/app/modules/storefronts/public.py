@@ -200,14 +200,14 @@ def _draft(settings: Settings, shop: svc.Shop, preview: str | None, asked: bool)
 def destinations(slug: str, request: Request, db: DbDep, settings: SettingsDep,
                  preview: str | None = Preview) -> list[dict[str, Any]]:  # fmt: skip
     shop = _shop(request, db, settings, slug, preview)
-    return svc.destinations(svc.Shelf.load(db, shop.tenant.id))
+    return svc.destinations(svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders))
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/destinations/{{iso2}}")
 def country(slug: str, iso2: str, request: Request, db: DbDep, settings: SettingsDep,
             preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
     shop = _shop(request, db, settings, slug, preview)
-    shelf = svc.Shelf.load(db, shop.tenant.id)
+    shelf = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders)
     code = iso2.strip().upper()[:2]
     offers = shelf.for_country(code)
     if not offers:
@@ -223,7 +223,7 @@ def country(slug: str, iso2: str, request: Request, db: DbDep, settings: Setting
 def catalogues(slug: str, request: Request, db: DbDep, settings: SettingsDep,
                preview: str | None = Preview) -> list[dict[str, Any]]:  # fmt: skip
     shop = _shop(request, db, settings, slug, preview)
-    shelf = svc.Shelf.load(db, shop.tenant.id)
+    shelf = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders)
     return svc.catalogues_out(shelf)
 
 
@@ -231,7 +231,7 @@ def catalogues(slug: str, request: Request, db: DbDep, settings: SettingsDep,
 def plan(slug: str, plan_id: str, request: Request, db: DbDep, settings: SettingsDep,
          preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
     shop = _shop(request, db, settings, slug, preview)
-    shelf = svc.Shelf.load(db, shop.tenant.id)
+    shelf = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders)
     o = shelf.offer(plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -305,7 +305,7 @@ def offers(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     limits (first purchase only, uses per customer) are checked at checkout."""
     shop = _shop(request, db, settings, slug, preview)
     rows = promos.shop_offers(db, shop.tenant.id)
-    shelf = svc.Shelf.load(db, shop.tenant.id)
+    shelf = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders)
     o = shelf.offer(plan_id) if plan_id else None
     if plan_id and o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -328,7 +328,7 @@ def quote(slug: str, body: StoreQuoteIn, request: Request, db: DbDep, settings: 
     best automatic offer when neither (and the customer didn't take it off)."""
     shop = _shop(request, db, settings, slug, preview)
     _limit(request, "quote")
-    shelf = svc.Shelf.load(db, shop.tenant.id)
+    shelf = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders)
     o = shelf.offer(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -414,7 +414,7 @@ def esim_choice(slug: str, body: EsimChoiceIn, request: Request, db: DbDep, sett
     only the ICCIDs' last digits and how many plans each has, so an email alone tells little."""
     shop = _shop(request, db, settings, slug, preview)
     _limit(request, "esim")
-    o = svc.Shelf.load(db, shop.tenant.id).offer(body.plan_id)
+    o = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders).offer(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     email = str(body.email).strip().lower()
@@ -445,7 +445,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     with a neutral "temporarily unavailable": the customer never learns why."""
     shop = _shop(request, db, settings, slug, preview)
     _limit(request, "checkout")
-    shelf = svc.Shelf.load(db, shop.tenant.id)
+    shelf = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders)
     info = svc.checkout_info(db, shop, shelf.currency)
     tg = payments.active_gateway(db, shop.tenant.id)
     me: Customer | None = None
@@ -478,7 +478,8 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
             me = customer_auth.current(db, shop.tenant.id, _bearer(request))
             if me is None:
                 raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
-    o = shelf.offer(body.plan_id)
+    # A plan hidden for want of wallet balance goes on to `reserve`, which turns it away.
+    o = shelf.offer(body.plan_id) or shelf.hidden.get(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     email = me.email if me is not None else str(body.email).strip().lower()

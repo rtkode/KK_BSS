@@ -1,3 +1,4 @@
+import { OwnWallet } from "@/modules/wallets/WalletBand";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { EsimAlarms } from "@/modules/dashboard/EsimAlarms";
 import { ArrowLeft, ArrowRight, Grid2x2, Grid3x3, Palette, Search, Square, X } from "lucide-react";
@@ -68,6 +69,7 @@ export function SimpleHome() {
 
   return (
     <div data-simple-home className="simple-home mx-auto w-full max-w-6xl pb-10">
+      <OwnWallet className="mb-6" />
       {!open && me?.permissions.includes("customers.view") && <EsimAlarms onlyWhenOpen className="mb-6" />}
       {open ? (
         <section className="simple-hero simple-hero-module" style={{ "--hue": `var(--hue-${open.hue})` } as CSSProperties}>

@@ -3802,7 +3802,9 @@
       "commission": "Commission %",
       "start": "Contract starts",
       "end": "Contract ends",
-      "notes": "Notes"
+      "notes": "Notes",
+      "walletLimit": "Wallet warning limit",
+      "walletLimitHint": "In {currency}. Warnings go out below this balance. At zero, plans are hidden from the shop."
     },
     "contacts": {
       "admin": "First admin",
@@ -7534,8 +7536,8 @@
     "available": "Available for sales",
     "heldNow": "{amount} held for payments",
     "balanceIs": "Balance {amount}",
-    "alertAt": "Alert at {amount}",
-    "noAlert": "No alert level",
+    "alertAt": "Warning at {amount}",
+    "noAlert": "No warning limit",
     "turnedAway_one": "{count} sale turned away",
     "turnedAway_other": "{count} sales turned away",
     "lastTopUp": "Topped up {date}",
@@ -7552,14 +7554,14 @@
     "pausedBelow": "This wallet doesn't cover the next sale. Top it up and sales start again by themselves.",
     "pausedCount_one": "{count} sale turned away since {date}.",
     "pausedCount_other": "{count} sales turned away since {date}.",
-    "pausedCustomers": "Customers only see that the plan is temporarily unavailable, never why.",
+    "pausedCustomers": "Plans the wallet can't pay for are hidden from the shop. Customers never see why.",
     "thePlatform": "the platform",
     "lastRefusal": "Last sale turned away on {date}: {reason}",
     "alertLine": "An email and a notice go out when it drops below {amount}.",
-    "noAlertLine": "No low-balance alert set: a warning goes out only when sales stop.",
+    "noAlertLine": "No warning limit set. Set one so a warning goes out before sales stop.",
     "topUp": "Top up",
     "correct": "Correct",
-    "alertLevel": "Alert level",
+    "alertLevel": "Warning limit",
     "howToTopUp": "To add funds, pay {name} as agreed. They top up the wallet and you get a receipt by email.",
     "balance": "Balance",
     "balanceHint": "Money paid in, less sales",
@@ -7579,7 +7581,7 @@
     "holdsHint": "Counted against what's available until the customer pays (then it's a sale) or doesn't (then it's let go).",
     "ledger": {
       "title": "Transactions",
-      "hint": "Every top-up, sale, refund and correction, with the balance after it.",
+      "hint": "Each order is debited at the account's own rate card price, with the balance after it.",
       "type": "Type",
       "allTypes": "All types",
       "csv": "Download CSV",
@@ -7592,7 +7594,12 @@
       "soldBy": "Sold by {name}",
       "ref": "Ref. {ref}",
       "by": "By {name}",
-      "more": "Show older"
+      "more": "Show older",
+      "service": "Service",
+      "allServices": "All orders",
+      "spent_one": "{count} order, last {days} days",
+      "spent_other": "{count} orders, last {days} days",
+      "noneMatch": "No transactions of this kind yet."
     },
     "kind": {
       "top_up": "Top-up",
@@ -7618,12 +7625,11 @@
       "reason": "Reason",
       "reasonHint": "Shown to the account on its statement and kept in the audit log.",
       "saveCorrection": "Save correction",
-      "settingsTitle": "Low-balance alert",
-      "threshold": "Alert when available drops below ({currency})",
-      "thresholdHint": "Leave empty to warn only when sales stop.",
-      "thresholdNone": "No alert",
+      "settingsTitle": "Warning limit",
+      "threshold": "Warn when the balance drops below ({currency})",
+      "thresholdHint": "Required. Warnings go out below this balance; at zero the shop's plans are hidden.",
       "whoTitle": "Who is told",
-      "whoBody": "The account's billing contact and its users who can see the wallet get an email, and see a notice in the app. When sales stop, your users who top up wallets are told too.",
+      "whoBody": "The account's billing contact and its users who can see the wallet get an email, and see a notice in the app. Your users who refill wallets are told too.",
       "currencyHint": "The wallet's currency must match the account's rate card. It can change only until the wallet is first used.",
       "currencyFixed": "Currency: {currency}. It can't change once the wallet has been used."
     },
@@ -7633,6 +7639,23 @@
       "paused": "Sales are paused:",
       "pausedRest": "your wallet has {amount} left, which doesn't cover the next sale. Top it up and sales start again by themselves.",
       "open": "Open wallet"
+    },
+    "plansHidden": "{hidden} of {total} plans are hidden from the shop until the wallet covers them",
+    "service": {
+      "esim": "eSIM",
+      "mvno": "MVNO"
+    },
+    "band": {
+      "title": "Wallet balance",
+      "open": "See the orders paid from this wallet",
+      "refill": "Refill",
+      "setLimit": "Set warning limit",
+      "ok": "Warning limit {amount}",
+      "noLimit": "No warning limit set",
+      "low": "Low: under the {amount} limit",
+      "paused": "Last sale not covered",
+      "empty": "Empty: plans hidden from shop",
+      "askAbove": "Ask {name} to refill it."
     }
   },
   "viewAs": {

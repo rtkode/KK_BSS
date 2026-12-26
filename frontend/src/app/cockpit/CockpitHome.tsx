@@ -1,3 +1,4 @@
+import { OwnWallet } from "@/modules/wallets/WalletBand";
 import { CountText } from "@/app/CountUp";
 import { EsimAlarms } from "@/modules/dashboard/EsimAlarms";
 import { useQuery } from "@tanstack/react-query";
@@ -82,6 +83,7 @@ export function CockpitHome() {
       </header>
 
       {me?.permissions.includes("customers.view") && <EsimAlarms onlyWhenOpen className="shrink-0" />}
+      <OwnWallet className="shrink-0" />
       {sales && <Numbers s={sales} />}
 
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">

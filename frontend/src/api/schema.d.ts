@@ -4954,7 +4954,7 @@ export interface paths {
         get?: never;
         /**
          * Save Settings
-         * @description The low-balance alert level (empty: warn only when sales stop), and the currency while
+         * @description The low-balance alert level (required while it pays by wallet), and the currency while
          *     the wallet has never been used.
          */
         put: operations["save_settings_api_v1_wallets__tenant_id__settings_put"];
@@ -11211,7 +11211,8 @@ export interface paths {
         put?: never;
         /**
          * Subscribe
-         * @description Make the subscription and its payment page; the browser goes to `checkout_url`.
+         * @description Make the subscription and its payment page; the browser goes to `checkout_url`. As for a
+         *     travel plan, the cost is first held from each prepaid wallet behind the shop.
          */
         post: operations["subscribe_store_api_v1_stores__slug__mvno_subscribe_post"];
         delete?: never;
@@ -15595,6 +15596,8 @@ export interface components {
             billing_email?: string | null;
             /** Credit Limit */
             credit_limit?: number | string | null;
+            /** Wallet Threshold */
+            wallet_threshold?: number | string | null;
             /** Payment Terms Days */
             payment_terms_days?: number | null;
             /** Commission Pct */
@@ -18057,6 +18060,8 @@ export interface components {
             description: string | null;
             /** Reference */
             reference: string | null;
+            /** Service */
+            service: ("esim" | "mvno") | null;
             /** Note */
             note: string | null;
             /** Created By */
@@ -19084,6 +19089,16 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * HiddenPlans
+         * @description What the account's own shop leaves out because a wallet can't pay for it.
+         */
+        HiddenPlans: {
+            /** Hidden */
+            hidden: number;
+            /** Total */
+            total: number;
+        };
         /** HistoryItem */
         HistoryItem: {
             /** At */
@@ -19097,6 +19112,11 @@ export interface components {
         };
         /** HoldOut */
         HoldOut: {
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "esim" | "mvno";
             /** Order Id */
             order_id: string;
             /** Order Number */
@@ -23515,6 +23535,8 @@ export interface components {
             support_phone: string | null;
             /** Billing Model */
             billing_model: string;
+            /** Wallet Threshold */
+            wallet_threshold?: number | null;
             /**
              * Billing Type
              * @default usage
@@ -23823,6 +23845,8 @@ export interface components {
             adjustments: number;
             /** Sale Count */
             sale_count: number;
+            esim: components["schemas"]["ServiceSpend"];
+            mvno: components["schemas"]["ServiceSpend"];
         };
         /** PermissionOut */
         PermissionOut: {
@@ -27575,6 +27599,13 @@ export interface components {
             unanswered: components["schemas"]["QuestionRow"][];
             /** Alerts */
             alerts: components["schemas"]["ServiceAlertOut"][];
+        };
+        /** ServiceSpend */
+        ServiceSpend: {
+            /** Amount */
+            amount: number;
+            /** Count */
+            count: number;
         };
         /** ServiceStatusIn */
         ServiceStatusIn: {
@@ -31782,6 +31813,7 @@ export interface components {
         /** WalletDetail */
         WalletDetail: {
             wallet: components["schemas"]["WalletOut"];
+            plans: components["schemas"]["HiddenPlans"] | null;
             period: components["schemas"]["Period"];
             /** Holds */
             holds: components["schemas"]["HoldOut"][];
@@ -32613,7 +32645,7 @@ export interface components {
         /** SettingsIn */
         app__modules__wallets__router__SettingsIn: {
             /** Threshold */
-            threshold?: number | string | null;
+            threshold: number | string;
             /** Currency */
             currency?: string | null;
         };
@@ -41932,6 +41964,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: string | null;
+                service?: ("esim" | "mvno") | null;
                 before?: number | null;
                 start?: string | null;
                 end?: string | null;
@@ -54781,9 +54814,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

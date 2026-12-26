@@ -82,6 +82,11 @@
         "body": "# Ventas en pausa\n\nHola {{name}}, al monedero prepago de **{{account_name}}** le quedan **{{available}}**, que no cubren la próxima venta. Las nuevas ventas de SIM quedan en pausa hasta que se recargue. Sus clientes solo ven que el plan no está disponible temporalmente.\n\nEn cuanto se recargue el monedero, las ventas se reanudan solas.\n\n{{button}}",
         "button_label": "Abrir el monedero"
       },
+      "wallet_low_below": {
+        "subject": "El monedero de {{partner_name}} se está agotando",
+        "body": "# Un monedero necesita una recarga pronto\n\nHola {{name}}, el monedero prepago de **{{partner_name}}** tiene **{{available}}**, por debajo de su límite de aviso de {{threshold}}.\n\nCada una de sus ventas se paga con este monedero. Cuando se agote, sus planes se ocultan de su tienda hasta que se recargue.\n\n{{button}}",
+        "button_label": "Recargar el monedero"
+      },
       "wallet_paused_below": {
         "subject": "El monedero de {{partner_name}} está vacío: ventas en pausa",
         "body": "# Un monedero necesita una recarga\n\nHola {{name}}, al monedero prepago de **{{partner_name}}** le quedan **{{available}}**, que no cubren su próxima venta. Sus nuevas ventas de SIM quedan en pausa hasta que se recargue el monedero.\n\n{{button}}",

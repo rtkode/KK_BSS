@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -40,7 +41,7 @@ from app.modules.storefronts.public import (
     with_resume,
 )
 from app.services import customer_auth as auth
-from app.services import customers, mvno, mvno_ports, mvno_sims, payments
+from app.services import customers, mvno, mvno_ports, mvno_sims, payments, wallets
 from app.services import mvno_billing as billing
 from app.services import storefronts as shops
 from app.services.tenants import module_enabled
@@ -64,7 +65,7 @@ def shelf(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     shop = _shop(request, db, settings, slug, preview)
     tenant = shop.tenant
     book = mvno.Book(db, tenant)
-    offers = mvno.offers(db, tenant, book)
+    offers = mvno.shop_offers(db, tenant, book, settings.wallet_charge_test_orders)
     cat = db.get(MvnoCatalogue, tenant.id)
     if cat is None or not offers:
         return {"open": False, "plans": [], "roaming": [], "countries": {}}
@@ -166,11 +167,12 @@ def _details(db: Session, settings: Settings, request: Request, shop: shops.Shop
     customers.apply_answers(db, settings, c, a, ip=ip, ip_country=country)
 
 
-@router.post(f"{SHOP}/subscribe")
+@router.post(f"{SHOP}/subscribe", response_model=None)
 def subscribe(slug: str, body: MvnoShopSubscribeIn, request: Request, db: DbDep,
-              settings: SettingsDep,
-              preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
-    """Make the subscription and its payment page; the browser goes to `checkout_url`."""
+              settings: SettingsDep, mailer: MailerDep,
+              preview: str | None = Preview) -> dict[str, Any] | JSONResponse:  # fmt: skip
+    """Make the subscription and its payment page; the browser goes to `checkout_url`. As for a
+    travel plan, the cost is first held from each prepaid wallet behind the shop."""
     shop = _shop(request, db, settings, slug, preview)
     _accounts_on(db, shop)
     _limit(request, "checkout")
@@ -201,12 +203,21 @@ def subscribe(slug: str, body: MvnoShopSubscribeIn, request: Request, db: DbDep,
         if body.port_in is not None:
             mvno_ports.request(db, settings, s, "in", source="portal", actor=c.email,
                                **body.port_in.model_dump())  # fmt: skip
+        billing.hold(db, settings, s, ch)
         url = billing.pay_page(db, settings, s, ch,
                                _back(db, settings, request, shop, c, body.return_url))  # fmt: skip
     except mvno.MvnoError as e:
         db.rollback()
         raise _bad(e) from None
+    except wallets.Refused as refused:
+        db.rollback()
+        wallets.note_refusal(db, refused)
+        wallets.send_alerts(db, mailer.send)
+        db.commit()
+        # Returned, not raised, so the warning emails queued above still go out.
+        return JSONResponse({"detail": [wallets.UNAVAILABLE]}, status.HTTP_409_CONFLICT)
     db.commit()  # it exists before the customer can pay
+    wallets.send_alerts(db, mailer.send)
     return {"subscription_id": s.id, "key": s.access_key, "number": s.number, "checkout_url": url}
 
 

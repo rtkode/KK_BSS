@@ -46,7 +46,7 @@ from app.models import (
 )
 from app.models.supplier import new_id
 from app.services import business_types as btypes
-from app.services import resellers
+from app.services import resellers, wallets
 
 LEVELS = ("off", "view", "full")
 RANK = {"off": 0, "view": 1, "full": 2}
@@ -327,7 +327,11 @@ def checklist(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Chec
         CheckItem(
             "terms",
             "commercial",
-            bool(p and (p.billing_model != "postpaid" or p.payment_terms_days)),
+            bool(
+                p
+                and (p.billing_model != "postpaid" or p.payment_terms_days)
+                and (p.billing_model != "wallet" or wallets.threshold_of(db, tenant.id))
+            ),
         ),
         CheckItem("admin", "contacts", bool(p and p.admin_email)),
         CheckItem("suppliers", "suppliers", has_suppliers or not inventory_on),

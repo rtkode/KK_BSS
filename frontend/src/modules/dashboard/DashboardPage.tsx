@@ -1,3 +1,4 @@
+import { OwnWallet } from "@/modules/wallets/WalletBand";
 import { ArrowUpRight, Minimize2, type LucideIcon } from "lucide-react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useNav } from "@/app/nav";
@@ -37,6 +38,7 @@ export function DashboardPage() {
           </Link>
         </div>
       )}
+      <OwnWallet className="mb-6" />
       {me && !ops && <div className="mb-8"><HomeHero me={me} /></div>}
       {me?.permissions.includes("customers.view") && <EsimAlarms className="mb-6" />}
       {me && !ops && me.tenant_type !== "reseller" && <CommerceSection />}

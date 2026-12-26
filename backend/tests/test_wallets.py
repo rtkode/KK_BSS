@@ -35,7 +35,8 @@ def settings(tmp_path: Path, fresh_db: DatabaseConfig) -> Settings:
 def _on_wallet(admin: Session, pid: str) -> None:
     r = admin.put(
         f"{PARTNERS}/{pid}/commercial",
-        json={"billing_model": "wallet", "billing_email": "ap@nova.example.com"},
+        json={"billing_model": "wallet", "wallet_threshold": 5,
+              "billing_email": "ap@nova.example.com"},
     )
     assert r.status_code == 200, r.text
 
@@ -63,10 +64,13 @@ def _event(admin: Session, hook: str, kind: str, order_id: str, **obj: Any) -> s
 def test_wallet_pays_sales_and_stops_them_when_empty(admin: Session, stripe: FakeStripe  # noqa: F811
                                                      ) -> None:  # fmt: skip
     pid, slug, nova, hook = _selling_shop(admin)
+    shown = _plans(admin, slug)
+    big, small = shown["1 GB"], shown["500 MB"]
     _on_wallet(admin, pid)
-    big, small = _plans(admin, slug)["1 GB"], _plans(admin, slug)["500 MB"]
 
-    # A new wallet is empty: the sale is turned away with a neutral message, nothing else.
+    # A new wallet is empty: nothing is on sale, and a page left open is turned away with a
+    # neutral message, nothing else.
+    assert admin.client.get(f"{STORE}/stores/{slug}/destinations").json() == []
     w = admin.get(f"{W}/{pid}").json()["wallet"]
     assert (w["balance"], w["currency"], w["state"], w["can_manage"]) == (0, "USD", "paused", True)
     r = _checkout(admin, slug, big, 1)
@@ -151,7 +155,8 @@ def test_corrections_and_access(admin: Session, stripe: FakeStripe) -> None:  # 
     # Nova sees why its wallet was corrected.
     assert nova.get(f"{W}/{pid}").json()["entries"][0]["note"] == "Entered twice"
     # The currency is fixed once the wallet has been used.
-    assert admin.put(f"{W}/{pid}/settings", json={"currency": "EUR"}).status_code == 409
+    assert admin.put(f"{W}/{pid}/settings", json={"currency": "EUR", "threshold": 5}
+                     ).status_code == 409  # fmt: skip
 
     # Another partner never sees Nova's wallet; a partner not on wallet billing has none.
     other_id, other = partner_with_admin(admin, "Globex")
@@ -185,8 +190,8 @@ def test_warning_emails(admin: Session, stripe: FakeStripe, monkeypatch: pytest.
 
     monkeypatch.setattr(Mailer, "send", fake_send)
     pid, slug, _, _ = _selling_shop(admin)
-    _on_wallet(admin, pid)
     big = _plans(admin, slug)["1 GB"]
+    _on_wallet(admin, pid)
     sent.clear()
     assert _checkout(admin, slug, big, 1).status_code == 409
     keys = [k for k, _ in sent]
@@ -199,4 +204,63 @@ def test_warning_emails(admin: Session, stripe: FakeStripe, monkeypatch: pytest.
     admin.post(f"{W}/{pid}/top-ups", json={"amount": 200, "reference": "TT-7"})
     assert sent[-1][0] == "wallet_topped_up"
     r = _checkout(admin, slug, big, 3)  # leaves 46.40 available: below 100
-    assert r.status_code == 200 and sent[-1][0] == "wallet_low"
+    assert r.status_code == 200
+    # Both the partner and the account that refills the wallet hear about it.
+    assert [k for k, _ in sent[-2:]] == ["wallet_low", "wallet_low_below"]
+    assert "ap@nova.example.com" in sent[-2][1] and "admin@example.com" in sent[-1][1]
+
+
+def test_wallet_billing_needs_a_warning_limit(admin: Session, stripe: FakeStripe  # noqa: F811
+                                              ) -> None:  # fmt: skip
+    pid, _, _, _ = _selling_shop(admin)
+    url = f"{PARTNERS}/{pid}/commercial"
+    r = admin.put(url, json={"billing_model": "wallet"})
+    assert r.status_code == 422 and "warning limit" in r.text
+    assert admin.put(url, json={"billing_model": "wallet", "wallet_threshold": 0}
+                     ).status_code == 422  # fmt: skip
+    assert admin.put(url, json={"billing_model": "wallet", "wallet_threshold": 40}
+                     ).status_code == 200  # fmt: skip
+    assert admin.get(f"{W}/{pid}").json()["wallet"]["threshold"] == 40
+    # Once set it can be changed but never taken away; saving other details keeps it.
+    assert admin.put(url, json={"billing_model": "wallet"}).status_code == 200
+    assert admin.get(f"{W}/{pid}").json()["wallet"]["threshold"] == 40
+    for bad in ({}, {"threshold": None}, {"threshold": 0}):
+        assert admin.put(f"{W}/{pid}/settings", json=bad).status_code == 422
+    # Other ways of billing have no wallet and no limit.
+    assert admin.put(url, json={"billing_model": "prepaid"}).status_code == 200
+
+
+def test_plans_the_wallet_cant_pay_for_are_hidden(admin: Session, stripe: FakeStripe  # noqa: F811
+                                                  ) -> None:  # fmt: skip
+    pid, slug, nova, hook = _selling_shop(admin)
+    assert set(_plans(admin, slug)) >= {"1 GB", "500 MB"}
+    total = len(_plans(admin, slug))
+    _on_wallet(admin, pid)
+    hidden = admin.get(f"{W}/{pid}").json()["plans"]
+    assert hidden["hidden"] == hidden["total"] >= total
+
+    # 100 covers the 500 MB plan (75.00) but not the 1 GB one (153.60).
+    admin.post(f"{W}/{pid}/top-ups", json={"amount": 100})
+    shown = _plans(admin, slug)
+    assert "500 MB" in shown and "1 GB" not in shown
+    # Somebody at the payment page doesn't empty the shelf for everybody else.
+    r = _checkout(admin, slug, shown["500 MB"], 1)
+    assert r.status_code == 200 and "500 MB" in _plans(admin, slug)
+    assert _event(admin, hook, "checkout.session.completed", r.json()["order_id"],
+                  payment_status="paid", status="complete", payment_intent="pi_1"
+                  ) == "paid"  # fmt: skip
+    assert admin.client.get(f"{STORE}/stores/{slug}/destinations").json() == []
+
+    # A refill brings everything back at once, and the partner sees the same figures.
+    admin.post(f"{W}/{pid}/top-ups", json={"amount": 500})
+    assert len(_plans(admin, slug)) == total
+    d = nova.get(f"{W}/{pid}").json()
+    assert d["plans"]["hidden"] == 0
+    assert (d["period"]["esim"], d["period"]["mvno"]) == (
+        {"amount": 75, "count": 1}, {"amount": 0, "count": 0})  # fmt: skip
+    entries = f"{W}/{pid}/entries"
+    assert [e["service"] for e in nova.get(entries, params={"service": "esim"}).json()
+            ] == ["esim"]  # fmt: skip
+    assert nova.get(entries, params={"service": "mvno"}).json() == []
+    # Money in belongs to neither.
+    assert {e["service"] for e in d["entries"] if e["kind"] == "top_up"} == {None}

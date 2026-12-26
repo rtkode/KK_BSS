@@ -7,7 +7,7 @@ import { fmtMoney, useMyWallet } from "./wallets";
 
 const HIDE_KEY = "kkbss.hideLowWallet";
 
-/** The notice at the top of every page while the account's own prepaid wallet is low or has
+/** The notice at the top of every page (but the home page, which shows the wallet itself) while the account's own prepaid wallet is low or has
  *  run out. "Low" can be hidden for this browser session; "sales paused" can't. */
 export function WalletBanner({ me }: { me: Me | null | undefined }) {
   const t = useT();
@@ -16,7 +16,7 @@ export function WalletBanner({ me }: { me: Me | null | undefined }) {
   const q = useMyWallet(can);
   const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem(HIDE_KEY) === "1"; } catch { return false; } });
   const w = q.data;
-  if (!can || !w?.on_wallet || !w.state || w.state === "ok" || w.currency == null) return null;
+  if (!can || !w?.on_wallet || !w.state || w.state === "ok" || w.currency == null || pathname === "/") return null;
   if (w.state === "low" && hidden) return null;
   const paused = w.state === "paused";
   const onWallet = pathname.startsWith("/wallets");

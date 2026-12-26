@@ -462,3 +462,63 @@ def test_care_agents_reach_it_through_their_ticket(admin: Session, stripe: Provi
     # A subscription can't be reached through another customer.
     r = admin.post(f"{API}/customers/{cid2}/subscriptions/{sub}/ports", json={"kind": "out"})
     assert r.status_code == 404
+
+
+def test_wallet_pays_the_partners_price(admin: Session, stripe: Provider, post: Post,
+                                        monkeypatch: Any) -> None:  # fmt: skip
+    """A partner on wallet billing pays its MVNO rate card's price for each bill: 12 a month."""
+    shop = market(admin)
+    admin.client.app.state.settings.wallet_charge_test_orders = True  # type: ignore[attr-defined]
+    clock = Clock(admin, monkeypatch, post)
+    ann = Shopper(admin, shop, stripe, monkeypatch)
+    wallet = f"/api/v1/wallets/{shop['pid']}"
+    r = admin.put(f"/api/v1/partners/{shop['pid']}/commercial",
+                  json={"billing_model": "wallet", "wallet_threshold": 5})  # fmt: skip
+    assert r.status_code == 200, r.text
+
+    def terms() -> list[int]:
+        plans = ann.c.get(f"{ann.base}/mvno").json()["plans"]
+        return [int(x) for p in plans for x in p["prices"]]
+
+    def book() -> tuple[float, float, list[tuple[str, float, str]]]:
+        d = admin.get(wallet).json()
+        return (d["wallet"]["balance"], d["wallet"]["reserved"],
+                [(e["kind"], e["amount"], e["service"]) for e in d["entries"]
+                 if e["kind"] != "top_up"])  # fmt: skip
+
+    # Empty: no plans, and a page left open is turned away without saying why.
+    assert terms() == []
+    r = ann.subscribe()
+    assert r.status_code == 409 and "wallet" not in r.text.lower(), r.text
+    assert admin.get(wallet).json()["wallet"]["refused_sales"] == 1
+    # 15 pays for a month (12) but not for a year (120).
+    admin.post(f"{wallet}/top-ups", json={"amount": 15})
+    assert terms() == [1]
+    assert ann.subscribe(term=12).status_code == 409
+
+    # Held while the customer pays, let go when they never do, taken when they do.
+    r = ann.subscribe().json()
+    assert book() == (15, 12, [])
+    clock.to(clock.now + timedelta(hours=27))
+    assert clock.sub(r["subscription_id"]).status == "cancelled" and book() == (15, 0, [])
+    sub = ann.buy()
+    assert book() == (3, 0, [("sale", -12, "mvno")])
+    assert terms() == []  # 3 left: no new customers
+
+    # The customer already has a number: the renewal goes through and is still paid from the
+    # wallet, below zero if need be.
+    clock.days_to_end(sub, 2)
+    ann.finish(ann.do(sub, "pay").json()["checkout_url"])
+    assert book()[:2] == (-9, 0)
+    d = admin.get(wallet).json()
+    assert d["period"]["mvno"] == {"amount": 24, "count": 2}
+    assert d["period"]["esim"] == {"amount": 0, "count": 0}
+    bill = clock.bills(sub)[-1]
+    assert d["entries"][0]["order_number"] == bill.number
+
+    # Refunded to the customer: its cost comes back.
+    r = ann.c.post(f"/store-api/v1/payments/webhooks/stripe/{shop['tg']}", **_event(
+        shop, "charge.refunded", {"id": "ch_9", "payment_intent": bill.payment_id,
+                                  "refunded": True}))  # fmt: skip
+    assert r.status_code == 200 and book()[0] == 3
+    assert book()[2][0] == ("refund", 12, "mvno")

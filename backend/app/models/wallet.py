@@ -29,6 +29,8 @@ from app.models.base import Base, TimestampMixin, UTCDateTime, UUIDBin, utcnow
 ENTRY_KINDS = ("top_up", "sale", "refund", "adjustment")
 # ok, low (below the alert level), paused (nothing left for the next sale: sales are turned away)
 STATES = ("ok", "low", "paused")
+# What a sale was for: a travel eSIM plan, or an MVNO (monthly mobile) bill.
+SERVICES = ("esim", "mvno")
 
 
 class Wallet(TimestampMixin, Base):
@@ -72,7 +74,9 @@ class WalletEntry(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     balance_after: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
-    # For a sale or its refund: the shop order, its number, and the shop that sold it.
+    # For a sale or its refund: what was sold (see SERVICES), the shop order (or MVNO bill), its
+    # number, and the shop that sold it.
+    service: Mapped[str | None] = mapped_column(String(8), nullable=True)
     order_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     order_number: Mapped[str | None] = mapped_column(String(24), nullable=True)
     seller_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
@@ -92,10 +96,12 @@ class WalletHold(Base):
 
     __tablename__ = "wallet_holds"
 
+    # The shop order, or the MVNO bill.
     order_id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
     )
+    service: Mapped[str] = mapped_column(String(8), nullable=False, default="esim")
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="held", index=True)

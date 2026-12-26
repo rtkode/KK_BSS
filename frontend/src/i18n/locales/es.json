@@ -4183,7 +4183,9 @@
       "commission": "Comisión %",
       "start": "Inicio del contrato",
       "end": "Fin del contrato",
-      "notes": "Notas"
+      "notes": "Notas",
+      "walletLimit": "Límite de aviso del monedero",
+      "walletLimitHint": "En {currency}. Se avisa por debajo de este saldo. Con saldo cero, los planes se ocultan de la tienda."
     },
     "contacts": {
       "admin": "Primer administrador",
@@ -7916,7 +7918,7 @@
     "heldNow": "{amount} retenidos por pagos",
     "balanceIs": "Saldo {amount}",
     "alertAt": "Aviso en {amount}",
-    "noAlert": "Sin nivel de aviso",
+    "noAlert": "Sin límite de aviso",
     "turnedAway_one": "{count} venta rechazada",
     "turnedAway_other": "{count} ventas rechazadas",
     "lastTopUp": "Recargado el {date}",
@@ -7933,14 +7935,14 @@
     "pausedBelow": "Este monedero no cubre la próxima venta. Recárguelo y las ventas se reanudan solas.",
     "pausedCount_one": "{count} venta rechazada desde el {date}.",
     "pausedCount_other": "{count} ventas rechazadas desde el {date}.",
-    "pausedCustomers": "Los clientes solo ven que el plan no está disponible temporalmente, nunca el motivo.",
+    "pausedCustomers": "Los planes que el monedero no puede pagar se ocultan de la tienda. Los clientes nunca ven el motivo.",
     "thePlatform": "la plataforma",
     "lastRefusal": "Última venta rechazada el {date}: {reason}",
     "alertLine": "Se envía un correo y un aviso cuando baje de {amount}.",
-    "noAlertLine": "Sin aviso de saldo bajo: solo se avisa cuando se detienen las ventas.",
+    "noAlertLine": "Sin límite de aviso. Fije uno para avisar antes de que se detengan las ventas.",
     "topUp": "Recargar",
     "correct": "Corregir",
-    "alertLevel": "Nivel de aviso",
+    "alertLevel": "Límite de aviso",
     "howToTopUp": "Para añadir fondos, pague a {name} según lo acordado. Ellos recargan el monedero y usted recibe un recibo por correo.",
     "balance": "Saldo",
     "balanceHint": "Dinero ingresado, menos ventas",
@@ -7960,7 +7962,7 @@
     "holdsHint": "Cuenta como no disponible hasta que el cliente paga (entonces es una venta) o no (entonces se libera).",
     "ledger": {
       "title": "Movimientos",
-      "hint": "Cada recarga, venta, reembolso y corrección, con el saldo resultante.",
+      "hint": "Cada pedido se descuenta al precio de la tarifa de la propia cuenta, con el saldo resultante.",
       "type": "Tipo",
       "allTypes": "Todos los tipos",
       "csv": "Descargar CSV",
@@ -7973,7 +7975,12 @@
       "soldBy": "Vendido por {name}",
       "ref": "Ref. {ref}",
       "by": "Por {name}",
-      "more": "Ver anteriores"
+      "more": "Ver anteriores",
+      "service": "Servicio",
+      "allServices": "Todos los pedidos",
+      "spent_one": "{count} pedido, últimos {days} días",
+      "spent_other": "{count} pedidos, últimos {days} días",
+      "noneMatch": "Aún no hay movimientos de este tipo."
     },
     "kind": {
       "top_up": "Recarga",
@@ -7999,12 +8006,11 @@
       "reason": "Motivo",
       "reasonHint": "Se muestra a la cuenta en su extracto y queda en el registro de auditoría.",
       "saveCorrection": "Guardar corrección",
-      "settingsTitle": "Aviso de saldo bajo",
-      "threshold": "Avisar cuando lo disponible baje de ({currency})",
-      "thresholdHint": "Déjelo vacío para avisar solo cuando se detengan las ventas.",
-      "thresholdNone": "Sin aviso",
+      "settingsTitle": "Límite de aviso",
+      "threshold": "Avisar cuando el saldo baje de ({currency})",
+      "thresholdHint": "Obligatorio. Se avisa por debajo de este saldo; con saldo cero se ocultan los planes de la tienda.",
       "whoTitle": "A quién se avisa",
-      "whoBody": "El contacto de facturación de la cuenta y sus usuarios que pueden ver el monedero reciben un correo y ven un aviso en la aplicación. Cuando se detienen las ventas, también se avisa a sus usuarios que recargan monederos.",
+      "whoBody": "El contacto de facturación de la cuenta y sus usuarios que pueden ver el monedero reciben un correo y ven un aviso en la aplicación. También se avisa a sus usuarios que recargan monederos.",
       "currencyHint": "La moneda del monedero debe coincidir con la tarifa de la cuenta. Solo puede cambiar hasta el primer uso del monedero.",
       "currencyFixed": "Moneda: {currency}. No puede cambiar una vez usado el monedero."
     },
@@ -8014,6 +8020,23 @@
       "paused": "Ventas en pausa:",
       "pausedRest": "a su monedero le quedan {amount}, que no cubren la próxima venta. Recárguelo y las ventas se reanudan solas.",
       "open": "Abrir monedero"
+    },
+    "plansHidden": "{hidden} de {total} planes están ocultos en la tienda hasta que el monedero los cubra",
+    "service": {
+      "esim": "eSIM",
+      "mvno": "OMV"
+    },
+    "band": {
+      "title": "Saldo del monedero",
+      "open": "Ver los pedidos pagados con este monedero",
+      "refill": "Recargar",
+      "setLimit": "Fijar límite de aviso",
+      "ok": "Límite de aviso {amount}",
+      "noLimit": "Sin límite de aviso",
+      "low": "Bajo: menos del límite de {amount}",
+      "paused": "Última venta sin cubrir",
+      "empty": "Vacío: planes ocultos en la tienda",
+      "askAbove": "Pida a {name} que lo recargue."
     }
   },
   "viewAs": {

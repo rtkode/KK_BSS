@@ -21,6 +21,14 @@ expired payment lets the hold go (`release`); a hold whose payment is still open
 payment page closed is let go too, so stuck holds never block a partner. If such a payment comes
 through anyway, it is charged then. A refunded sale is paid back to the wallet (`refund`).
 
+**MVNO bills** go through the same wallets. A new subscription's first bill is held and turned
+away like any other sale. Renewals and roaming of customers a shop already has are always taken
+when they are paid (`debit`), even below zero: running out stops new sales, never a customer's
+service.
+
+**The shop hides what can't be paid for** (`Cover`): a plan that costs an account in the chain more
+than its balance is not shown, and with nothing left no plan is.
+
 **Only live sales** touch wallets; test-mode payments are neither checked nor charged (unless
 WALLET_CHARGE_TEST_ORDERS is set, to try wallets out with a provider's test keys).
 
@@ -39,12 +47,14 @@ from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
     CatalogueBundle,
+    MvnoRateCard,
     PartnerCatalogue,
+    Storefront,
     StoreOrder,
     Tenant,
     TenantProfile,
@@ -54,6 +64,7 @@ from app.models import (
     WalletHold,
 )
 from app.models.base import utcnow
+from app.models.wallet import SERVICES
 from app.services import catalogues as cat
 from app.services import finance
 from app.services import partner_rates as pr
@@ -101,6 +112,9 @@ def wallet_currency(db: Session, tenant_id: uuid.UUID) -> str:
     card = pr.active_card(db, tenant_id)
     if card is not None:
         return card.currency
+    mobile = db.get(MvnoRateCard, tenant_id)
+    if mobile is not None:
+        return mobile.currency
     p = db.get(TenantProfile, tenant_id)
     return (p.currency if p is not None and p.currency else None) or "USD"
 
@@ -114,6 +128,19 @@ def ensure(db: Session, tenant_id: uuid.UUID, by: str | None = None) -> Wallet:
         db.add(w)
         db.flush()
     return w
+
+
+def threshold_of(db: Session, tenant_id: uuid.UUID) -> Decimal | None:
+    """The balance the account is warned at (required for an account on wallet billing)."""
+    w = db.get(Wallet, tenant_id)
+    return w.low_balance_threshold if w is not None else None
+
+
+def set_threshold(db: Session, tenant_id: uuid.UUID, amount: Decimal, by: str) -> None:
+    """Set with the billing details: no warning goes out now, the next sale looks at it."""
+    w = lock(db, [ensure(db, tenant_id, by).tenant_id])[tenant_id]
+    w.low_balance_threshold, w.updated_by = cents(amount), by
+    db.flush()
 
 
 def available(w: Wallet) -> Decimal:
@@ -233,6 +260,23 @@ def adjust(db: Session, tenant_id: uuid.UUID, amount: Decimal, *, by: str, reaso
 
 
 @dataclass
+class Bill:
+    """What a wallet needs to know about a sale: a shop order or an MVNO bill."""
+
+    id: str
+    number: str
+    seller_id: uuid.UUID
+    name: str
+    service: str = "esim"
+
+
+def _bill(sale: StoreOrder | Bill) -> Bill:
+    if isinstance(sale, Bill):
+        return sale
+    return Bill(sale.id, sale.number, sale.tenant_id, sale.plan_name)
+
+
+@dataclass
 class Charge:
     tenant_id: uuid.UUID
     amount: Decimal
@@ -311,25 +355,34 @@ def note_refusal(db: Session, refused: Refused) -> None:
 
 
 def hold(db: Session, wallets: dict[uuid.UUID, Wallet], charges: list[Charge],
-         order: StoreOrder) -> None:  # fmt: skip
+         sale: StoreOrder | Bill) -> None:  # fmt: skip
     """Hold each charge for the order (after `reserve`)."""
+    order = _bill(sale)
     for c in charges:
         w = wallets[c.tenant_id]
         w.reserved = cents(w.reserved) + c.amount
         db.add(WalletHold(order_id=order.id, tenant_id=c.tenant_id, amount=c.amount,
-                          currency=c.currency, status="held", created_at=utcnow()))  # fmt: skip
+                          currency=c.currency, status="held", service=order.service,
+                          created_at=utcnow()))  # fmt: skip
         review(db, w)
     db.flush()
 
 
-def _holds(db: Session, order: StoreOrder, statuses: tuple[str, ...]) -> list[WalletHold]:
+def _holds(db: Session, order: StoreOrder | Bill, statuses: tuple[str, ...]) -> list[WalletHold]:
     return list(db.scalars(select(WalletHold).where(
         WalletHold.order_id == order.id, WalletHold.status.in_(statuses)
     ).order_by(WalletHold.tenant_id)))  # fmt: skip
 
 
-def capture(db: Session, order: StoreOrder) -> None:
+def _sold(db: Session, w: Wallet, amount: Decimal, order: Bill) -> None:
+    _entry(db, w, "sale", -cents(amount), order_id=order.id, order_number=order.number,
+           seller_id=order.seller_id, description=order.name[:200],
+           service=order.service)  # fmt: skip
+
+
+def capture(db: Session, sale: StoreOrder | Bill) -> None:
     """The order was paid: each of its holds becomes a sale on the ledger."""
+    order = _bill(sale)
     holds = _holds(db, order, ("held", "released"))
     if not holds:
         return
@@ -340,14 +393,37 @@ def capture(db: Session, order: StoreOrder) -> None:
             continue
         if h.status == "held":
             w.reserved = max(ZERO, cents(w.reserved) - cents(h.amount))
-        _entry(db, w, "sale", -cents(h.amount), order_id=order.id, order_number=order.number,
-               seller_id=order.tenant_id, description=order.plan_name[:200])  # fmt: skip
+        _sold(db, w, h.amount, order)
         h.status, h.settled_at = "captured", utcnow()
         review(db, w)
     db.flush()
 
 
-def release(db: Session, order: StoreOrder) -> None:
+def debit(db: Session, order: Bill, charges: list[Charge]) -> list[Charge]:
+    """A paid bill that was never held (a renewal, roaming): take its cost now, whatever is left.
+    Once per order and wallet. Returns the charges that couldn't be taken (another currency)."""
+    for c in charges:
+        ensure(db, c.tenant_id)
+    wallets = lock(db, [c.tenant_id for c in charges])
+    missed = []
+    for c in charges:
+        w = wallets[c.tenant_id]
+        if w.currency != c.currency:
+            missed.append(c)
+            continue
+        if c.amount <= 0 or db.get(WalletHold, (order.id, c.tenant_id)) is not None:
+            continue
+        now = utcnow()
+        db.add(WalletHold(order_id=order.id, tenant_id=c.tenant_id, amount=c.amount,
+                          currency=c.currency, status="captured", service=order.service,
+                          created_at=now, settled_at=now))  # fmt: skip
+        _sold(db, w, c.amount, order)
+        review(db, w)
+    db.flush()
+    return missed
+
+
+def release(db: Session, order: StoreOrder | Bill) -> None:
     """The payment failed or expired: let the holds go."""
     holds = _holds(db, order, ("held",))
     if not holds:
@@ -362,8 +438,9 @@ def release(db: Session, order: StoreOrder) -> None:
     db.flush()
 
 
-def refund(db: Session, order: StoreOrder) -> None:
+def refund(db: Session, sale: StoreOrder | Bill) -> None:
     """The sale was refunded to the customer: pay its cost back to each wallet."""
+    order = _bill(sale)
     holds = _holds(db, order, ("captured",))
     if not holds:
         return
@@ -373,8 +450,8 @@ def refund(db: Session, order: StoreOrder) -> None:
         if w is None:
             continue
         _entry(db, w, "refund", cents(h.amount), order_id=order.id, order_number=order.number,
-               seller_id=order.tenant_id,
-               description=f"Refund: {order.plan_name}"[:200])  # fmt: skip
+               seller_id=order.seller_id, service=order.service,
+               description=f"Refund: {order.name}"[:200])  # fmt: skip
         h.status, h.settled_at = "refunded", utcnow()
         if available(w) > 0:
             w.paused_since, w.refused_sales = None, 0
@@ -382,15 +459,80 @@ def refund(db: Session, order: StoreOrder) -> None:
     db.flush()
 
 
+# ---------------------------------------------------------------- what a shop can still sell
+
+
+class Cover:
+    """Which plans the prepaid wallets behind a shop can still pay for.
+
+    Goes by the balance, not by what is free this minute: a plan mustn't vanish and come back
+    while somebody is on the payment page (the checkout itself does count what is held)."""
+
+    def __init__(self, db: Session, seller: Tenant) -> None:
+        self.db = db
+        self.accounts: dict[uuid.UUID, Decimal] = {}
+        for t in finance.chain(db, seller):
+            if on_wallet(db, t.id):
+                w = db.get(Wallet, t.id)
+                self.accounts[t.id] = cents(w.balance) if w is not None else ZERO
+        self._tables: dict[tuple[uuid.UUID, str], dict[str, cat.CountryRate]] = {}
+
+    @property
+    def empty(self) -> bool:
+        """Nothing left in one of the wallets: nothing can be sold."""
+        return any(left <= 0 for left in self.accounts.values())
+
+    def pays(self, costs: dict[uuid.UUID, Decimal]) -> bool:
+        """Whether each wallet has what a sale costs its account."""
+        return all(cents(costs[i]) <= left for i, left in self.accounts.items() if i in costs)
+
+    def plan(self, c: PartnerCatalogue, b: CatalogueBundle, countries: list[str]) -> bool:
+        """Whether a travel plan can be paid for. One that can't be priced stays: the checkout
+        turns it away and tells the admins why."""
+        costs = {}
+        for tid in self.accounts:
+            v = finance.plan_cost(self._table(tid, c.supplier_id or cat.NO_SUPPLIER), c, b,
+                                  countries)  # fmt: skip
+            if v is not None:
+                costs[tid] = v
+        return self.pays(costs)
+
+    def _table(self, tenant_id: uuid.UUID, supplier_id: str) -> dict[str, cat.CountryRate]:
+        key = (tenant_id, supplier_id)
+        if key not in self._tables:
+            card = pr.active_card(self.db, tenant_id)
+            self._tables[key] = finance.card_table(card, supplier_id) if card else {}
+        return self._tables[key]
+
+
+def cover_for(db: Session, tenant_id: uuid.UUID, test_orders: bool = False) -> Cover | None:
+    """What the prepaid wallets behind an open shop can still pay for. None when no wallet is
+    involved: also while the shop isn't open to customers yet (its previews show every plan) or
+    takes test payments, which never touch wallets (unless `test_orders`, the setting, says so)."""
+    from app.services import payments
+
+    sf, t = db.get(Storefront, tenant_id), db.get(Tenant, tenant_id)
+    if sf is None or t is None or not sf.enabled:
+        return None
+    tg = payments.active_gateway(db, tenant_id)
+    if not charged(test_orders, "test" if tg is not None and tg.mode == "test" else "live"):
+        return None
+    cover = Cover(db, t)
+    return cover if cover.accounts else None
+
+
 # ---------------------------------------------------------------- reading
 
 
 def entries(db: Session, tenant_id: uuid.UUID, *, kind: str | None = None,
+            service: str | None = None,
             before: int | None = None, start: datetime | None = None,
             end: datetime | None = None, limit: int = 50) -> list[WalletEntry]:  # fmt: skip
     q = select(WalletEntry).where(WalletEntry.tenant_id == tenant_id)
     if kind:
         q = q.where(WalletEntry.kind == kind)
+    if service:
+        q = q.where(WalletEntry.service == service)
     if before:
         q = q.where(WalletEntry.id < before)
     if start:
@@ -412,6 +554,29 @@ def totals(db: Session, tenant_id: uuid.UUID, since: datetime) -> dict[str, Deci
     for e in db.scalars(select(WalletEntry).where(
             WalletEntry.tenant_id == tenant_id, WalletEntry.created_at >= since)):  # fmt: skip
         out[e.kind] = out.get(e.kind, ZERO) + cents(e.amount)
+    return out
+
+
+@dataclass
+class Spent:
+    """Sales less refunds of one service: how much, and how many sales."""
+
+    amount: Decimal = ZERO
+    count: int = 0
+
+
+def spent(db: Session, tenant_id: uuid.UUID, since: datetime) -> dict[str, Spent]:
+    """What sales took since a moment, by service."""
+    out = {s: Spent() for s in SERVICES}
+    for service, kind, amount, n in db.execute(
+        select(WalletEntry.service, WalletEntry.kind, func.sum(WalletEntry.amount), func.count())
+        .where(WalletEntry.tenant_id == tenant_id, WalletEntry.created_at >= since,
+               WalletEntry.kind.in_(("sale", "refund")))
+        .group_by(WalletEntry.service, WalletEntry.kind)
+    ):  # fmt: skip
+        row = out[service or "esim"]
+        row.amount -= cents(amount)
+        row.count += n if kind == "sale" else 0
     return out
 
 
@@ -458,8 +623,8 @@ def send_alerts(db: Session, send: Any) -> int:
                 key = "wallet_low" if a.state == "low" else "wallet_paused"
                 sent += bool(send(t.id, key, _people(db, t.id, "wallet.view", True), values))
                 parent = holder(db, t.id)
-                if a.state == "paused" and parent is not None:
-                    sent += bool(send(parent.id, "wallet_paused_below",
+                if parent is not None:
+                    sent += bool(send(parent.id, f"{key}_below",
                                       _people(db, parent.id, "wallet.manage", False),
                                       {**values, "partner_name": t.name}))  # fmt: skip
             elif a.state == "topped_up":

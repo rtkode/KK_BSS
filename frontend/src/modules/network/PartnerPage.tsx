@@ -1,3 +1,4 @@
+import { PartnerWallet } from "@/modules/wallets/WalletBand";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, Handshake, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
 import { useCan } from "@/app/access";
@@ -203,6 +204,7 @@ function PartnerHead({ p, tier, back, actions, className }: { p: Partner; classN
           </p>
         </div>
       </div>
+      <PartnerWallet tenantId={p.id} className="max-sm:w-full" />
       <div className="flex flex-wrap items-center gap-2 [&>button]:size-9">
         <RefreshButton />
         {actions && <div data-tour="page-actions" className="flex flex-wrap gap-2 [&_button]:h-9 [&_button]:px-3 [&_button]:py-1.5 max-sm:[&_button]:w-9 max-sm:[&_button]:gap-0 max-sm:[&_button]:px-0 max-sm:[&_button]:text-[0px]!">{actions}</div>}

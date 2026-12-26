@@ -13964,6 +13964,26 @@
             }
           },
           {
+            "name": "service",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "esim",
+                    "mvno"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Service"
+            }
+          },
+          {
             "name": "before",
             "in": "query",
             "required": false,
@@ -14239,7 +14259,7 @@
           "wallets"
         ],
         "summary": "Save Settings",
-        "description": "The low-balance alert level (empty: warn only when sales stop), and the currency while\nthe wallet has never been used.",
+        "description": "The low-balance alert level (required while it pays by wallet), and the currency while\nthe wallet has never been used.",
         "operationId": "save_settings_api_v1_wallets__tenant_id__settings_put",
         "parameters": [
           {
@@ -35921,7 +35941,7 @@
           "store"
         ],
         "summary": "Subscribe",
-        "description": "Make the subscription and its payment page; the browser goes to `checkout_url`.",
+        "description": "Make the subscription and its payment page; the browser goes to `checkout_url`. As for a\ntravel plan, the cost is first held from each prepaid wallet behind the shop.",
         "operationId": "subscribe_store_api_v1_stores__slug__mvno_subscribe_post",
         "parameters": [
           {
@@ -35966,11 +35986,7 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Subscribe Store Api V1 Stores  Slug  Mvno Subscribe Post"
-                }
+                "schema": {}
               }
             }
           },
@@ -49794,6 +49810,21 @@
             ],
             "title": "Credit Limit"
           },
+          "wallet_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Threshold"
+          },
           "payment_terms_days": {
             "anyOf": [
               {
@@ -58008,6 +58039,21 @@
             ],
             "title": "Reference"
           },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "esim",
+                  "mvno"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
           "note": {
             "anyOf": [
               {
@@ -58044,6 +58090,7 @@
           "seller_name",
           "description",
           "reference",
+          "service",
           "note",
           "created_by"
         ],
@@ -61249,6 +61296,25 @@
         ],
         "title": "HeldStock"
       },
+      "HiddenPlans": {
+        "properties": {
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hidden",
+          "total"
+        ],
+        "title": "HiddenPlans",
+        "description": "What the account's own shop leaves out because a wallet can't pay for it."
+      },
       "HistoryItem": {
         "properties": {
           "at": {
@@ -61292,6 +61358,14 @@
       },
       "HoldOut": {
         "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "esim",
+              "mvno"
+            ],
+            "title": "Service"
+          },
           "order_id": {
             "type": "string",
             "title": "Order Id"
@@ -61319,6 +61393,7 @@
         },
         "type": "object",
         "required": [
+          "service",
           "order_id",
           "order_number",
           "amount",
@@ -75062,6 +75137,17 @@
             "type": "string",
             "title": "Billing Model"
           },
+          "wallet_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Threshold"
+          },
           "billing_type": {
             "type": "string",
             "title": "Billing Type",
@@ -75983,6 +76069,12 @@
           "sale_count": {
             "type": "integer",
             "title": "Sale Count"
+          },
+          "esim": {
+            "$ref": "#/components/schemas/ServiceSpend"
+          },
+          "mvno": {
+            "$ref": "#/components/schemas/ServiceSpend"
           }
         },
         "type": "object",
@@ -75992,7 +76084,9 @@
           "sales",
           "refunds",
           "adjustments",
-          "sale_count"
+          "sale_count",
+          "esim",
+          "mvno"
         ],
         "title": "Period"
       },
@@ -88217,6 +88311,24 @@
           "alerts"
         ],
         "title": "ServiceOverview"
+      },
+      "ServiceSpend": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "count"
+        ],
+        "title": "ServiceSpend"
       },
       "ServiceStatusIn": {
         "properties": {
@@ -101463,6 +101575,16 @@
           "wallet": {
             "$ref": "#/components/schemas/WalletOut"
           },
+          "plans": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HiddenPlans"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period": {
             "$ref": "#/components/schemas/Period"
           },
@@ -101488,6 +101610,7 @@
         "type": "object",
         "required": [
           "wallet",
+          "plans",
           "period",
           "holds",
           "entries",
@@ -103982,13 +104105,10 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "string"
-              },
-              {
-                "type": "null"
               }
             ],
             "title": "Threshold"
@@ -104008,6 +104128,9 @@
           }
         },
         "type": "object",
+        "required": [
+          "threshold"
+        ],
         "title": "SettingsIn"
       }
     }

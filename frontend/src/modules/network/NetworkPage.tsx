@@ -1,3 +1,4 @@
+import { PartnerWallet } from "@/modules/wallets/WalletBand";
 import { CountText, CountUp } from "@/app/CountUp";
 import { ArrowRight, Ban, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, Coins, Globe2, Handshake, LayoutGrid, ListTree, Lock, Network, Plus, Search, Store, Users } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -332,6 +333,7 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
         </div>
 
       </div>
+      <PartnerWallet tenantId={n.id} className="mx-4 my-2" />
       <SmartBody n={n} countryName={countryName} />
 
       {n.tier !== "reseller" && (

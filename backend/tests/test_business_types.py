@@ -95,7 +95,7 @@ def test_wallet_only_for_wallet_billing(admin: Session, stripe: FakeStripe) -> N
     pid, _, _, _ = _selling_shop(admin)
     put = lambda body: admin.put(f"{PARTNERS}/{pid}/commercial", json=body)  # noqa: E731
 
-    r = put({"billing_model": "wallet", "credit_limit": "500"})
+    r = put({"billing_model": "wallet", "credit_limit": "500", "wallet_threshold": "25"})
     assert r.status_code == 200 and r.json()["profile"]["credit_limit"] is None
     assert admin.post(f"/api/v1/wallets/{pid}/top-ups", json={"amount": 50}).status_code == 201
 

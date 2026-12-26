@@ -41,7 +41,7 @@ from app.models import (
 )
 from app.models.mvno import MARGIN_TYPES, MVNO_TERMS, SUBSCRIPTION_OPEN
 from app.services import business_types as btypes
-from app.services import partners
+from app.services import partners, wallets
 from app.services.tenancy import ancestor_ids
 from app.services.tenants import module_enabled, set_module
 
@@ -606,11 +606,37 @@ def offers(db: Session, tenant: Tenant, book: Book | None = None) -> list[Offer]
     return out
 
 
+def shop_offers(db: Session, tenant: Tenant, book: Book | None = None,
+                test_orders: bool = False) -> list[Offer]:  # fmt: skip
+    """The plans the shop shows: those on sale that the prepaid wallets behind it (if any) can
+    still pay for, term by term (see wallets.Cover)."""
+    book = book or Book(db, tenant)
+    rows = offers(db, tenant, book)
+    cover = wallets.cover_for(db, tenant.id, test_orders) if rows else None
+    if cover is None:
+        return rows
+    if cover.empty:
+        return []
+    out = []
+    for o in rows:
+        prices = {t: p for t, p in o.prices.items() if cover.pays(_costs(book, o.package.id, t))}
+        if prices:
+            out.append(Offer(o.plan, o.package, prices))
+    return out
+
+
+def _costs(book: Book, package_id: str, term: int) -> dict[uuid.UUID, Decimal]:
+    """What each account from the seller up pays for one term."""
+    return {t.id: c for i, t in enumerate(book.path)
+            if (c := book.cost(package_id, term, i)) is not None}  # fmt: skip
+
+
 def shop_info(db: Session, tenant: Tenant) -> dict[str, Any] | None:
     """What a shop's front page needs to know: null when there are no MVNO plans to sell. `travel`
     is false for a shop that only sells MVNO, so it opens with these plans. A partner whose
     travel catalogues have been on sale keeps its travel home page whatever its business types
-    say: MVNO plans are added to a shop, they never take its place."""
+    say: MVNO plans are added to a shop, they never take its place. Plans hidden for want of wallet
+    balance still count here, so subscribers keep their account page."""
     if not offers(db, tenant):
         return None
     cat = db.get(MvnoCatalogue, tenant.id)

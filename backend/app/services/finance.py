@@ -150,6 +150,16 @@ def _q(v: Decimal | None) -> Decimal | None:
     return None if v is None else v.quantize(SIX, rounding=ROUND_HALF_UP)
 
 
+def plan_cost(table: dict[str, cat.CountryRate], c: PartnerCatalogue, b: CatalogueBundle,
+              countries: list[str]) -> Decimal | None:  # fmt: skip
+    """What an account pays for a plan at its rates (`card_table`), rounded as it is charged."""
+    return _q(_cost(table, c, b, countries))
+
+
+def card_table(card: PartnerRateCard, supplier_id: str) -> dict[str, cat.CountryRate]:
+    return _card_table(card, supplier_id)
+
+
 def chain_pays(
     db: Session, accounts: list[Tenant], c: PartnerCatalogue | None, b: CatalogueBundle | None,
     currency: str, supplier_id: str, problems: list[str] | None = None,
