@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Logo } from './Bits';
 import { PREVIEW } from '@/lib/links';
 
-// What the brand does, in the order it is told. Each line falls from the logo's level line and stays about a second.
+// What the brand does, in the order it is told. Each line falls from the logo's level line and stays about a second and a half.
 const LINES = ['Your name on their phone.', 'Your plans, at your price.', 'Every payment, straight to you.', 'One platform behind it all.'];
 // Runs before the first paint. The opening belongs to loading the site: it plays when someone arrives or refreshes, never after a link or the back button.
 // A link says so in three ways, because browsers can hide any one of them: a note left by the click (components/Site.tsx), the page it came from, and in the preview copy the end of the address.
