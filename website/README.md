@@ -17,8 +17,9 @@ The public site: product overview, 13 market pages, investor page and enquiries.
 
 - `content/markets.ts`: one entry per market. A new entry needs `<slug>.mp4`, `<slug>.webp` and `<slug>-s.webp` (640 wide) in `public/media`, its search words in `content/seo.ts`; then run `scripts/share-images.mjs`.
 - `content/modules.ts`: every module with its gap, its line and what it covers. List only what the app really does.
-- `components/Intro.tsx`: the opening with the logo. It plays on every arrival, not when moving between pages of the site; any key or tap skips it.
+- `components/Intro.tsx`: the opening. The logo travels into the header while the dark screen shrinks into the phone; it measures both places, so it follows the layout. It plays on every arrival, not when moving between pages of the site; any key or tap skips it.
 - `content/tale.ts`: the homepage story. The first screen carries one thought and nothing else; each step has one short line and one phone screen (drawn in `StoryPhone`).
+- `components/Thought.tsx`: the opening of /platform. One dot per module: loose, then a ring, then the signal bars.
 - `content/platform.ts`: who does what (suppliers, telko.lab, partners, subscribers), the sale that is followed, the promises about trust. The mobile app is described as a development service.
 - `content/story.ts`: facts with sources, people of the timeline, parts of the idea machine.
 
