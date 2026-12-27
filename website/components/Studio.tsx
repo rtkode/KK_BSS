@@ -3,19 +3,22 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TRAVEL, Dotted } from './Bits';
 import { COLOURS, NAME_MAX, inkOn, useSite } from './Site';
 import { Art, Mark } from './Looks';
+import { market } from '@/content/markets';
 import { DESIGNS, another, deepOf, designAt, isRed, litOf } from '@/lib/design';
 
 const LAST = 'tl-look';
+/** On the homepage every design belongs to another kind of partner, until the visitor types a name. */
+const PARTNERS: Record<string, string> = { stadium: 'clubs', maison: 'hotels', pop: 'communities', arcade: 'gaming', press: 'media', studio: 'corporates', wander: 'travel', record: 'music' };
 /**
  * The visitor's own brand on a SIM, a shop and a message, in one of eight designs.
  * Every visit opens on another one, a new name gets another one, and they change by themselves until the visitor takes over.
  */
-export function Studio({ plans, sample = 'Your Brand', start = 0 }: { plans?: [string, string][]; sample?: string; start?: number }) {
+export function Studio({ plans, sample = 'Your Brand', start = 0, home }: { plans?: [string, string][]; sample?: string; start?: number; home?: boolean }) {
   const { name, colour, setName, setColour, ready } = useSite(), [copied, setCopied] = useState('');
   const [at, setAt] = useState(designAt(start)), [mine, setMine] = useState(false), [held, setHeld] = useState(false);
   const box = useRef<HTMLDivElement>(null), over = useRef(false), known = useRef<string | null>(null);
-  const d = DESIGNS[at], n = name || sample, own = mine || colour !== COLOURS[0], c = own ? colour : d.colour;
-  const list = plans || [['Everyday', '5 GB with calls and texts'], ['Plus', '30 GB with calls and texts'], TRAVEL];
+  const d = DESIGNS[at], partner = home ? market(PARTNERS[d.id]) : undefined, n = name || partner?.sample || sample, own = mine || colour !== COLOURS[0], c = own ? colour : d.colour;
+  const list = plans || partner?.plans || [['Everyday', '5 GB with calls and texts'], ['Plus', '30 GB with calls and texts'], TRAVEL];
   const letter = (Array.from(n.trim())[0] || 'Y').toUpperCase();
 
   useEffect(() => { // Picked after loading, so the page itself stays the same for everybody.
@@ -46,10 +49,11 @@ export function Studio({ plans, sample = 'Your Brand', start = 0 }: { plans?: [s
   const paint = (v: string) => { setMine(true); setHeld(true); setColour(v); };
   return <section id="studio" className="studio" data-look={d.id} data-red={isRed(c) || undefined} style={{ '--brand': c, '--brand-ink': inkOn(c), '--c': c, '--on': inkOn(c), '--dark': deepOf(c), '--lit': litOf(c), '--len': Math.max(8, n.length) } as CSSProperties}>
     <div className="studio-top">
-      <h2><em>This is</em> <strong key={d.id} className="lk-type lk-name"><Dotted>{n}.</Dotted></strong></h2>
+      {home ? <div><h2><em>We white label</em> <strong><Dotted>our partners.</Dotted></strong></h2><p className="lead">Your name, your colours and your design on the SIM, the shop and every email.</p></div>
+        : <h2><em>This is</em> <strong key={d.id} className="lk-type lk-name"><Dotted>{n}.</Dotted></strong></h2>}
       <div className="studio-form">
         <label htmlFor="brand-studio">Your brand name</label>
-        <input id="brand-studio" value={name} maxLength={NAME_MAX} placeholder={sample} onChange={e => { setHeld(true); setName(e.target.value); }} />
+        <input id="brand-studio" value={name} maxLength={NAME_MAX} placeholder={home ? 'Your brand name' : sample} onChange={e => { setHeld(true); setName(e.target.value); }} />
         <fieldset><legend>Your colour</legend>{COLOURS.map((v, i) => <button type="button" key={v} style={{ background: v }} aria-label={['Teal', 'Red', 'Blue', 'Orange', 'Purple', 'Black'][i]} aria-pressed={own && v === colour} onClick={() => paint(v)} />)}
           <label className="any">Any<input type="color" id="brand-colour" value={c.toLowerCase()} onChange={e => paint(e.target.value)} /></label></fieldset>
         {name && <button type="button" className="btn line" onClick={share}>Copy a link with your brand</button>}
@@ -62,7 +66,7 @@ export function Studio({ plans, sample = 'Your Brand', start = 0 }: { plans?: [s
       <figure><div className="mail"><div className="from"><Mark id={d.id} letter={letter} /><p><b className="lk-type">{n}</b>to you</p></div><h3 className="lk-type">{d.ready}</h3><div className="qr" aria-hidden="true">{QR.map((v, i) => <i key={i} className={v ? 'x' : ''} />)}</div><p>Scan this code to switch on your eSIM.</p></div><figcaption>Or an eSIM, sent by email with a code to scan.</figcaption></figure>
     </div></div>
     <div className="lk-next">
-      <p><em>Your brand,</em> <strong>your design.</strong></p>
+      {home ? <p key={d.id} className="lk-who lk-type">{n}</p> : <p><em>We white label</em> <strong>our partners.</strong></p>}
       <button type="button" onClick={() => { setHeld(true); setAt(a => designAt(a + 1)); }}><span>Show another design</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M12.5 6l6 6-6 6" /></svg></i></button>
     </div>
   </section>;

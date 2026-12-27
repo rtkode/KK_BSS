@@ -42,6 +42,7 @@
 .lk-next{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px 40px;margin-top:clamp(40px,5vw,76px)}.lk-next p{font-size:clamp(26px,2.6vw,42px);line-height:1.05}.lk-next em{font-size:1.09em}
 .lk-next button{display:flex;align-items:center;gap:16px;min-height:56px;padding:6px 6px 6px 26px;border-radius:99px;background:var(--fg);color:var(--bg-solid,var(--bg));font-weight:650}.lk-next i{width:44px;height:44px;border-radius:50%;background:var(--red);display:grid;place-items:center}.lk-next svg{width:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:translate .3s}.lk-next button:hover svg{translate:3px 0}
 
+.studio-top .lead{margin-top:clamp(26px,2.6vw,42px);max-width:27em}.lk-who{animation:lk-word .7s cubic-bezier(.2,.7,.1,1) backwards}[data-look=stadium] .lk-who{text-transform:uppercase}[data-red]:is([data-look=stadium],[data-look=record]) h2 .d{background:#fff}
 [data-red]:is([data-look=stadium],[data-look=record]) .lk-name .d{background:#fff}
 
 /* 1. A club: stripes, capitals, square corners, three tickets in a row. */

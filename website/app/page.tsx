@@ -2,6 +2,7 @@ import { Intro } from '@/components/Intro';
 import { Tale } from '@/components/Tale';
 import { Page } from '@/components/Frame';
 import { Markets } from '@/components/Markets';
+import { Studio } from '@/components/Studio';
 import { OnePlatform, Trust } from '@/components/Platform';
 import { Enquiry } from '@/components/Enquiry';
 import { Facts, Questions } from '@/components/Seo';
@@ -15,6 +16,7 @@ export default function Home() {
     <Tale />
     <OnePlatform />
     <Markets />
+    <Studio home />
     <Trust />
     <Questions />
     <Enquiry />
