@@ -1,0 +1,23 @@
+// Draws the pictures shown when a page is shared (public/media/share/*.jpg, 1200x630) and media/logo.png.
+// Needs Playwright: node --experimental-strip-types scripts/share-images.mjs   Run it again after changing a cover line.
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { MARKETS } from '../content/markets.ts';
+import { LETTERS } from '../components/logoPaths.ts';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = new URL('../public/', import.meta.url), b64 = p => readFileSync(new URL(p, root)).toString('base64');
+const logo = `<svg viewBox="0 0 634 226"><path d="M6.5 188.75H625M353.7 6V221" stroke="#2FB6AA" stroke-width="2.5"/>${LETTERS.map(d => `<path d="${d}" fill="#fff" fill-rule="evenodd"/>`).join('')}<circle cx="352.8" cy="157.7" r="17.8" fill="#EF3938"/></svg>`;
+const fonts = `<style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${b64('fonts/inter.woff2')});font-weight:100 900}@font-face{font-family:IS;src:url(data:font/woff2;base64,${b64('fonts/serif-italic.woff2')});font-style:italic}*{margin:0;box-sizing:border-box}</style>`;
+const card = (pic, soft, strong, focus) => `${fonts}<style>body{width:1200px;height:630px;position:relative;overflow:hidden;color:#fff;background:#06100F}.p{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${focus}% 30%}.s{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,16,15,.5),rgba(6,16,15,.05) 32%,rgba(6,16,15,.88) 92%)}svg{position:absolute;left:56px;top:40px;width:210px}h1{position:absolute;left:60px;right:60px;bottom:48px;font:800 78px/1 Inter;letter-spacing:-.045em}em{display:block;font:italic 400 86px/1 IS;letter-spacing:-.02em;margin-bottom:6px}</style><img class="p" src="data:image/webp;base64,${b64(`media/${pic}.webp`)}"><div class="s"></div>${logo}<h1><em>${soft}</em>${strong}</h1>`;
+
+const cards = [['home', 'founders', 'Don’t join a network.', 'Be one.', 50], ['platform', 'crossing', 'One name in front.', 'Everything behind it.', 50], ['why', 'whypay', 'Why brands', 'become networks.', 50], ['investors', 'crossing', 'The next mobile networks', 'will be brands.', 50], ['privacy', 'founders', 'Your own', 'mobile brand.', 50], ['terms', 'founders', 'Your own', 'mobile brand.', 50], ...MARKETS.map(m => [m.slug, m.slug, m.soft, m.strong, m.focus])];
+const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+for (const [name, ...c] of cards) {
+  await page.setContent(card(...c)); await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: new URL(`media/share/${name}.jpg`, root).pathname, type: 'jpeg', quality: 84 });
+}
+await page.setViewportSize({ width: 512, height: 512 });
+await page.setContent(`<style>*{margin:0}svg{display:block;width:512px;height:512px}</style>${readFileSync(new URL('favicon.svg', root), 'utf8').replace(' rx="14"', '')}`);
+await page.screenshot({ path: new URL('media/logo.png', root).pathname });
+await browser.close();

@@ -1,0 +1,68 @@
+# telko.lab website
+
+The public site: product overview, 13 market pages, investor page and enquiries. Next.js, no database, separate from the app.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Work on it at http://localhost:3100 |
+| `npm test`, `npm run typecheck` | Checks |
+| `npm run build` | Real site, in `.next/standalone` |
+| `npm run preview` | Static copy in `out/`, for showing only. The form sends nothing there |
+
+## What changes by itself
+
+`lib/edition.ts`: every Monday (UTC) a new edition brings another first line (`content/tale.ts`), another accent colour, another order of markets and another idea. A visitor who returns after six hours gets another first line too.
+
+## Changing the words
+
+- `content/markets.ts`: one entry per market. A new entry needs `<slug>.mp4`, `<slug>.webp` and `<slug>-s.webp` (640 wide) in `public/media`, its search words in `content/seo.ts`; then run `scripts/share-images.mjs`.
+- `content/modules.ts`: every module with its gap, its line and what it covers. List only what the app really does.
+- `components/Intro.tsx`: the opening. The logo travels into the header while the dark screen shrinks into the phone; it measures both places, so it follows the layout. It plays when the site is loaded or refreshed, never after a link or the back button; any key or tap skips it.
+- The logo's two lines and red dot run through the whole site. In the opening the taglines (`LINES` in `Intro.tsx`) fall from the level line, and both lines cross the screen to carry the change. After that every headline is built like the logo: wrap its last words in `<Dotted>` (`components/Bits.tsx`) and the full stop becomes the dot, with the line under the words. In the two stories one dot travels from headline to headline (`components/Sign.tsx`); in every other section it falls into place when the heading comes into view (`components/Arrive.tsx`).
+- `content/tale.ts`: the homepage story. The first screen carries one thought and nothing else; each step has one short line and one phone screen (drawn in `StoryPhone`).
+- `components/WhyPay.tsx`: the first screen of /why. `media/whypay.mp4` has three scenes of 5.6 seconds; in each, colour comes in as the brand starts to be the one who is paid.
+- `components/Footer.tsx`: the end of every page. A moving line of people (one link per market) and a sign as wide as the page: the logo, or the visitor's own brand once typed. Its dot follows the mouse; a click goes back to the top.
+- `components/Overview.tsx`: "Take a walkthrough" on the homepage: the product overview (2 min 40 s, voice, captions) on a full screen. Files `public/media/overview.mp4`, `.webp`, `.vtt`; nothing is loaded before the button is used.
+- `components/Enquiry.tsx`: "Talk to us", a short chat on a device (iPad on wide screens, phone on phones) that carries the visitor's name. The questions and the market each answer is filed under are at the top of the file. It posts to `/api/enquiry` like any form.
+- `components/Whole.tsx`: /platform as a story in five moments (`WHOLE` in `content/platform.ts`, same order as the groups in `content/modules.ts`). One card changes shape, one dot per module fills the signal bars. Links such as `/platform#mvno` open the moment that module belongs to. The full list of modules is folded away below.
+- `content/platform.ts`: who does what (suppliers, telko.lab, partners, subscribers), the sale that is followed, the promises about trust. The mobile app is described as a development service.
+- `content/story.ts`: facts with sources, people of the timeline, parts of the idea machine.
+
+App screens are left out on purpose. The only glimpse is `media/behind*.webp`, two pictures that are already blurred.
+
+## Search engines
+
+- `content/seo.ts`: title and description of every page, the questions on the homepage, and `UPDATED`, the date shown in the sitemap.
+- `lib/seo.ts`: canonical address, share picture and structured data. `/sitemap.xml` and `/robots.txt` follow by themselves.
+- Set `SITE_URL` when building. Without it every page says "noindex", so a test copy never ends up in Google.
+- One address only: send `www` (or the bare domain), `http` and any spare domain to `SITE_URL` with a 301 in nginx.
+
+## Campaign links
+
+Any page takes `?utm_source=&utm_medium=&utm_campaign=&utm_content=&utm_term=`. The first page of a visit is remembered in the open tab and sent only with an enquiry, so the email, `/desk` and the CSV show where it came from. Without such a link the sending site is used (Google, Instagram, ChatGPT and so on).
+
+`content/campaigns.ts` holds short links: `/go/instagram`, `/go/qr?c=trade-fair`. There are no cookies and no visitor statistics.
+
+## Enquiries
+
+The form saves to `DATA_DIR/enquiries.jsonl`, then sends an email if `SMTP_URL` is set. `/desk` lists them and downloads CSV (user `desk`, password `DESK_PASSWORD`; off while empty). See `.env.example`.
+
+## Putting it online
+
+On the computer that has `aws/live.conf`: `./deploy/live/website.sh example.com`. It checks the domain's DNS, builds, installs the website beside the app on the live server, gets the HTTPS certificate and checks the result. Run it again without a name for every new version. The text at the top of the script lists the DNS records and optional settings (mail account, search engine codes).
+
+## Running it by hand
+
+```
+npm ci && npm run build
+cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+cd .next/standalone && PORT=3100 HOSTNAME=127.0.0.1 DATA_DIR=/var/lib/telkolab-website node server.js
+```
+
+Put nginx with HTTPS in front, pass `Host`, and set `X-Real-IP $remote_addr` (the form's limit per person needs it). Keep `DATA_DIR` outside the release folder and back it up. `SITE_URL` must be set when building.
+
+Films are from Pexels (free licence); names are on `/privacy`. Never test the form against a real mailbox.
+
+## Eight brand designs
+
+The section "We white label our partners" on the homepage and "This is {brand}" on every market page (`components/Studio.tsx`) shows the visitor's name on a SIM, a shop and an email in one of eight invented designs. Colours, words and the choice are in `lib/design.ts`, signs and patterns in `components/Looks.tsx`, type and layout in `app/looks.css`. A visit never opens on the design seen last, a new name gets another design, and they change every 4.5 seconds until the visitor presses, types or picks a colour (not with reduced motion). `?design=1` to `8` opens a certain one. Fonts: `public/fonts/LICENSES.txt`.

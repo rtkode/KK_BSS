@@ -1,0 +1,45 @@
+'use client';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Logo } from './Bits';
+import { PREVIEW } from '@/lib/links';
+
+// What the brand does, in the order it is told. Each line falls from the logo's level line and stays about a second.
+const LINES = ['Your name on their phone.', 'Your plans, at your price.', 'Every payment, straight to you.', 'One platform behind it all.'];
+// Runs before the first paint. The opening belongs to loading the site: it plays when someone arrives or refreshes, never after a link or the back button.
+// A link says so in three ways, because browsers can hide any one of them: a note left by the click (components/Site.tsx), the page it came from, and in the preview copy the end of the address.
+// In a tab that is still in the background it waits, so nobody misses it.
+const START = `(function(d){var t='',l=false;try{t=(performance.getEntriesByType('navigation')[0]||{}).type}catch(e){}try{l=Date.now()-Number(sessionStorage.getItem('tl-link')||0)<30000;sessionStorage.removeItem('tl-link')}catch(e){}if(t!=='reload'){try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&location.origin!=='null')l=true}catch(e){}if(t==='back_forward'${PREVIEW ? '||location.hash' : ''})l=true}else l=false;if(l)d.seen='1';if(document.hidden){d.wait='1';document.addEventListener('visibilitychange',function f(){if(!document.hidden){delete d.wait;document.removeEventListener('visibilitychange',f)}})}})(document.documentElement.dataset)`;
+
+/** The opening, one movement from start to end: the dot falls and its line shoots out to both sides, the logo rises from it, and what the brand does falls from it line by line.
+    Then both lines cross the whole screen and carry the change: the logo travels to its place in the header while the dark screen around it shrinks into the screen of the phone, which lights up,
+    and the lines draw back into the logo.
+    There are two logos on the same path, white on the dark screen and black behind it, so the letters change colour exactly where the edge passes.
+    Any key or tap goes straight to the last movement. */
+export function Intro() {
+  const [state, setState] = useState<'on' | 'go' | 'gone'>('on'), box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (document.documentElement.dataset.seen) return setState('gone');
+    const measure = () => {
+      const s = box.current?.style, logo = document.querySelector('.nav .logo')?.getBoundingClientRect(), glass = document.querySelector('.tale .glass')?.getBoundingClientRect();
+      if (!s || !logo || !glass) return;
+      const here = scrollY < 40, set = (k: string, v: number) => s.setProperty(k, `${v}px`);
+      set('--hx', logo.left); set('--hy', logo.top); set('--hw', logo.width);
+      // Someone who reloads further down the page has no phone at this place, so the dark screen leaves upwards instead.
+      set('--gt', here ? glass.top : 0); set('--gx', here ? glass.left : 0); set('--gb', here ? 0 : innerHeight); set('--gr', here ? glass.width * .167 : 0);
+    };
+    const moved = ['resize', 'scroll', 'load'] as const;
+    measure(); moved.forEach(e => addEventListener(e, measure, { passive: true }));
+    const skip = () => setState(s => (s === 'on' ? 'go' : s)), on = ['pointerdown', 'keydown'] as const;
+    on.forEach(e => addEventListener(e, skip, { passive: true }));
+    return () => { moved.forEach(e => removeEventListener(e, measure)); on.forEach(e => removeEventListener(e, skip)); };
+  }, []);
+  return <>
+    <script dangerouslySetInnerHTML={{ __html: START }} />
+    {state !== 'gone' && <div className={`intro${state === 'go' ? ' go' : ''}`} ref={box} aria-hidden="true">
+      <div key={state} onAnimationEnd={e => { if (['light-up', 'calm'].includes(e.animationName) && (e.target as Element).className === 'veil') setState('gone'); }}>
+        <Logo />
+        <div className="veil"><Logo />{LINES.map((l, i) => <i key={l} className="glint" style={{ '--i': i } as CSSProperties} />)}<p>{LINES.map((l, i) => <span key={l} style={{ '--i': i } as CSSProperties}>{l.split(' ').map((w, n) => <b key={n} style={{ '--n': n } as CSSProperties}>{w} </b>)}</span>)}</p><small>Tap to skip</small></div>
+      </div>
+    </div>}
+  </>;
+}

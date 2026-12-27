@@ -1,0 +1,27 @@
+{
+  "name": "telkolab-website",
+  "private": true,
+  "version": "1.0.0",
+  "description": "telko.lab public website: product overview, markets, investor deck and enquiries",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/ && PORT=${PORT:-3100} node .next/standalone/server.js",
+    "preview": "PREVIEW=1 next build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "nodemailer": "^11.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/nodemailer": "*",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}
