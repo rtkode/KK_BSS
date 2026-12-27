@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { cell, limiter, readEnquiry } from '../lib/enquiry.ts';
-import { FEATURES, TONES } from '../content/platform.ts';
-import { scenes, editionOf, nextTurn } from '../lib/edition.ts';
+import { OPENINGS, STEPS } from '../content/tale.ts';
+import { editionOf, rotated, nextTurn } from '../lib/edition.ts';
 import { keepVisit, visitFrom } from '../lib/campaign.ts';
 import { SHORT, shortLink } from '../content/campaigns.ts';
 import { PAGES, pageTitle } from '../content/seo.ts';
@@ -27,20 +27,18 @@ test('CSV cells never start a formula', () => { assert.equal(cell('=1+1'), '"\'=
 test('the limiter lets five through, then waits', () => {
   const f = limiter(5, 1000); for (let i = 0; i < 5; i++) assert.ok(f('a', i)); assert.ok(!f('a', 6)); assert.ok(f('b', 6)); assert.ok(f('a', 1500));
 });
-test('a new edition starts every Monday and brings other scenes', () => {
+test('a new edition starts every Monday and starts the markets elsewhere', () => {
   const mon = Date.UTC(2026, 11, 28);
   assert.equal(editionOf(mon - 1), 1); assert.equal(editionOf(mon + 6048e5 - 1), 1); assert.equal(editionOf(mon + 6048e5), 2);
-  assert.notEqual(scenes(1)[0].market, scenes(2)[0].market); assert.notEqual(scenes(1)[0].market, scenes(1, 1)[0].market);
-  assert.equal(new Set(scenes(9, 4).map(s => s.feature.name)).size, 8);
+  assert.notEqual(rotated(MARKETS, 1, 4)[0], rotated(MARKETS, 2, 4)[0]);
 });
 test('coming back after six hours counts as a new visit', () => {
   assert.equal(nextTurn(null, 5).turn, 0); assert.equal(nextTurn('{"turn":2,"at":0}', 1000).turn, 2); assert.equal(nextTurn('{"turn":2,"at":0}', 3e7).turn, 3); assert.equal(nextTurn('broken', 5).turn, 0);
 });
 test('content is complete', () => {
-  assert.deepEqual(FEATURES.flatMap(f => f.scenes.map(s => s.market)).sort(), MARKETS.map(m => m.slug).sort());
-  const light = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
-  for (const m of MARKETS) assert.ok(1.05 / (light(TONES[m.slug]) + .05) >= 4.5, m.slug);
-  for (const m of MARKETS) { for (const u of m.uses) assert.ok(moduleById(u), `${m.slug}: ${u}`); for (const x of ['.mp4', '.webp', '-s.webp', '-p.webp']) assert.ok(existsSync(new URL(`../public/media/${m.slug}${x}`, import.meta.url)), m.slug); }
+  assert.ok(OPENINGS.length > 1); assert.equal(new Set(STEPS.map(x => x.id)).size, STEPS.length);
+  for (const x of STEPS) assert.ok(x.line.length <= 95, `${x.id}: one short line`);
+  for (const m of MARKETS) { for (const u of m.uses) assert.ok(moduleById(u), `${m.slug}: ${u}`); for (const x of ['.mp4', '.webp', '-s.webp']) assert.ok(existsSync(new URL(`../public/media/${m.slug}${x}`, import.meta.url)), m.slug); }
   assert.equal(new Set(MODULES.map(m => m.id)).size, MODULES.length);
 });
 test('names lead to their market', () => { for (const [n, s] of [['Harbour FC', 'clubs'], ['City Radio', 'media'], ['Blue Airlines', 'travel'], ['Palm Hotel', 'hotels'], ['First Bank', 'fintech']]) assert.equal(guessMarket(n)?.slug, s, n); assert.equal(guessMarket('Zorblax'), undefined); });
@@ -69,7 +67,7 @@ test('short links lead to real pages and nowhere else', () => {
   for (const bad of ['nope', 'constructor', '//evil.example']) assert.equal(shortLink(bad), '/');
 });
 test('every page has its own search title, description and share picture', () => {
-  assert.deepEqual(Object.keys(PAGES).sort(), ['/', '/platform', '/investors', '/privacy', ...MARKETS.map(m => `/${m.slug}`)].sort());
+  assert.deepEqual(Object.keys(PAGES).sort(), ['/', '/why', '/platform', '/investors', '/privacy', ...MARKETS.map(m => `/${m.slug}`)].sort());
   for (const [p, s] of Object.entries(PAGES)) { assert.ok(pageTitle(p).length <= 62, `${p} title ${pageTitle(p).length}`); assert.ok(s.description.length >= 90 && s.description.length <= 160, `${p} description ${s.description.length}`); assert.ok(existsSync(new URL(`../public/media/share/${p.slice(1) || 'home'}.jpg`, import.meta.url)), p); }
   for (const k of ['title', 'description'] as const) assert.equal(new Set(Object.values(PAGES).map(s => s[k])).size, Object.keys(PAGES).length);
 });

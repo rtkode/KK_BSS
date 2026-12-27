@@ -10,7 +10,7 @@ export type Market = {
   first: string;                         // an idea for the first week
   uses: string[];                        // module ids, see modules.ts
   audience: number;                      // starting point of the calculator
-  focus: number; wide?: number; // where the face is in the film, percent from the left (phones crop the sides)
+  focus: number; // where the face is in the film, percent from the left (phones crop the sides)
   words: RegExp;                         // names that belong to this market
 };
 
@@ -34,7 +34,7 @@ export const MARKETS: Market[] = [
     earns: 'A second income beside advertising, and a direct relationship with your audience.',
     plans: [['Daily', '5 GB with calls and texts'], ['Prime time', '30 GB with calls and texts'], ['On location', '5 GB in one country, 30 days']],
     first: 'Announce it on air with a single code on the screen, and watch how often it is used.',
-    uses: ['mvno', 'shops', 'offers', 'campaigns', 'care'], audience: 400000, focus: 64, wide: 80,
+    uses: ['mvno', 'shops', 'offers', 'campaigns', 'care'], audience: 400000, focus: 64,
     words: /\b(tv|radio|news|media|times|post|channel|press|broadcast|studio|fm|magazine|daily|herald)\b/i,
   },
   {
@@ -45,7 +45,7 @@ export const MARKETS: Market[] = [
     earns: 'Monthly income that does not depend on an algorithm.',
     plans: [['Listener', '5 GB with calls and texts'], ['Superfan', '30 GB with calls and texts'], ['On tour', '3 GB in several countries, 15 days']],
     first: 'Open the shop to your first 100 followers with single-use codes before you tell everyone.',
-    uses: ['mvno', 'tokens', 'shops', 'offers', 'care'], audience: 100000, focus: 56, wide: 60,
+    uses: ['mvno', 'tokens', 'shops', 'offers', 'care'], audience: 100000, focus: 56,
     words: /\b(podcast|show|creator|vlogs?|stream|official|with [a-z]+)\b/i,
   },
   {
@@ -67,7 +67,7 @@ export const MARKETS: Market[] = [
     earns: 'Prepaid top-ups, repeat purchases and a margin on every plan.',
     plans: [['Casual', '5 GB with calls and texts'], ['Ranked', '30 GB with calls and texts'], ['Finals', '5 GB in one country, 15 days']],
     first: 'Name the token, draw its icon and give the first players a bonus in their first pack.',
-    uses: ['tokens', 'mvno', 'travel', 'shops', 'care'], audience: 150000, focus: 58, wide: 88,
+    uses: ['tokens', 'mvno', 'travel', 'shops', 'care'], audience: 150000, focus: 58,
     words: /\b(gam(es?|ing)|esports?|guild|clan|play|arcade|pixel)\b/i,
   },
   {
@@ -78,7 +78,7 @@ export const MARKETS: Market[] = [
     earns: 'Control over cost, one report and fewer surprises. Offer it to clients and it becomes a business.',
     plans: [['Team', '5 GB with calls and texts'], ['Road', '10 GB in several countries, 30 days'], ['Leader', '30 GB with calls and texts']],
     first: 'Start with one department that travels every week and compare the bill after a month.',
-    uses: ['travel', 'mvno', 'network', 'money', 'security'], audience: 20000, focus: 66, wide: 50,
+    uses: ['travel', 'mvno', 'network', 'money', 'security'], audience: 20000, focus: 66,
     words: /\b(corp|inc|ltd|llc|group|holdings|industries|consult(ing|ants)?|logistics|energy|motors|steel)\b/i,
   },
   {
@@ -89,7 +89,7 @@ export const MARKETS: Market[] = [
     earns: 'One more sale per booking, at a margin you choose for each destination.',
     plans: [['City break', '1 GB, 7 days'], ['Two weeks', '5 GB, 30 days'], ['World', '20 GB in many countries, 30 days']],
     first: 'Put a code in the booking email that is only valid until the departure date.',
-    uses: ['travel', 'shops', 'offers', 'care', 'campaigns'], audience: 200000, focus: 64, wide: 46,
+    uses: ['travel', 'shops', 'offers', 'care', 'campaigns'], audience: 200000, focus: 64,
     words: /\b(air(ways|lines?)?|travel|tours?|trips?|fly|cruise|holidays?|voyages?|rail)\b/i,
   },
   {
@@ -111,7 +111,7 @@ export const MARKETS: Market[] = [
     earns: 'Funds for student life, and an alumni network in the real sense of the word.',
     plans: [['Fresher', '5 GB with calls and texts'], ['Scholar', '30 GB with calls and texts'], ['Exchange', '10 GB in one region, 30 days']],
     first: 'Send the arrival eSIM with the welcome letter.',
-    uses: ['mvno', 'travel', 'offers', 'care'], audience: 30000, focus: 58, wide: 70,
+    uses: ['mvno', 'travel', 'offers', 'care'], audience: 30000, focus: 58,
     words: /\b(universit(y|é)|college|campus|school|institute|academy|alumni)\b/i,
   },
   {
@@ -122,7 +122,7 @@ export const MARKETS: Market[] = [
     earns: 'A product with no stock to refrigerate, sold by staff you already have.',
     plans: [['Basket', '5 GB with calls and texts'], ['Family', '30 GB with calls and texts'], ['Holiday', '5 GB in one country, 30 days']],
     first: 'Give each store its own reseller account and see which one sells most.',
-    uses: ['offers', 'network', 'tokens', 'shops', 'money'], audience: 500000, focus: 62, wide: 70,
+    uses: ['offers', 'network', 'tokens', 'shops', 'money'], audience: 500000, focus: 62,
     words: /\b(store|shop|market|mart|fashion|retail|grocer(y|ies)|outlet|boutique|bazaar)\b/i,
   },
   {
@@ -144,7 +144,7 @@ export const MARKETS: Market[] = [
     earns: 'Income that stays inside the community.',
     plans: [['Neighbour', '5 GB with calls and texts'], ['Family', '30 GB with calls and texts'], ['Visit home', '10 GB in one country, 30 days']],
     first: 'Start with ten trusted agents and printed vouchers.',
-    uses: ['network', 'offers', 'care', 'travel', 'mvno'], audience: 40000, focus: 68, wide: 22,
+    uses: ['network', 'offers', 'care', 'travel', 'mvno'], audience: 40000, focus: 68,
     words: /\b(community|association|society|foundation|church|temple|trust|union|diaspora|family)\b/i,
   },
   {
@@ -155,7 +155,7 @@ export const MARKETS: Market[] = [
     earns: 'You buy at one price and sell at yours. The difference is your business.',
     plans: [['Start', '5 GB with calls and texts'], ['Plus', '30 GB with calls and texts'], ['Roam', '5 GB in one country, 30 days']],
     first: 'Open a private preview of your shop and send it to twenty people you trust.',
-    uses: ['mvno', 'travel', 'shops', 'payments', 'care', 'money'], audience: 25000, focus: 70, wide: 58,
+    uses: ['mvno', 'travel', 'shops', 'payments', 'care', 'money'], audience: 25000, focus: 70,
     words: /\b(mobile|telecom|connect|labs?|startup|ventures?|sim)\b/i,
   },
 ];

@@ -5,7 +5,7 @@ import { useSite } from './Site';
 import { MAIL, to } from '@/lib/links';
 import { MARKETS } from '@/content/markets';
 
-const LINKS = [['/#how', 'How it works'], ['/platform', 'Platform'], ['/#markets', 'Markets'], ['/investors', 'Investors']];
+const LINKS = [['/platform', 'Platform'], ['/#markets', 'Markets'], ['/why', 'Why now']];
 export function Nav() {
   const [open, setOpen] = useState(false), [solid, setSolid] = useState(false);
   useEffect(() => { const f = () => setSolid(scrollY > 40); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
@@ -15,7 +15,7 @@ export function Nav() {
     <button className="burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
     <nav id="menu" className={open ? 'open' : ''} onClick={() => setOpen(false)}>
       {LINKS.map(([h, t]) => <a key={h} href={to(h)}>{t}</a>)}
-      <a className="btn small" href="#start">Start a conversation</a>
+      <a className="btn small" href="#start">Talk to us</a>
     </nav>
   </header>;
 }
@@ -25,8 +25,8 @@ export function Footer() {
   return <footer className="foot">
     <Logo />
     <div><h2>Markets</h2>{MARKETS.map(m => <a key={m.slug} href={to(`/${m.slug}`)}>{m.name}</a>)}</div>
-    <div><h2>telko.lab</h2><a href={to('/#how')}>How it works</a><a href={to('/platform')}>Everything it does</a><a href={to('/#app')}>Mobile app in your brand</a><a href={to('/investors')}>For investors</a><a href={to('/privacy')}>Privacy</a><a href={`mailto:${MAIL}`}>{MAIL}</a></div>
-    <p>Edition {edition}. This site changes its cover, colours and ideas every Monday.</p>
+    <div><h2>telko.lab</h2><a href={to('/#how')}>How it works</a><a href={to('/platform')}>Everything it does</a><a href={to('/platform#app')}>Mobile app in your brand</a><a href={to('/why')}>Why now</a><a href={to('/investors')}>For investors</a><a href={to('/privacy')}>Privacy</a><a href={`mailto:${MAIL}`}>{MAIL}</a></div>
+    <p>Edition {edition}. This site changes its first line, colours and ideas every Monday.</p>
     <p className="fine">Prices, plans and brand names shown are examples. The network name a phone displays (SPN) is agreed with the network supplier in B2B brand partnerships. Films: Pexels filmmakers, listed on the <a href={to('/privacy#credits')}>credits page</a>.</p>
   </footer>;
 }

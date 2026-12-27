@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { MarketHero } from '@/components/MarketHero';
-import { Studio } from '@/components/Hero';
+import { Studio } from '@/components/Studio';
 import { Page } from '@/components/Frame';
 import { Calculator, Ideas } from '@/components/Sections';
 import { Enquiry } from '@/components/Enquiry';

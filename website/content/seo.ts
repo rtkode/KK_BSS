@@ -6,6 +6,7 @@ export const UPDATED = '2026-12-27'; // change it when the words of the site rea
 export const PAGES: Record<string, Seo> = {
   '/': { title: 'telko.lab: white-label MVNO and eSIM platform', description: 'Launch your own mobile brand. One platform for phone plans, travel eSIMs, shop, billing, support and a white-label mobile app.' },
   '/platform': { title: 'MVNO platform with BSS, billing and eSIM shop', description: 'One system for a mobile brand: MVNO plans, travel eSIMs, online shop, billing, payments, support, campaigns, partners, reports and security.' },
+  '/why': { title: 'Why brands launch their own mobile network', description: 'Brands, creators and shops that already run a mobile service, what a mobile plan can be worth to you each month, and ideas nobody has launched.' },
   '/investors': { title: 'For investors: the platform behind mobile brands', description: 'Why the next mobile networks will be brands, how fast virtual operators and eSIM are growing, and the platform that opens the market.' },
   '/privacy': { title: 'Privacy and credits', description: 'What telko.lab keeps when you write to us, what stays in your browser, and who filmed the pictures on this site.' },
   '/clubs': { title: 'Launch a mobile network for your sports club', description: 'Give fans a mobile plan and a travel eSIM in club colours. telko.lab runs the plans, shop, payments and support behind your sports club.' },

@@ -4,12 +4,13 @@ import { preload } from 'react-dom';
 import { LETTERS } from './logoPaths';
 import { file } from '@/lib/links';
 import { market } from '@/content/markets';
+import type { Screen } from '@/content/tale';
 
-/** Where the people are in the picture. The homepage on a wide screen shows a narrower part, beside the words. */
-const focus = (name: string) => { const m = market(name), f = m?.focus ?? 50; return { '--focus': `${f}%`, '--focus-wide': `${m?.wide ?? f}%` } as CSSProperties; };
+/** Where the people are in the picture, for screens that cut off its sides. */
+const focus = (name: string) => { const m = market(name); return { '--focus': `${m?.focus ?? 50}%` } as CSSProperties; };
 
 /** The still picture is what people wait for, so films start loading only once the page itself is there. */
-export const afterLoad = (run: () => void) => {
+const afterLoad = (run: () => void) => {
   if (document.readyState === 'complete') { const t = setTimeout(run, 200); return () => clearTimeout(t); }
   addEventListener('load', run, { once: true }); return () => removeEventListener('load', run);
 };
@@ -23,7 +24,7 @@ export function Logo({ title = 'telko.lab' }: { title?: string }) {
 }
 
 /** A silent background film. Loads only near the screen and stays a still picture for people who asked for less motion or data. */
-export function Clip({ name, eager = false, bare = false, alt = '' }: { name: string; eager?: boolean; bare?: boolean; alt?: string }) {
+export function Clip({ name, eager = false, alt = '' }: { name: string; eager?: boolean; alt?: string }) {
   const ref = useRef<HTMLVideoElement>(null), [play, setPlay] = useState(false), [near, setNear] = useState(eager);
   useEffect(() => {
     const v = ref.current!;
@@ -36,7 +37,7 @@ export function Clip({ name, eager = false, bare = false, alt = '' }: { name: st
   }, [name]);
   useEffect(() => { if (play) ref.current?.play().catch(() => {}); }, [play, name]);
   if (eager) preload(file(`media/${name}.webp`), { as: 'image', fetchPriority: 'high' });
-  return <video key={name} ref={ref} className="clip" style={focus(name)} muted loop playsInline preload="none" poster={near && !bare ? file(`media/${name}.webp`) : undefined} src={play ? file(`media/${name}.mp4`) : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true} tabIndex={-1} onPlaying={e => e.currentTarget.classList.add('moving')} />;
+  return <video key={name} ref={ref} className="clip" style={focus(name)} muted loop playsInline preload="none" poster={near ? file(`media/${name}.webp`) : undefined} src={play ? file(`media/${name}.mp4`) : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true} tabIndex={-1} />;
 }
 
 export const Bars = () => <svg className="bars" viewBox="0 0 41 31" aria-hidden="true">{[10, 17, 24, 31].map((h, i) => <rect key={h} x={i * 11} y={31 - h} width="7.5" height={h} rx="2" />)}</svg>;
@@ -57,13 +58,28 @@ function Shell({ name, caret, label, className = '', children }: { name: string;
   </div>;
 }
 
+const Pass = ({ name }: { name: string }) => <div className="pass"><header><b>{name}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a10 10 0 0 1 0 14M12 2.5a14 14 0 0 1 0 19M2.5 8a5.5 5.5 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg></header><footer><em>{TRAVEL[0]}</em><span>5 GB</span></footer></div>;
+
 /** A phone with the brand's travel eSIM on it. The silk behind it takes the brand's colour. */
 export function Phone({ name, caret }: { name: string; caret?: boolean }) {
   const first = name.trim().charAt(0).toUpperCase() || 'Y';
   return <Shell name={name} caret={caret} label={`A phone with a travel eSIM from ${name}: ${TRAVEL[0]}, ${TRAVEL[1]}`}>
       <div className="clock"><span>Monday 9 June</span><strong>9:41</strong></div>
-      <div className="pass"><header><b>{name}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a10 10 0 0 1 0 14M12 2.5a14 14 0 0 1 0 19M2.5 8a5.5 5.5 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg></header><footer><em>{TRAVEL[0]}</em><span>5 GB</span></footer></div>
+      <Pass name={name} />
       <div className="push"><span className="app">{first}</span><p><b>{name}</b>Your Australia plan is on.</p><time>now</time></div>
+  </Shell>;
+}
+
+/** The phone of the homepage story. All its screens are there from the start; the one in front follows the story. */
+export function StoryPhone({ name, screen, typing }: { name: string; screen: Screen; typing: boolean }) {
+  const first = name.charAt(0).toUpperCase(), on = (...s: Screen[]) => `scr${s.includes(screen) ? ' on' : ''}`;
+  return <Shell name={name} caret={typing} className="story" label={`A phone on the ${name} network`}>
+    <div className={on('lock', 'plan')}><div className="clock"><span>Monday 9 June</span><strong>9:41</strong></div>
+      <div className={`arrive${screen === 'plan' ? ' in' : ''}`}><Pass name={name} /><div className="pass month"><header><b>{name}</b></header><footer><em>Every month</em><span>30 GB</span></footer></div></div></div>
+    <div className={on('paid')}><div className="paid"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" /><path d="m19 31 8 8 15-17" /></svg><strong>$15.00</strong><p>Paid to {name}</p></div><ul className="receipt"><li><span>Plan</span>Every month</li><li><span>Next payment</span>9 July</li></ul></div>
+    <div className={on('usage')}><div className="left"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><circle cx="60" cy="60" r="52" pathLength="100" strokeDasharray="64 100" /></svg><p><strong>19.2</strong>GB left of 30</p></div><ul className="receipt"><li><span>Network</span>Connected</li><li><span>Renews</span>in 12 days</li></ul></div>
+    <div className={on('chat')}><div className="talk"><b>{name}</b><p>My eSIM will not connect.</p><p className="us">We can see it, Maya. Switch on data roaming and you are set.</p><p>It works. Thank you!</p></div></div>
+    <div className={on('home')}><div className="icons">{Array.from({ length: 20 }, (_, i) => i === 9 ? <span key={i} className="mine"><i>{first}</i><b>{name}</b></span> : <span key={i}><i /></span>)}</div></div>
   </Shell>;
 }
 
