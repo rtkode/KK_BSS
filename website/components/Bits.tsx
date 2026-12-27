@@ -49,14 +49,19 @@ export function Reel({ name, next }: { name: string; next?: string }) {
 
 export const Bars = () => <svg className="bars" viewBox="0 0 41 31" aria-hidden="true">{[10, 17, 24, 31].map((h, i) => <rect key={h} x={i * 11} y={31 - h} width="7.5" height={h} rx="2" />)}</svg>;
 
-/** The phone from the launch film: the name in the corner is the whole idea. */
-export function Phone({ name, note, caret }: { name: string; note?: string; caret?: boolean }) {
+/** The phone from the launch film: the name in the corner is the whole idea. The silk behind it takes the brand's colour. */
+export function Phone({ name, plan, caret }: { name: string; plan: [string, string]; caret?: boolean }) {
+  const amount = plan[1].split(' ').slice(0, 2).join(' ').replace(',', ''), first = name.trim().charAt(0).toUpperCase() || 'Y';
   return <div className="phone" role="img" aria-label={`A phone showing ${name} as its network`}>
-    <div className="glass">
-      <div className="status"><span className="carrier"><Bars /><b>{name}</b>{caret && <i className="caret" />}</span><span className="pill" /><svg viewBox="0 0 60 26" className="sys"><path d="M4 11a13 13 0 0 1 18 0M8.5 16a7 7 0 0 1 9 0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /><circle cx="13" cy="21" r="2" fill="currentColor" /><rect x="29" y="5" width="25" height="15" rx="4.5" fill="none" stroke="currentColor" opacity=".6" strokeWidth="1.6" /><rect x="31.5" y="7.5" width="18" height="10" rx="2.5" fill="currentColor" /><rect x="55.5" y="10" width="2" height="5" rx="1" fill="currentColor" opacity=".6" /></svg></div>
+    <i className="key k1" /><i className="key k2" /><i className="key k3" />
+    <div className="metal"><div className="glass">
+      <div className="silk" style={{ backgroundImage: `url(${file('media/silk.jpg')})` }} />
+      <div className="status"><span className="carrier"><Bars /><b>{name}</b>{caret && <i className="caret" />}</span><span className="pill"><i /></span><svg viewBox="0 0 60 26" className="sys"><path d="M4 11a13 13 0 0 1 18 0M8.5 16a7 7 0 0 1 9 0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /><circle cx="13" cy="21" r="2" fill="currentColor" /><rect x="29" y="5" width="25" height="15" rx="4.5" fill="none" stroke="currentColor" opacity=".6" strokeWidth="1.6" /><rect x="31.5" y="7.5" width="18" height="10" rx="2.5" fill="currentColor" /><rect x="55.5" y="10" width="2" height="5" rx="1" fill="currentColor" opacity=".6" /></svg></div>
       <div className="clock"><span>Monday 9 June</span><strong>9:41</strong></div>
-      <div className="push"><span className="app">{name.trim().charAt(0).toUpperCase() || 'Y'}</span><p><b>{name}</b>{note || 'You are connected. Welcome to the network.'}</p></div>
-    </div>
+      <div className="pass"><header><b>{name}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a10 10 0 0 1 0 14M12 2.5a14 14 0 0 1 0 19M2.5 8a5.5 5.5 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg></header><footer><em>{plan[0]}</em><span>{amount}</span></footer></div>
+      <div className="push"><span className="app">{first}</span><p><b>{name}</b>You are connected.</p><time>now</time></div>
+    </div></div>
+    <i className="gleam" />
   </div>;
 }
 

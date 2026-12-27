@@ -6,7 +6,7 @@ export type Group = { id: string; name: string; line: string; modules: Module[] 
 export const GROUPS: Group[] = [
   { id: 'sell', name: 'What you sell', line: 'Mobile plans for home and data for travel, at prices you set.', modules: [
     { id: 'mvno', name: 'Monthly mobile plans', gap: 'Your people pay somebody else every month.', tag: 'Own the monthly habit.', line: 'Real phone plans with a number the customer keeps.',
-      points: ['Data, calls and texts on one plan', 'Pay for 1, 3, 6 or 12 months', 'eSIM or SIM card', 'Automatic payment, with a reminder before and a receipt after', 'Roaming added to the next bill', 'Requests to bring a number or take it away, followed step by step'] },
+      points: ['Data, calls and texts on one plan', 'Pay for 1, 3, 6 or 12 months', 'An eSIM by email, or a SIM card in the hand', 'Automatic payment, with a reminder before and a receipt after', 'Roaming added to the next bill', 'Requests to bring a number or take it away, followed step by step'] },
     { id: 'travel', name: 'Travel eSIM plans', gap: 'Your travellers land, and buy from a stranger.', tag: 'Be there before the plane is.', line: 'Data in one country, a region or the world.',
       points: ['Single country, regional, global or your own group of countries', 'Data only, or data with calls and texts', 'Sent by email with a code to scan', 'All of a traveller’s plans together on one eSIM', 'A different price in each country if you like'] },
     { id: 'pricing', name: 'Prices and margins', gap: 'Margins disappear inside spreadsheets.', tag: 'See the profit before you sell.', line: 'See cost, price and profit side by side.',

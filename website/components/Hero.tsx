@@ -31,7 +31,7 @@ export function Hero() {
           <div><input id="brand-hero" value={name} maxLength={22} autoComplete="organization" placeholder={m.sample} onFocus={() => setHold(true)} onChange={e => { typed.current = true; setName(e.target.value); }} /><button className="btn">Show me</button></div>
         </form></div>
       </div>
-      <div className="hero-phone"><Phone name={shown} caret={!!name} /></div>
+      <div className="hero-phone"><Phone name={shown} plan={m.plans[1]} caret={!!name} /></div>
       <div className="covers">
         <button className="arrow" aria-label={hold ? 'Let covers change' : 'Hold this cover'} aria-pressed={hold} onClick={() => setHold(!hold)}>{hold ? '▶' : '❚❚'}</button>
         {set.map((c, i) => <button key={c.slug} aria-pressed={c === m} onClick={() => { typed.current = false; setAt(i); setHold(true); }}>{c.name}</button>)}
@@ -63,9 +63,9 @@ export function Studio({ plans, sample = 'Your Brand' }: { plans?: [string, stri
       </div>
     </div>
     <div className="desk">
-      <figure className="simbox"><div className="sim"><b>{n}</b><span>mobile</span><svg viewBox="0 0 60 46" aria-hidden="true"><rect x="1" y="1" width="58" height="44" rx="8" fill="#E9C77B" /><path d="M1 16h18M1 30h18M41 16h18M41 30h18M19 1v44M41 1v44" stroke="#8D6A21" strokeWidth="1.5" /></svg></div><figcaption>Your SIM card, or an eSIM sent by email.</figcaption></figure>
+      <figure className="simbox"><div className="sim"><b>{n}</b><span>mobile</span><svg viewBox="0 0 60 46" aria-hidden="true"><rect x="1" y="1" width="58" height="44" rx="8" fill="#E9C77B" /><path d="M1 16h18M1 30h18M41 16h18M41 30h18M19 1v44M41 1v44" stroke="#8D6A21" strokeWidth="1.5" /></svg></div><figcaption>A real SIM card with your name on it.</figcaption></figure>
       <figure><div className="shop"><header><b>{n}</b><span>Plans</span><span>Help</span></header><div className="shop-hero"><p>Stay with {n}, everywhere.</p></div>{list.map((p, i) => <div className="plan" key={p[0]}><p><b>{p[0]}</b>{p[1]}</p><button type="button" tabIndex={-1}>{['Choose', 'Choose', 'Buy'][i]}</button></div>)}</div><figcaption>Your shop, on your own web address.</figcaption></figure>
-      <figure><div className="mail"><p className="from"><i>{n.charAt(0).toUpperCase()}</i><span><b>{n}</b>to you</span></p><h3>Your plan is ready.</h3><div className="qr" aria-hidden="true">{QR.map((v, i) => <i key={i} className={v ? 'x' : ''} />)}</div><p>Scan this code to switch on your eSIM.</p></div><figcaption>Your emails, sent in your design.</figcaption></figure>
+      <figure><div className="mail"><p className="from"><i>{n.charAt(0).toUpperCase()}</i><span><b>{n}</b>to you</span></p><h3>Your plan is ready.</h3><div className="qr" aria-hidden="true">{QR.map((v, i) => <i key={i} className={v ? 'x' : ''} />)}</div><p>Scan this code to switch on your eSIM.</p></div><figcaption>Or an eSIM, sent by email with a code to scan.</figcaption></figure>
     </div>
   </section>;
 }
