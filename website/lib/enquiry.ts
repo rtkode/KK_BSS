@@ -4,6 +4,8 @@ type Asked = { name: string; email: string; company: string; country: string; ma
 export type Enquiry = Asked & Visit;
 const LIMITS: Record<keyof Asked, number> = { name: 100, email: 200, company: 150, country: 80, market: 60, size: 40, message: 3000, brand: 40, page: 120 };
 
+export const looksLikeEmail = (s: string) => /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]{2,}$/.test(s);
+
 export function readEnquiry(body: unknown): { ok: true; value: Enquiry } | { ok: false; field: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, field: 'form' };
   const v = {} as Enquiry;
@@ -16,7 +18,7 @@ export function readEnquiry(body: unknown): { ok: true; value: Enquiry } | { ok:
     v[k] = s;
   }
   if (!v.name) return { ok: false, field: 'name' };
-  if (!/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]{2,}$/.test(v.email)) return { ok: false, field: 'email' };
+  if (!looksLikeEmail(v.email)) return { ok: false, field: 'email' };
   // Where the visitor came from is only shortened: a strange link must never cost us an enquiry.
   for (const k of VISIT_KEYS) v[k] = tidy((body as Record<string, unknown>)[k]);
   return { ok: true, value: v };

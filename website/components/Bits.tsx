@@ -51,9 +51,9 @@ export const Bars = () => <svg className="bars" viewBox="0 0 41 31" aria-hidden=
 /** The travel plan on every phone. The corner shows the brand as the network name (SPN, given in B2B brand partnerships), the card shows the plan. */
 export const TRAVEL: [string, string] = ['Australia 7 Days', '5 GB travel eSIM'];
 
-/** The phone itself: metal, glass and the status bar, with the brand in the corner. */
-function Shell({ name, caret, label, className = '', children }: { name: string; caret?: boolean; label: string; className?: string; children: ReactNode }) {
-  return <div className={`phone ${className}`} role="img" aria-label={label}>
+/** The phone itself: metal, glass and the status bar, with the brand in the corner. `label` describes a drawn phone; one that people really use has none. */
+export function Shell({ name, caret, label, className = '', children }: { name: string; caret?: boolean; label?: string; className?: string; children: ReactNode }) {
+  return <div className={`phone ${className}`} role={label && 'img'} aria-label={label}>
     <i className="key k1" /><i className="key k2" /><i className="key k3" />
     <div className="metal"><div className="glass">
       <div className="silk" style={{ backgroundImage: `url(${file('media/silk.webp')})` }} />
