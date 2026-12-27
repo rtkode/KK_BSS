@@ -1,5 +1,6 @@
 'use client';
 import { Dotted, Onward, StoryPhone } from './Bits';
+import { Overview } from './Overview';
 import { Sign } from './Sign';
 import { NAME_MAX, useSite } from './Site';
 import { useSteps } from './steps';
@@ -15,7 +16,7 @@ export function Tale() {
       <div className={`tale-open${at ? '' : ' on'}`} inert={at > 0}>
         <h1><em>{soft}</em> <strong><Dotted>{strong}</Dotted></strong></h1>
         <p>telko.lab turns your brand into a mobile service.</p>
-        <Onward soft="See" strong="how" onClick={() => go(1)} />
+        <div className="tale-go"><Onward soft="See" strong="how" onClick={() => go(1)} /><Overview /></div>
       </div>
       {STEPS.map((s, i) => <article key={s.id} id={`step-${s.id}`} className={at === i + 1 ? 'on' : ''} inert={at !== i + 1}>
         <h2><em>{s.soft}</em> <strong><Dotted>{s.strong}</Dotted></strong></h2>
