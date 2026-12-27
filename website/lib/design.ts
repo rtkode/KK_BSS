@@ -1,14 +1,16 @@
 // Eight invented brand designs for the studio section, and which one a visitor sees.
-export type Design = { id: string; name: string; colour: string; line: (n: string) => string; pick: string; buy: string; ready: string };
+export type Design = { id: string; name: string; colour: string; line: (n: string) => string; pick: string; buy: string; ready: string;
+  /** The kind of partner (a market page) this design stands for until a visitor types a name. */
+  partner: string };
 export const DESIGNS: Design[] = [
-  { id: 'stadium', name: 'Bold and loud', colour: '#D7192A', line: () => 'This one is ours.', pick: 'Join', buy: 'Join', ready: 'You are in.' },
-  { id: 'maison', name: 'Quiet and refined', colour: '#1F4A3C', line: () => 'Always with you.', pick: 'Select', buy: 'Select', ready: 'Your plan is ready.' },
-  { id: 'pop', name: 'Bright and playful', colour: '#FF5C9A', line: n => `Say hello to ${n}!`, pick: 'Pick me', buy: 'Pick me', ready: 'Yay, it is here!' },
-  { id: 'arcade', name: 'Dark and electric', colour: '#19E0B5', line: () => 'Stay in the game.', pick: 'Start', buy: 'Start', ready: 'Ready to connect' },
-  { id: 'press', name: 'Written like a paper', colour: '#1D3A8F', line: n => `${n} is now mobile.`, pick: 'Subscribe', buy: 'Order', ready: 'Your plan is ready.' },
-  { id: 'studio', name: 'Plain and exact', colour: '#FF4B12', line: () => 'One name. One plan. Yours.', pick: '+', buy: '+', ready: 'Your plan is ready.' },
-  { id: 'wander', name: 'Warm and open', colour: '#0B6B8C', line: () => 'Go far. Stay close.', pick: 'Choose', buy: 'Pack it', ready: 'You are all set.' },
-  { id: 'record', name: 'Made to be heard', colour: '#FFC21A', line: () => 'Turn it up.', pick: 'Play', buy: 'Play', ready: 'You are on.' },
+  { id: 'stadium', name: 'Bold and loud', colour: '#D7192A', line: () => 'This one is ours.', pick: 'Join', buy: 'Join', ready: 'You are in.', partner: 'clubs' },
+  { id: 'maison', name: 'Quiet and refined', colour: '#1F4A3C', line: () => 'Always with you.', pick: 'Select', buy: 'Select', ready: 'Your plan is ready.', partner: 'hotels' },
+  { id: 'pop', name: 'Bright and playful', colour: '#FF5C9A', line: n => `Say hello to ${n}!`, pick: 'Pick me', buy: 'Pick me', ready: 'Yay, it is here!', partner: 'communities' },
+  { id: 'arcade', name: 'Dark and electric', colour: '#19E0B5', line: () => 'Stay in the game.', pick: 'Start', buy: 'Start', ready: 'Ready to connect', partner: 'gaming' },
+  { id: 'press', name: 'Written like a paper', colour: '#1D3A8F', line: n => `${n} is now mobile.`, pick: 'Subscribe', buy: 'Order', ready: 'Your plan is ready.', partner: 'media' },
+  { id: 'studio', name: 'Plain and exact', colour: '#FF4B12', line: () => 'One name. One plan. Yours.', pick: '+', buy: '+', ready: 'Your plan is ready.', partner: 'corporates' },
+  { id: 'wander', name: 'Warm and open', colour: '#0B6B8C', line: () => 'Go far. Stay close.', pick: 'Choose', buy: 'Pack it', ready: 'You are all set.', partner: 'travel' },
+  { id: 'record', name: 'Made to be heard', colour: '#FFC21A', line: () => 'Turn it up.', pick: 'Play', buy: 'Play', ready: 'You are on.', partner: 'music' },
 ];
 export const designAt = (i: number) => ((i % DESIGNS.length) + DESIGNS.length) % DESIGNS.length;
 /** A random design that is never the one this visitor saw last. */

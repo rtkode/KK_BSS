@@ -2,6 +2,7 @@ import { Page } from '@/components/Frame';
 import { Clip, Dotted } from '@/components/Bits';
 import { Enquiry } from '@/components/Enquiry';
 import { AskToSee, Glass } from '@/components/Sections';
+import { NextNetworks } from '@/components/NextNetworks';
 import { Deck, Share } from '@/components/Deck';
 import { MARKETS } from '@/content/markets';
 import { GSMA_MVNO, JUNIPER, PROOF } from '@/content/story';
@@ -12,7 +13,7 @@ export const metadata = meta('/investors');
 export default function Investors() {
   return <Page>
     <Deck>
-      <section className="sl film-bg"><Clip name="city" eager /><div className="shade" /><div><h1><em>The next mobile networks</em> <strong><Dotted>will be brands.</Dotted></strong></h1><p className="lead">telko.lab is the system they will run on.</p></div></section>
+      <NextNetworks />
       <section className="sl paper"><div className="cols"><div><h2><em>The SIM card</em> <strong><Dotted>is becoming software.</Dotted></strong></h2><p className="lead">When a SIM is a code in an email, a mobile plan can be sold anywhere a brand meets its people.</p></div><Share /></div></section>
       <section className="sl field"><div><h2><em>Virtual operators</em> <strong><Dotted>keep growing.</Dotted></strong></h2><dl className="figures"><div><dt>333 million</dt><dd>customers of virtual operators in 2026</dd></div><div><dt>438 million</dt><dd>expected in 2030</dd></div><div><dt>58%</dt><dd>of countries still have no virtual operator at all</dd></div></dl><p className="src"><a href={JUNIPER.url}>{JUNIPER.source}</a>. <a href={GSMA_MVNO.url}>{GSMA_MVNO.source}</a>.</p></div></section>
       <section className="sl ink"><div><h2><em>The first ones</em> <strong><Dotted>are already here.</Dotted></strong></h2><ul className="four">{PROOF.map(p => <li key={p.name}><h3>{p.name}</h3><p>{p.what}</p><a href={p.url}>{p.source}</a></li>)}</ul><p className="src">Public news about other companies. They are not telko.lab customers.</p></div></section>

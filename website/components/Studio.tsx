@@ -7,8 +7,6 @@ import { market } from '@/content/markets';
 import { DESIGNS, another, deepOf, designAt, isRed, litOf } from '@/lib/design';
 
 const LAST = 'tl-look';
-/** On the homepage every design belongs to another kind of partner, until the visitor types a name. */
-const PARTNERS: Record<string, string> = { stadium: 'clubs', maison: 'hotels', pop: 'communities', arcade: 'gaming', press: 'media', studio: 'corporates', wander: 'travel', record: 'music' };
 /**
  * The visitor's own brand on a SIM, a shop and a message, in one of eight designs.
  * Every visit opens on another one, a new name gets another one, and they change by themselves until the visitor takes over.
@@ -17,7 +15,7 @@ export function Studio({ plans, sample = 'Your Brand', start = 0, home }: { plan
   const { name, colour, setName, setColour, ready } = useSite(), [copied, setCopied] = useState('');
   const [at, setAt] = useState(designAt(start)), [mine, setMine] = useState(false), [held, setHeld] = useState(false);
   const box = useRef<HTMLDivElement>(null), over = useRef(false), known = useRef<string | null>(null);
-  const d = DESIGNS[at], partner = home ? market(PARTNERS[d.id]) : undefined, n = name || partner?.sample || sample, own = mine || colour !== COLOURS[0], c = own ? colour : d.colour;
+  const d = DESIGNS[at], partner = home ? market(d.partner) : undefined, n = name || partner?.sample || sample, own = mine || colour !== COLOURS[0], c = own ? colour : d.colour;
   const list = plans || partner?.plans || [['Everyday', '5 GB with calls and texts'], ['Plus', '30 GB with calls and texts'], TRAVEL];
   const letter = (Array.from(n.trim())[0] || 'Y').toUpperCase();
 

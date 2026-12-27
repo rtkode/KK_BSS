@@ -5,7 +5,7 @@ import { useSite } from './Site';
 import { MAIL, to } from '@/lib/links';
 import { MARKETS } from '@/content/markets';
 
-const LINKS = [['/platform', 'Platform'], ['/platform#app', 'Your own app'], ['/why', 'Why now'], ['/investors', 'Investors'], ['/privacy', 'Privacy']];
+const LINKS = [['/platform', 'Platform'], ['/platform#app', 'Your own app'], ['/why', 'Why now'], ['/investors', 'Investors'], ['/privacy', 'Privacy'], ['/terms', 'Terms']];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Everybody a brand can have, as one slow line of words. It can be swiped, and it waits while somebody points at it, touches it or tabs through it. */

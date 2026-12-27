@@ -9,6 +9,7 @@ export const PAGES: Record<string, Seo> = {
   '/why': { title: 'Why brands launch their own mobile network', description: 'Brands, creators and shops that already run a mobile service, what a mobile plan can be worth to you each month, and ideas nobody has launched.' },
   '/investors': { title: 'For investors: the platform behind mobile brands', description: 'Why the next mobile networks will be brands, how fast virtual operators and eSIM are growing, and the platform that opens the market.' },
   '/privacy': { title: 'Privacy and credits', description: 'What telko.lab keeps when you write to us, what stays in your browser, and who filmed the pictures on this site.' },
+  '/terms': { title: 'Terms of use', description: 'The terms for using the telko.lab website: what the examples mean, whose names and designs you see, and what is agreed separately with partners.' },
   '/clubs': { title: 'Launch a mobile network for your sports club', description: 'Give fans a mobile plan and a travel eSIM in club colours. telko.lab runs the plans, shop, payments and support behind your sports club.' },
   '/media': { title: 'Start a mobile brand for your media house', description: 'Channels, newspapers and radio can sell phone plans and eSIMs to the audience they already reach. White-label platform by telko.lab.' },
   '/creators': { title: 'Launch your own phone company as a creator', description: 'Podcasters, streamers and artists can sell mobile plans and eSIMs under their own name. telko.lab is the white-label system behind it.' },
