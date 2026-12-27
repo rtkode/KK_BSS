@@ -15,5 +15,5 @@ export const metadata: Metadata = {
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION, other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : {} },
 };
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body><SiteProvider built={editionOf(Date.now())}>{children}</SiteProvider></body></html>;
+  return <html lang="en" suppressHydrationWarning><body><SiteProvider built={editionOf(Date.now())}>{children}</SiteProvider></body></html>;
 }

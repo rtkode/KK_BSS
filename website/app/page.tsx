@@ -1,3 +1,4 @@
+import { Intro } from '@/components/Intro';
 import { Hero, Studio } from '@/components/Hero';
 import { Film } from '@/components/Bits';
 import { Page } from '@/components/Frame';
@@ -10,7 +11,7 @@ import { meta, organization } from '@/lib/seo';
 export const metadata = meta('/');
 
 export default function Home() {
-  return <Page>
+  return <><Intro /><Page>
     <Facts data={organization()} />
     <Hero />
     <OnePlatform />
@@ -38,5 +39,5 @@ export default function Home() {
       </ol>
     </section>
     <Enquiry />
-  </Page>;
+  </Page></>;
 }

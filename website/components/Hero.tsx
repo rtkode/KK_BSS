@@ -39,7 +39,7 @@ export function Hero() {
       </div>
       {phone}
     </div>
-    <Features />
+    <Features still={hold} />
   </section>;
 }
 

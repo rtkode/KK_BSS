@@ -8,9 +8,9 @@ const small = () => matchMedia('(max-width: 900px)').matches;
 
 /** The field "Try your brand name" and the phone it calls up. The phone stays away until a name is typed, then leaves by itself. */
 export function useTry(placeholder: string, onType?: (typing: boolean) => void) {
-  const { name, setName } = useSite(), [up, setUp] = useState(false), t = useRef(0), input = useRef<HTMLInputElement>(null);
+  const { name, setName } = useSite(), [up, setUp] = useState(false), [run, setRun] = useState(0), t = useRef(0), input = useRef<HTMLInputElement>(null);
   useEffect(() => () => clearTimeout(t.current), []);
-  const leave = () => { clearTimeout(t.current); t.current = window.setTimeout(() => setUp(false), STAYS); };
+  const leave = () => { clearTimeout(t.current); setRun(r => r + 1); t.current = window.setTimeout(() => setUp(false), STAYS); };
   // On a phone the keyboard hides half the screen, so the time only starts once it is closed.
   const come = () => { setUp(true); if (small() && document.activeElement === input.current) clearTimeout(t.current); else leave(); };
   const type = (v: string) => { onType?.(true); setName(v); clearTimeout(t.current); if (!v.trim()) setUp(false); else if (up) come(); else t.current = window.setTimeout(come, 350); };
@@ -27,7 +27,7 @@ export function useTry(placeholder: string, onType?: (typing: boolean) => void) 
   </form>;
   const phone = <div className={`rising${up ? ' up' : ''}`} aria-hidden={!up} inert={!up}><div>
     <Phone name={name || placeholder} caret />
-    <button type="button" className="shut" onClick={() => { clearTimeout(t.current); setUp(false); }} aria-label="Put the phone away">×</button>
+    <button type="button" className="shut" onClick={() => { clearTimeout(t.current); setUp(false); }} aria-label="Put the phone away"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" /><circle key={run} className={run ? 'time' : ''} cx="22" cy="22" r="19" pathLength="100" style={{ animationDuration: `${STAYS}ms` }} /><path d="m17 17 10 10M27 17 17 27" /></svg></button>
   </div></div>;
   return { form, phone };
 }
