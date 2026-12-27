@@ -31,7 +31,7 @@ export function Thought() {
           : <div><h2><em>Eighteen things</em> <strong>have to go right.</strong></h2><p>Each dot is a place where mobile businesses lose money or people. Pick one.</p></div>}
       </div>
       <ul className="dots">{MODULES.map((x, i) => { const [spot, size] = place(i); return <li key={x.id} style={{ transform: `translate(${spot})`, '--s': size, '--i': i } as CSSProperties}>
-        <button className={`${i === pick ? 'on ' : ''}${i < MODULES.length / 2 ? 'east' : 'west'}`} aria-pressed={i === pick} disabled={at !== 1} onClick={() => setPick(i)} onMouseMove={() => setPick(i)} onFocus={() => setPick(i)}><i /><span>{x.name}</span></button></li>; })}</ul>
+        <button className={`${i === pick ? 'on ' : ''}${i < MODULES.length / 2 ? 'east' : 'west'}`} aria-label={x.name} aria-pressed={i === pick} disabled={at !== 1} onClick={() => setPick(i)} onMouseMove={() => setPick(i)} onFocus={() => setPick(i)}><i /><span>{x.name}</span></button></li>; })}</ul>
       <b className="signal" aria-hidden={at !== 2}>{brand}</b>
       <div className={`idea last${at === 2 ? ' on' : ''}`} inert={at !== 2}>
         <h2><em>Connected, they are</em> <strong>one signal. Yours.</strong></h2>
