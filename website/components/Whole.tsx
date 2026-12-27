@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Dotted } from './Bits';
+import { Dotted, Onward } from './Bits';
 import { Sign } from './Sign';
 import { useSite } from './Site';
 import { useSteps } from './steps';
@@ -31,7 +31,7 @@ export function Whole() {
       <div className={`idea${at === 0 ? ' on' : ''}`} inert={at !== 0}>
         <h1><em>Nobody buys a network.</em> <strong><Dotted>They buy a name.</Dotted></strong></h1>
         <p>The rest is our part.</p>
-        <button className="more" onClick={() => go(1)}>See the rest</button>
+        <Onward soft="See" strong="the rest" onClick={() => go(1)} />
       </div>
       {WHOLE.map((s, i) => <article key={s.id} className={at === i + 1 ? 'on' : ''} inert={at !== i + 1}><h2><em>{s.soft}</em> <strong><Dotted>{s.strong}</Dotted></strong></h2><p>{s.line}</p></article>)}
       <Sign stage={stage} at={at} name={brand} />
@@ -47,7 +47,7 @@ export function Whole() {
         <div {...scene(4)}><header><i>M</i><p><b>Maya</b>With {brand} since March</p></header><ul><li>Plan<b>Every month, 30 GB</b></li><li>eSIM<b>Active</b></li><li>Last payment<b>{usd(price)}</b></li></ul><q>It works. Thank you!</q></div>
         <div {...scene(5)}><header><b>03:12</b><span>All quiet</span></header><svg viewBox="0 0 400 90" aria-hidden="true"><path pathLength="100" d="M0 50h110l12-14 12 14h26l10 8 14-52 16 72 12-28h28l14-16 14 16h132" /><circle cx="394" cy="50" r="6" /></svg><footer><span>Stock</span><span>Payments</span><span>Support</span></footer></div>
       </div>
-      <div className={`idea last${at === last ? ' on' : ''}`} inert={at !== last}><h2><em>Connected, they are</em> <strong><Dotted>one signal. Yours.</Dotted></strong></h2><a className="more" href="#start">Talk to us</a></div>
+      <div className={`idea last${at === last ? ' on' : ''}`} inert={at !== last}><h2><em>Connected, they are</em> <strong><Dotted>one signal. Yours.</Dotted></strong></h2><Onward soft="Talk" strong="to us" href="#start" /></div>
     </div>
   </section>;
 }
