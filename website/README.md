@@ -38,7 +38,11 @@ Any page takes `?utm_source=&utm_medium=&utm_campaign=&utm_content=&utm_term=`. 
 
 The form saves to `DATA_DIR/enquiries.jsonl`, then sends an email if `SMTP_URL` is set. `/desk` lists them and downloads CSV (user `desk`, password `DESK_PASSWORD`; off while empty). See `.env.example`.
 
-## Running it
+## Putting it online
+
+On the computer that has `aws/live.conf`: `./deploy/live/website.sh example.com`. It checks the domain's DNS, builds, installs the website beside the app on the live server, gets the HTTPS certificate and checks the result. Run it again without a name for every new version. The text at the top of the script lists the DNS records and optional settings (mail account, search engine codes).
+
+## Running it by hand
 
 ```
 npm ci && npm run build
