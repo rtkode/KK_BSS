@@ -27,7 +27,7 @@ export function Footer() {
     <div><h2>Markets</h2>{MARKETS.map(m => <a key={m.slug} href={to(`/${m.slug}`)}>{m.name}</a>)}</div>
     <div><h2>telko.lab</h2><a href={to('/platform')}>Everything it does</a><a href={to('/investors')}>For investors</a><a href={to('/privacy')}>Privacy</a><a href={`mailto:${MAIL}`}>{MAIL}</a></div>
     <p>Edition {edition}. This site changes its cover, colours and ideas every Monday.</p>
-    <p className="fine">Prices, plans and brand names shown are examples. The network name a phone displays depends on the network supplier. Films: Pexels filmmakers, listed on the <a href={to('/privacy#credits')}>credits page</a>.</p>
+    <p className="fine">Prices, plans and brand names shown are examples. The network name a phone displays (SPN) is agreed with the network supplier in B2B brand partnerships. Films: Pexels filmmakers, listed on the <a href={to('/privacy#credits')}>credits page</a>.</p>
   </footer>;
 }
 

@@ -13,7 +13,7 @@ export default function Home() {
     <Facts data={organization()} />
     <Hero />
     <section className="plain wide">
-      <h2><strong>Your name on the phone.</strong> <em>We do the rest.</em></h2>
+      <h2><strong>Your brand on every plan.</strong> <em>We do the rest.</em></h2>
       <ol>
         <li><h3>Choose your plans</h3><p>Monthly phone plans, travel data, or both. You set the price and see your margin.</p></li>
         <li><h3>Put your name on them</h3><p>Your logo, your colours, your web address. Customers see you, not us.</p></li>
@@ -25,7 +25,7 @@ export default function Home() {
     <Proof />
     <Calculator />
     <section className="look">
-      <div><h2><em>You see it every day.</em> <strong>You never look at it.</strong></h2><p className="lead">The name in the corner of your phone belongs to someone else. You pay them every month. We made a short film about that corner.</p></div>
+      <div><h2><em>You see it every day.</em> <strong>You never look at it.</strong></h2><p className="lead">The network name in the corner of your phone. You pay it every month. In a B2B brand partnership, that name can be yours. We made a short film about that corner.</p></div>
       <Film />
     </section>
     <Inside />

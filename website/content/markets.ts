@@ -148,7 +148,7 @@ export const MARKETS: Market[] = [
     words: /\b(community|association|society|foundation|church|temple|trust|union|diaspora|family)\b/i,
   },
   {
-    slug: 'founders', name: 'Founders', people: 'customers', sample: 'Your Name',
+    slug: 'founders', name: 'Founders', people: 'customers', sample: 'Your Brand',
     soft: 'Don’t join a network.', strong: 'Be one.',
     pitch: 'Start a mobile company without building one. You bring the idea and the name. The system is ready.',
     gives: [['A product on day one', 'Plans, shop, payments and support already work together.'], ['A brand of your own', 'Your name, colours and web address.'], ['Room to grow', 'Partners and resellers under you when you are ready.']],

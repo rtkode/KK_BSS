@@ -33,5 +33,6 @@ export const QUESTIONS: [string, string][] = [
   ['How long does it take to launch?', 'The system is ready, so the calendar is mostly set by the agreement with your network supplier and by local rules. Travel eSIMs are usually the shorter road. Monthly plans with a phone number need more preparation.'],
   ['Who sets the prices, and who gets the money?', 'You set the price and see your margin on every plan. Card payments go through Stripe, straight to your own account. The price of telko.lab itself is given on request.'],
   ['Can customers keep their phone number?', 'A customer on a monthly plan can ask to bring a number along. The request is followed step by step in the system by your team and the network supplier, and the customer can see where it stands.'],
+  ['Can my brand appear as the network name on the phone?', 'That name is called the SPN, short for service provider name. It is given in B2B brand partnerships and agreed with the network supplier. Without one, your brand still stands on the shop, the plan, the emails and the eSIM you sell.'],
   ['Does every phone work with an eSIM?', 'Most recent phones do, but not all. The phone must support eSIM and must not be locked to another network. For monthly plans you can also hand out a physical SIM card.'],
 ];

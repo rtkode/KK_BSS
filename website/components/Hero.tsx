@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Phone, Reel } from './Bits';
+import { Phone, Reel, TRAVEL } from './Bits';
 import { COLOURS, useSite } from './Site';
 import { covers } from '@/lib/edition';
 import { guessMarket } from '@/content/markets';
@@ -27,11 +27,11 @@ export function Hero() {
         <h1 key={m.slug}><em>{m.soft}</em> <strong>{m.strong}</strong></h1>
         <div className="hero-row"><p className="lead">telko.lab gives any brand its own mobile service. Phone plans, travel data, a shop, payments and support, all under your name.</p>
         <form className="try" onSubmit={e => { e.preventDefault(); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }}>
-          <label htmlFor="brand-hero">Try it with your name</label>
-          <div><input id="brand-hero" value={name} maxLength={22} autoComplete="organization" placeholder={m.sample} onFocus={() => setHold(true)} onChange={e => { typed.current = true; setName(e.target.value); }} /><button className="btn">Show me</button></div>
+          <label htmlFor="brand-hero">Try your brand name</label>
+          <div><input id="brand-hero" value={name} maxLength={22} autoComplete="organization" placeholder="Your brand name" onFocus={() => setHold(true)} onChange={e => { typed.current = true; setName(e.target.value); }} /><button className="btn">Show me</button></div>
         </form></div>
       </div>
-      <div className="hero-phone"><Phone name={shown} plan={m.plans[1]} caret={!!name} /></div>
+      <div className="hero-phone"><Phone name={shown} caret={!!name} /></div>
       <div className="covers">
         <button className="arrow" aria-label={hold ? 'Let covers change' : 'Hold this cover'} aria-pressed={hold} onClick={() => setHold(!hold)}>{hold ? '▶' : '❚❚'}</button>
         {set.map((c, i) => <button key={c.slug} aria-pressed={c === m} onClick={() => { typed.current = false; setAt(i); setHold(true); }}>{c.name}</button>)}
@@ -45,7 +45,7 @@ export function Hero() {
 /** The visitor's own brand on a SIM, a shop and a message. Runs on the same name everywhere on the site. */
 export function Studio({ plans, sample = 'Your Brand' }: { plans?: [string, string][]; sample?: string }) {
   const { name, colour, setName, setColour } = useSite(), [copied, setCopied] = useState('');
-  const n = name || sample, list = plans || [['Everyday', '5 GB with calls and texts'], ['Plus', '30 GB with calls and texts'], ['Travel', '3 GB in one country, 7 days']];
+  const n = name || sample, list = plans || [['Everyday', '5 GB with calls and texts'], ['Plus', '30 GB with calls and texts'], TRAVEL];
   const share = async () => {
     const url = `${location.origin}${location.pathname}?brand=${encodeURIComponent(name)}&colour=${colour.slice(1)}&utm_source=visitor&utm_medium=share#studio`;
     try { await navigator.clipboard.writeText(url); setCopied('Link copied. It opens this site with your name in it.'); } catch { setCopied(url); }
@@ -54,7 +54,7 @@ export function Studio({ plans, sample = 'Your Brand' }: { plans?: [string, stri
     <div className="studio-top">
       <h2><em>This is</em> <strong>{n}.</strong></h2>
       <div className="studio-form">
-        <label htmlFor="brand-studio">Your name</label>
+        <label htmlFor="brand-studio">Your brand name</label>
         <input id="brand-studio" value={name} maxLength={22} placeholder={sample} onChange={e => setName(e.target.value)} />
         <fieldset><legend>Your colour</legend>{COLOURS.map((c, i) => <button type="button" key={c} style={{ background: c }} aria-label={['Teal', 'Red', 'Blue', 'Orange', 'Purple', 'Black'][i]} aria-pressed={c === colour} onClick={() => setColour(c)} />)}
           <label className="any">Any<input type="color" id="brand-colour" value={colour} onChange={e => setColour(e.target.value)} /></label></fieldset>
