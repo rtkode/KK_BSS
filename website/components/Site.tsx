@@ -14,7 +14,9 @@ export const inkOn = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
   return .2126 * r + .7152 * g + .0722 * b > .3 ? '#06100F' : '#FFFFFF';
 };
-const clean = (s: string) => s.replace(/[\u0000-\u001f<>]/g, '').slice(0, 22);
+/** A SIM card stores a network name (SPN) of 16 characters at most, and that is also what fits on the phone. */
+export const NAME_MAX = 16;
+const clean = (s: string) => s.replace(/[\u0000-\u001f<>]/g, '').slice(0, NAME_MAX);
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 

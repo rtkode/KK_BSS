@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Phone, Reel, TRAVEL } from './Bits';
-import { COLOURS, useSite } from './Site';
+import { COLOURS, NAME_MAX, useSite } from './Site';
 import { covers } from '@/lib/edition';
 import { guessMarket } from '@/content/markets';
 import { to } from '@/lib/links';
@@ -27,8 +27,8 @@ export function Hero() {
         <h1 key={m.slug}><em>{m.soft}</em> <strong>{m.strong}</strong></h1>
         <div className="hero-row"><p className="lead">telko.lab gives any brand its own mobile service. Phone plans, travel data, a shop, payments and support, all under your name.</p>
         <form className="try" onSubmit={e => { e.preventDefault(); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }}>
-          <label htmlFor="brand-hero">Try your brand name</label>
-          <div><input id="brand-hero" value={name} maxLength={22} autoComplete="organization" placeholder="Your brand name" onFocus={() => setHold(true)} onChange={e => { typed.current = true; setName(e.target.value); }} /><button className="btn">Show me</button></div>
+          <p className="ask-name"><label htmlFor="brand-hero">Try your brand name</label><span>{name ? `${name.length} of ${NAME_MAX}` : `Up to ${NAME_MAX} characters`}</span></p>
+          <div><input id="brand-hero" value={name} maxLength={NAME_MAX} autoComplete="organization" placeholder="Your brand name" onFocus={() => setHold(true)} onChange={e => { typed.current = true; setName(e.target.value); }} /><button className="btn">Show me</button></div>
         </form></div>
       </div>
       <div className="hero-phone"><Phone name={shown} caret={!!name} /></div>
@@ -55,7 +55,7 @@ export function Studio({ plans, sample = 'Your Brand' }: { plans?: [string, stri
       <h2><em>This is</em> <strong>{n}.</strong></h2>
       <div className="studio-form">
         <label htmlFor="brand-studio">Your brand name</label>
-        <input id="brand-studio" value={name} maxLength={22} placeholder={sample} onChange={e => setName(e.target.value)} />
+        <input id="brand-studio" value={name} maxLength={NAME_MAX} placeholder={sample} onChange={e => setName(e.target.value)} />
         <fieldset><legend>Your colour</legend>{COLOURS.map((c, i) => <button type="button" key={c} style={{ background: c }} aria-label={['Teal', 'Red', 'Blue', 'Orange', 'Purple', 'Black'][i]} aria-pressed={c === colour} onClick={() => setColour(c)} />)}
           <label className="any">Any<input type="color" id="brand-colour" value={colour} onChange={e => setColour(e.target.value)} /></label></fieldset>
         {name && <button type="button" className="btn line" onClick={share}>Copy a link with your brand</button>}
