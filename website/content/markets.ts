@@ -16,7 +16,7 @@ export type Market = {
 
 export const MARKETS: Market[] = [
   {
-    slug: 'clubs', name: 'Sports clubs', people: 'fans', sample: 'Your Club',
+    slug: 'clubs', name: 'Sports clubs', people: 'fans', sample: 'Your Sports Club',
     soft: 'They sing your name.', strong: 'Put it on their phone.',
     pitch: 'Turn a fanbase into subscribers with a club mobile plan, and an eSIM that travels with them to away games.',
     gives: [['Club plan', 'A monthly plan in club colours, with a number they keep.'], ['Away-day eSIM', 'Data that works when the team plays abroad, installed by scanning a code.'], ['Match rewards', 'A code after a win that adds bonus data, valid for one night.']],

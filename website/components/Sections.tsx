@@ -14,7 +14,7 @@ export function Markets() {
     <div className="wide"><h2><em>If people follow you,</em> <strong>they can connect through you.</strong></h2></div>
     <div className="market-grid">
       <ul>{list.map((x, i) => <li key={x.slug}><a href={to(`/${x.slug}`)} className={i === on ? 'on' : ''} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}><img src={file(`media/${x.slug}-s.webp`)} alt="" loading="lazy" width="1280" height="720" /><span>{x.name}</span></a></li>)}</ul>
-      <div className="stage" aria-hidden="true"><Clip name={m.slug} /><p><b>{m.sample} Mobile</b>{m.pitch}</p></div>
+      <div className="stage" aria-hidden="true"><Clip name={m.slug} /><p><b>{m.sample}</b>{m.pitch}</p></div>
     </div>
   </section>;
 }
