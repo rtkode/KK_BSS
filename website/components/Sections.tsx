@@ -2,22 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clip } from './Bits';
 import { useSite } from './Site';
-import { MARKETS } from '@/content/markets';
 import { GROUPS } from '@/content/modules';
 import { MINDS, PROOF, WHAT, WHO } from '@/content/story';
-import { rotated } from '@/lib/edition';
 import { file, to } from '@/lib/links';
-
-export function Markets() {
-  const { edition } = useSite(), list = rotated(MARKETS, edition, 4), [on, setOn] = useState(0), m = list[on];
-  return <section id="markets" className="markets">
-    <div className="wide"><h2><em>If people follow you,</em> <strong>they can connect through you.</strong></h2></div>
-    <div className="market-grid">
-      <ul>{list.map((x, i) => <li key={x.slug}><a href={to(`/${x.slug}`)} className={i === on ? 'on' : ''} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}><img src={file(`media/${x.slug}-s.webp`)} alt="" loading="lazy" width="1280" height="720" /><span>{x.name}</span></a></li>)}</ul>
-      <div className="stage" aria-hidden="true"><Clip name={m.slug} /><p><b>{m.sample}</b>{m.pitch}</p></div>
-    </div>
-  </section>;
-}
 
 export function Proof() {
   return <section className="proof wide">

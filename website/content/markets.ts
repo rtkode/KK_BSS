@@ -1,7 +1,8 @@
-// One entry per market. Each one gets its own page (/clubs, /media, ...), a cover on the homepage and a place in the market list.
+// One entry per market. Each one gets its own page (/clubs, /media, ...), a film on the homepage and a place in the market list.
 // To add a market: add an entry here and put <slug>.mp4 (1280x720, no sound) <slug>.webp and <slug>-s.webp (640 wide) in public/media, then run scripts/share-images.mjs.
 export type Market = {
   slug: string; name: string; people: string; sample: string;
+  who: string;                           // the answer to "Who follows you?" on the homepage, one or two words
   soft: string; strong: string;          // the cover line: first part light italic, second part heavy
   pitch: string;                         // one plain sentence
   gives: [string, string][];             // what their people get
@@ -16,7 +17,7 @@ export type Market = {
 
 export const MARKETS: Market[] = [
   {
-    slug: 'clubs', name: 'Sports clubs', people: 'fans', sample: 'Your Sports Club',
+    slug: 'clubs', name: 'Sports clubs', people: 'fans', sample: 'Your Sports Club', who: 'Fans',
     soft: 'They sing your name.', strong: 'Put it on their phone.',
     pitch: 'Turn a fanbase into subscribers with a club mobile plan, and an eSIM that travels with them to away games.',
     gives: [['Club plan', 'A monthly plan in club colours, with a number they keep.'], ['Away-day eSIM', 'Data that works when the team plays abroad, installed by scanning a code.'], ['Match rewards', 'A code after a win that adds bonus data, valid for one night.']],
@@ -27,7 +28,7 @@ export const MARKETS: Market[] = [
     words: /\b(fc|afc|cf|sc|club|united|city fc|rovers|athletic|cricket|rugby|sports?|football|kings|knights|warriors|titans|lions|tigers)\b/i,
   },
   {
-    slug: 'media', name: 'Media houses', people: 'viewers and readers', sample: 'Your Channel',
+    slug: 'media', name: 'Media houses', people: 'viewers and readers', sample: 'Your Channel', who: 'Viewers',
     soft: 'You have their attention.', strong: 'Own their connection.',
     pitch: 'Channels, papers and radio already reach people every day. A mobile plan gives them a reason to stay with you every month.',
     gives: [['Viewer plan', 'Enough data for the shows they already watch on the move.'], ['Reader bundle', 'Your own subscribers get a private price, with codes only they can use.'], ['Reporter lines', 'Travel eSIMs for crews, from the same account.']],
@@ -38,7 +39,7 @@ export const MARKETS: Market[] = [
     words: /\b(tv|radio|news|media|times|post|channel|press|broadcast|studio|fm|magazine|daily|herald)\b/i,
   },
   {
-    slug: 'creators', name: 'Creators', people: 'followers', sample: 'Your Name',
+    slug: 'creators', name: 'Creators', people: 'followers', sample: 'Your Name', who: 'Followers',
     soft: 'An audience is rented.', strong: 'A network is yours.',
     pitch: 'Podcasters, streamers and artists can sell a real monthly service under their own name, not one more T-shirt.',
     gives: [['Community plan', 'A phone plan that says which show they belong to.'], ['Your own coins', 'Tokens with your name and symbol that pay for plans.'], ['Tour eSIM', 'Data for fans who fly in to see you.']],
@@ -49,7 +50,7 @@ export const MARKETS: Market[] = [
     words: /\b(podcast|show|creator|vlogs?|stream|official|with [a-z]+)\b/i,
   },
   {
-    slug: 'music', name: 'Music and festivals', people: 'festival goers', sample: 'Your Festival',
+    slug: 'music', name: 'Music and festivals', people: 'festival goers', sample: 'Your Festival', who: 'Festival goers',
     soft: 'The show ends.', strong: 'The signal does not.',
     pitch: 'Sell the ticket and the data together. Visitors arrive connected, and keep hearing from you after the last song.',
     gives: [['Festival eSIM', 'Data for the days of the event, for visitors from abroad.'], ['One-scan setup', 'The eSIM arrives by email with a code to scan.'], ['Next year first', 'Early offers for everyone who was there.']],
@@ -60,7 +61,7 @@ export const MARKETS: Market[] = [
     words: /\b(festival|records|music|sound|beats|concert|live|dj|band|arena)\b/i,
   },
   {
-    slug: 'gaming', name: 'Gaming and esports', people: 'players', sample: 'Your Guild',
+    slug: 'gaming', name: 'Gaming and esports', people: 'players', sample: 'Your Guild', who: 'Players',
     soft: 'They play for your team.', strong: 'Let them connect through it.',
     pitch: 'Teams, leagues and gaming brands can sell mobile data with their own currency, a language players already speak.',
     gives: [['Player plan', 'Data and calls under the team name.'], ['In-house currency', 'Top-up packs with bonus tokens to spend on plans.'], ['Tournament eSIM', 'Data for players and fans who travel to finals.']],
@@ -71,7 +72,7 @@ export const MARKETS: Market[] = [
     words: /\b(gam(es?|ing)|esports?|guild|clan|play|arcade|pixel)\b/i,
   },
   {
-    slug: 'corporates', name: 'Corporates', people: 'employees', sample: 'Your Company',
+    slug: 'corporates', name: 'Corporates', people: 'employees', sample: 'Your Company', who: 'Employees',
     soft: 'You pay for their phones.', strong: 'Run the network yourself.',
     pitch: 'Large companies can give staff travel data and mobile lines from one place, and see what every line costs.',
     gives: [['Travel data for staff', 'An eSIM before the flight, not a roaming bill after it.'], ['Company plans', 'Lines for teams, with a number that stays with them.'], ['Family price', 'A private offer for employees and their families.']],
@@ -82,7 +83,7 @@ export const MARKETS: Market[] = [
     words: /\b(corp|inc|ltd|llc|group|holdings|industries|consult(ing|ants)?|logistics|energy|motors|steel)\b/i,
   },
   {
-    slug: 'travel', name: 'Travel and airlines', people: 'travellers', sample: 'Your Airline',
+    slug: 'travel', name: 'Travel and airlines', people: 'travellers', sample: 'Your Airline', who: 'Travellers',
     soft: 'They leave with your ticket.', strong: 'Let them land with your network.',
     pitch: 'Sell the data plan next to the flight, the tour or the cruise. It works the moment they land.',
     gives: [['Data on landing', 'Single country, regional and global plans.'], ['Keep their number', 'The travel eSIM sits beside their own SIM.'], ['Help on the road', 'A chatbot that checks their eSIM and suggests a fix.']],
@@ -93,7 +94,7 @@ export const MARKETS: Market[] = [
     words: /\b(air(ways|lines?)?|travel|tours?|trips?|fly|cruise|holidays?|voyages?|rail)\b/i,
   },
   {
-    slug: 'hotels', name: 'Hotels and resorts', people: 'guests', sample: 'Your Hotel',
+    slug: 'hotels', name: 'Hotels and resorts', people: 'guests', sample: 'Your Hotel', who: 'Guests',
     soft: 'The stay is two nights.', strong: 'The memory can be longer.',
     pitch: 'Welcome guests with a data plan in the hotel’s name. It works by the pool, in the taxi and across the country.',
     gives: [['Welcome eSIM', 'A plan in the confirmation email or on a card at the desk.'], ['Local data everywhere', 'Not only on the hotel Wi-Fi.'], ['Return offer', 'A private price when they come back.']],
@@ -104,7 +105,7 @@ export const MARKETS: Market[] = [
     words: /\b(hotels?|resorts?|inn|suites|lodge|villas?|hostel|spa)\b/i,
   },
   {
-    slug: 'campus', name: 'Universities', people: 'students', sample: 'Your Campus',
+    slug: 'campus', name: 'Universities', people: 'students', sample: 'Your Campus', who: 'Students',
     soft: 'They stay four years.', strong: 'Stay with them for longer.',
     pitch: 'Students arrive needing a number. Give them one with the university’s name, and keep the alumni connected.',
     gives: [['Arrival eSIM', 'International students are online before they reach campus.'], ['Student plan', 'A price only students can use.'], ['Exchange term', 'Regional data for a semester abroad.']],
@@ -115,7 +116,7 @@ export const MARKETS: Market[] = [
     words: /\b(universit(y|é)|college|campus|school|institute|academy|alumni)\b/i,
   },
   {
-    slug: 'retail', name: 'Retail and loyalty', people: 'shoppers', sample: 'Your Store',
+    slug: 'retail', name: 'Retail and loyalty', people: 'shoppers', sample: 'Your Store', who: 'Shoppers',
     soft: 'They visit every week.', strong: 'Be with them every day.',
     pitch: 'A supermarket, fashion or loyalty brand can sell mobile plans on the shelf and online, and reward shopping with data.',
     gives: [['Shelf vouchers', 'Printed cards with a QR code, sold at the till.'], ['Points that pay', 'Your own token as a way to pay for plans.'], ['Weekend offers', 'Prices that change by day, by themselves.']],
@@ -126,7 +127,7 @@ export const MARKETS: Market[] = [
     words: /\b(store|shop|market|mart|fashion|retail|grocer(y|ies)|outlet|boutique|bazaar)\b/i,
   },
   {
-    slug: 'fintech', name: 'Banks and fintech', people: 'customers', sample: 'Your Bank',
+    slug: 'fintech', name: 'Banks and fintech', people: 'customers', sample: 'Your Bank', who: 'Cardholders',
     soft: 'You are in their wallet.', strong: 'Be in their hand.',
     pitch: 'Banks and wallets already bill people safely. Mobile service is a natural next line on the same relationship.',
     gives: [['Travel benefit', 'Data abroad for card holders.'], ['Member price', 'Single-use codes for each customer tier.'], ['Clear billing', 'A reminder before every payment and a receipt after it.']],
@@ -137,7 +138,7 @@ export const MARKETS: Market[] = [
     words: /\b(bank|pay|wallet|finance|capital|credit|insurance|fintech|money)\b/i,
   },
   {
-    slug: 'communities', name: 'Communities', people: 'members', sample: 'Your Community',
+    slug: 'communities', name: 'Communities', people: 'members', sample: 'Your Community', who: 'Members',
     soft: 'Home is far away.', strong: 'It can still be one call.',
     pitch: 'Associations, faith groups and people living abroad can run a service that speaks their language and serves their routes.',
     gives: [['The countries that matter', 'Plans for the places members call and visit.'], ['Familiar help', 'A chatbot and a team that answer in their language.'], ['Trusted sellers', 'Local agents earn a commission on every SIM installed.']],
@@ -148,7 +149,7 @@ export const MARKETS: Market[] = [
     words: /\b(community|association|society|foundation|church|temple|trust|union|diaspora|family)\b/i,
   },
   {
-    slug: 'founders', name: 'Founders', people: 'customers', sample: 'Your Brand',
+    slug: 'founders', name: 'Founders', people: 'customers', sample: 'Your Brand', who: 'Nobody yet',
     soft: 'Don’t join a network.', strong: 'Be one.',
     pitch: 'Start a mobile company without building one. You bring the idea and the name. The system is ready.',
     gives: [['A product on day one', 'Plans, shop, payments and support already work together.'], ['A brand of your own', 'Your name, colours and web address.'], ['Room to grow', 'Partners and resellers under you when you are ready.']],

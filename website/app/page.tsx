@@ -1,7 +1,7 @@
 import { Intro } from '@/components/Intro';
 import { Tale } from '@/components/Tale';
 import { Page } from '@/components/Frame';
-import { Markets } from '@/components/Sections';
+import { Markets } from '@/components/Markets';
 import { OnePlatform, Trust } from '@/components/Platform';
 import { Enquiry } from '@/components/Enquiry';
 import { Facts, Questions } from '@/components/Seo';
