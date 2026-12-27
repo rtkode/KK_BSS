@@ -17,7 +17,7 @@ const SIZES: [string, number][] = [['Under 10,000', 5_000], ['10,000 to 100,000'
 const count = (n: number) => n.toLocaleString('en-US');
 const Arrow = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 11.5 12 5l7 6.5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-/** "Talk to us" as a short conversation on a phone that already carries the visitor's name. One question at a time, mostly answered with a tap; a tap on an answer changes it.
+/** "Talk to us" as a short conversation on a device that already carries the visitor's name: an iPad on wide screens, a phone on phones. One question at a time, mostly answered with a tap; a tap on an answer changes it.
     It says that a person answers by email, because nobody is typing on the other side. */
 export function Enquiry({ market: preset = '' }: { market?: string }) {
   const { name: brand, setName, colour, setColour } = useSite();
@@ -56,8 +56,8 @@ export function Enquiry({ market: preset = '' }: { market?: string }) {
 
   const asks: Record<Step, React.ReactNode[]> = {
     brand: ['Imagine it already exists.', 'What is it called?'],
-    market: [brand.trim() ? <><strong>{shown}.</strong> It is in the corner of this phone now.</> : 'No name yet. That is fine, it can wait.', 'Who follows you?'],
-    size: [preset ? <><strong>{shown}.</strong> It is in the corner of this phone now.</> : `${who[0].toUpperCase()}${who.slice(1)}. They already look for you.`, `How many ${who}, roughly?`],
+    market: [brand.trim() ? <><strong>{shown}.</strong> It is in the corner of this screen now.</> : 'No name yet. That is fine, it can wait.', 'Who follows you?'],
+    size: [preset ? <><strong>{shown}.</strong> It is in the corner of this screen now.</> : `${who[0].toUpperCase()}${who.slice(1)}. They already look for you.`, `How many ${who}, roughly?`],
     person: [COUNTED(a.market) && size ? <>Take {count(size)}. If 2 in 100 join and each leaves you $5.40, that is <strong>${count(size * .02 * 5.4)} a month.</strong> An example, not a forecast.</> : a.market === 'Investor' ? 'Then you will want the numbers.' : a.market === 'Network supplier' ? 'Then we should meet. Brands need your network.' : 'Good. Everybody starts somewhere.', 'What should we call you?'],
     email: [<>Nice to meet you, {first}.</>, 'Where should our answer go?'],
   };
