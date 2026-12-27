@@ -15,9 +15,12 @@ const afterLoad = (run: () => void) => {
   addEventListener('load', run, { once: true }); return () => removeEventListener('load', run);
 };
 
+/** A line that ends in the logo's red dot instead of a full stop. */
+export const Dotted = ({ children }: { children: string }) => <>{children.replace(/\.$/, '')}<i className="stop" /></>;
+
 export function Logo({ title = 'telko.lab' }: { title?: string }) {
   return <svg className="logo" viewBox="0 0 634 226" role="img" aria-label={title}>
-    <path className="logo-line" d="M6.5 188.75H625M353.7 6V221" />
+    <path className="logo-line lh" d="M6.5 188.75H625" /><path className="logo-line lv" d="M353.7 6V221" />
     {LETTERS.map((d, i) => <path key={i} d={d} fill="currentColor" fillRule="evenodd" />)}
     <circle cx="352.8" cy="157.7" r="17.8" fill="#EF3938" />
   </svg>;

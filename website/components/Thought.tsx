@@ -1,5 +1,6 @@
 'use client';
 import { useState, type CSSProperties } from 'react';
+import { Dotted } from './Bits';
 import { useSite } from './Site';
 import { useSteps } from './steps';
 import { MODULES } from '@/content/modules';
@@ -21,7 +22,7 @@ export function Thought() {
   return <section className="tale" ref={box} style={{ height }}>
     <div className={`tale-stage thought in at-${at}${at === 2 ? ' night' : ''}`} ref={stage} style={{ '--len': Math.max(6, brand.length) } as CSSProperties}>
       <div className={`idea${at === 0 ? ' on' : ''}`} inert={at !== 0}>
-        <h1><em>Nobody buys a network.</em> <strong>They buy a name.</strong></h1>
+        <h1><em>Nobody buys a network.</em> <strong><Dotted>They buy a name.</Dotted></strong></h1>
         <p>The rest is our part.</p>
         <button className="more" onClick={() => go(1)}>Look behind it</button>
       </div>
@@ -32,6 +33,7 @@ export function Thought() {
       </div>
       <ul className="dots">{MODULES.map((x, i) => { const [spot, size] = place(i); return <li key={x.id} style={{ transform: `translate(${spot})`, '--s': size, '--i': i } as CSSProperties}>
         <button className={`${i === pick ? 'on ' : ''}${i < MODULES.length / 2 ? 'east' : 'west'}`} aria-label={x.name} aria-pressed={i === pick} disabled={at !== 1} onClick={() => setPick(i)} onMouseMove={() => setPick(i)} onFocus={() => setPick(i)}><i /><span>{x.name}</span></button></li>; })}</ul>
+      <div className="mark" aria-hidden="true"><i className="h" /><i className="v" /><i className="d" /></div>
       <b className="signal" aria-hidden={at !== 2}>{brand}</b>
       <div className={`idea last${at === 2 ? ' on' : ''}`} inert={at !== 2}>
         <h2><em>Connected, they are</em> <strong>one signal. Yours.</strong></h2>

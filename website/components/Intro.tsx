@@ -2,13 +2,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Logo } from './Bits';
 
-const WORDS = ['Plans.', 'eSIMs.', 'Your shop.', 'Billing.', 'Usage.', 'Support.', 'Campaigns.', 'Your app.', 'One platform.'];
+// What the brand does, in the order it is told. Each line falls from the logo's level line and stays about a second.
+const LINES = ['Your name on their phone.', 'Your plans, at your price.', 'Every payment, straight to you.', 'One platform behind it all.'];
 // Runs before the first paint. The opening plays whenever someone arrives; moving here from another page of the site goes straight in.
 // In a tab that is still in the background it waits, so nobody misses it.
 const START = "(function(d){try{var r=document.referrer&&new URL(document.referrer);if(r&&r.origin===location.origin&&r.pathname!==location.pathname)d.seen='1'}catch(e){}if(document.hidden){d.wait='1';document.addEventListener('visibilitychange',function f(){if(!document.hidden){delete d.wait;document.removeEventListener('visibilitychange',f)}})}})(document.documentElement.dataset)";
 
-/** The opening, one movement from start to end: the dot falls, the logo draws itself, the parts of the platform pass by,
-    then the logo travels to its place in the header while the dark screen around it shrinks into the screen of the phone, which lights up.
+/** The opening, one movement from start to end: the dot falls and its line shoots out to both sides, the logo rises from it, and what the brand does falls from it line by line.
+    Then both lines cross the whole screen and carry the change: the logo travels to its place in the header while the dark screen around it shrinks into the screen of the phone, which lights up,
+    and the lines draw back into the logo.
     There are two logos on the same path, white on the dark screen and black behind it, so the letters change colour exactly where the edge passes.
     Any key or tap goes straight to the last movement. */
 export function Intro() {
@@ -34,7 +36,7 @@ export function Intro() {
     {state !== 'gone' && <div className={`intro${state === 'go' ? ' go' : ''}`} ref={box} aria-hidden="true">
       <div key={state} onAnimationEnd={e => { if (['light-up', 'calm'].includes(e.animationName) && (e.target as Element).className === 'veil') setState('gone'); }}>
         <Logo />
-        <div className="veil"><Logo /><p>{WORDS.map((w, i) => <span key={w} style={{ '--i': i } as CSSProperties}>{w}</span>)}</p></div>
+        <div className="veil"><Logo />{LINES.map((l, i) => <i key={l} className="glint" style={{ '--i': i } as CSSProperties} />)}<p>{LINES.map((l, i) => <span key={l} style={{ '--i': i } as CSSProperties}>{l.split(' ').map((w, n) => <b key={n} style={{ '--n': n } as CSSProperties}>{w} </b>)}</span>)}</p><small>Tap to skip</small></div>
       </div>
     </div>}
   </>;
