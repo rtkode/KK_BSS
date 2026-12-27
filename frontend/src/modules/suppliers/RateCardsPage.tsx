@@ -12,6 +12,8 @@ import { DownloadMenu, fmtDay, fmtRate, rateKeys, templateUrl } from "./rates";
 import { RateMaster } from "./RateMaster";
 import { PartnerCards } from "./PartnerCards";
 import { useMe } from "@/app/queries";
+import { Segments } from "@/modules/mvno/mvno";
+import { MvnoMaster, SupplierMvnoStrip, supplierMvnoPath, useSupplierMvno, type SupplierMvno } from "./MvnoRates";
 
 type Item = Schemas["OverviewItem"];
 const GROUPS = ["partners", "master", "suppliers", "s2p"] as const;
@@ -20,7 +22,8 @@ const GROUPS = ["partners", "master", "suppliers", "s2p"] as const;
  * Rate cards. The master (first tab): every country with every supplier's rates in it. Then
  * at a glance: one tile per supplier (S2P profiles in a group of their own, never
  * mixed in), with what's in force, how much of the coverage is priced and what's coming. A tile
- * opens that supplier's full rate card.
+ * opens that supplier's full rate card. A supplier in the MVNO market shows its MVNO rate card
+ * (monthly packages with a number) on the same tile, and the master has an MVNO side.
  */
 export function RateCardsPage() {
   const t = useT();
@@ -36,19 +39,26 @@ export function RateCardsPage() {
   const [q, setQ] = useState("");
   const data = useQuery({ queryKey: [...rateKeys.all, "overview"], queryFn: () => call(api.GET("/api/v1/suppliers/rates/overview")) });
 
+  const mvno = useSupplierMvno();
+  const market = mvno.by.size > 0 && params.get("market") === "mvno" ? "mvno" : "travel";
+
   const all = data.data ?? [];
+  // A supplier of MVNO plans alone is priced by its packages, not by rates per MB.
+  const mvnoOnly = (x: Item) => x.supply_types.every((s) => s === "local") && !x.current && !x.drafts && !x.next_change && mvno.by.has(x.id);
+  const priced = (x: Item) => !!x.current || !!mvno.by.get(x.id)?.packages.length;
+  const gapsOf = (x: Item) => (mvnoOnly(x) ? 0 : x.served_no_rate);
   const inGroup = (x: Item) => (group === "s2p") === (x.kind === "s2p_profile");
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
-    return all.filter(inGroup).filter((x) => !gapsOnly || x.served_no_rate > 0).filter((x) => !n || `${x.name} ${x.code} ${x.parent_name ?? ""}`.toLowerCase().includes(n))
-      .sort((a, b) => Number(!a.current) - Number(!b.current) || a.name.localeCompare(b.name));
-  }, [all, group, q, gapsOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+    return all.filter(inGroup).filter((x) => !gapsOnly || gapsOf(x) > 0).filter((x) => !n || `${x.name} ${x.code} ${x.parent_name ?? ""}`.toLowerCase().includes(n))
+      .sort((a, b) => Number(!priced(a)) - Number(!priced(b)) || a.name.localeCompare(b.name));
+  }, [all, group, q, gapsOnly, mvno.by]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = all.filter(inGroup);
   const s2pCount = all.filter((x) => x.kind === "s2p_profile").length;
 
-  const gapTotal = mine.reduce((a, x) => a + x.served_no_rate, 0);
+  const gapTotal = mine.reduce((a, x) => a + gapsOf(x), 0);
   const kpis: { label: string; value: string; sub: string; icon: typeof BarChart3; tone: string; gaps?: boolean }[] = [
-    { label: t("suppliers.rateCards.kpi.withRates"), value: `${mine.filter((x) => x.current).length}`, sub: t("suppliers.rateCards.kpi.of", { count: mine.length }), icon: BarChart3, tone: "bg-sky-50 text-sky-700" },
+    { label: t("suppliers.rateCards.kpi.withRates"), value: `${mine.filter(priced).length}`, sub: t("suppliers.rateCards.kpi.of", { count: mine.length }), icon: BarChart3, tone: "bg-sky-50 text-sky-700" },
     { label: t("suppliers.rateCards.kpi.priced"), value: `${mine.reduce((a, x) => a + x.countries, 0)}`, sub: t("suppliers.rateCards.kpi.pricedSub", { count: mine.reduce((a, x) => a + x.network_lines, 0) }), icon: Network, tone: "bg-emerald-50 text-emerald-700" },
     { label: t("suppliers.rateCards.kpi.scheduled"), value: `${mine.filter((x) => x.next_change).length}`, sub: t("suppliers.rateCards.kpi.drafts", { count: mine.reduce((a, x) => a + x.drafts, 0) }), icon: CalendarClock, tone: "bg-violet-50 text-violet-700" },
     { label: t("suppliers.rateCards.kpi.gaps"), value: `${gapTotal}`, sub: t("suppliers.rateCards.kpi.gapsSub"), icon: TriangleAlert, tone: "bg-amber-50 text-amber-700", gaps: gapTotal > 0 },
@@ -65,10 +75,10 @@ export function RateCardsPage() {
         )} />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div data-tour="ratecards-tabs" className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">
+        <div data-tour="ratecards-tabs" className="flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist">
           {groups.map((g) => (
             <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setParams(g === groups[0] ? {} : { group: g }, { replace: true })}
-              className={cx("inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition", group === g ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}>
+              className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium transition", group === g ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}>
               {g === "s2p" && <Layers className="h-4 w-4 text-violet-600" />}
               {g === "master" && <Table2 className="h-4 w-4 text-brand-ink" />}
               {g === "partners" && <Building2 className="h-4 w-4 text-indigo-600" />}
@@ -85,11 +95,16 @@ export function RateCardsPage() {
         </label>}
       </div>
 
-      {group === "master" && <RateMaster />}
+      {group === "master" && mvno.by.size > 0 && (
+        <div className="mb-4"><Segments value={market} label={t("supply.label")} options={[{ value: "travel", label: t("supply.types.travel") }, { value: "mvno", label: t("suppliers.rateCards.mvno.title") }]}
+          onChange={(v) => setParams((p) => { const n = new URLSearchParams(p); if (v === "mvno") n.set("market", v); else n.delete("market"); return n; }, { replace: true })} /></div>
+      )}
+      {group === "master" && (market === "mvno" ? <MvnoMaster /> : <RateMaster />)}
       {group === "partners" && <PartnerCards />}
-      {(group === "suppliers" || group === "s2p") && data.isPending && <Spinner />}
+      {(group === "suppliers" || group === "s2p") && (data.isPending || mvno.isPending) && <Spinner />}
       {(group === "suppliers" || group === "s2p") && data.error && <Alert>{data.error.message}</Alert>}
-      {(group === "suppliers" || group === "s2p") && data.data && (
+      {group === "suppliers" && mvno.error && <Alert>{mvno.error.message}</Alert>}
+      {(group === "suppliers" || group === "s2p") && data.data && !mvno.isPending && (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {kpis.map((k) => {
@@ -121,7 +136,7 @@ export function RateCardsPage() {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {list.map((x) => <Tile key={x.id} item={x} onOpen={() => nav(`/suppliers/${x.id}/rates`)} />)}
+              {list.map((x) => <Tile key={x.id} item={x} mvno={mvno.by.get(x.id)} mvnoOnly={mvnoOnly(x)} onOpen={() => nav(mvnoOnly(x) ? supplierMvnoPath(x.id) : `/suppliers/${x.id}/rates`)} />)}
             </div>
           )}
         </>
@@ -130,7 +145,7 @@ export function RateCardsPage() {
   );
 }
 
-function Tile({ item: x, onOpen }: { item: Item; onOpen: () => void }) {
+function Tile({ item: x, mvno, mvnoOnly, onOpen }: { item: Item; mvno?: SupplierMvno; mvnoOnly: boolean; onOpen: () => void }) {
   const t = useT();
   const ccy = x.currencies[0] ?? x.current?.currency ?? "USD";
   const served = Math.max(x.served, x.countries);
@@ -142,8 +157,9 @@ function Tile({ item: x, onOpen }: { item: Item; onOpen: () => void }) {
   };
   const s2p = x.kind === "s2p_profile";
   return (
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
     <button type="button" onClick={onOpen}
-      className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+      className="group flex flex-1 flex-col p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40">
       <div className="flex items-start gap-3">
         <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-[0.62rem] font-semibold",
           s2p ? "bg-violet-100 text-violet-700" : "bg-slate-900 text-white")}>{s2p ? <Layers className="h-5 w-5" /> : x.code.slice(0, 4)}</span>
@@ -184,17 +200,24 @@ function Tile({ item: x, onOpen }: { item: Item; onOpen: () => void }) {
             ))}
           </dl>
         </>
+      ) : mvnoOnly ? (
+        <div className="mt-4">
+          <div className="font-display text-[3.2rem] tabular-nums leading-none text-slate-900"><CountUp value={mvno?.packages.length ?? 0} /></div>
+          <div className="mt-1 text-xs text-slate-500">{t("suppliers.rateCards.mvno.onSale", { count: mvno?.packages.length ?? 0 })}</div>
+        </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-slate-300 px-3 py-5 text-center text-sm text-slate-500">{t("suppliers.rateCards.noCard")}</div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 text-xs">
+      {!mvnoOnly && <div className="mt-auto pt-3"><div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 text-xs">
         {x.next_change ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700"><CalendarClock className="h-3 w-3" /> {t("suppliers.rateCards.next", { version: x.next_change.version, date: fmtDay(x.next_change.effective_from) })}</span>
         ) : <span className="text-slate-400">{t("suppliers.rateCards.noNext")}</span>}
         {x.drafts > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700"><FilePen className="h-3 w-3" /> {t("suppliers.rateCards.draftsN", { count: x.drafts })}</span>}
         <span className="ml-auto inline-flex items-center gap-1 font-medium text-brand-ink opacity-70 transition group-hover:opacity-100">{t("suppliers.rateCards.open")} <ArrowRight className="h-3.5 w-3.5" /></span>
-      </div>
+      </div></div>}
     </button>
+    {mvno && <SupplierMvnoStrip id={x.id} name={x.name} m={mvno} />}
+    </div>
   );
 }

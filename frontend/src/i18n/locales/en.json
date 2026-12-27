@@ -1974,7 +1974,7 @@
   "suppliers": {
     "rateCards": {
       "title": "Rate cards",
-      "subtitle": "Every supplier's rates by country in the master, or one card per supplier: open a card to see the full rate card.",
+      "subtitle": "Travel and MVNO rates from every supplier. Open a card to see the full rate card.",
       "compare": "Compare suppliers",
       "back": "All rate cards",
       "search": "Find a supplier",
@@ -2047,6 +2047,24 @@
         "modifyFor": "Modify {supplier}'s rates for {country}",
         "viewFor": "View {supplier}'s rates for {country}",
         "note": "Every supplier with a published rate card for a country is listed under it, the cheapest of each rate ticked in green. A new supplier's rates appear here as soon as its rate card is published. Modify opens that supplier's rates for the country; publishing a change asks for confirmation because it reaches partner rate cards and catalogues on sale."
+      },
+      "mvno": {
+        "title": "MVNO",
+        "packages_one": "{count} package",
+        "packages_other": "{count} packages",
+        "onSale_one": "MVNO package on sale",
+        "onSale_other": "MVNO packages on sale",
+        "roaming_one": "roaming in {count} country",
+        "roaming_other": "roaming in {count} countries",
+        "none": "No packages yet. Add the first one.",
+        "from": "a month, from",
+        "openFor": "Open {name}'s MVNO rate card",
+        "notSet": "No MVNO rate card yet",
+        "margin": "avg margin",
+        "package": "Package",
+        "search": "Find a country, package or supplier",
+        "empty": "No supplier has an MVNO package on sale yet.",
+        "note": "What each supplier charges for its monthly packages with a number, for the whole term. Roaming is priced on the supplier's MVNO rate card."
       }
     },
     "status": {
@@ -2959,7 +2977,9 @@
       "noCardText": "This partner can't sell until it has a rate card.",
       "moved": "{count} costs moved",
       "below": "{count} below cost",
-      "build": "Build a card"
+      "build": "Build a card",
+      "mvnoOnly": "This partner sells mobile plans only.",
+      "noTravelCard": "No travel rate card yet."
     },
     "parts": {
       "travelText": "Many countries on the map, with a rate for each.",
@@ -8363,7 +8383,7 @@
           },
           "tabs": {
             "title": "Master, suppliers, SIM providers",
-            "body": "Master puts every supplier's rates side by side per country. The other tabs list the rate cards themselves."
+            "body": "Master puts every supplier's rates side by side per country, travel and MVNO. The other tabs list the rate cards themselves; a supplier or partner with an MVNO rate card has it on the same card."
           },
           "master": {
             "title": "Coverage at a glance",

@@ -140,6 +140,35 @@ def test_chain_from_supplier_to_shop(admin: Session, stripe: Provider) -> None:
         assert admin.post(f"{API}/packages", json=bad).status_code == 422, bad
 
 
+def test_rate_cards_page_shows_mvno_next_to_travel(admin: Session, stripe: Provider) -> None:
+    shop = market(admin, sims=0)
+    pid, sid = shop["pid"], shop["sid"]
+    row = next(x for x in admin.get("/api/v1/suppliers/rates/overview").json() if x["id"] == sid)
+    assert row["supply_types"] == ["travel", "local"] and row["current"]
+
+    def partner(who: Session, tid: str) -> dict[str, Any]:
+        rows = who.get(f"{PARTNERS}/rate-card-overview").json()
+        return next(x for x in rows if x["tenant_id"] == tid)
+
+    # 20% on cost is a margin of 16.7% of the price, the same figure as in the MVNO menu.
+    p = partner(admin, pid)
+    assert p["card"]["status"] == "active" and not p["mvno_only"]
+    assert p["mvno"] == {"status": "active", "currency": "USD", "packages": 1, "margin": 16.7,
+                         "drift": 0}  # fmt: skip
+    mine = next(x for x in admin.get(f"{API}/rate-cards").json() if x["tenant_id"] == pid)
+    assert {k: mine[k] for k in p["mvno"]} == p["mvno"]
+
+    # A partner of mobile plans alone needs no travel card; a travel one has no MVNO part.
+    other = make_tenant(admin, "Mobile Only")["tenant"]["id"]
+    for types, only, has in ((["mvno"], True, True), (["travel"], False, False)):
+        r = admin.put(f"{PARTNERS}/{other}/basics", json={
+            "business_types": types, "name": "Mobile Only", "code": "MOB"})  # fmt: skip
+        assert r.status_code == 200, r.text
+        p = partner(admin, other)
+        assert p["card"] is None and p["mvno_only"] is only and bool(p["mvno"]) is has
+        assert not p["mvno"] or p["mvno"]["status"] is None
+
+
 def test_costs_that_move_are_flagged_not_applied(admin: Session, stripe: Provider) -> None:
     shop = market(admin)
     pid, sid, pkg = shop["pid"], shop["sid"], shop["pkg"]

@@ -7,18 +7,29 @@ import { useNavigate } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
+import { useMvnoLinks } from "@/modules/mvno/mvno";
 import { Alert, Spinner, cx } from "@/ui";
+import { PartnerMvnoStrip } from "./MvnoRates";
 
 type P = Schemas["OverviewPartner"];
+
+/** In use, draft or none, over the partner's travel and MVNO cards: the best of the two. */
+const stateOf = (p: P): "active" | "draft" | "none" => {
+  const all = [p.card?.status, p.mvno?.status];
+  return all.includes("active") ? "active" : all.some(Boolean) ? "draft" : "none";
+};
+const moved = (p: P) => (p.card?.status === "active" && p.card.cost_changes > 0) || (p.mvno?.status === "active" && p.mvno.drift > 0);
 
 /**
  * Rate cards > Partners: every partner below with the card it holds. Cards in force come first,
  * then drafts, then partners without a card. Big figures: countries, and how many lines sell
- * data, voice and SMS. A card opens the partner's rate card.
+ * data, voice and SMS. A card opens the partner's rate card; a partner in the MVNO market has its
+ * MVNO rate card on the same card.
  */
 export function PartnerCards() {
   const t = useT();
   const nav = useNavigate();
+  const mvnoLinks = useMvnoLinks();
   const [q, setQ] = useState("");
   const data = useQuery({ queryKey: ["partner-rates", "overview"], queryFn: () => call(api.GET("/api/v1/partners/rate-card-overview")) });
   const all = data.data ?? [];
@@ -29,17 +40,17 @@ export function PartnerCards() {
   if (data.isPending) return <Spinner />;
   if (data.error) return <Alert>{data.error.message}</Alert>;
 
-  const active = all.filter((p) => p.card?.status === "active");
+  const active = all.filter((p) => stateOf(p) === "active");
   const figs = [
     { key: "active", label: t("suppliers.partnerCards.k.active"), value: active.length, sub: t("suppliers.partnerCards.k.of", { count: all.length }), tone: "text-emerald-700" },
-    { key: "draft", label: t("suppliers.partnerCards.k.draft"), value: all.filter((p) => p.card?.status === "draft").length },
-    { key: "none", label: t("suppliers.partnerCards.k.none"), value: all.filter((p) => !p.card).length, warn: all.some((p) => !p.card) },
-    { key: "moved", label: t("suppliers.partnerCards.k.moved"), value: active.filter((p) => (p.card?.cost_changes ?? 0) > 0).length, warn: active.some((p) => (p.card?.cost_changes ?? 0) > 0) },
+    { key: "draft", label: t("suppliers.partnerCards.k.draft"), value: all.filter((p) => stateOf(p) === "draft").length },
+    { key: "none", label: t("suppliers.partnerCards.k.none"), value: all.filter((p) => stateOf(p) === "none").length, warn: all.some((p) => stateOf(p) === "none") },
+    { key: "moved", label: t("suppliers.partnerCards.k.moved"), value: active.filter(moved).length, warn: active.some(moved) },
   ];
   const groups: { key: string; rows: P[] }[] = [
-    { key: "active", rows: list.filter((p) => p.card?.status === "active") },
-    { key: "draft", rows: list.filter((p) => p.card?.status === "draft") },
-    { key: "none", rows: list.filter((p) => !p.card) },
+    { key: "active", rows: list.filter((p) => stateOf(p) === "active") },
+    { key: "draft", rows: list.filter((p) => stateOf(p) === "draft") },
+    { key: "none", rows: list.filter((p) => stateOf(p) === "none") },
   ].filter((g) => g.rows.length);
 
   return (
@@ -67,7 +78,7 @@ export function PartnerCards() {
           <h2 className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t(`suppliers.partnerCards.group.${g.key}`)} · {g.rows.length}</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {g.rows.map((p) => (
-              <Card key={p.tenant_id} p={p} onOpen={() => nav(p.card ? `/network/${p.tenant_id}/rate-cards/${p.card.id}` : `/network/${p.tenant_id}?tab=rates`)} />
+              <Card key={p.tenant_id} p={p} onOpen={() => nav(p.card ? `/network/${p.tenant_id}/rate-cards/${p.card.id}` : p.mvno_only ? mvnoLinks.card(p.tenant_id) : `/network/${p.tenant_id}?tab=rates`)} />
             ))}
           </div>
         </section>
@@ -80,15 +91,17 @@ function Card({ p, onOpen }: { p: P; onOpen: () => void }) {
   const t = useT();
   const cat = useCatalog();
   const c = p.card;
-  const st: CardState = !c ? "off" : c.status === "active" ? "live" : "part";
+  const st: CardState = { active: "live", draft: "part", none: "off" }[stateOf(p)] as CardState;
+  const only = p.mvno_only && !c;
   const services = c ? [
     { key: "data", icon: Wifi, n: c.data },
     { key: "voice", icon: Phone, n: c.voice },
     { key: "sms", icon: MessageSquare, n: c.sms },
   ] : [];
   return (
+    <div className={cx("shadow-card relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md", stateCard(st))} data-state={st}>
     <button type="button" onClick={onOpen}
-      className={cx("shadow-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40", stateCard(st))} data-state={st}>
+      className="group flex flex-1 flex-col p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40">
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0">
           <span className="block truncate font-medium text-slate-900">{p.name}</span>
@@ -96,7 +109,8 @@ function Card({ p, onOpen }: { p: P; onOpen: () => void }) {
         </span>
         {c ? (
           <StatePill state={st}>{t(`suppliers.partnerCards.status.${c.status}`)} · v{c.version}</StatePill>
-        ) : <StatePill state="off">{t("suppliers.partnerCards.noCard")}</StatePill>}
+        ) : only ? <StatePill state={st}>{t(p.mvno?.status ? `suppliers.partnerCards.status.${p.mvno.status}` : "suppliers.partnerCards.noCard")}</StatePill>
+          : <StatePill state="off">{t("suppliers.partnerCards.noCard")}</StatePill>}
       </div>
 
       {c ? (
@@ -125,15 +139,17 @@ function Card({ p, onOpen }: { p: P; onOpen: () => void }) {
           <p className="mt-2 truncate text-xs text-slate-500" title={c.supplier_names.join(", ")}>{c.supplier_names.join(" · ") || "—"} · {c.currency}</p>
         </>
       ) : (
-        <p className="mt-4 rounded-xl border border-dashed border-slate-300 px-3 py-5 text-center text-sm text-slate-500">{t("suppliers.partnerCards.noCardText")}</p>
+        <p className="mt-4 rounded-xl border border-dashed border-slate-300 px-3 py-5 text-center text-sm text-slate-500">{t(only ? "suppliers.partnerCards.mvnoOnly" : p.mvno ? "suppliers.partnerCards.noTravelCard" : "suppliers.partnerCards.noCardText")}</p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 text-xs">
+      {!only && <div className="mt-auto pt-3"><div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 text-xs">
         {c && c.cost_changes > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700"><AlertTriangle className="h-3 w-3" />{t("suppliers.partnerCards.moved", { count: c.cost_changes })}</span>}
         {c && c.below_cost > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 font-medium text-rose-700"><AlertTriangle className="h-3 w-3" />{t("suppliers.partnerCards.below", { count: c.below_cost })}</span>}
         {c?.status === "active" && p.drafts > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700"><FilePen className="h-3 w-3" />{t("suppliers.rateCards.draftsN", { count: p.drafts })}</span>}
         <span className="ml-auto inline-flex items-center gap-1 font-medium text-brand-ink opacity-70 transition group-hover:opacity-100">{t(c ? "suppliers.rateCards.open" : "suppliers.partnerCards.build")} <ArrowRight className="h-3.5 w-3.5" /></span>
-      </div>
+      </div></div>}
     </button>
+    {p.mvno && <PartnerMvnoStrip id={p.tenant_id} name={p.name} m={p.mvno} />}
+    </div>
   );
 }

@@ -74323,6 +74323,13 @@
             "type": "string",
             "title": "Status"
           },
+          "supply_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supply Types"
+          },
           "currencies": {
             "items": {
               "type": "string"
@@ -74402,6 +74409,7 @@
           "kind",
           "parent_name",
           "status",
+          "supply_types",
           "currencies",
           "current",
           "next_change",
@@ -74416,6 +74424,61 @@
         ],
         "title": "OverviewItem",
         "description": "One supplier's rate card at a glance."
+      },
+      "OverviewMvno": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "packages": {
+            "type": "integer",
+            "title": "Packages"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "drift": {
+            "type": "integer",
+            "title": "Drift"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "currency",
+          "packages",
+          "margin",
+          "drift"
+        ],
+        "title": "OverviewMvno",
+        "description": "The partner's MVNO rate card: packages with a number, priced per term."
       },
       "OverviewPartner": {
         "properties": {
@@ -74457,6 +74520,20 @@
               }
             ]
           },
+          "mvno": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewMvno"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mvno_only": {
+            "type": "boolean",
+            "title": "Mvno Only"
+          },
           "drafts": {
             "type": "integer",
             "title": "Drafts"
@@ -74474,6 +74551,8 @@
           "status",
           "parent_name",
           "card",
+          "mvno",
+          "mvno_only",
           "drafts",
           "versions"
         ],
