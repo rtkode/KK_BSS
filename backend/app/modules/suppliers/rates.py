@@ -288,6 +288,7 @@ class OverviewItem(BaseModel):
     kind: str  # mvno, ..., or s2p_profile
     parent_name: str | None  # the S2P of a profile
     status: str
+    supply_types: list[str]  # travel, local (MVNO), iot
     currencies: list[str]
     current: RateCardSummary | None  # the version in force today
     next_change: RateCardSummary | None
@@ -658,6 +659,7 @@ def rates_overview(db: DbDep, ctx: ViewCtx) -> list[OverviewItem]:
         out.append(OverviewItem(
             id=s.id, code=s.code, name=s.name, kind=s.kind,
             parent_name=s.parent.name if s.parent else None, status=s.status,
+            supply_types=list(s.supply_types or ["travel"]),
             currencies=sorted({e.card.currency for e in state.values()}),
             current=_summary(current, cards, today) if current else None,
             next_change=_summary(upcoming[0], cards, today) if upcoming else None,

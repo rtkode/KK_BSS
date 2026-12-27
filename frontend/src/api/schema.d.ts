@@ -23331,6 +23331,8 @@ export interface components {
             parent_name: string | null;
             /** Status */
             status: string;
+            /** Supply Types */
+            supply_types: string[];
             /** Currencies */
             currencies: string[];
             current: components["schemas"]["RateCardSummary"] | null;
@@ -23354,6 +23356,22 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /**
+         * OverviewMvno
+         * @description The partner's MVNO rate card: packages with a number, priced per term.
+         */
+        OverviewMvno: {
+            /** Status */
+            status: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Packages */
+            packages: number;
+            /** Margin */
+            margin: number | null;
+            /** Drift */
+            drift: number;
+        };
         /** OverviewPartner */
         OverviewPartner: {
             /**
@@ -23370,6 +23388,9 @@ export interface components {
             /** Parent Name */
             parent_name: string | null;
             card: components["schemas"]["OverviewCard"] | null;
+            mvno: components["schemas"]["OverviewMvno"] | null;
+            /** Mvno Only */
+            mvno_only: boolean;
             /** Drafts */
             drafts: number;
             /** Versions */

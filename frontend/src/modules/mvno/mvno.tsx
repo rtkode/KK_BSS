@@ -37,7 +37,11 @@ export const mvnoKeys = {
 
 export function useMvnoChanged() {
   const qc = useQueryClient();
-  return () => void qc.invalidateQueries({ queryKey: mvnoKeys.all });
+  return () => {
+    void qc.invalidateQueries({ queryKey: mvnoKeys.all });
+    // Rate cards > Partners shows the MVNO cards too.
+    void qc.invalidateQueries({ queryKey: ["partner-rates", "overview"] });
+  };
 }
 
 export const useOverview = (tenant = "", enabled = true) => useQuery({

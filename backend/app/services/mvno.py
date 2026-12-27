@@ -453,6 +453,20 @@ def reprice(cost: Decimal, kind: str, value: Any, price: Decimal) -> Decimal:
     return price_with(cost, kind, value)[1]
 
 
+def card_facts(db: Session, tenant: Tenant) -> dict[str, Any]:
+    """A partner's MVNO rate card at a glance (status None: it has none yet)."""
+    card = db.get(MvnoRateCard, tenant.id)
+    lines = list(db.scalars(select(MvnoRateLine).where(MvnoRateLine.tenant_id == tenant.id)))
+    cost = sum((Decimal(x.cost) for x in lines), Decimal(0))
+    price = sum((Decimal(x.price) for x in lines), Decimal(0))
+    return {
+        "status": card.status if card else None, "currency": card.currency if card else None,
+        "packages": len({x.package_id for x in lines}),
+        "margin": round(float((price - cost) / price * 100), 1) if price else None,
+        "drift": len(card_drift(db, tenant)) if card else 0,
+    }  # fmt: skip
+
+
 def card_drift(db: Session, tenant: Tenant) -> list[dict[str, Any]]:
     """Lines of a partner's card whose cost above has moved since they were priced (new None: the
     account above no longer has it)."""

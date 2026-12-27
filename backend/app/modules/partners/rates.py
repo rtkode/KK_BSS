@@ -46,7 +46,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.supplier_rate import CHARGES
-from app.services import audit, partners, resellers
+from app.services import audit, business_types, mvno, partners, resellers
 from app.services import charges as chg
 from app.services import partner_rates as pr
 from app.services import roamability_catalogue as roam
@@ -452,6 +452,16 @@ class OverviewCard(BaseModel):
     cost_changes: int = 0
 
 
+class OverviewMvno(BaseModel):
+    """The partner's MVNO rate card: packages with a number, priced per term."""
+
+    status: str | None  # active, draft, or None when there is no card yet
+    currency: str | None
+    packages: int
+    margin: float | None
+    drift: int  # prices whose cost above has moved
+
+
 class OverviewPartner(BaseModel):
     tenant_id: uuid.UUID
     name: str
@@ -460,6 +470,10 @@ class OverviewPartner(BaseModel):
     parent_name: str | None
     # The card in force; else the newest draft; None when the partner has no card yet.
     card: OverviewCard | None
+    # Only for partners in the MVNO market, and callers who may see MVNO rate cards.
+    mvno: OverviewMvno | None
+    # Sells mobile plans only, so it needs no travel rate card.
+    mvno_only: bool
     drafts: int
     versions: int
 
@@ -491,6 +505,7 @@ def rate_card_overview(db: DbDep, ctx: ViewCtx) -> list[OverviewPartner]:
     tenants = list(db.scalars(select(Tenant).where(Tenant.id.in_(ids or [uuid.uuid4()]))))
     parent_ids = {t.parent_id for t in tenants if t.parent_id} or {uuid.uuid4()}
     parents = {p.id: p.name for p in db.scalars(select(Tenant).where(Tenant.id.in_(parent_ids)))}
+    see_mvno = "mvno.rates" in ctx.permissions
     out: list[OverviewPartner] = []
     for t in tenants:
         try:
@@ -501,10 +516,14 @@ def rate_card_overview(db: DbDep, ctx: ViewCtx) -> list[OverviewPartner]:
         pick = next((c for c in cards if c.status == "active"), None) or next(
             (c for c in cards if c.status == "draft"), None)  # fmt: skip
         names = pr.supplier_names(db, set(pick.supplier_ids or [])) if pick else {}
+        sells = business_types.types_of(db.get(TenantProfile, t.id))
         out.append(OverviewPartner(
             tenant_id=t.id, name=t.name, type=t.type.value, status=t.status.value,
             parent_name=parents.get(t.parent_id) if t.parent_id else None,
             card=_overview_card(db, t, pick, names) if pick else None,
+            mvno=OverviewMvno(**mvno.card_facts(db, t))
+            if see_mvno and "mvno" in sells else None,
+            mvno_only="mvno" in sells and "travel" not in sells,
             drafts=sum(1 for c in cards if c.status == "draft"), versions=len(cards),
         ))  # fmt: skip
     rank = {"active": 0, "draft": 1}

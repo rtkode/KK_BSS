@@ -2355,7 +2355,7 @@
   "suppliers": {
     "rateCards": {
       "title": "Tarifarios",
-      "subtitle": "Las tarifas de cada proveedor por país en el maestro, o una ficha por proveedor: abra una para ver la tarifa completa.",
+      "subtitle": "Tarifas de viaje y OMV de todos los proveedores. Abre una ficha para ver la tarifa completa.",
       "compare": "Comparar proveedores",
       "back": "Todos los tarifarios",
       "search": "Buscar un proveedor",
@@ -2428,6 +2428,24 @@
         "modifyFor": "Modificar las tarifas de {supplier} para {country}",
         "viewFor": "Ver las tarifas de {supplier} para {country}",
         "note": "Cada proveedor con una tarifa publicada para un país aparece debajo de él, con la más barata de cada tarifa marcada en verde. Las tarifas de un proveedor nuevo aparecen aquí en cuanto se publica su tarifa. Modificar abre las tarifas de ese proveedor para el país; publicar un cambio pide confirmación porque llega a las tarifas de los partners y a los catálogos a la venta."
+      },
+      "mvno": {
+        "title": "OMV",
+        "packages_one": "{count} paquete",
+        "packages_other": "{count} paquetes",
+        "onSale_one": "paquete OMV a la venta",
+        "onSale_other": "paquetes OMV a la venta",
+        "roaming_one": "roaming en {count} país",
+        "roaming_other": "roaming en {count} países",
+        "none": "Aún sin paquetes. Añade el primero.",
+        "from": "al mes, desde",
+        "openFor": "Abrir la tarifa OMV de {name}",
+        "notSet": "Aún sin tarifa OMV",
+        "margin": "margen medio",
+        "package": "Paquete",
+        "search": "Buscar país, paquete o proveedor",
+        "empty": "Ningún proveedor tiene todavía un paquete OMV a la venta.",
+        "note": "Lo que cobra cada proveedor por sus paquetes mensuales con número, por todo el plazo. El roaming está en la tarifa OMV del proveedor."
       }
     },
     "status": {
@@ -3340,7 +3358,9 @@
       "noCardText": "Este socio no puede vender hasta tener una tarifa.",
       "moved": "{count} costes cambiados",
       "below": "{count} bajo coste",
-      "build": "Crear tarifa"
+      "build": "Crear tarifa",
+      "mvnoOnly": "Este socio solo vende planes móviles.",
+      "noTravelCard": "Aún sin tarifa de viaje."
     },
     "parts": {
       "travelText": "Muchos países en el mapa, con una tarifa para cada uno.",
@@ -8744,7 +8764,7 @@
           },
           "tabs": {
             "title": "Maestra, proveedores, proveedores de SIM",
-            "body": "Maestra pone lado a lado las tarifas de todos los proveedores por país. Las otras pestañas listan las propias tarifas."
+            "body": "Maestra pone lado a lado las tarifas de todos los proveedores por país, de viaje y OMV. Las otras pestañas listan las propias tarifas; un proveedor o socio con tarifa OMV la tiene en la misma ficha."
           },
           "master": {
             "title": "Cobertura de un vistazo",

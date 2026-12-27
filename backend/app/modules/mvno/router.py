@@ -642,15 +642,8 @@ def rate_cards(db: DbDep, ctx: RatesCtx) -> list[MvnoCardRow]:
     by = svc.subscriber_counts(db, [t.id for t in kids])
     out = []
     for t in kids:
-        card = db.get(MvnoRateCard, t.id)
-        lines = list(db.scalars(select(MvnoRateLine).where(MvnoRateLine.tenant_id == t.id)))
-        cost = sum((Decimal(x.cost) for x in lines), Decimal(0))
-        price = sum((Decimal(x.price) for x in lines), Decimal(0))
         out.append(MvnoCardRow(
-            tenant_id=t.id, name=t.name, status=card.status if card else None,
-            currency=card.currency if card else None, packages=len({x.package_id for x in lines}),
-            margin=round(float((price - cost) / price * 100), 1) if price else None,
-            drift=len(svc.card_drift(db, t)) if card else 0, module_on=svc.on(db, t),
+            tenant_id=t.id, name=t.name, **svc.card_facts(db, t), module_on=svc.on(db, t),
             subscribers=sum(by.get(t.id, {}).get(s, 0) for s in SUBSCRIPTION_OPEN),
         ))  # fmt: skip
     return out
