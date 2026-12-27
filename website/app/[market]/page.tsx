@@ -7,19 +7,22 @@ import { Calculator, Ideas } from '@/components/Sections';
 import { Enquiry } from '@/components/Enquiry';
 import { MARKETS, market } from '@/content/markets';
 import { moduleById } from '@/content/modules';
+import { Facts } from '@/components/Seo';
 import { to } from '@/lib/links';
+import { meta, service } from '@/lib/seo';
 
 export const dynamicParams = false;
 export const generateStaticParams = () => MARKETS.map(m => ({ market: m.slug }));
 type P = { params: Promise<{ market: string }> };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const m = market((await params).market); if (!m) return {};
-  return { title: `${m.name}: your own mobile brand`, description: m.pitch, openGraph: { images: [`/media/${m.slug}.jpg`] } };
+  return meta(`/${m.slug}`);
 }
 export default async function MarketPage({ params }: P) {
   const m = market((await params).market); if (!m) notFound();
   const i = MARKETS.indexOf(m), next = MARKETS[(i + 1) % MARKETS.length];
   return <Page>
+    <Facts data={service(`/${m.slug}`, m.name)} />
     <MarketHero slug={m.slug} />
     <section className="gives wide">
       <h2><em>What your {m.people}</em> <strong>get from you.</strong></h2>

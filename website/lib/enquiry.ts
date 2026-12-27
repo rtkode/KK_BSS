@@ -1,11 +1,13 @@
 // Shared by the form's server route and the tests.
-export type Enquiry = { name: string; email: string; company: string; country: string; market: string; size: string; message: string; brand: string; page: string };
-const LIMITS: Record<keyof Enquiry, number> = { name: 100, email: 200, company: 150, country: 80, market: 60, size: 40, message: 3000, brand: 40, page: 120 };
+import { VISIT_KEYS, tidy, type Visit } from './campaign.ts';
+type Asked = { name: string; email: string; company: string; country: string; market: string; size: string; message: string; brand: string; page: string };
+export type Enquiry = Asked & Visit;
+const LIMITS: Record<keyof Asked, number> = { name: 100, email: 200, company: 150, country: 80, market: 60, size: 40, message: 3000, brand: 40, page: 120 };
 
 export function readEnquiry(body: unknown): { ok: true; value: Enquiry } | { ok: false; field: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, field: 'form' };
   const v = {} as Enquiry;
-  for (const k of Object.keys(LIMITS) as (keyof Enquiry)[]) {
+  for (const k of Object.keys(LIMITS) as (keyof Asked)[]) {
     const raw = (body as Record<string, unknown>)[k] ?? '';
     if (typeof raw !== 'string') return { ok: false, field: k };
     // control characters never belong in a form field; only the message keeps its line breaks
@@ -15,6 +17,8 @@ export function readEnquiry(body: unknown): { ok: true; value: Enquiry } | { ok:
   }
   if (!v.name) return { ok: false, field: 'name' };
   if (!/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]{2,}$/.test(v.email)) return { ok: false, field: 'email' };
+  // Where the visitor came from is only shortened: a strange link must never cost us an enquiry.
+  for (const k of VISIT_KEYS) v[k] = tidy((body as Record<string, unknown>)[k]);
   return { ok: true, value: v };
 }
 

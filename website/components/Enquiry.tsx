@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSite } from './Site';
 import { MARKETS } from '@/content/markets';
+import { rememberVisit } from '@/lib/campaign';
 import { MAIL, PREVIEW, to } from '@/lib/links';
 
 type State = 'idle' | 'sending' | 'sent' | 'preview' | { error: string };
@@ -14,7 +15,7 @@ export function Enquiry({ market = '' }: { market?: string }) {
   const send = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (PREVIEW) return setSt('preview');
-    const body = { ...Object.fromEntries(new FormData(e.currentTarget)), market: mk, message: msg, brand, page: location.pathname, took: Date.now() - start.current };
+    const body = { ...Object.fromEntries(new FormData(e.currentTarget)), market: mk, message: msg, brand, page: location.pathname, ...rememberVisit(), took: Date.now() - start.current };
     setSt('sending');
     try {
       const r = await fetch('/api/enquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json();

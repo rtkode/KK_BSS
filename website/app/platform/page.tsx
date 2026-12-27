@@ -1,13 +1,15 @@
-import type { Metadata } from 'next';
 import { Page } from '@/components/Frame';
 import { Clip } from '@/components/Bits';
 import { Enquiry } from '@/components/Enquiry';
 import { GROUPS, MODULES } from '@/content/modules';
+import { Facts } from '@/components/Seo';
+import { meta, service } from '@/lib/seo';
 import { Behind } from '@/components/Sections';
 
-export const metadata: Metadata = { title: 'Everything telko.lab does', description: 'Every module of the telko.lab platform: mobile plans, travel eSIMs, shops, payments, support, marketing, partners, reports and security.' };
+export const metadata = meta('/platform');
 export default function Platform() {
   return <Page>
+    <Facts data={service('/platform')} />
     <section className="hero inner short"><Clip name="crossing" eager /><div className="shade" /><div className="hero-in"><div className="hero-words"><h1><em>One name in front.</em> <strong>{MODULES.length} modules behind.</strong></h1><p className="lead">Everything a mobile company needs to sell, bill, support and grow, already working together.</p></div></div></section>
     <nav className="jump" aria-label="Parts of the platform">{GROUPS.map(g => <a key={g.id} href={`#g-${g.id}`}>{g.name}</a>)}</nav>
     {GROUPS.map((g, i) => <section key={g.id} id={`g-${g.id}`} className={`group ${i % 2 ? 'dark' : ''}`}>

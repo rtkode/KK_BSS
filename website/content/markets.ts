@@ -1,5 +1,5 @@
 // One entry per market. Each one gets its own page (/clubs, /media, ...), a cover on the homepage and a place in the market list.
-// To add a market: add an entry here and put <slug>.mp4 (1280x720, no sound) and <slug>.jpg in public/media.
+// To add a market: add an entry here and put <slug>.mp4 (1280x720, no sound) <slug>.webp and <slug>-s.webp (640 wide) in public/media, then run scripts/share-images.mjs.
 export type Market = {
   slug: string; name: string; people: string; sample: string;
   soft: string; strong: string;          // the cover line: first part light italic, second part heavy

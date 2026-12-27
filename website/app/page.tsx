@@ -3,9 +3,14 @@ import { Film } from '@/components/Bits';
 import { Page } from '@/components/Frame';
 import { Behind, Calculator, Ideas, Inside, Markets, Minds, Proof } from '@/components/Sections';
 import { Enquiry } from '@/components/Enquiry';
+import { Facts, Questions } from '@/components/Seo';
+import { meta, organization } from '@/lib/seo';
+
+export const metadata = meta('/');
 
 export default function Home() {
   return <Page>
+    <Facts data={organization()} />
     <Hero />
     <section className="plain wide">
       <h2><strong>Your name on the phone.</strong> <em>We do the rest.</em></h2>
@@ -27,6 +32,7 @@ export default function Home() {
     <Behind />
     <Minds />
     <Ideas />
+    <Questions />
     <Enquiry />
   </Page>;
 }

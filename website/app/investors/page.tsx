@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { Page } from '@/components/Frame';
 import { Clip } from '@/components/Bits';
 import { Enquiry } from '@/components/Enquiry';
@@ -7,8 +6,9 @@ import { Deck, Share } from '@/components/Deck';
 import { MARKETS } from '@/content/markets';
 import { GSMA_MVNO, JUNIPER, PROOF } from '@/content/story';
 import { file, to } from '@/lib/links';
+import { meta } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'For investors', description: 'Why the next mobile networks will be brands, and the platform that opens them.' };
+export const metadata = meta('/investors');
 export default function Investors() {
   return <Page>
     <Deck>
@@ -19,7 +19,7 @@ export default function Investors() {
       <section className="sl paper"><div><h2><em>But launching one</em> <strong>still means six systems.</strong></h2><ul className="six">{['Supplier files', 'Price spreadsheets', 'A web shop', 'Billing', 'A support inbox', 'Customer engagement'].map(x => <li key={x}>{x}</li>)}</ul><p className="lead">Every gap between them costs time and margin.</p></div></section>
       <section className="sl ink"><div className="cols"><div><h2><em>telko.lab is</em> <strong>all six in one.</strong></h2><p className="lead">Plans, prices, shop, payments, support, marketing and partners in a single system. It is built and working today.</p><p className="acts"><AskToSee /><a className="btn line" href={to('/platform')}>See every module</a></p></div><Glass /></div></section>
       <section className="sl field"><div><h2><em>Every level</em> <strong>earns its margin.</strong></h2><ol className="chain"><li><b>$8.00</b><span>Supplier’s price</span></li><li><b>$9.60</b><span>The brand’s cost</span></li><li><b>$15.00</b><span>The customer pays the brand</span></li></ol><p className="lead">Each account sets its own prices and never sees the cost above it. A brand can add partners and resellers below it, and each of them sells for the whole chain.</p><p className="src">Example prices for one monthly plan.</p></div></section>
-      <section className="sl paper"><div><h2><em>One platform,</em> <strong>{MARKETS.length} doors.</strong></h2><p className="lead">Every door is a brand that already has its audience. That is the expensive part of a mobile company, and it is done.</p><ul className="doors">{MARKETS.map(m => <li key={m.slug}><a href={to(`/${m.slug}`)}><img src={file(`media/${m.slug}.jpg`)} alt="" loading="lazy" /><span>{m.name}</span></a></li>)}</ul></div></section>
+      <section className="sl paper"><div><h2><em>One platform,</em> <strong>{MARKETS.length} doors.</strong></h2><p className="lead">Every door is a brand that already has its audience. That is the expensive part of a mobile company, and it is done.</p><ul className="doors">{MARKETS.map(m => <li key={m.slug}><a href={to(`/${m.slug}`)}><img src={file(`media/${m.slug}-s.webp`)} alt="" loading="lazy" /><span>{m.name}</span></a></li>)}</ul></div></section>
       <section className="sl film-bg"><Clip name="founders" /><div className="shade" /><div><h2><em>Don’t join a network.</em> <strong>Be one.</strong></h2><p className="lead">Ask us for the company figures, the plan and a live demonstration.</p><a className="btn" href="#start">Talk to us</a></div></section>
     </Deck>
     <Enquiry market="Investor" />

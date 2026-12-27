@@ -6,5 +6,7 @@ export const to = (path: string) => {
   return `./${p === '/' || !p ? 'index' : p.slice(1)}.html${hash ? `#${hash}` : ''}`;
 };
 export const file = (path: string) => (PREVIEW ? './' : '/') + path;
-export const SITE = process.env.SITE_URL || 'https://telkolab.com';
+/** SITE_URL is fixed when the site is built (see next.config.mjs). Without it, search engines are kept out. */
+export const LIVE = !!process.env.SITE_URL && !PREVIEW;
+export const SITE = (process.env.SITE_URL || 'https://telkolab.com').replace(/\/+$/, '');
 export const MAIL = 'sales@telkolab.com';

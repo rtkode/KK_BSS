@@ -47,7 +47,7 @@ export function Studio({ plans, sample = 'Your Brand' }: { plans?: [string, stri
   const { name, colour, setName, setColour } = useSite(), [copied, setCopied] = useState('');
   const n = name || sample, list = plans || [['Everyday', '5 GB with calls and texts'], ['Plus', '30 GB with calls and texts'], ['Travel', '3 GB in one country, 7 days']];
   const share = async () => {
-    const url = `${location.origin}${location.pathname}?brand=${encodeURIComponent(name)}&colour=${colour.slice(1)}#studio`;
+    const url = `${location.origin}${location.pathname}?brand=${encodeURIComponent(name)}&colour=${colour.slice(1)}&utm_source=visitor&utm_medium=share#studio`;
     try { await navigator.clipboard.writeText(url); setCopied('Link copied. It opens this site with your name in it.'); } catch { setCopied(url); }
   };
   return <section id="studio" className="studio">

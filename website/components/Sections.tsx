@@ -13,7 +13,7 @@ export function Markets() {
   return <section id="markets" className="markets">
     <div className="wide"><h2><em>If people follow you,</em> <strong>they can connect through you.</strong></h2></div>
     <div className="market-grid">
-      <ul>{list.map((x, i) => <li key={x.slug}><a href={to(`/${x.slug}`)} className={i === on ? 'on' : ''} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}><img src={file(`media/${x.slug}.jpg`)} alt="" loading="lazy" width="1280" height="720" /><span>{x.name}</span></a></li>)}</ul>
+      <ul>{list.map((x, i) => <li key={x.slug}><a href={to(`/${x.slug}`)} className={i === on ? 'on' : ''} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}><img src={file(`media/${x.slug}-s.webp`)} alt="" loading="lazy" width="1280" height="720" /><span>{x.name}</span></a></li>)}</ul>
       <div className="stage" aria-hidden="true"><Clip name={m.slug} /><p><b>{m.sample} Mobile</b>{m.pitch}</p></div>
     </div>
   </section>;
@@ -77,7 +77,7 @@ export function Glass() {
   const r = useRef<HTMLDivElement>(null);
   const move = (e: React.PointerEvent) => { const b = r.current!.getBoundingClientRect(); r.current!.style.setProperty('--x', `${e.clientX - b.left}px`); r.current!.style.setProperty('--y', `${e.clientY - b.top}px`); };
   return <div className="frost" ref={r} onPointerMove={move} role="img" aria-label="The telko.lab control room, kept behind frosted glass">
-    <img src={file('media/behind.jpg')} alt="" loading="lazy" /><img className="near" src={file('media/behind-near.jpg')} alt="" loading="lazy" /><i />
+    <img src={file('media/behind.webp')} alt="" loading="lazy" /><img className="near" src={file('media/behind-near.webp')} alt="" loading="lazy" /><i />
   </div>;
 }
 export function Behind() {

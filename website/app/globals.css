@@ -150,6 +150,9 @@ input[type=range]{appearance:none;width:100%;height:36px;background:none;margin:
 .text{padding:170px var(--pad) var(--gap);max-width:900px}.text h1{font-size:clamp(46px,6vw,88px);margin-bottom:36px}.text h2{font-size:36px;margin-top:56px}.text p{margin:0 0 20px}.text h2+p{margin-top:16px}
 .site:has(.text) .nav{background:var(--ink)}
 
+.ask{padding-block:var(--gap);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,88px)}.ask h2{align-self:start}
+.ask details{border-top:1px solid #c3cecb}.ask summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;align-items:center;min-height:68px;padding:14px 0}.ask summary::-webkit-details-marker{display:none}.ask summary h3{font-size:22px}.ask summary::after{content:"+";font-size:28px;font-weight:300;line-height:1;color:var(--teal)}.ask details[open] summary::after{content:"\2212"}
+.ask details p{color:var(--soft);max-width:62ch;padding-bottom:26px}.ask .more{border-top:1px solid #c3cecb;padding-top:24px}
 @media(max-width:900px){
  .reel,.hero>.clip{bottom:auto;height:max(56svh,430px)}.hero{background:#030a09}
  body{font-size:17px}
@@ -157,7 +160,7 @@ input[type=range]{appearance:none;width:100%;height:36px;background:none;margin:
  .hero-in{grid-template-columns:minmax(0,1fr);align-items:end;align-content:end;padding-top:38svh}.shade{bottom:auto;height:max(56svh,430px);background:linear-gradient(0deg,#030a09 1%,rgb(3 10 9/.72) 30%,transparent 62%),linear-gradient(180deg,rgb(3 10 9/.55),transparent 26%)}.hero-row{grid-template-columns:minmax(0,1fr);gap:20px;margin-top:18px}
  .hero-phone{grid-row:auto;grid-column:1;order:3;height:380px;width:min(290px,76vw);justify-self:center;margin-top:18px}
  .covers{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);scrollbar-width:none;order:2}.covers>*{flex:none}
- .plain ol,.gives ul,.desk,.calc-in,.look,.start,.studio-top,.cols,.market-grid,.uses ul,.figures,.earns{grid-template-columns:minmax(0,1fr)}
+ .ask,.plain ol,.gives ul,.desk,.calc-in,.look,.start,.studio-top,.cols,.market-grid,.uses ul,.figures,.earns{grid-template-columns:minmax(0,1fr)}
  .market-grid{min-height:0}.stage{display:none}.market-grid ul{padding:0 var(--pad) var(--gap);display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}.market-grid li a,.market-grid li a.on{display:block;opacity:1;padding:0;background:none;font-size:19px}.market-grid li img{display:block;width:100%;height:auto;border-radius:14px;aspect-ratio:1.25;object-fit:cover;margin-bottom:8px}
  .proof li{grid-template-columns:1fr;gap:8px}.sum{min-height:340px}.look .film{max-width:360px;width:100%;justify-self:center}
  .panel{min-height:0}.panel li a,.mods article{grid-template-columns:minmax(0,1fr)}.mods details{grid-column:1}.panel li a{padding:22px 0;gap:8px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap}

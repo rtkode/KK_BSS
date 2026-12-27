@@ -15,11 +15,24 @@ The public site: product overview, 13 market pages, investor page and enquiries.
 
 ## Changing the words
 
-- `content/markets.ts`: one entry per market. A new entry needs `<slug>.mp4` and `<slug>.jpg` in `public/media` and its slug in `COVERS`.
+- `content/markets.ts`: one entry per market. A new entry needs `<slug>.mp4`, `<slug>.webp` and `<slug>-s.webp` (640 wide) in `public/media`, its slug in `COVERS`, and its search words in `content/seo.ts`; then run `scripts/share-images.mjs`.
 - `content/modules.ts`: every module with its gap, its line and what it covers. List only what the app really does.
 - `content/story.ts`: facts with sources, people of the timeline, parts of the idea machine.
 
-App screens are left out on purpose. The only glimpse is `media/behind*.jpg`, two pictures that are already blurred.
+App screens are left out on purpose. The only glimpse is `media/behind*.webp`, two pictures that are already blurred.
+
+## Search engines
+
+- `content/seo.ts`: title and description of every page, the questions on the homepage, and `UPDATED`, the date shown in the sitemap.
+- `lib/seo.ts`: canonical address, share picture and structured data. `/sitemap.xml` and `/robots.txt` follow by themselves.
+- Set `SITE_URL` when building. Without it every page says "noindex", so a test copy never ends up in Google.
+- One address only: send `www` (or the bare domain), `http` and any spare domain to `SITE_URL` with a 301 in nginx.
+
+## Campaign links
+
+Any page takes `?utm_source=&utm_medium=&utm_campaign=&utm_content=&utm_term=`. The first page of a visit is remembered in the open tab and sent only with an enquiry, so the email, `/desk` and the CSV show where it came from. Without such a link the sending site is used (Google, Instagram, ChatGPT and so on).
+
+`content/campaigns.ts` holds short links: `/go/instagram`, `/go/qr?c=trade-fair`. There are no cookies and no visitor statistics.
 
 ## Enquiries
 

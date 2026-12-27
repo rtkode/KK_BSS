@@ -15,9 +15,9 @@ export default {
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },
-  env: { NEXT_PUBLIC_PREVIEW: preview ? '1' : '' },
+  env: { NEXT_PUBLIC_PREVIEW: preview ? '1' : '', SITE_URL: process.env.SITE_URL || '' }, // written into the build
   pageExtensions: preview ? ['tsx', 'ts'] : ['server.tsx', 'server.ts', 'tsx', 'ts'],
   ...(preview
     ? { output: 'export', assetPrefix: '.' }
-    : { output: 'standalone', outputFileTracingRoot: import.meta.dirname, headers: async () => [{ source: '/:path*', headers }] }),
+    : { output: 'standalone', experimental: { inlineCss: true }, outputFileTracingRoot: import.meta.dirname, headers: async () => [{ source: '/:path*', headers }] }),
 };

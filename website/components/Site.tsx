@@ -1,6 +1,7 @@
 'use client';
 // What every page shares: the visitor's own brand name and colour, and the look of this week's edition.
 import { createContext, useContext, useEffect, useState, type ReactNode, type CSSProperties } from 'react';
+import { rememberVisit } from '@/lib/campaign';
 import { editionOf, look, nextTurn } from '@/lib/edition';
 
 type Site = { name: string; colour: string; setName: (s: string) => void; setColour: (s: string) => void; edition: number; turn: number; shuffle: () => void; ready: boolean };
@@ -21,6 +22,7 @@ export function SiteProvider({ built, children }: { built: number; children: Rea
   const [name, nameSet] = useState(''), [colour, colourSet] = useState(COLOURS[0]);
   const [edition, setEdition] = useState(built), [turn, setTurn] = useState(0), [ready, setReady] = useState(false);
   useEffect(() => {
+    rememberVisit();
     const q = new URLSearchParams(location.search), now = Date.now();
     const saved = (() => { try { return JSON.parse(read('tl-brand') || '{}'); } catch { return {}; } })();
     const n = q.get('brand') ?? saved.name, c = q.get('colour') ? `#${q.get('colour')}` : saved.colour;
