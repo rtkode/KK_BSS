@@ -8,6 +8,7 @@ import { keepVisit, visitFrom } from '../lib/campaign.ts';
 import { SHORT, shortLink } from '../content/campaigns.ts';
 import { PAGES, pageTitle } from '../content/seo.ts';
 import { MARKETS, guessMarket } from '../content/markets.ts';
+import { DESIGNS, another, deepOf, litOf } from '../lib/design.ts';
 import { MODULES, moduleById } from '../content/modules.ts';
 
 const good = { name: 'Asha', email: 'asha@example.com' };
@@ -71,4 +72,14 @@ test('every page has its own search title, description and share picture', () =>
   assert.deepEqual(Object.keys(PAGES).sort(), ['/', '/why', '/platform', '/investors', '/privacy', ...MARKETS.map(m => `/${m.slug}`)].sort());
   for (const [p, s] of Object.entries(PAGES)) { assert.ok(pageTitle(p).length <= 62, `${p} title ${pageTitle(p).length}`); assert.ok(s.description.length >= 90 && s.description.length <= 160, `${p} description ${s.description.length}`); assert.ok(existsSync(new URL(`../public/media/share/${p.slice(1) || 'home'}.jpg`, import.meta.url)), p); }
   for (const k of ['title', 'description'] as const) assert.equal(new Set(Object.values(PAGES).map(s => s[k])).size, Object.keys(PAGES).length);
+});
+
+test('the studio shows eight designs and never the same one twice in a row', () => {
+  assert.equal(new Set(DESIGNS.map(d => d.id)).size, 8);
+  for (let last = 0; last < 8; last++) {
+    const seen = new Set([0, .15, .3, .45, .6, .75, .9, .999].map(r => another(last, r)));
+    assert.equal(seen.has(last), false); assert.equal(seen.size, 7);
+  }
+  assert.equal(deepOf('#0b6b8c'), '#0b6b8c'); assert.notEqual(deepOf('#ffe600'), '#ffe600');
+  assert.equal(litOf('#19e0b5'), '#19e0b5'); assert.notEqual(litOf('#101615'), '#101615');
 });

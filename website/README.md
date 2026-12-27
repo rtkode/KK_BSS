@@ -62,3 +62,7 @@ cd .next/standalone && PORT=3100 HOSTNAME=127.0.0.1 DATA_DIR=/var/lib/telkolab-w
 Put nginx with HTTPS in front, pass `Host`, and set `X-Real-IP $remote_addr` (the form's limit per person needs it). Keep `DATA_DIR` outside the release folder and back it up. `SITE_URL` must be set when building.
 
 Films are from Pexels (free licence); names are on `/privacy`. Never test the form against a real mailbox.
+
+## Eight brand designs
+
+The section "This is {brand}" on every market page (`components/Studio.tsx`) shows the visitor's name on a SIM, a shop and an email in one of eight invented designs. Colours, words and the choice are in `lib/design.ts`, signs and patterns in `components/Looks.tsx`, type and layout in `app/looks.css`. A visit never opens on the design seen last, a new name gets another design, and they change every 4.5 seconds until the visitor presses, types or picks a colour (not with reduced motion). `?design=1` to `8` opens a certain one. Fonts: `public/fonts/LICENSES.txt`.

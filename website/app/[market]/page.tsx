@@ -30,7 +30,7 @@ export default async function MarketPage({ params }: P) {
       <ul>{m.gives.map(g => <li key={g[0]}><h3>{g[0]}</h3><p>{g[1]}</p></li>)}</ul>
       <div className="earns"><h3>What you get</h3><p>{m.earns}</p></div>
     </section>
-    <Studio plans={m.plans} sample={m.sample} />
+    <Studio plans={m.plans} sample={m.sample} start={i} />
     <Calculator people={m.people} audience={m.audience} />
     <section className="first"><p>An idea for your first week</p><h2><em><Dotted>{m.first}</Dotted></em></h2></section>
     <section className="uses wide"><h2><em>And the hard parts</em> <strong><Dotted>are ours.</Dotted></strong></h2><ul>{m.uses.map(moduleById).map(x => x && <li key={x.id}><a href={to(`/platform#${x.id}`)}><b>{x.tag}</b><span>{x.name}</span></a></li>)}</ul></section>

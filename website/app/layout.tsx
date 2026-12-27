@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
+import './looks.css';
 import { SiteProvider } from '@/components/Site';
 import { editionOf } from '@/lib/edition';
 import { LIVE, SITE, file } from '@/lib/links';
