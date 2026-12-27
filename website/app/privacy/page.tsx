@@ -1,0 +1,15 @@
+import type { Metadata } from 'next';
+import { Page } from '@/components/Frame';
+import { MAIL } from '@/lib/links';
+export const metadata: Metadata = { title: 'Privacy and credits' };
+const FILMS = ['Diva Plavalaguna', 'Kampus Production', 'Necip Duman', 'Los Muertos Crew', 'Chó Và Mèo', 'Milan Kiro', 'Yan Krukau', 'Kindel Media', 'Peggy Anke', 'RDNE Stock project', 'Gustavo Fring', 'Katrin Bolovtsova', 'abdo alshreef'];
+export default function Privacy() {
+  return <Page><article className="text">
+    <h1><strong>Privacy</strong></h1>
+    <p>When you send the form, we keep what you typed: your name, email, company, country, audience size, message, the market you chose and the brand name you tried. We use it to answer you and for nothing else. We do not sell it.</p>
+    <p>To see, correct or delete it, write to <a href={`mailto:${MAIL}`}>{MAIL}</a>.</p>
+    <p>This site sets no advertising or tracking cookies. The brand name and colour you try, and the time of your last visit, stay in your own browser. We use the last visit to show you a different cover when you return.</p>
+    <h2 id="credits"><strong>Credits</strong></h2>
+    <p>Films from Pexels by {FILMS.join(', ')}, and others. The history quotes link to their sources. The people quoted have no connection with telko.lab.</p>
+  </article></Page>;
+}

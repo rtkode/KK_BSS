@@ -1,0 +1,38 @@
+# telko.lab website
+
+The public site: product overview, 13 market pages, investor page and enquiries. Next.js, no database, separate from the app.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Work on it at http://localhost:3100 |
+| `npm test`, `npm run typecheck` | Checks |
+| `npm run build` | Real site, in `.next/standalone` |
+| `npm run preview` | Static copy in `out/`, for showing only. The form sends nothing there |
+
+## What changes by itself
+
+`lib/edition.ts`: every Monday (UTC) a new edition picks other covers, another accent colour, another order of markets and another idea. A visitor who returns after six hours gets different covers. Typing a name on the cover moves to the market it belongs to ("Harbour FC" opens the stadium).
+
+## Changing the words
+
+- `content/markets.ts`: one entry per market. A new entry needs `<slug>.mp4` and `<slug>.jpg` in `public/media` and its slug in `COVERS`.
+- `content/modules.ts`: every module with its gap, its line and what it covers. List only what the app really does.
+- `content/story.ts`: facts with sources, people of the timeline, parts of the idea machine.
+
+App screens are left out on purpose. The only glimpse is `media/behind*.jpg`, two pictures that are already blurred.
+
+## Enquiries
+
+The form saves to `DATA_DIR/enquiries.jsonl`, then sends an email if `SMTP_URL` is set. `/desk` lists them and downloads CSV (user `desk`, password `DESK_PASSWORD`; off while empty). See `.env.example`.
+
+## Running it
+
+```
+npm ci && npm run build
+cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+cd .next/standalone && PORT=3100 HOSTNAME=127.0.0.1 DATA_DIR=/var/lib/telkolab-website node server.js
+```
+
+Put nginx with HTTPS in front, pass `Host`, and set `X-Real-IP $remote_addr` (the form's limit per person needs it). Keep `DATA_DIR` outside the release folder and back it up. `SITE_URL` must be set when building.
+
+Films are from Pexels (free licence); names are on `/privacy`. Never test the form against a real mailbox.
