@@ -1,4 +1,5 @@
-import { Clip, Film, Dotted } from '@/components/Bits';
+import { Film, Dotted } from '@/components/Bits';
+import { Crowd } from '@/components/Crowd';
 import { Page } from '@/components/Frame';
 import { Calculator, Ideas, Minds, Proof } from '@/components/Sections';
 import { Enquiry } from '@/components/Enquiry';
@@ -10,7 +11,7 @@ export const metadata = meta('/why');
 export default function Why() {
   return <Page>
     <Facts data={service('/why')} />
-    <section className="hero inner short"><Clip name="city" eager /><div className="shade" /><div className="hero-in"><div className="hero-words"><h1><em>Why brands</em> <strong><Dotted>become networks.</Dotted></strong></h1><p className="lead">Who did it first, what it can be worth, and what nobody has tried yet.</p></div></div></section>
+    <Crowd />
     <Proof />
     <Calculator />
     <section className="look">
