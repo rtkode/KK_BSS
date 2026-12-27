@@ -1,13 +1,15 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Phone, Reel, TRAVEL } from './Bits';
+import { Reel, TRAVEL } from './Bits';
+import { Features } from './Platform';
 import { COLOURS, NAME_MAX, useSite } from './Site';
+import { useTry } from './Try';
 import { covers } from '@/lib/edition';
 import { guessMarket } from '@/content/markets';
 import { to } from '@/lib/links';
 
 export function Hero() {
-  const { name, setName, edition, turn, shuffle } = useSite();
+  const { name, edition, turn, shuffle } = useSite();
   const set = useMemo(() => covers(edition, turn), [edition, turn]);
   const [at, setAt] = useState(0), [hold, setHold] = useState(false), typed = useRef(false);
   useEffect(() => setAt(0), [set]);
@@ -18,27 +20,26 @@ export function Hero() {
   }, [hold, set]);
   // The surprise: the cover follows the name. Type "Harbour FC" and the stadium appears.
   const guess = name && typed.current ? guessMarket(name) : undefined;
-  const m = guess || set[at], shown = name || m.sample;
+  const m = guess || set[at];
+  const { form, phone } = useTry('Your brand name', typing => { setHold(true); if (typing) typed.current = true; });
   return <section className="hero">
     <Reel name={m.slug} next={set[(at + 1) % 5].slug} />
     <div className="shade" />
     <div className="hero-in">
       <div className="hero-words">
-        <h1 key={m.slug}><em>{m.soft}</em> <strong>{m.strong}</strong></h1>
-        <div className="hero-row"><p className="lead">telko.lab gives any brand its own mobile service. Phone plans, travel data, a shop, payments and support, all under your name.</p>
-        <form className="try" onSubmit={e => { e.preventDefault(); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }}>
-          <p className="ask-name"><label htmlFor="brand-hero">Try your brand name</label><span>{name ? `${name.length} of ${NAME_MAX}` : `Up to ${NAME_MAX} characters`}</span></p>
-          <div><input id="brand-hero" value={name} maxLength={NAME_MAX} autoComplete="organization" placeholder="Your brand name" onFocus={() => setHold(true)} onChange={e => { typed.current = true; setName(e.target.value); }} /><button className="btn">Show me</button></div>
-        </form></div>
+        <h1><em>One platform to launch</em> <strong>your own mobile brand.</strong></h1>
+        <p className="lead">Plans, eSIMs, shop, billing, support and a mobile app, all under your name.<span className="more-words"> Suppliers bring the network. telko.lab runs the rest.</span></p>
+        {form}
       </div>
-      <div className="hero-phone"><Phone name={shown} caret={!!name} /></div>
       <div className="covers">
         <button className="arrow" aria-label={hold ? 'Let covers change' : 'Hold this cover'} aria-pressed={hold} onClick={() => setHold(!hold)}>{hold ? '▶' : '❚❚'}</button>
         {set.map((c, i) => <button key={c.slug} aria-pressed={c === m} onClick={() => { typed.current = false; setAt(i); setHold(true); }}>{c.name}</button>)}
         <button className="dot" onClick={() => { typed.current = false; setHold(false); shuffle(); }}>New covers</button>
         <a href={to(`/${m.slug}`)}>See {m.name.toLowerCase()} <span aria-hidden="true">→</span></a>
       </div>
+      {phone}
     </div>
+    <Features />
   </section>;
 }
 

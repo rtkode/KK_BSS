@@ -4,6 +4,7 @@ import { Enquiry } from '@/components/Enquiry';
 import { GROUPS, MODULES } from '@/content/modules';
 import { Facts } from '@/components/Seo';
 import { meta, service } from '@/lib/seo';
+import { MobileApp } from '@/components/Platform';
 import { Behind } from '@/components/Sections';
 
 export const metadata = meta('/platform');
@@ -19,6 +20,7 @@ export default function Platform() {
         <details><summary><b>{m.name}</b><span>{m.line}</span></summary><ul>{m.points.map(p => <li key={p}>{p}</li>)}</ul></details>
       </article>)}</div>
     </section>)}
+    <MobileApp />
     <Behind />
     <Enquiry />
   </Page>;

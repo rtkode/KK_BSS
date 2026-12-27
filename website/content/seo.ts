@@ -4,7 +4,7 @@ export type Seo = { title: string; description: string };
 export const UPDATED = '2026-12-27'; // change it when the words of the site really change; the sitemap shows it
 
 export const PAGES: Record<string, Seo> = {
-  '/': { title: 'telko.lab: white-label MVNO and eSIM platform', description: 'Launch your own mobile brand. telko.lab gives any brand phone plans, travel eSIMs, an online shop, payments and support under its own name.' },
+  '/': { title: 'telko.lab: white-label MVNO and eSIM platform', description: 'Launch your own mobile brand. One platform for phone plans, travel eSIMs, shop, billing, support and a white-label mobile app.' },
   '/platform': { title: 'MVNO platform with BSS, billing and eSIM shop', description: 'One system for a mobile brand: MVNO plans, travel eSIMs, online shop, billing, payments, support, campaigns, partners, reports and security.' },
   '/investors': { title: 'For investors: the platform behind mobile brands', description: 'Why the next mobile networks will be brands, how fast virtual operators and eSIM are growing, and the platform that opens the market.' },
   '/privacy': { title: 'Privacy and credits', description: 'What telko.lab keeps when you write to us, what stays in your browser, and who filmed the pictures on this site.' },
@@ -27,11 +27,13 @@ export const pageTitle = (path: string) => (path === '/' ? PAGES[path].title : `
 // Questions people type into a search engine or ask an assistant, answered plainly. Only what is true of the product today.
 export const QUESTIONS: [string, string][] = [
   ['What is an MVNO?', 'MVNO stands for mobile virtual network operator. It is a mobile company without its own towers. It sells plans under its own name, and a network supplier carries the calls and the data. telko.lab is the system such a company runs on.'],
+  ['Who does what: partners, telko.lab and suppliers?', 'Partners are the brand owners. They choose the plans, set the prices and look after their customers. Suppliers run the mobile network, supply the SIM cards and eSIMs, and bill for the usage. telko.lab is the platform between them. It manages operations, connectivity, usage, billing, customer engagement and support.'],
   ['What is a white-label eSIM?', 'An eSIM is a SIM card in the form of a code. White-label means it is sold under your brand, in your shop, at your price. The customer pays, receives the code by email, scans it and is connected.'],
   ['How do I start my own mobile brand?', 'Decide who it is for and whether to begin with travel eSIMs, monthly phone plans, or both. Agree terms with a network supplier. Then load the supplier’s prices, set your margin, put your name and colours on the shop, connect your payment account and open.'],
   ['Do I need a telecom licence?', 'It depends on the country and on what you sell. Some countries ask for a registration, some for a licence, and some let you work under a licensed partner. Check this with a local adviser before you open. We are glad to talk through your plan with you.'],
   ['How long does it take to launch?', 'The system is ready, so the calendar is mostly set by the agreement with your network supplier and by local rules. Travel eSIMs are usually the shorter road. Monthly plans with a phone number need more preparation.'],
   ['Who sets the prices, and who gets the money?', 'You set the price and see your margin on every plan. Card payments go through Stripe, straight to your own account. The price of telko.lab itself is given on request.'],
+  ['Can we have our own mobile app?', 'Yes. telko.lab has a separate branch that develops white-label mobile apps for the subscribers of its partners. The app carries your name and your look. What goes into it, and when it is ready, is agreed with you.'],
   ['Can customers keep their phone number?', 'A customer on a monthly plan can ask to bring a number along. The request is followed step by step in the system by your team and the network supplier, and the customer can see where it stands.'],
   ['Can my brand appear as the network name on the phone?', 'That name is called the SPN, short for service provider name. It is given in B2B brand partnerships and agreed with the network supplier. Without one, your brand still stands on the shop, the plan, the emails and the eSIM you sell.'],
   ['Does every phone work with an eSIM?', 'Most recent phones do, but not all. The phone must support eSIM and must not be locked to another network. For monthly plans you can also hand out a physical SIM card.'],
