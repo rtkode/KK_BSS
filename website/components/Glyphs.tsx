@@ -8,6 +8,6 @@ const G: Record<string, ReactNode> = {
   'Usage and connectivity': <><path d="M9 35a18 18 0 1 1 30 0" /><path className="m needle" d="M24 27V14" /><circle className="d" cx="24" cy="27" r="3.2" /></>,
   'Customer support': <><path d="M9 8h30a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H24l-9 8v-8H9a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z" /><circle className="d type" cx="15" cy="20.5" r="3.2" /><path d="M24 20.500h.1M33 20.500h.1" strokeWidth="5" /></>,
   'Customer engagement': <><circle className="d pulse" cx="24" cy="24" r="3.2" /><circle className="m wave" cx="24" cy="24" r="10" /><circle className="m wave late" cx="24" cy="24" r="18" /></>,
-  'White-label mobile app': <><rect x="12" y="4" width="24" height="40" rx="5" /><path d="M21 9h6" /><rect x="17" y="15" width="6" height="6" rx="1.5" /><rect x="25" y="25" width="6" height="6" rx="1.5" /><rect x="17" y="25" width="6" height="6" rx="1.5" /><circle className="d pulse" cx="28" cy="18" r="3.2" /></>,
+  'White-label app': <><rect x="12" y="4" width="24" height="40" rx="5" /><path d="M21 9h6" /><rect x="17" y="15" width="6" height="6" rx="1.5" /><rect x="25" y="25" width="6" height="6" rx="1.5" /><rect x="17" y="25" width="6" height="6" rx="1.5" /><circle className="d pulse" cx="28" cy="18" r="3.2" /></>,
 };
 export const Glyph = ({ of }: { of: string }) => <svg className="glyph" viewBox="0 0 48 48" aria-hidden="true">{G[of]}</svg>;

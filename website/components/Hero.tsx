@@ -1,45 +1,69 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Reel, TRAVEL } from './Bits';
-import { Features } from './Platform';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { preload } from 'react-dom';
+import { afterLoad, Bars, Clip, TRAVEL } from './Bits';
+import { Glyph } from './Glyphs';
 import { COLOURS, NAME_MAX, useSite } from './Site';
 import { useTry } from './Try';
-import { covers } from '@/lib/edition';
-import { guessMarket } from '@/content/markets';
-import { to } from '@/lib/links';
+import { scenes } from '@/lib/edition';
+import { TONES } from '@/content/platform';
+import { guessMarket, market } from '@/content/markets';
+import { file, to } from '@/lib/links';
 
+const STEP = 15.5, R = 3.05; // degrees between two screens, and the radius of the curve in screen heights
+/** Where a screen stands on the curved wall: 0 is in front, the others bend towards the viewer. */
+const place = (d: number): CSSProperties => {
+  const a = d * STEP * Math.PI / 180;
+  return { transform: `translate3d(${(Math.sin(a) * R * 100).toFixed(2)}cqh,0,${((1 - Math.cos(a)) * R * 100).toFixed(2)}cqh) rotateY(${(-d * STEP).toFixed(2)}deg)` };
+};
+
+/** A curved wall of brand owners. Each screen is one owner's world with one feature in it; typing a brand puts it on all of them. */
 export function Hero() {
-  const { name, edition, turn, shuffle } = useSite();
-  const set = useMemo(() => covers(edition, turn), [edition, turn]);
-  const [at, setAt] = useState(0), [hold, setHold] = useState(false), typed = useRef(false);
-  useEffect(() => setAt(0), [set]);
+  const { name, edition, turn } = useSite(), brand = name.trim();
+  // The surprise: a name brings its own world. Type "Harbour FC" and the stadium turns to the front.
+  const own = brand ? guessMarket(brand)?.slug : undefined;
+  const list = useMemo(() => scenes(edition, turn).map(s => { const mine = s.feature.scenes.find(x => x.market === own); return mine ? { ...s, ...mine } : s; }), [edition, turn, own]), n = list.length;
+  const [at, setAt] = useState(0), [hold, setHold] = useState(false), [near, setNear] = useState(false), drag = useRef<{ x: number; moved: boolean } | null>(null);
+  const { form, phone, up } = useTry('Your brand name');
+  const front = ((at % n) + n) % n, now = list[front];
+  useEffect(() => { let t = 0; const off = afterLoad(() => { t = window.setTimeout(() => setNear(true), 1800); }); return () => { off(); clearTimeout(t); }; }, []);
   useEffect(() => {
-    if (hold || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = setInterval(() => { if (!document.hidden && scrollY < innerHeight) setAt(i => (i + 1) % 5); }, 8000);
+    if (hold || up || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setInterval(() => { if (!document.hidden && scrollY < innerHeight * .6) setAt(i => i + 1); }, 4600);
     return () => clearInterval(t);
-  }, [hold, set]);
-  // The surprise: the cover follows the name. Type "Harbour FC" and the stadium appears.
-  const guess = name && typed.current ? guessMarket(name) : undefined;
-  const m = guess || set[at];
-  const { form, phone } = useTry('Your brand name', typing => { setHold(true); if (typing) typed.current = true; });
-  return <section className="hero">
-    <Reel name={m.slug} next={set[(at + 1) % 5].slug} />
-    <div className="shade" />
-    <div className="hero-in">
-      <div className="hero-words">
-        <h1><em>One platform to launch</em> <strong>your own mobile brand.</strong></h1>
-        <p className="lead">Plans, eSIMs, shop, billing, support and a mobile app, all under your name.<span className="more-words"> Suppliers bring the network. telko.lab runs the rest.</span></p>
-        {form}
-      </div>
-      <div className="covers">
-        <button className="arrow" aria-label={hold ? 'Let covers change' : 'Hold this cover'} aria-pressed={hold} onClick={() => setHold(!hold)}>{hold ? '▶' : '❚❚'}</button>
-        {set.map((c, i) => <button key={c.slug} aria-pressed={c === m} onClick={() => { typed.current = false; setAt(i); setHold(true); }}>{c.name}</button>)}
-        <button className="dot" onClick={() => { typed.current = false; setHold(false); shuffle(); }}>New covers</button>
-        <a href={to(`/${m.slug}`)}>See {m.name.toLowerCase()} <span aria-hidden="true">→</span></a>
-      </div>
+  }, [hold, up, at]);
+  const go = (i: number) => setAt(a => { let d = ((i - a) % n + n) % n; if (d > n / 2) d -= n; return a + d; });
+  useEffect(() => { const i = list.findIndex(s => s.market === own); if (i >= 0) go(i); }, [own]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pull = {
+    onPointerDown: (e: PointerEvent) => { drag.current = { x: e.clientX, moved: false }; },
+    onPointerMove: (e: PointerEvent) => { const d = drag.current; if (d && e.buttons && Math.abs(e.clientX - d.x) > 70) { setAt(a => a + (e.clientX < d.x ? 1 : -1)); drag.current = { x: e.clientX, moved: true }; } },
+    onClickCapture: (e: React.MouseEvent) => { if (drag.current?.moved) { e.preventDefault(); e.stopPropagation(); } drag.current = null; },
+  };
+  preload(file(`media/${list[0].market}-p.webp`), { as: 'image', fetchPriority: 'high' });
+  return <section className="hero wall-hero" style={{ '--tone': TONES[now.market] } as CSSProperties}>
+    <div className="wall-top">
+      <h1><strong>People already love {brand || 'your brand'}.</strong> <em>Let them connect with it.</em></h1>
+      <p className="lead">telko.lab is one platform to launch your own mobile service.<span className="rest"> You own the name, suppliers bring the network, we run everything in between.</span></p>
+      {form}
+    </div>
+    <div className="wall" {...pull}>
+      <ul aria-label="What telko.lab does, for whom">{list.map((s, i) => {
+        let d = ((i - at) % n + n) % n; if (d > n / 2) d -= n;
+        const m = market(s.market)!, on = d === 0;
+        return <li key={s.feature.name} className={on ? 'on' : Math.abs(d) > 3 ? 'far' : ''} style={place(d)}>
+          <a href={s.feature.to.startsWith('/#') ? s.feature.to.slice(1) : to(s.feature.to)} draggable={false} tabIndex={on ? 0 : -1} aria-hidden={!on} onClick={e => { if (!on) { e.preventDefault(); go(i); } }}>
+            {(near || Math.abs(d) < 2) && <img src={file(`media/${s.market}-p.webp`)} alt="" draggable={false} width="592" height="720" />}
+            {on && near && <Clip name={s.market} bare />}
+            <span className="sign"><Bars /><b>{brand || m.sample}</b></span>
+            <span className="feat"><Glyph of={s.feature.name} /><b>{s.feature.name}</b><span>{s.line}</span></span>
+          </a></li>;
+      })}</ul>
       {phone}
     </div>
-    <Features still={hold} />
+    <div className="wall-names">
+      <button className="stop" aria-label={hold ? 'Let the wall move' : 'Stop the wall'} aria-pressed={hold} onClick={() => setHold(!hold)}>{hold ? '▶' : '❚❚'}</button>
+      {list.map((s, i) => <button key={s.feature.name} aria-pressed={i === front} onClick={() => { setHold(true); go(i); }}>{s.feature.name}</button>)}
+    </div>
   </section>;
 }
 

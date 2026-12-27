@@ -11,14 +11,14 @@ The public site: product overview, 13 market pages, investor page and enquiries.
 
 ## What changes by itself
 
-`lib/edition.ts`: every Monday (UTC) a new edition picks other covers, another accent colour, another order of markets and another idea. A visitor who returns after six hours gets different covers. Typing a name on the cover moves to the market it belongs to ("Harbour FC" opens the stadium) and calls up the phone, which leaves again nine seconds after the last letter (`components/Try.tsx`).
+`lib/edition.ts`: every Monday (UTC) a new edition picks other brand owners for the first screen, another accent colour, another order of markets and another idea. A visitor who returns after six hours gets another scene in front. Typing a name turns the first screen to the market it belongs to ("Harbour FC" opens the stadium) and calls up the phone, which leaves again nine seconds after the last letter (`components/Try.tsx`).
 
 ## Changing the words
 
-- `content/markets.ts`: one entry per market. A new entry needs `<slug>.mp4`, `<slug>.webp` and `<slug>-s.webp` (640 wide) in `public/media`, its slug in `COVERS`, and its search words in `content/seo.ts`; then run `scripts/share-images.mjs`.
+- `content/markets.ts`: one entry per market. A new entry needs `<slug>.mp4`, `<slug>.webp` and `<slug>-s.webp` (640 wide) in `public/media`, a line under a feature and a colour in `content/platform.ts`, and its search words in `content/seo.ts`; then run `scripts/share-images.mjs` and `scripts/portraits.py`.
 - `content/modules.ts`: every module with its gap, its line and what it covers. List only what the app really does.
-- `components/Intro.tsx`: the opening with the logo, once per window; any key, tap or scroll skips it.
-- `content/platform.ts`: the key features on the first screen, who does what (suppliers, telko.lab, partners, subscribers), the sale that is followed, the promises about trust. The mobile app is described as a development service.
+- `components/Intro.tsx`: the opening with the logo. It plays on every arrival, not when moving between pages of the site; any key or tap skips it.
+- `content/platform.ts`: the eight features of the first screen with the brand owner and colour of each, who does what (suppliers, telko.lab, partners, subscribers), the sale that is followed, the promises about trust. The mobile app is described as a development service.
 - `content/story.ts`: facts with sources, people of the timeline, parts of the idea machine.
 
 App screens are left out on purpose. The only glimpse is `media/behind*.webp`, two pictures that are already blurred.

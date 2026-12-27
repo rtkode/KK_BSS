@@ -1,11 +1,9 @@
-// The site changes by itself: a new edition every Monday (UTC), and another cover for people who come back.
-import { MARKETS } from '../content/markets.ts';
+// The site changes by itself: a new edition every Monday (UTC), and another scene for people who come back.
+import { FEATURES } from '../content/platform.ts';
 
 const FIRST = Date.UTC(2026, 11, 28); // Monday, edition 1
 export const editionOf = (now: number) => Math.max(1, Math.floor((now - FIRST) / 604800000) + 1);
 
-// Order in which covers lead, chosen so that neighbours look different.
-export const COVERS = ['founders', 'clubs', 'media', 'travel', 'creators', 'gaming', 'corporates', 'music', 'communities', 'hotels', 'retail', 'fintech', 'campus'];
 export type Look = { name: string; field: string; ink: string };
 export const LOOKS: Look[] = [
   { name: 'teal', field: '#00786F', ink: '#FFFFFF' },
@@ -15,10 +13,11 @@ export const LOOKS: Look[] = [
 ];
 
 const wrap = (n: number, len: number) => ((n % len) + len) % len;
-/** Five covers for this edition; `turn` moves on by one for each later visit. */
-export function covers(edition: number, turn = 0) {
-  const start = (edition - 1) * 3 + turn;
-  return Array.from({ length: 5 }, (_, i) => MARKETS.find(m => m.slug === COVERS[wrap(start + i, COVERS.length)])!);
+/** The eight scenes of the first screen: another owner per feature in every edition, and another scene in front for people who come back. */
+export function scenes(edition: number, turn = 0) {
+  const list = FEATURES.map((f, i) => ({ feature: f, ...f.scenes[wrap(edition + turn + i, f.scenes.length)] }));
+  const k = wrap((edition - 1) * 3 + turn, list.length);
+  return [...list.slice(k), ...list.slice(0, k)];
 }
 export const look = (edition: number, turn = 0) => LOOKS[wrap(edition - 1 + turn, LOOKS.length)];
 /** The market list starts somewhere else in every edition. */

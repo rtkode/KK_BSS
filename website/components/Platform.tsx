@@ -1,26 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { AppPhone } from './Bits';
-import { Glyph } from './Glyphs';
 import { useSite } from './Site';
-import { APP_POINTS, FEATURES, JOURNEY, ROLES, TRUST } from '@/content/platform';
-import { to } from '@/lib/links';
-
-/** The foot of the first screen: eight glass tiles. One steps forward at a time; pointing at a tile brings it to the front. */
-export function Features({ still }: { still: boolean }) {
-  const [on, setOn] = useState(0), [held, setHeld] = useState(false), r = useRef<HTMLUListElement>(null), n = FEATURES.length;
-  useEffect(() => {
-    if (still || held || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = setInterval(() => { if (!document.hidden && scrollY < innerHeight) setOn(i => (i + 1) % n); }, 3400);
-    return () => clearInterval(t);
-  }, [still, held, n]);
-  // On small screens the tiles are a row to swipe; it follows the tile in front until someone touches it.
-  useEffect(() => { const u = r.current, li = u?.children[on] as HTMLElement; if (u && u.scrollWidth > u.clientWidth + 2 && !held) u.scrollTo({ left: li.offsetLeft - u.offsetLeft - parseFloat(getComputedStyle(u).paddingLeft), behavior: 'smooth' }); }, [on, held]);
-  return <ul className="glance" ref={r} aria-label="What telko.lab does" onPointerLeave={e => e.pointerType === 'mouse' && setHeld(false)} onTouchStart={() => setHeld(true)}>
-    {FEATURES.map((f, i) => <li key={f.name} className={i === on ? 'on' : ''} onPointerEnter={e => { if (e.pointerType === 'mouse') { setHeld(true); setOn(i); } }}>
-      <a href={f.to.startsWith('/#') ? f.to.slice(1) : to(f.to)} onFocus={() => { setHeld(true); setOn(i); }} onBlur={() => setHeld(false)}><Glyph of={f.name} /><b>{f.name}</b><span>{f.line}</span></a></li>)}
-  </ul>;
-}
+import { APP_POINTS, JOURNEY, ROLES, TRUST } from '@/content/platform';
 
 /** Who does what, and one sale that travels between them. It plays once when it comes into view, then waits for a click. */
 export function OnePlatform() {

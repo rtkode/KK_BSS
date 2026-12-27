@@ -1,15 +1,18 @@
 // How the business works, in the words telko.lab uses: suppliers run the network, partners own the brand, subscribers use the service.
-/** The first screen: what the platform does, at a glance. Links go to the module that explains it. */
-export const FEATURES: { name: string; line: string; to: string }[] = [
-  { name: 'Mobile plans', line: 'Monthly, with a number to keep', to: '/platform#mvno' },
-  { name: 'Travel eSIM', line: 'One country, a region, the world', to: '/platform#travel' },
-  { name: 'Your own shop', line: 'Your design, your web address', to: '/platform#shops' },
-  { name: 'Billing and payments', line: 'Paid straight to your account', to: '/platform#payments' },
-  { name: 'Usage and connectivity', line: 'Every SIM, from stock to data used', to: '/platform#stock' },
-  { name: 'Customer support', line: 'Chatbot, live help and tickets', to: '/platform#care' },
-  { name: 'Customer engagement', line: 'Campaigns, codes and rewards', to: '/platform#campaigns' },
-  { name: 'White-label mobile app', line: 'Developed under your name', to: '/#app' },
+/** The first screen: eight features, each shown in the world of a brand owner. line = what it means to that owner. to = where the feature is explained. */
+export type Scene = { market: string; line: string };
+export const FEATURES: { name: string; to: string; scenes: Scene[] }[] = [
+  { name: 'Mobile plans', to: '/platform#mvno', scenes: [{ market: 'clubs', line: 'Fans pay every month. This time, to their club.' }, { market: 'campus', line: 'A number on day one, in the university’s name.' }] },
+  { name: 'Travel eSIM', to: '/platform#travel', scenes: [{ market: 'travel', line: 'Sell the seat and the signal together.' }, { market: 'communities', line: 'Data for the road home.' }] },
+  { name: 'Customer engagement', to: '/platform#campaigns', scenes: [{ market: 'music', line: 'Tonight’s crowd hears from you tomorrow.' }, { market: 'gaming', line: 'Reward play with data.' }] },
+  { name: 'Your own shop', to: '/platform#shops', scenes: [{ market: 'retail', line: 'A mobile counter beside the till.' }, { market: 'founders', line: 'Bring the name. The shop is ready.' }] },
+  { name: 'Billing and payments', to: '/platform#payments', scenes: [{ market: 'fintech', line: 'Every sale goes straight to your account.' }] },
+  { name: 'White-label app', to: '/#app', scenes: [{ market: 'creators', line: 'Your name on their home screen.' }, { market: 'media', line: 'Your audience, one tap away.' }] },
+  { name: 'Usage and connectivity', to: '/platform#stock', scenes: [{ market: 'corporates', line: 'See what every line really uses.' }] },
+  { name: 'Customer support', to: '/platform#care', scenes: [{ market: 'hotels', line: 'Guests ask you. Your team has the answer.' }] },
 ];
+/** The colour that fills the first screen while an owner's world is in front. White text reads on all of them (tests check this). */
+export const TONES: Record<string, string> = { clubs: '#0A7142', campus: '#1E5F8C', travel: '#0B62B8', communities: '#8A4A12', music: '#8B1D5C', gaming: '#0E6A5F', retail: '#96560A', founders: '#00786F', fintech: '#2440B5', creators: '#00747C', media: '#7A2B45', corporates: '#2F5560', hotels: '#A0461F' };
 
 export type Role = { id: string; name: string; does: string; points: string[] };
 /** In the order the service travels, from the network to the person holding the phone. */

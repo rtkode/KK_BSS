@@ -9,7 +9,7 @@ import { market } from '@/content/markets';
 const focus = (name: string) => { const m = market(name), f = m?.focus ?? 50; return { '--focus': `${f}%`, '--focus-wide': `${m?.wide ?? f}%` } as CSSProperties; };
 
 /** The still picture is what people wait for, so films start loading only once the page itself is there. */
-const afterLoad = (run: () => void) => {
+export const afterLoad = (run: () => void) => {
   if (document.readyState === 'complete') { const t = setTimeout(run, 200); return () => clearTimeout(t); }
   addEventListener('load', run, { once: true }); return () => removeEventListener('load', run);
 };
@@ -23,7 +23,7 @@ export function Logo({ title = 'telko.lab' }: { title?: string }) {
 }
 
 /** A silent background film. Loads only near the screen and stays a still picture for people who asked for less motion or data. */
-export function Clip({ name, eager = false, alt = '' }: { name: string; eager?: boolean; alt?: string }) {
+export function Clip({ name, eager = false, bare = false, alt = '' }: { name: string; eager?: boolean; bare?: boolean; alt?: string }) {
   const ref = useRef<HTMLVideoElement>(null), [play, setPlay] = useState(false), [near, setNear] = useState(eager);
   useEffect(() => {
     const v = ref.current!;
@@ -36,29 +36,7 @@ export function Clip({ name, eager = false, alt = '' }: { name: string; eager?: 
   }, [name]);
   useEffect(() => { if (play) ref.current?.play().catch(() => {}); }, [play, name]);
   if (eager) preload(file(`media/${name}.webp`), { as: 'image', fetchPriority: 'high' });
-  return <video key={name} ref={ref} className="clip" style={focus(name)} muted loop playsInline preload="none" poster={near ? file(`media/${name}.webp`) : undefined} src={play ? file(`media/${name}.mp4`) : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true} tabIndex={-1} />;
-}
-
-/** The cover film. Each clip melts into the next: the old one keeps playing underneath until the new one is really moving. */
-export function Reel({ name, next }: { name: string; next?: string }) {
-  const [layers, setLayers] = useState([name]), [on, setOn] = useState(name), [still, setStill] = useState(true), [ahead, setAhead] = useState(false), box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || c?.saveData) return;
-    return afterLoad(() => setStill(false));
-  }, []);
-  useEffect(() => { if (still) return; const t = setTimeout(() => setAhead(true), 3500); return () => clearTimeout(t); }, [still]);
-  useEffect(() => { setLayers(l => [...l.filter(x => x !== name).slice(-1), name]); if (still) setOn(name); else { const t = setTimeout(() => setOn(name), 1500); return () => clearTimeout(t); } }, [name, still]);
-  useEffect(() => { const t = setTimeout(() => setLayers(l => (l.length > 1 && on === name ? [name] : l)), 1800); return () => clearTimeout(t); }, [on, name]);
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => box.current?.querySelectorAll('video').forEach(v => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }));
-    io.observe(box.current!); return () => io.disconnect();
-  }, []);
-  preload(file(`media/${name}.webp`), { as: 'image', fetchPriority: 'high' });
-  return <div className="reel" ref={box} aria-hidden="true">
-    {layers.map(n => <video key={n} className={n === on ? 'on' : ''} style={focus(n)} muted loop playsInline autoPlay={!still} preload="auto" poster={file(`media/${n}.webp`)} src={still ? undefined : file(`media/${n}.mp4`)} onPlaying={() => n === name && setOn(n)} tabIndex={-1} />)}
-    {next && ahead && <link rel="prefetch" as="video" href={file(`media/${next}.mp4`)} />}
-  </div>;
+  return <video key={name} ref={ref} className="clip" style={focus(name)} muted loop playsInline preload="none" poster={near && !bare ? file(`media/${name}.webp`) : undefined} src={play ? file(`media/${name}.mp4`) : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true} tabIndex={-1} onPlaying={e => e.currentTarget.classList.add('moving')} />;
 }
 
 export const Bars = () => <svg className="bars" viewBox="0 0 41 31" aria-hidden="true">{[10, 17, 24, 31].map((h, i) => <rect key={h} x={i * 11} y={31 - h} width="7.5" height={h} rx="2" />)}</svg>;
