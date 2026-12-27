@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { AppPhone } from './Bits';
+import { AppPhone, Dotted } from './Bits';
 import { useSite } from './Site';
-import { APP_POINTS, JOURNEY, ROLES, TRUST } from '@/content/platform';
+import { JOURNEY, ROLES, TRUST } from '@/content/platform';
 
 /** Who does what, and one sale that travels between them. It plays once when it comes into view, then waits for a click. */
 export function OnePlatform() {
@@ -19,7 +19,7 @@ export function OnePlatform() {
   }, []);
   const step = JOURNEY[at], col = ROLES.findIndex(x => x.id === step.at);
   return <section className="one" id="how">
-    <div className="one-top"><h2><strong>One platform</strong> <em>between your brand and the network.</em></h2>
+    <div className="one-top"><h2><strong>One platform</strong> <em><Dotted>between your brand and the network.</Dotted></em></h2>
       <p className="lead">You bring the brand and the people who trust it. Suppliers bring the mobile network. telko.lab connects the two, and runs the service day after day.</p></div>
     <div className="roles" ref={r} style={{ '--at': col } as React.CSSProperties}>
       <i className="runner" aria-hidden="true" />
@@ -37,15 +37,14 @@ export function MobileApp() {
   const { name } = useSite();
   return <section className="own-app" id="app">
     <div className="own-app-phone"><AppPhone name={name || 'Your Brand'} /></div>
-    <div><h2><em>The app in their hand</em> <strong>has your name on it.</strong></h2>
-      <p className="lead">telko.lab has its own branch for mobile apps. It develops the app your subscribers use, white label, in your brand. For most of them, that app is your company.</p>
-      <dl>{APP_POINTS.map(p => <div key={p.name}><dt>{p.name}</dt><dd>{p.line}</dd></div>)}</dl>
+    <div><h2><em>The app in their hand</em> <strong><Dotted>has your name on it.</Dotted></strong></h2>
+      <p className="lead">Our mobile app team develops it for you, white label. For most of your subscribers, that app is your company.</p>
       <button className="btn" onClick={() => { dispatchEvent(new CustomEvent('tl-idea', { detail: 'I would like to talk about a mobile app in our own brand.' })); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); }}>Talk about your app</button>
       <p className="fine">The screen is an example. What goes into your app is agreed with you.</p></div>
   </section>;
 }
 
 export const Trust = () => <section className="trust wide">
-  <h2><em>It is your name on the line.</em> <strong>We treat it that way.</strong></h2>
+  <h2><em>It is your name on the line.</em> <strong><Dotted>We treat it that way.</Dotted></strong></h2>
   <ul>{TRUST.map(x => <li key={x.promise}><h3>{x.promise}</h3><p>{x.proof}</p></li>)}</ul>
 </section>;

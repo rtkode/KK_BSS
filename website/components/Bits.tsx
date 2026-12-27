@@ -15,8 +15,11 @@ const afterLoad = (run: () => void) => {
   addEventListener('load', run, { once: true }); return () => removeEventListener('load', run);
 };
 
-/** A line that ends in the logo's red dot instead of a full stop. */
-export const Dotted = ({ children }: { children: string }) => <>{children.replace(/\.$/, '')}<i className="stop" /></>;
+/** Words that end like the logo: the full stop, or the dot of the question mark, is the red dot, with the level line under the words and the upright line through the dot. */
+export function Dotted({ children }: { children: ReactNode }) {
+  const t = [children].flat().join(''), end = /[.?]$/.exec(t)?.[0];
+  return <>{end ? t.slice(0, -1) : t}{end && <span className={`stop${end === '?' ? ' ask-mark' : ''}`}>{end}<i className="h" /><i className="v" /><i className="d" /></span>}</>;
+}
 
 export function Logo({ title = 'telko.lab' }: { title?: string }) {
   return <svg className="logo" viewBox="0 0 634 226" role="img" aria-label={title}>

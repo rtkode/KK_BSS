@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Bars, Clip } from './Bits';
+import { Bars, Clip, Dotted } from './Bits';
 import { useSite } from './Site';
 import { MARKETS, guessMarket } from '@/content/markets';
 import { rotated } from '@/lib/edition';
@@ -33,7 +33,7 @@ export function Markets() {
   };
   return <section id="markets" className="markets">
     <div className="mood" aria-hidden="true">{list.map((x, i) => <i key={x.slug} className={i === on ? 'on' : ''} style={Math.abs(i - on) < 2 ? { backgroundImage: `url(${file(`media/${x.slug}-s.webp`)})` } : undefined} />)}</div>
-    <h2 className="wide"><em>Who follows</em> <strong>you?</strong></h2>
+    <h2 className="wide"><em>Who follows</em> <strong><Dotted>you?</Dotted></strong></h2>
     <div className="who" ref={rail} onKeyDown={keys}>{list.map((x, i) => <button key={x.slug} aria-pressed={i === on} aria-label={`${x.who}: ${x.name}`} onClick={() => pick(i)}>{x.who}</button>)}</div>
     <ul className="worlds" ref={row} onScroll={read} onPointerDown={() => { touched.current = true; }}>{list.map((x, i) => <li key={x.slug} className={i === on ? 'on' : ''}>
       <a href={to(`/${x.slug}`)} draggable={false} onClick={e => { if (i !== on) { e.preventDefault(); pick(i); } }} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) pick(i); }}>

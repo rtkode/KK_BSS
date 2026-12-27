@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Clip } from './Bits';
+import { Clip, Dotted } from './Bits';
 import { useSite } from './Site';
 import { GROUPS } from '@/content/modules';
 import { MINDS, PROOF, WHAT, WHO } from '@/content/story';
@@ -8,7 +8,7 @@ import { file, to } from '@/lib/links';
 
 export function Proof() {
   return <section className="proof wide">
-    <h2><em>It has</em> <strong>already begun.</strong></h2>
+    <h2><em>It has</em> <strong><Dotted>already begun.</Dotted></strong></h2>
     <ul>{PROOF.map(p => <li key={p.name}><h3>{p.name}</h3><p>{p.what}</p><a href={p.url} rel="noopener">{p.when}, {p.source}</a></li>)}</ul>
     <p className="fine">Public news about other companies. They are not telko.lab customers.</p>
   </section>;
@@ -23,7 +23,7 @@ export function Calculator({ people = 'fans', audience = 100000 }: { people?: st
   const row = (id: string, label: string, value: string, el: React.ReactNode) => <div className="slide"><label htmlFor={id}>{label}</label><output htmlFor={id}>{value}</output>{el}</div>;
   return <section className="calc">
     <div className="calc-in">
-      <div><h2><em>What are your {people}</em> <strong>worth each month?</strong></h2>
+      <div><h2><em>What are your {people}</em> <strong><Dotted>worth each month?</Dotted></strong></h2>
         {row('c-a', `Your ${people}`, num(steps[a]), <input id="c-a" type="range" min={0} max={steps.length - 1} value={a} aria-valuetext={num(steps[a])} onChange={e => setA(+e.target.value)} />)}
         {row('c-j', 'How many join', `${j}%`, <input id="c-j" type="range" min={0.5} max={15} step={0.5} value={j} onChange={e => setJ(+e.target.value)} />)}
         {row('c-p', 'They pay a month', `$${p.toFixed(2)}`, <input id="c-p" type="range" min={5} max={60} step={0.5} value={p} onChange={e => setP(+e.target.value)} />)}
@@ -37,7 +37,7 @@ export function Calculator({ people = 'fans', audience = 100000 }: { people?: st
 export function Minds() {
   const { name } = useSite(), r = useRef<HTMLOListElement>(null), go = (d: number) => r.current?.scrollBy({ left: d * r.current.clientWidth * .7, behavior: 'smooth' });
   return <section className="minds">
-    <div className="wide minds-top"><h2><em>Every network started</em> <strong>with one person.</strong></h2><div><button aria-label="Earlier" onClick={() => go(-1)}>←</button><button aria-label="Later" onClick={() => go(1)}>→</button></div></div>
+    <div className="wide minds-top"><h2><em>Every network started</em> <strong><Dotted>with one person.</Dotted></strong></h2><div><button aria-label="Earlier" onClick={() => go(-1)}>←</button><button aria-label="Later" onClick={() => go(1)}>→</button></div></div>
     <ol ref={r} tabIndex={0} aria-label="People who connected the world">{MINDS.map(m => <li key={m.year}><b>{m.year}</b>{m.quote ? <blockquote>“{m.quote}”</blockquote> : null}<h3>{m.who}</h3><p>{m.note} <a href={m.url} rel="noopener">Source</a></p></li>)}
       <li className="you"><b>2027</b><blockquote>{name || 'Your name'}</blockquote><p>What will your first message say?</p><a className="btn" href="#start">Write it</a></li></ol>
   </section>;
@@ -46,7 +46,7 @@ export function Minds() {
 export function Inside() {
   const [g, setG] = useState(0), grp = GROUPS[g];
   return <section className="inside" id="platform">
-    <div className="wide"><h2><em>Every business has gaps.</em> <strong>We closed them.</strong></h2></div>
+    <div className="wide"><h2><em>Every business has gaps.</em> <strong><Dotted>We closed them.</Dotted></strong></h2></div>
     <div className="tabs" role="tablist" aria-label="Parts of the platform" onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (g + d + GROUPS.length) % GROUPS.length; setG(n); document.getElementById(`tab-${n}`)?.focus(); } }}>{GROUPS.map((x, i) => <button key={x.id} id={`tab-${i}`} role="tab" aria-selected={i === g} aria-controls="tabpanel" tabIndex={i === g ? 0 : -1} onClick={() => setG(i)}>{x.name}</button>)}</div>
     <div className="panel" id="tabpanel" role="tabpanel" aria-labelledby={`tab-${g}`}>
       <ul key={g}>{grp.modules.map(m => <li key={m.id}><a href={to(`/platform#${m.id}`)}><em>{m.gap}</em><strong>{m.tag}</strong><span>{m.name}</span></a></li>)}</ul>
@@ -70,7 +70,7 @@ export function Glass() {
 export function Behind() {
   return <section className="behind">
     <Glass />
-    <div className="behind-words"><h2><em>You are this close</em> <strong>to the control room.</strong></h2><p className="lead">We do not put it on a website. We open it for you, with your name already on it.</p><AskToSee /></div>
+    <div className="behind-words"><h2><em>You are this close</em> <strong><Dotted>to the control room.</Dotted></strong></h2><p className="lead">We do not put it on a website. We open it for you, with your name already on it.</p><AskToSee /></div>
   </section>;
 }
 
@@ -87,7 +87,7 @@ export function Ideas() {
   const take = () => { dispatchEvent(new CustomEvent('tl-idea', { detail: `A mobile brand for ${WHO[i[0]]} that ${WHAT[i[1]]}.` })); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); };
   return <section className="ideas">
     <p>Has anyone launched this yet?</p>
-    <h2 className={spin ? 'spin' : ''} aria-live={spin ? 'off' : 'polite'}><em>A mobile brand for</em> <strong>{WHO[i[0]]}</strong> <em>that</em> <strong>{WHAT[i[1]]}.</strong></h2>
+    <h2 className={spin ? 'spin' : ''} aria-live={spin ? 'off' : 'polite'}><em>A mobile brand for</em> <strong>{WHO[i[0]]}</strong> <em>that</em> <strong><Dotted>{WHAT[i[1]]}.</Dotted></strong></h2>
     <div><button className="btn" onClick={roll}>Surprise me</button><button className="btn line" onClick={take}>I want to talk about this one</button></div>
     <small>{WHO.length * WHAT.length} combinations, one for almost every day of the year. They are ideas to start a conversation.</small>
   </section>;

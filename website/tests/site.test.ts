@@ -40,7 +40,7 @@ test('content is complete', () => {
   for (const x of STEPS) assert.ok(x.line.length <= 95, `${x.id}: one short line`);
   for (const m of MARKETS) { for (const u of m.uses) assert.ok(moduleById(u), `${m.slug}: ${u}`); for (const x of ['.mp4', '.webp', '-s.webp']) assert.ok(existsSync(new URL(`../public/media/${m.slug}${x}`, import.meta.url)), m.slug); }
   assert.equal(new Set(MODULES.map(m => m.id)).size, MODULES.length);
-  assert.equal(MODULES.length, 18); // components/Thought.tsx draws 18 dots and says eighteen
+  assert.equal(MODULES.length, 18); // components/Whole.tsx draws 18 dots, one for each
 });
 test('names lead to their market', () => { for (const [n, s] of [['Harbour FC', 'clubs'], ['City Radio', 'media'], ['Blue Airlines', 'travel'], ['Palm Hotel', 'hotels'], ['First Bank', 'fintech']]) assert.equal(guessMarket(n)?.slug, s, n); assert.equal(guessMarket('Zorblax'), undefined); });
 

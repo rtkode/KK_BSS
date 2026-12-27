@@ -27,8 +27,11 @@ export const TRUST: { promise: string; proof: string }[] = [
   { promise: 'A missing eSIM raises an alarm.', proof: 'If a paid eSIM has not arrived, your team knows and can act before the customer has to ask.' },
 ];
 
-export const APP_POINTS: { name: string; line: string }[] = [
-  { name: 'One look says it all', line: 'Data left, days left and the plan they are on.' },
-  { name: 'The next plan is one tap away', line: 'More data at home, or a travel eSIM before the flight.' },
-  { name: 'Help sits in the same place', line: 'Your team, your words, your brand on the icon.' },
+/** The platform page in five moments, one for each group in content/modules.ts and in the same order. */
+export const WHOLE: { id: string; soft: string; strong: string; line: string }[] = [
+  { id: 'sell', soft: 'You set', strong: 'the price.', line: 'Monthly phone plans and travel eSIMs. You see what you keep before you sell.' },
+  { id: 'reach', soft: 'You open', strong: 'the doors.', line: 'A shop in your name. Partners and resellers when you want to be everywhere.' },
+  { id: 'paid', soft: 'They pay.', strong: 'You know what you kept.', line: 'Card payments go straight to your own Stripe account, with cost and profit beside each sale.' },
+  { id: 'care', soft: 'Every customer', strong: 'is one page.', line: 'Plan, eSIM, payments and messages together. Nobody has to explain it twice.' },
+  { id: 'run', soft: 'The rest', strong: 'runs while you sleep.', line: 'Helpers watch the stock, the payments and the support, and tell you first.' },
 ];

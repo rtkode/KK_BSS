@@ -1,5 +1,5 @@
 import { Page } from '@/components/Frame';
-import { Thought } from '@/components/Thought';
+import { Whole } from '@/components/Whole';
 import { Enquiry } from '@/components/Enquiry';
 import { GROUPS } from '@/content/modules';
 import { Facts } from '@/components/Seo';
@@ -11,17 +11,12 @@ export const metadata = meta('/platform');
 export default function Platform() {
   return <Page>
     <Facts data={service('/platform')} />
-    <Thought />
-    <nav className="jump" aria-label="Parts of the platform">{GROUPS.map(g => <a key={g.id} href={`#g-${g.id}`}>{g.name}</a>)}</nav>
-    {GROUPS.map((g, i) => <section key={g.id} id={`g-${g.id}`} className={`group ${i % 2 ? 'dark' : ''}`}>
-      <div className="wide"><h2><em>{g.name}.</em></h2><p className="lead">{g.line}</p></div>
-      <div className="mods">{g.modules.map(m => <article key={m.id} id={m.id}>
-        <em>{m.gap}</em><h3>{m.tag}</h3>
-        <details><summary><b>{m.name}</b><span>{m.line}</span></summary><ul>{m.points.map(p => <li key={p}>{p}</li>)}</ul></details>
-      </article>)}</div>
-    </section>)}
+    <Whole />
     <MobileApp />
     <Behind />
+    <details className="full"><summary>For the ones who read everything</summary>
+      <div>{GROUPS.map(g => <dl key={g.id}><dt>{g.name}</dt>{g.modules.map(m => <dd key={m.id}><b>{m.name}</b>{m.line}</dd>)}</dl>)}</div>
+    </details>
     <Enquiry />
   </Page>;
 }

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { TRAVEL } from './Bits';
+import { TRAVEL, Dotted } from './Bits';
 import { COLOURS, NAME_MAX, useSite } from './Site';
 
 /** The visitor's own brand on a SIM, a shop and a message. Runs on the same name everywhere on the site. */
@@ -13,7 +13,7 @@ export function Studio({ plans, sample = 'Your Brand' }: { plans?: [string, stri
   };
   return <section id="studio" className="studio">
     <div className="studio-top">
-      <h2><em>This is</em> <strong>{n}.</strong></h2>
+      <h2><em>This is</em> <strong><Dotted>{n}.</Dotted></strong></h2>
       <div className="studio-form">
         <label htmlFor="brand-studio">Your brand name</label>
         <input id="brand-studio" value={name} maxLength={NAME_MAX} placeholder={sample} onChange={e => setName(e.target.value)} />

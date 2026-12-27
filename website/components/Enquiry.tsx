@@ -1,4 +1,5 @@
 'use client';
+import { Dotted } from './Bits';
 import { useEffect, useRef, useState } from 'react';
 import { useSite } from './Site';
 import { MARKETS } from '@/content/markets';
@@ -24,7 +25,7 @@ export function Enquiry({ market = '' }: { market?: string }) {
     } catch { setSt({ error: `We could not reach the server. Please try again, or write to ${MAIL}.` }); }
   };
   return <section id="start" className="start">
-    <div className="start-words"><h2><em>What would you</em> <strong>call yours?</strong></h2><p className="lead">Tell us who follows you. We will show you what your brand would look like as a mobile service, and what it takes to open.</p><p>Or write to <a href={`mailto:${MAIL}`}>{MAIL}</a>. Pricing on request.</p></div>
+    <div className="start-words"><h2><em>What would you</em> <strong><Dotted>call yours?</Dotted></strong></h2><p className="lead">Tell us who follows you. We will show you what your brand would look like as a mobile service, and what it takes to open.</p><p>Or write to <a href={`mailto:${MAIL}`}>{MAIL}</a>. Pricing on request.</p></div>
     {st === 'sent' || st === 'preview' ? <div className="thanks" ref={done} tabIndex={-1}><h3>{st === 'sent' ? 'Message received.' : 'This is the preview.'}</h3><p>{st === 'sent' ? `Thank you. Your reference is ${ref}. We will answer by email.` : 'The form works on the real site. Nothing was sent from here.'}</p><button className="btn line" onClick={() => { setMsg(''); start.current = Date.now(); setSt('idle'); }}>{st === 'sent' ? 'Send another' : 'Back to the form'}</button></div>
     : <form onSubmit={send} noValidate={false}>
       <fieldset className="chips"><legend>I am from</legend>{[...MARKETS.filter(m => m.slug !== 'founders').map(m => m.name), 'Network supplier', 'Investor', 'Something else'].map(n => <label key={n}><input type="radio" name="market-pick" checked={mk === n} onChange={() => setMk(n)} /><span>{n}</span></label>)}</fieldset>

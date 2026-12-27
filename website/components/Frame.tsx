@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Logo } from './Bits';
-import { Rail } from './Rail';
+import { Arrive } from './Arrive';
 import { useSite } from './Site';
 import { MAIL, to } from '@/lib/links';
 import { MARKETS } from '@/content/markets';
@@ -32,4 +32,4 @@ export function Footer() {
   </footer>;
 }
 
-export const Page = ({ children }: { children: ReactNode }) => <><a className="skip" href="#main">Skip to content</a><Nav /><Rail /><main id="main">{children}</main><Footer /></>;
+export const Page = ({ children }: { children: ReactNode }) => <><a className="skip" href="#main">Skip to content</a><Nav /><Arrive /><main id="main">{children}</main><Footer /></>;
