@@ -1,5 +1,5 @@
 import { Film, Dotted } from '@/components/Bits';
-import { Crowd } from '@/components/Crowd';
+import { WhyPay } from '@/components/WhyPay';
 import { Page } from '@/components/Frame';
 import { Calculator, Ideas, Minds, Proof } from '@/components/Sections';
 import { Enquiry } from '@/components/Enquiry';
@@ -11,7 +11,7 @@ export const metadata = meta('/why');
 export default function Why() {
   return <Page>
     <Facts data={service('/why')} />
-    <Crowd />
+    <WhyPay />
     <Proof />
     <Calculator />
     <section className="look">
