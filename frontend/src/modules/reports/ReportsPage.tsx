@@ -447,7 +447,7 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                           {r.own && !!r.discount && <span className="block text-[0.7rem] text-emerald-600">−{money(r.discount)}{r.promo_code ? ` · ${r.promo_code}` : ""}</span>}
                           {r.paid_with && r.paid_with !== "card" && (
                             <span className="block text-[0.7rem] font-medium text-amber-700">
-                              {r.paid_with === "split" ? t("reports.wallet.paidSplit", { amount: money(r.wallet_amount) }) : t("reports.wallet.paidTokens")}
+                              {r.paid_with === "split" ? t("reports.wallet.paidSplit", { amount: money(r.wallet_amount) }) : t(r.paid_with === "wallet" ? "api.paidWallet" : r.paid_with === "partner" ? "api.paidPartner" : "reports.wallet.paidTokens")}
                             </span>
                           )}
                         </td>

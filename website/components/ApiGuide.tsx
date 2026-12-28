@@ -18,7 +18,7 @@ function Definition({ g, c }: { g: Guide; c: Call }) {
       <p className="route"><b>{c.method}</b><code>{c.path}</code></p>
       <p className="call-line">{c.line}</p>
       <p className="around">{before && <><a href={`#${before.id}`}>{before.name}</a><i aria-hidden="true" /></>}<b>{c.name}</b>{after && <><i aria-hidden="true" /><a href={`#${after.id}`}>{after.name}</a></>}</p>
-      {(c.scope || c.token) && <p className="needs">{c.scope ? <>Needs the permission <code>{c.scope}</code></> : <>Needs the <a href="#verify">customer’s token</a> beside the key</>}</p>}
+      {c.scope && <p className="needs">Needs the permission <code>{c.scope}</code></p>}
       {c.sends && <Rows title="You send" rows={c.sends} />}
       {c.gives && <Rows title="Worth knowing in the answer" rows={c.gives} />}
       {c.notes?.map(n => <p key={n} className="api-note"><Says>{n}</Says></p>)}
@@ -64,9 +64,9 @@ export function ApiGuide({ g }: { g: Guide }) {
     <section className="api-errors" id="errors">
       <div><h2><em>Something went wrong?</em> <strong><Dotted>Look it up.</Dotted></strong></h2>
         <p className="lead">Every error has the same shape. Build on the code, not on the message.</p>
-        <Code label="Error" status={g.id === 'B2B' ? '402' : '409'} tabs={[['Error', JSON.stringify({ error: g.id === 'B2B' ? { code: 'insufficient_balance', message: 'The wallet doesn\'t have enough balance for this plan.' } : { code: 'out_of_stock', message: 'This plan is out of stock.' } }, null, 2)]]} />
+        <Code label="Error" status="402" tabs={[['Error', JSON.stringify({ error: { code: 'insufficient_balance', message: 'The wallet doesn\'t have enough balance for this plan.' } }, null, 2)]]} />
         <p className="api-note"><Says>{g.retry}</Says></p></div>
-      <Finder problems={g.problems} first={['invalid_key', g.id === 'B2B' ? 'insufficient_balance' : 'signed_out', 'detail', 'rate_limited']} />
+      <Finder problems={g.problems} first={['invalid_key', 'insufficient_balance', 'detail', 'rate_limited']} />
     </section>
 
     <section className="api-tests wide" id="tests">

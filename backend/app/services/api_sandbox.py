@@ -6,10 +6,8 @@ emailed. The eSIMs are made up: their activation codes point at an address that 
 
 from __future__ import annotations
 
-import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import quote
 
@@ -17,7 +15,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import ApiTestOrder
-from app.models.base import utcnow
 
 SMDP = "smdp.test.invalid"
 
@@ -92,49 +89,3 @@ def esim(db: Session, tenant_id: uuid.UUID, iccid: str) -> dict[str, Any] | None
         "data_mb": None, "data_used_mb": None, "validity_days": o.data["validity_days"],
         "activated_at": None, "expires_at": None, "last_used_at": None,
     }]}  # fmt: skip
-
-
-# ---------------------------------------------------------------- B2C customers
-
-# A customer's saved details are a row of their own, beside the orders.
-_PROFILE = "b2cme"
-
-
-def of_customer(db: Session, tenant_id: uuid.UUID, email: str) -> list[ApiTestOrder]:
-    """A Development customer's orders, newest first."""
-    return list(db.scalars(select(ApiTestOrder).where(
-        ApiTestOrder.tenant_id == tenant_id, ApiTestOrder.api == "b2c",
-        ApiTestOrder.data["email"].as_string() == email,
-    ).order_by(ApiTestOrder.created_at.desc(), ApiTestOrder.id).limit(200)))  # fmt: skip
-
-
-def _profile_row(db: Session, tenant_id: uuid.UUID, email: str) -> ApiTestOrder | None:
-    return by_reference(db, tenant_id, _PROFILE, hashlib.sha256(email.encode()).hexdigest())
-
-
-def profile(db: Session, tenant_id: uuid.UUID, email: str) -> dict[str, Any]:
-    row = _profile_row(db, tenant_id, email)
-    return dict(row.data) if row is not None else {}
-
-
-def save_profile(db: Session, tenant_id: uuid.UUID, email: str, data: dict[str, Any]) -> bool:
-    """Keep what the customer said about themselves. True when they are new."""
-    row = _profile_row(db, tenant_id, email)
-    if row is None:
-        add(db, tenant_id, _PROFILE, "customer", data,
-            hashlib.sha256(email.encode()).hexdigest())  # fmt: skip
-        return True
-    row.data = {**row.data, **data}
-    db.flush()
-    return False
-
-
-def usage(o: ApiTestOrder) -> dict[str, Any]:
-    """A test plan's state: ready until it is activated, then active until its days are over."""
-    at = datetime.fromisoformat(o.data["activated_at"]) if o.data.get("activated_at") else None
-    days = o.data["validity_days"]
-    end = at + timedelta(days=days) if at and days else None
-    status = "ready" if at is None else "expired" if end and end < utcnow() else "active"
-    return {"status": status, "data_mb": o.data.get("data_mb"),
-            "data_unlimited": bool(o.data.get("data_unlimited")),
-            "data_used_mb": 0.0 if at else None, "activated_at": at, "expires_at": end}  # fmt: skip

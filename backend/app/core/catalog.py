@@ -619,7 +619,7 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         "b2c_api.keys",
         "b2c_api",
         "B2C API keys",
-        "Development and production keys, websites and open catalogues",
+        "Development and production keys and open catalogues",
         ("b2c.view", "b2c.manage"),
     ),
     SubModuleDef(

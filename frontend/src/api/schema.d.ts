@@ -11075,18 +11075,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/store": {
+    "/store-api/b2c/v1/account": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * B2C Store
-         * @description The name, currency, whether customers can pay, and what to ask them at checkout.
-         */
-        get: operations["b2c_store_store_api_b2c_v1_store_get"];
+        /** B2C Account */
+        get: operations["b2c_account_store_api_b2c_v1_account_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11095,7 +11092,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/destinations": {
+    "/store-api/b2c/v1/catalogues": {
         parameters: {
             query?: never;
             header?: never;
@@ -11103,10 +11100,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * B2C Destinations
-         * @description Countries on sale, how many plans each has and the lowest price.
+         * B2C Catalogues
+         * @description The account's catalogues that are open for B2C and have plans on sale.
          */
-        get: operations["b2c_destinations_store_api_b2c_v1_destinations_get"];
+        get: operations["b2c_catalogues_store_api_b2c_v1_catalogues_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11144,7 +11141,7 @@ export interface paths {
         };
         /**
          * B2C Plan
-         * @description One plan and the countries it covers.
+         * @description One plan, and whether it can be assigned now: ask just before taking a payment.
          */
         get: operations["b2c_plan_store_api_b2c_v1_plans__plan_id__get"];
         put?: never;
@@ -11155,48 +11152,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/quote": {
+    "/store-api/b2c/v1/assigned-plans": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * B2C Assigned Plans
+         * @description The plans assigned through this API, newest first.
+         */
+        get: operations["b2c_assigned_plans_store_api_b2c_v1_assigned_plans_get"];
         put?: never;
         /**
-         * B2C Quote
-         * @description What a plan costs with a promo code, or with the best offer running now.
+         * B2C Assign
+         * @description After the subscriber paid on the portal: give them the plan, on an eSIM from the account's
+         *     allotted stock. The answer has the eSIM and the plan's `id`, for every later question. An
+         *     account on wallet billing pays the plan's `cost` from its wallet.
          */
-        post: operations["b2c_quote_store_api_b2c_v1_quote_post"];
+        post: operations["b2c_assign_store_api_b2c_v1_assigned_plans_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * B2C Checkout
-         * @description Make an order and its payment page: send the customer's browser to `checkout_url`. Keep
-         *     `order_id` and `key` to look the order up.
-         */
-        post: operations["b2c_checkout_store_api_b2c_v1_checkout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/store-api/b2c/v1/orders/{order_id}": {
+    "/store-api/b2c/v1/assigned-plans/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -11204,11 +11186,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * B2C Order
-         * @description An order, by its id and its own key: paid or not, and once delivered the eSIM to install
-         *     and how much of the plan is used.
+         * B2C Assigned Plan
+         * @description The status of one assigned plan.
          */
-        get: operations["b2c_order_store_api_b2c_v1_orders__order_id__get"];
+        get: operations["b2c_assigned_plan_store_api_b2c_v1_assigned_plans__id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11217,7 +11198,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/customer/code": {
+    "/store-api/b2c/v1/assigned-plans/{id}/activate": {
         parameters: {
             query?: never;
             header?: never;
@@ -11227,18 +11208,18 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * B2C Code
-         * @description Email the customer a sign-in code. Always answers "sent", so it can't be used to find out
-         *     who buys here.
+         * B2C Activate
+         * @description Start a plan that is ready: its days count from now. Starting it again changes nothing.
+         *     A plan nobody started here starts by itself with its first usage.
          */
-        post: operations["b2c_code_store_api_b2c_v1_customer_code_post"];
+        post: operations["b2c_activate_store_api_b2c_v1_assigned_plans__id__activate_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/customer/verify": {
+    "/store-api/b2c/v1/assigned-plans/{id}/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -11248,53 +11229,29 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * B2C Verify
-         * @description Sign the customer in with the code. The first time also creates the customer.
+         * B2C Cancel
+         * @description Cancel a plan still waiting for an eSIM. What it took from the wallet goes back.
          */
-        post: operations["b2c_verify_store_api_b2c_v1_customer_verify_post"];
+        post: operations["b2c_cancel_store_api_b2c_v1_assigned_plans__id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/customer/sign-out": {
+    "/store-api/b2c/v1/assigned-plans/{id}/usage": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * B2C Usage
+         * @description What was used on one assigned plan, in total and per country.
+         */
+        get: operations["b2c_usage_store_api_b2c_v1_assigned_plans__id__usage_get"];
         put?: never;
-        /**
-         * B2C Sign Out
-         * @description End the customer's session. (A Development token has none to end: forget it.)
-         */
-        post: operations["b2c_sign_out_store_api_b2c_v1_customer_sign_out_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/store-api/b2c/v1/customer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * B2C Customer
-         * @description The signed-in customer's details.
-         */
-        get: operations["b2c_customer_store_api_b2c_v1_customer_get"];
-        /**
-         * B2C Customer Update
-         * @description Change the customer's details. Only the fields sent change; the email stays.
-         */
-        put: operations["b2c_customer_update_store_api_b2c_v1_customer_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -11302,7 +11259,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/customer/orders": {
+    "/store-api/b2c/v1/assigned-plans/{id}/cdrs": {
         parameters: {
             query?: never;
             header?: never;
@@ -11310,10 +11267,52 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * B2C Customer Orders
-         * @description The customer's orders, newest first (the last 100).
+         * B2C Cdrs
+         * @description The network's usage records (CDRs) of one assigned plan, newest first. Another plan on the
+         *     same eSIM has its own.
          */
-        get: operations["b2c_customer_orders_store_api_b2c_v1_customer_orders_get"];
+        get: operations["b2c_cdrs_store_api_b2c_v1_assigned_plans__id__cdrs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Details
+         * @description A subscriber and what they were given. By `email`: all their eSIMs, earlier ones too, with
+         *     every plan. By `iccid`: that eSIM. By `id`: that assigned plan and its eSIM.
+         */
+        get: operations["b2c_details_store_api_b2c_v1_details_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Inventory
+         * @description How many eSIMs the account has in each state, and how many fit each catalogue.
+         */
+        get: operations["b2c_inventory_store_api_b2c_v1_inventory_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11331,7 +11330,8 @@ export interface paths {
         };
         /**
          * B2C Esims
-         * @description The customer's eSIMs, each with its plans and their usage.
+         * @description The account's eSIMs by ICCID. `active` true or false: those given to a subscriber that are
+         *     in use now, or not (the earlier ones). Page with `after` = the last ICCID you got.
          */
         get: operations["b2c_esims_store_api_b2c_v1_esims_get"];
         put?: never;
@@ -11351,8 +11351,7 @@ export interface paths {
         };
         /**
          * B2C Esim
-         * @description One of the customer's eSIMs by ICCID: status, how to install it, each plan's usage and
-         *     dates, and the customer's details.
+         * @description The status of one eSIM, who has it, how to install it, and its plans.
          */
         get: operations["b2c_esim_store_api_b2c_v1_esims__iccid__get"];
         put?: never;
@@ -11363,40 +11362,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/esims/{iccid}/plans/{plan_id}/activate": {
+    "/store-api/b2c/v1/wallet": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * B2C Activate
-         * @description Start a plan that is ready: its days count from now. Starting it again changes nothing.
+         * B2C Wallet
+         * @description The account's prepaid wallet. Always the real one, for Development keys too.
          */
-        post: operations["b2c_activate_store_api_b2c_v1_esims__iccid__plans__plan_id__activate_post"];
+        get: operations["b2c_wallet_store_api_b2c_v1_wallet_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/store-api/b2c/v1/esims/{iccid}/resend": {
+    "/store-api/b2c/v1/wallet/transactions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * B2C Resend
-         * @description Email the eSIM's QR code again, to the customer's own address only.
+         * B2C Transactions
+         * @description The wallet's movements of one day, of a range of days, or all, newest first. Page with
+         *     `before` = the last id you got.
          */
-        post: operations["b2c_resend_store_api_b2c_v1_esims__iccid__resend_post"];
+        get: operations["b2c_transactions_store_api_b2c_v1_wallet_transactions_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13154,10 +13154,12 @@ export interface components {
              */
             group?: string | null;
         };
-        /** AssignIn */
-        AssignIn: {
-            /** Gateway Id */
-            gateway_id: string;
+        /** Assigned */
+        Assigned: {
+            environment: components["schemas"]["ApiEnvironment"];
+            plan: components["schemas"]["AssignedPlan"];
+            customer: components["schemas"]["Subscriber"];
+            esim: components["schemas"]["EsimWithPlans"] | null;
         };
         /** AssignedAccount */
         AssignedAccount: {
@@ -13174,6 +13176,50 @@ export interface components {
             status: string;
             /** Mode */
             mode: string;
+        };
+        /** AssignedPlan */
+        AssignedPlan: {
+            /** Id */
+            id: string;
+            /** Reference */
+            reference: string | null;
+            /** Status */
+            status: string;
+            /** Plan Id */
+            plan_id: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Data */
+            data: string | null;
+            /** Data Mb */
+            data_mb: number | null;
+            /** Data Unlimited */
+            data_unlimited: boolean;
+            /** Data Used Mb */
+            data_used_mb: number | null;
+            /** Data Left Mb */
+            data_left_mb: number | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Countries */
+            countries: string[];
+            /** Iccid */
+            iccid: string | null;
+            /**
+             * Assigned At
+             * Format: date-time
+             */
+            assigned_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Cost */
+            cost: number | null;
+            /** Currency */
+            currency: string | null;
         };
         /** Attempt */
         Attempt: {
@@ -13775,179 +13821,100 @@ export interface components {
             /** Retail Price */
             retail_price: number;
         };
-        /** B2CCheckoutIn */
-        B2CCheckoutIn: {
-            /** Plan Id */
-            plan_id: string;
+        /** B2CAccount */
+        B2CAccount: {
             /**
-             * Email
-             * Format: email
+             * Id
+             * Format: uuid
              */
-            email: string;
-            /** Return Url */
-            return_url: string;
-            /** Code */
-            code?: string | null;
-            /** Country */
-            country?: string | null;
-            /** Customer */
-            customer?: {
-                [key: string]: string | null;
-            } | null;
-            /** Kyc */
-            kyc?: {
-                [key: string]: string | null;
-            } | null;
-            /**
-             * Accept Terms
-             * @default false
-             */
-            accept_terms: boolean;
-            /**
-             * Marketing
-             * @default false
-             */
-            marketing: boolean;
-            /** Iccid */
-            iccid?: string | null;
-            /** Customer Ip */
-            customer_ip?: string | null;
-        };
-        /** B2CCustomer */
-        B2CCustomer: {
-            /** Email */
-            email: string;
-            /** First Name */
-            first_name: string | null;
-            /** Last Name */
-            last_name: string | null;
-            /** Phone */
-            phone: string | null;
-            /** Marketing Opt In */
-            marketing_opt_in: boolean;
-            /** Identity Check */
-            identity_check: string;
-        };
-        /** B2CEsim */
-        B2CEsim: {
-            /** Iccid */
-            iccid: string;
-            /** Status */
-            status: string;
-            install: components["schemas"]["B2BInstall"] | null;
-            /** Plans */
-            plans: components["schemas"]["B2CPlanUse"][];
-            customer: components["schemas"]["B2CCustomer"];
-        };
-        /** B2COrder */
-        B2COrder: {
-            /** Id */
             id: string;
-            /** Number */
-            number: string;
+            /** Name */
+            name: string;
             environment: components["schemas"]["ApiEnvironment"];
-            /** Status */
-            status: string;
-            /** Delivery */
-            delivery: string | null;
-            /** Email */
-            email: string;
-            /** Plan Name */
-            plan_name: string;
-            /** Data */
-            data: string | null;
-            /** Validity Days */
-            validity_days: number | null;
-            /** Country */
-            country: string | null;
-            /** Price */
-            price: number;
-            /** Discount */
-            discount: number;
-            /** Total */
-            total: number;
             /** Currency */
-            currency: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Checkout Url */
-            checkout_url: string | null;
-            /** Iccid */
-            iccid: string | null;
-            install: components["schemas"]["B2BInstall"] | null;
-            /** Usage */
-            usage: {
-                [key: string]: unknown;
-            } | null;
+            currency: string | null;
+            /** Rate Limit Per Minute */
+            rate_limit_per_minute: number;
         };
-        /** B2COrderRow */
-        B2COrderRow: {
+        /** B2CCatalogueOut */
+        B2CCatalogueOut: {
             /** Id */
             id: string;
-            /** Key */
-            key: string | null;
-            /** Number */
-            number: string;
-            /** Status */
-            status: string;
-            /** Plan Name */
-            plan_name: string;
-            /** Data */
-            data: string | null;
-            /** Validity Days */
-            validity_days: number | null;
-            /** Total */
-            total: number;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Plans */
+            plans: number;
+            /** Countries */
+            countries: string[];
+            /** From Price */
+            from_price: number;
             /** Currency */
             currency: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
         };
-        /** B2CPlanUse */
-        B2CPlanUse: {
+        /** B2CPlan */
+        B2CPlan: {
             /** Id */
             id: string;
-            /** Order Number */
-            order_number: string | null;
-            /** Plan Name */
-            plan_name: string;
-            /** Status */
-            status: string;
+            /** Name */
+            name: string;
+            /** Catalogue Id */
+            catalogue_id: string;
+            /** Catalogue */
+            catalogue: string;
+            /** Region */
+            region: string | null;
+            /** Service */
+            service: string;
+            /** Data */
+            data: string;
             /** Data Mb */
             data_mb: number | null;
             /** Data Unlimited */
             data_unlimited: boolean;
-            /** Data Used Mb */
-            data_used_mb: number | null;
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
             /** Validity Days */
             validity_days: number | null;
-            /** Activated At */
-            activated_at: string | null;
-            /** Expires At */
-            expires_at: string | null;
-            /** Last Used At */
-            last_used_at: string | null;
+            /** Countries */
+            countries: string[];
+            /** Currency */
+            currency: string;
+            /** Price */
+            price: number;
+            /** Cost */
+            cost: number | null;
+            /** Available */
+            available: boolean;
+            /** Unavailable Reason */
+            unavailable_reason: string | null;
         };
-        /** B2CQuoteIn */
-        B2CQuoteIn: {
-            /** Plan Id */
-            plan_id: string;
-            /** Code */
-            code?: string | null;
-        };
-        /** B2CSignedIn */
-        B2CSignedIn: {
-            /** Token */
-            token: string;
-            /** Created */
-            created: boolean;
-            customer: components["schemas"]["B2CCustomer"];
+        /** B2CTransaction */
+        B2CTransaction: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Type */
+            type: string;
+            /** Amount */
+            amount: number;
+            /** Balance After */
+            balance_after: number;
+            /** Currency */
+            currency: string;
+            /** Assigned Id */
+            assigned_id: string | null;
+            /** Description */
+            description: string | null;
+            /** Reference */
+            reference: string | null;
         };
         /** B2cCatalogue */
         B2cCatalogue: {
@@ -13973,17 +13940,13 @@ export interface components {
         };
         /**
          * B2cSetup
-         * @description What a B2C sale needs: catalogues open for it, allotted eSIMs and a payment gateway.
+         * @description What a B2C sale needs: catalogues open for it and allotted eSIMs.
          */
         B2cSetup: {
             /** Catalogues */
             catalogues: components["schemas"]["B2cCatalogue"][];
             /** Allotted */
             allotted: number;
-            /** Payments Ready */
-            payments_ready: boolean;
-            /** Payments Mode */
-            payments_mode: string | null;
             /** Sells Retail */
             sells_retail: boolean;
         };
@@ -16162,6 +16125,30 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** Cdr */
+        Cdr: {
+            /** Id */
+            id: string;
+            /** Type */
+            type: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Country */
+            country: string | null;
+            /** Network */
+            network: string | null;
+            /** Data Mb */
+            data_mb: number;
+            /** Voice Seconds */
+            voice_seconds: number;
+            /** Sms */
+            sms: number;
+        };
         /** CdrConnections */
         CdrConnections: {
             /** Connections */
@@ -16463,13 +16450,6 @@ export interface components {
             used: number;
             /** Max Uses */
             max_uses: number | null;
-        };
-        /** CodeSent */
-        CodeSent: {
-            /** Sent */
-            sent: boolean;
-            /** Test Code */
-            test_code?: string | null;
         };
         /** CodesIn */
         CodesIn: {
@@ -17968,11 +17948,6 @@ export interface components {
              * @default []
              */
             ip_allowlist: string[];
-            /**
-             * Websites
-             * @default []
-             */
-            websites: string[];
             /** Expires At */
             expires_at?: string | null;
             /** @default {} */
@@ -18032,8 +18007,6 @@ export interface components {
             scopes: string[];
             /** Ip Allowlist */
             ip_allowlist: string[];
-            /** Websites */
-            websites: string[];
             status: components["schemas"]["ApiCredentialStatus"];
             /** Paused */
             paused: boolean;
@@ -18079,8 +18052,6 @@ export interface components {
             name?: string | null;
             /** Ip Allowlist */
             ip_allowlist?: string[] | null;
-            /** Websites */
-            websites?: string[] | null;
             limits?: components["schemas"]["Limits"] | null;
             proof?: components["schemas"]["Confirm"] | null;
         };
@@ -18344,17 +18315,6 @@ export interface components {
             phone: string | null;
             /** Esims */
             esims: number;
-        };
-        /** CustomerIn */
-        CustomerIn: {
-            /** First Name */
-            first_name?: string | null;
-            /** Last Name */
-            last_name?: string | null;
-            /** Phone */
-            phone?: string | null;
-            /** Marketing Opt In */
-            marketing_opt_in?: boolean | null;
         };
         /** CustomerMail */
         CustomerMail: {
@@ -18918,6 +18878,14 @@ export interface components {
             /** Data Only */
             data_only: boolean;
         };
+        /** Details */
+        Details: {
+            customer: components["schemas"]["Subscriber"];
+            /** Esims */
+            esims: components["schemas"]["EsimWithPlans"][];
+            /** Waiting */
+            waiting: components["schemas"]["AssignedPlan"][];
+        };
         /**
          * DetailsForm
          * @description Empty values fall back to the main settings.
@@ -19271,6 +19239,60 @@ export interface components {
             chosen: boolean;
             /** Why */
             why: string;
+        };
+        /** EsimOut */
+        EsimOut: {
+            /** Iccid */
+            iccid: string;
+            /** Status */
+            status: string;
+            /** Active */
+            active: boolean;
+            /** Service */
+            service: string;
+            /** Use By */
+            use_by: string | null;
+            /** Assigned At */
+            assigned_at: string | null;
+            install: components["schemas"]["B2BInstall"] | null;
+            /** Plans */
+            plans: components["schemas"]["AssignedPlan"][];
+            customer: components["schemas"]["Subscriber"] | null;
+        };
+        /** EsimRow */
+        EsimRow: {
+            /** Iccid */
+            iccid: string;
+            /** Status */
+            status: string;
+            /** Active */
+            active: boolean;
+            /** Service */
+            service: string;
+            /** Use By */
+            use_by: string | null;
+            /** Assigned At */
+            assigned_at: string | null;
+            /** Customer Email */
+            customer_email: string | null;
+        };
+        /** EsimWithPlans */
+        EsimWithPlans: {
+            /** Iccid */
+            iccid: string;
+            /** Status */
+            status: string;
+            /** Active */
+            active: boolean;
+            /** Service */
+            service: string;
+            /** Use By */
+            use_by: string | null;
+            /** Assigned At */
+            assigned_at: string | null;
+            install: components["schemas"]["B2BInstall"] | null;
+            /** Plans */
+            plans: components["schemas"]["AssignedPlan"][];
         };
         /** EstimateIn */
         EstimateIn: {
@@ -20727,6 +20749,27 @@ export interface components {
             intent: string;
             /** Count */
             count: number;
+        };
+        /** Inventory */
+        Inventory: {
+            /** Total */
+            total: number;
+            /** Available */
+            available: number;
+            /** Reserved */
+            reserved: number;
+            /** Assigned */
+            assigned: number;
+            /** Active */
+            active: number;
+            /** Suspended */
+            suspended: number;
+            /** Faulty */
+            faulty: number;
+            /** Terminated */
+            terminated: number;
+            /** Catalogues */
+            catalogues: components["schemas"]["StockByCatalogue"][];
         };
         /** InventoryOptions */
         InventoryOptions: {
@@ -25289,35 +25332,6 @@ export interface components {
             price?: number | null;
             /** Currency */
             currency?: string | null;
-        };
-        /** PlanUsageOut */
-        PlanUsageOut: {
-            /** Service Id */
-            service_id: string;
-            /** Plan */
-            plan: string;
-            /** Iccid */
-            iccid: string | null;
-            /** Status */
-            status: string;
-            /** Records */
-            records: number;
-            /** Mb */
-            mb: number;
-            /** Minutes */
-            minutes: number;
-            /** Sms */
-            sms: number;
-            /** Countries */
-            countries: string[];
-            /** Usage Amount */
-            usage_amount: number;
-            /** Fixed Amount */
-            fixed_amount: number;
-            /** Currency */
-            currency: string | null;
-            /** Last Used At */
-            last_used_at: string | null;
         };
         /** PlannedCampaignOut */
         PlannedCampaignOut: {
@@ -30297,6 +30311,15 @@ export interface components {
          * @enum {string}
          */
         Step: "idle" | "tested" | "copied" | "done";
+        /** StockByCatalogue */
+        StockByCatalogue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Available */
+            available: number;
+        };
         /** StockLine */
         StockLine: {
             /** Supplier Id */
@@ -30599,6 +30622,31 @@ export interface components {
             type: "text" | "textarea" | "url";
             /** Max Length */
             max_length?: number | null;
+        };
+        /** Subscriber */
+        Subscriber: {
+            /** Email */
+            email: string;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** SubscriberIn */
+        SubscriberIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Phone */
+            phone?: string | null;
         };
         /** SubscriptionIn */
         SubscriptionIn: {
@@ -32684,6 +32732,19 @@ export interface components {
             /** Revenue */
             revenue: number;
         };
+        /** UsageByCountry */
+        UsageByCountry: {
+            /** Records */
+            records: number;
+            /** Data Used Mb */
+            data_used_mb: number;
+            /** Voice Seconds */
+            voice_seconds: number;
+            /** Sms */
+            sms: number;
+            /** Country */
+            country: string | null;
+        };
         /** UsageLine */
         UsageLine: {
             /** Id */
@@ -33707,6 +33768,54 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** AssignIn */
+        app__modules__b2c_api__router__AssignIn: {
+            /** Plan Id */
+            plan_id: string;
+            /** Reference */
+            reference: string;
+            customer: components["schemas"]["SubscriberIn"];
+            /** Country */
+            country?: string | null;
+            /** Iccid */
+            iccid?: string | null;
+            /**
+             * Email Customer
+             * @default false
+             */
+            email_customer: boolean;
+            /**
+             * Simulate
+             * @default delivered
+             * @enum {string}
+             */
+            simulate: "delivered" | "awaiting_stock" | "insufficient_balance";
+        };
+        /** PlanUsageOut */
+        app__modules__b2c_api__router__PlanUsageOut: {
+            /** Records */
+            records: number;
+            /** Data Used Mb */
+            data_used_mb: number;
+            /** Voice Seconds */
+            voice_seconds: number;
+            /** Sms */
+            sms: number;
+            /** Id */
+            id: string;
+            /** Iccid */
+            iccid: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Data Mb */
+            data_mb: number | null;
+            /** First Used At */
+            first_used_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Countries */
+            countries: components["schemas"]["UsageByCountry"][];
+        };
         /** RateIn */
         app__modules__billing__router__RateIn: {
             /** Period */
@@ -33728,6 +33837,35 @@ export interface components {
              * @default false
              */
             authorised: boolean;
+        };
+        /** PlanUsageOut */
+        app__modules__customers__router__PlanUsageOut: {
+            /** Service Id */
+            service_id: string;
+            /** Plan */
+            plan: string;
+            /** Iccid */
+            iccid: string | null;
+            /** Status */
+            status: string;
+            /** Records */
+            records: number;
+            /** Mb */
+            mb: number;
+            /** Minutes */
+            minutes: number;
+            /** Sms */
+            sms: number;
+            /** Countries */
+            countries: string[];
+            /** Usage Amount */
+            usage_amount: number;
+            /** Fixed Amount */
+            fixed_amount: number;
+            /** Currency */
+            currency: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
         };
         /** DayPoint */
         app__modules__dashboard__router__DayPoint: {
@@ -33904,6 +34042,11 @@ export interface components {
         app__modules__payments__router__ActivateIn: {
             /** Active */
             active: boolean;
+        };
+        /** AssignIn */
+        app__modules__payments__router__AssignIn: {
+            /** Gateway Id */
+            gateway_id: string;
         };
         /** CheckOut */
         app__modules__payments__router__CheckOut: {
@@ -43324,7 +43467,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AssignIn"];
+                "application/json": components["schemas"]["app__modules__payments__router__AssignIn"];
             };
         };
         responses: {
@@ -53824,7 +53967,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlanUsageOut"][];
+                    "application/json": components["schemas"]["app__modules__customers__router__PlanUsageOut"][];
                 };
             };
             /** @description Validation Error */
@@ -55870,14 +56013,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Ping"];
                 };
             };
         };
     };
-    b2c_store_store_api_b2c_v1_store_get: {
+    b2c_account_store_api_b2c_v1_account_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -55892,14 +56033,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["B2CAccount"];
                 };
             };
         };
     };
-    b2c_destinations_store_api_b2c_v1_destinations_get: {
+    b2c_catalogues_store_api_b2c_v1_catalogues_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -55914,9 +56053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["B2CCatalogueOut"][];
                 };
             };
         };
@@ -55925,6 +56062,7 @@ export interface operations {
         parameters: {
             query?: {
                 country?: string | null;
+                catalogue_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -55938,9 +56076,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["B2CPlan"][];
                 };
             };
             /** @description Validation Error */
@@ -55971,9 +56107,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["B2CPlan"];
                 };
             };
             /** @description Validation Error */
@@ -55987,18 +56121,21 @@ export interface operations {
             };
         };
     };
-    b2c_quote_store_api_b2c_v1_quote_post: {
+    b2c_assigned_plans_store_api_b2c_v1_assigned_plans_get: {
         parameters: {
-            query?: never;
+            query?: {
+                reference?: string | null;
+                limit?: number;
+                offset?: number;
+                date?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["B2CQuoteIn"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -56006,9 +56143,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AssignedPlan"][];
                 };
             };
             /** @description Validation Error */
@@ -56022,7 +56157,7 @@ export interface operations {
             };
         };
     };
-    b2c_checkout_store_api_b2c_v1_checkout_post: {
+    b2c_assign_store_api_b2c_v1_assigned_plans_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -56031,7 +56166,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["B2CCheckoutIn"];
+                "application/json": components["schemas"]["app__modules__b2c_api__router__AssignIn"];
             };
         };
         responses: {
@@ -56041,7 +56176,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Assigned"];
                 };
             };
             /** @description Validation Error */
@@ -56055,14 +56190,109 @@ export interface operations {
             };
         };
     };
-    b2c_order_store_api_b2c_v1_orders__order_id__get: {
+    b2c_assigned_plan_store_api_b2c_v1_assigned_plans__id__get: {
         parameters: {
-            query: {
-                key: string;
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_activate_store_api_b2c_v1_assigned_plans__id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_cancel_store_api_b2c_v1_assigned_plans__id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_usage_store_api_b2c_v1_assigned_plans__id__usage_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                from?: string | null;
+                to?: string | null;
             };
             header?: never;
             path: {
-                order_id: string;
+                id: string;
             };
             cookie?: never;
         };
@@ -56074,7 +56304,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["B2COrder"];
+                    "application/json": components["schemas"]["app__modules__b2c_api__router__PlanUsageOut"];
                 };
             };
             /** @description Validation Error */
@@ -56088,18 +56318,22 @@ export interface operations {
             };
         };
     };
-    b2c_code_store_api_b2c_v1_customer_code_post: {
+    b2c_cdrs_store_api_b2c_v1_assigned_plans__id__cdrs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                offset?: number;
+                date?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeIn"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -56107,7 +56341,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CodeSent"];
+                    "application/json": components["schemas"]["Cdr"][];
                 };
             };
             /** @description Validation Error */
@@ -56121,42 +56355,13 @@ export interface operations {
             };
         };
     };
-    b2c_verify_store_api_b2c_v1_customer_verify_post: {
+    b2c_details_store_api_b2c_v1_details_get: {
         parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyIn"];
+            query?: {
+                email?: string | null;
+                iccid?: string | null;
+                id?: string | null;
             };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["B2CSignedIn"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    b2c_sign_out_store_api_b2c_v1_customer_sign_out_post: {
-        parameters: {
-            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -56169,14 +56374,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: boolean;
-                    };
+                    "application/json": components["schemas"]["Details"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    b2c_customer_store_api_b2c_v1_customer_get: {
+    b2c_inventory_store_api_b2c_v1_inventory_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -56191,67 +56403,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["B2CCustomer"];
-                };
-            };
-        };
-    };
-    b2c_customer_update_store_api_b2c_v1_customer_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomerIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["B2CCustomer"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    b2c_customer_orders_store_api_b2c_v1_customer_orders_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["B2COrderRow"][];
+                    "application/json": components["schemas"]["Inventory"];
                 };
             };
         };
     };
     b2c_esims_store_api_b2c_v1_esims_get: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: ("available" | "reserved" | "assigned" | "active" | "suspended" | "faulty" | "terminated") | null;
+                active?: boolean | null;
+                email?: string | null;
+                /** @description Next page */
+                after?: string | null;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -56264,7 +56430,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["B2CEsim"][];
+                    "application/json": components["schemas"]["EsimRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -56286,7 +56461,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["B2CEsim"];
+                    "application/json": components["schemas"]["EsimOut"];
                 };
             };
             /** @description Validation Error */
@@ -56300,14 +56475,11 @@ export interface operations {
             };
         };
     };
-    b2c_activate_store_api_b2c_v1_esims__iccid__plans__plan_id__activate_post: {
+    b2c_wallet_store_api_b2c_v1_wallet_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                iccid: string;
-                plan_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -56318,27 +56490,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["B2CEsim"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["WalletState"];
                 };
             };
         };
     };
-    b2c_resend_store_api_b2c_v1_esims__iccid__resend_post: {
+    b2c_transactions_store_api_b2c_v1_wallet_transactions_get: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                iccid: string;
+            query?: {
+                type?: ("top_up" | "sale" | "refund" | "adjustment") | null;
+                /** @description Ids below this (next page) */
+                before?: number | null;
+                limit?: number;
+                date?: string | null;
+                from?: string | null;
+                to?: string | null;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -56349,9 +56518,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: boolean;
-                    };
+                    "application/json": components["schemas"]["B2CTransaction"][];
                 };
             };
             /** @description Validation Error */

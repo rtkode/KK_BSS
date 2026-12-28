@@ -153,7 +153,7 @@ def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
                    (StoreOrder.token_hold == "captured",
                     func.coalesce(StoreOrder.wallet_amount, 0)), else_=0)))
         .where(StoreOrder.tenant_id == me.id, StoreOrder.status == "paid",
-               StoreOrder.provider.not_in(("tokens", "wallet")),
+               StoreOrder.provider.not_in(("tokens", "wallet", "partner")),
                StoreOrder.paid_at >= lo, StoreOrder.paid_at < hi)
         .group_by(StoreOrder.mode, StoreOrder.currency, func.date(StoreOrder.paid_at),
                   StoreOrder.country_iso2)

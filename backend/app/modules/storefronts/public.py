@@ -473,7 +473,7 @@ def prepare_sale(
     body: StoreCheckoutIn, email: str, buyer_ip: str | None,
 ) -> ReadySale:  # fmt: skip
     """Check a checkout and work out its price. Raises HTTPException with what is wrong.
-    Changes nothing, so a B2C Development key goes through the same checks."""
+    Changes nothing."""
     # A plan hidden for want of wallet balance goes on to `reserve`, which turns it away.
     o = shelf.offer(body.plan_id) or shelf.hidden.get(body.plan_id)
     if o is None:
@@ -530,11 +530,9 @@ def prepare_sale(
 def sell(
     db: Session, settings: Settings, request: Request, mailer: Mailer, *, tenant: Tenant,
     shelf: svc.Shelf, body: StoreCheckoutIn, name: str, back: str, can_pay: bool, is_open: bool,
-    channel: str = "shop", buyer_ip: str | None = None,
 ) -> dict[str, Any] | JSONResponse:  # fmt: skip
-    """Make the order and its payment page, for the hosted shop and for the B2C API (`channel`
-    "b2c": the account's own storefront, whose eSIMs come from its allotted stock only)."""
-    buyer_ip = buyer_ip or client_ip(request)
+    """Make the order and its payment page."""
+    buyer_ip = client_ip(request)
     tg = payments.active_gateway(db, tenant.id)
     me: Customer | None = None
     ts = shelf.tokens
@@ -571,12 +569,6 @@ def sell(
                          email=email, buyer_ip=buyer_ip)  # fmt: skip
     o, sale, answers = ready.offer, ready.sale, ready.answers
     buyer_country = ready.buyer_country
-    new_esim = not body.esim or body.esim == "new"
-    if channel == "b2c" and new_esim and not fulfilment.own_stock(
-        db, tenant.id, o.catalogue.supplier_id, o.bundle.service, o.catalogue.supply_type
-    ):  # fmt: skip
-        # Said before anybody pays: a B2C sale only takes eSIMs allotted to the account.
-        raise HTTPException(status.HTTP_409_CONFLICT, "out_of_stock")
     kyc_enc = (customers.crypto(settings).encrypt(answers.document_number)
                if answers.document_number else None)  # fmt: skip
     # An eSIM the customer already has from this plan's supplier, when they chose one.
@@ -596,16 +588,13 @@ def sell(
         order.buyer_ip = buyer_ip
         order.buyer_country = buyer_country
         order.target_sim_id = target
-        order.channel = channel
-        if channel == "b2c":  # for the links in the customer's emails
-            order.customer_data = {**order.customer_data, "return_url": back}
         wallets.hold(db, locked, charges, order)
 
     # Signed in: a one-time key in the way back signs the customer in again (no storage
     # survives leaving a sandboxed page).
     signed = me or (customer_auth.current(db, tenant.id, _bearer(request))
                     if _bearer(request) else None)  # fmt: skip
-    if signed is not None and channel != "b2c":  # an account's own storefront keeps its token
+    if signed is not None:
         back = with_resume(back, customer_auth.handoff(db, signed, tenant.id))
     charges: list[wallets.Charge] = []
     locked: dict[Any, Any] = {}

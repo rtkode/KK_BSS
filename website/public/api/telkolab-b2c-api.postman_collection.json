@@ -1,7 +1,7 @@
 {
  "info": {
   "name": "telko.lab B2C API (Development)",
-  "description": "Set base_url and api_key (a Development key, kk_b2c_test_...), then run the folders in order. return_url on localhost always works with a Development key. If checkout is refused because a customer detail is missing, add the fields GET /store asks for. Refuses to run with a Production key.",
+  "description": "Set base_url and api_key (a Development key, kk_b2c_test_...), then run the folders in order. Nothing is charged and every eSIM is made up. Refuses to run with a Production key.",
   "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
  },
  "variable": [
@@ -14,8 +14,12 @@
    "value": ""
   },
   {
-   "key": "return_url",
-   "value": "http://localhost:3000/thank-you"
+   "key": "run",
+   "value": ""
+  },
+  {
+   "key": "today",
+   "value": ""
   },
   {
    "key": "email",
@@ -26,27 +30,27 @@
    "value": ""
   },
   {
+   "key": "catalogue_id",
+   "value": ""
+  },
+  {
    "key": "plan_id",
    "value": ""
   },
   {
-   "key": "order_id",
+   "key": "assigned_id",
    "value": ""
   },
   {
-   "key": "order_key",
+   "key": "second_id",
    "value": ""
   },
   {
-   "key": "customer_token",
+   "key": "waiting_id",
    "value": ""
   },
   {
    "key": "iccid",
-   "value": ""
-  },
-  {
-   "key": "esim_plan_id",
    "value": ""
   }
  ],
@@ -73,6 +77,7 @@
        "script": {
         "type": "text/javascript",
         "exec": [
+         "pm.collectionVariables.set(\"run\", String(Date.now()));",
          "pm.collectionVariables.set(\"email\", \"traveller+\" + Date.now() + \"@example.com\");"
         ]
        }
@@ -86,7 +91,7 @@
      }
     },
     {
-     "name": "Read the store",
+     "name": "Read the account",
      "event": [
       {
        "listen": "test",
@@ -95,7 +100,7 @@
         "exec": [
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Checkout is open\", () => pm.expect(b.checkout === true).to.be.true);"
+         "pm.test(\"Has a currency\", () => pm.expect(!!b.currency).to.be.true);"
         ]
        }
       }
@@ -103,17 +108,69 @@
      "request": {
       "method": "GET",
       "header": [],
-      "url": "{{base_url}}/store",
+      "url": "{{base_url}}/account",
       "description": ""
+     }
+    },
+    {
+     "name": "A call from a web page",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Says server_only\", () => pm.expect(b.error.code === \"server_only\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Origin",
+        "value": "https://www.your-portal.example"
+       }
+      ],
+      "url": "{{base_url}}/ping",
+      "description": ""
+     }
+    },
+    {
+     "name": "No key",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Says missing_key\", () => pm.expect(b.error.code === \"missing_key\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/ping",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
      }
     }
    ]
   },
   {
-   "name": "2. Choose a plan",
+   "name": "2. Catalogue",
    "item": [
     {
-     "name": "List destinations",
+     "name": "List catalogues",
      "event": [
       {
        "listen": "test",
@@ -122,8 +179,9 @@
         "exec": [
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"At least one destination\", () => pm.expect(b.length > 0).to.be.true);",
-         "pm.collectionVariables.set(\"country\", b[0].code);"
+         "pm.test(\"At least one is open\", () => pm.expect(b.length > 0).to.be.true);",
+         "pm.collectionVariables.set(\"catalogue_id\", b[0].id);",
+         "pm.collectionVariables.set(\"country\", b[0].countries[0]);"
         ]
        }
       }
@@ -131,12 +189,34 @@
      "request": {
       "method": "GET",
       "header": [],
-      "url": "{{base_url}}/destinations",
+      "url": "{{base_url}}/catalogues",
       "description": ""
      }
     },
     {
-     "name": "List plans for the destination",
+     "name": "List plans of the catalogue",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"At least one plan\", () => pm.expect(b.length > 0).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/plans?catalogue_id={{catalogue_id}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "List plans of a country",
      "event": [
       {
        "listen": "test",
@@ -146,7 +226,8 @@
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
          "pm.test(\"At least one plan\", () => pm.expect(b.length > 0).to.be.true);",
-         "pm.collectionVariables.set(\"plan_id\", b[0].id);"
+         "pm.test(\"All cover the country\", () => pm.expect(b.every(p => p.countries.includes(pm.collectionVariables.get(\"country\")))).to.be.true);",
+         "pm.collectionVariables.set(\"plan_id\", (b.find(p => p.available) || b[0]).id);"
         ]
        }
       }
@@ -168,7 +249,8 @@
         "exec": [
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Has coverage\", () => pm.expect(b.coverage.length > 0).to.be.true);"
+         "pm.test(\"Has a price\", () => pm.expect(b.price >= 0).to.be.true);",
+         "pm.test(\"Available\", () => pm.expect(b.available === true).to.be.true);"
         ]
        }
       }
@@ -181,16 +263,46 @@
      }
     },
     {
-     "name": "Price the plan",
+     "name": "Unknown plan",
      "event": [
       {
        "listen": "test",
        "script": {
         "type": "text/javascript",
         "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Has a final price\", () => pm.expect(b.final > 0).to.be.true);"
+         "pm.test(\"Says not_found\", () => pm.expect(b.error.code === \"not_found\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/plans/no-such-plan",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "3. Assign",
+   "item": [
+    {
+     "name": "Assign a plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Ready\", () => pm.expect(b.plan.status === \"ready\").to.be.true);",
+         "pm.test(\"Has an activation code\", () => pm.expect(b.esim.install.activation_code.startsWith(\"LPA:\")).to.be.true);",
+         "pm.collectionVariables.set(\"assigned_id\", b.plan.id);",
+         "pm.collectionVariables.set(\"iccid\", b.esim.iccid);"
         ]
        }
       }
@@ -203,7 +315,271 @@
         "value": "application/json"
        }
       ],
-      "url": "{{base_url}}/quote",
+      "url": "{{base_url}}/assigned-plans",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"ORDER-{{run}}-1\",\n  \"customer\": {\n    \"email\": \"{{email}}\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  }\n}"
+      }
+     }
+    },
+    {
+     "name": "The same reference again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Same plan\", () => pm.expect(b.plan.id === pm.collectionVariables.get(\"assigned_id\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/assigned-plans",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"ORDER-{{run}}-1\",\n  \"customer\": {\n    \"email\": \"{{email}}\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  }\n}"
+      }
+     }
+    },
+    {
+     "name": "The same reference for another subscriber",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Says reference_used\", () => pm.expect(b.error.code === \"reference_used\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/assigned-plans",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"ORDER-{{run}}-1\",\n  \"customer\": {\n    \"email\": \"other@example.com\"\n  }\n}"
+      }
+     }
+    },
+    {
+     "name": "A second plan on the same eSIM",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Same eSIM\", () => pm.expect(b.esim.iccid === pm.collectionVariables.get(\"iccid\")).to.be.true);",
+         "pm.collectionVariables.set(\"second_id\", b.plan.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/assigned-plans",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"ORDER-{{run}}-2\",\n  \"customer\": {\n    \"email\": \"{{email}}\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"iccid\": \"{{iccid}}\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Another subscriber's eSIM",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Says esim_not_found\", () => pm.expect(b.error.code === \"esim_not_found\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/assigned-plans",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"ORDER-{{run}}-3\",\n  \"customer\": {\n    \"email\": \"other@example.com\"\n  },\n  \"iccid\": \"{{iccid}}\"\n}"
+      }
+     }
+    },
+    {
+     "name": "No stock",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Waits\", () => pm.expect(b.plan.status === \"awaiting_stock\").to.be.true);",
+         "pm.test(\"No eSIM yet\", () => pm.expect(b.esim === null).to.be.true);",
+         "pm.collectionVariables.set(\"waiting_id\", b.plan.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/assigned-plans",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"ORDER-{{run}}-4\",\n  \"customer\": {\n    \"email\": \"{{email}}\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"simulate\": \"awaiting_stock\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Cancel the waiting plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Cancelled\", () => pm.expect(b.status === \"cancelled\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{base_url}}/assigned-plans/{{waiting_id}}/cancel",
+      "description": ""
+     }
+    },
+    {
+     "name": "Cancel a plan already on an eSIM",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Says already_issued\", () => pm.expect(b.error.code === \"already_issued\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{base_url}}/assigned-plans/{{assigned_id}}/cancel",
+      "description": ""
+     }
+    },
+    {
+     "name": "Empty wallet",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 402\", () => pm.response.to.have.status(402));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Says insufficient_balance\", () => pm.expect(b.error.code === \"insufficient_balance\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/assigned-plans",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"ORDER-{{run}}-5\",\n  \"customer\": {\n    \"email\": \"{{email}}\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"simulate\": \"insufficient_balance\"\n}"
+      }
+     }
+    },
+    {
+     "name": "A field is missing",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Names the field\", () => pm.expect(Array.isArray(b.detail)).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/assigned-plans",
       "description": "",
       "body": {
        "mode": "raw",
@@ -214,42 +590,10 @@
    ]
   },
   {
-   "name": "3. Buy and pay",
+   "name": "4. Follow the plan",
    "item": [
     {
-     "name": "Start a checkout",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.collectionVariables.set(\"order_id\", b.order_id);",
-         "pm.collectionVariables.set(\"order_key\", b.key);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": "{{base_url}}/checkout",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true\n}"
-      }
-     }
-    },
-    {
-     "name": "Order before payment",
+     "name": "Start the plan",
      "event": [
       {
        "listen": "test",
@@ -258,57 +602,21 @@
         "exec": [
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Pending\", () => pm.expect(b.status === \"pending\").to.be.true);",
-         "pm.test(\"No eSIM yet\", () => pm.expect(b.install === null).to.be.true);"
+         "pm.test(\"Active\", () => pm.expect(b.status === \"active\").to.be.true);",
+         "pm.test(\"Has an end date\", () => pm.expect(!!b.expires_at).to.be.true);"
         ]
        }
       }
      ],
      "request": {
-      "method": "GET",
+      "method": "POST",
       "header": [],
-      "url": "{{base_url}}/orders/{{order_id}}?key={{order_key}}",
+      "url": "{{base_url}}/assigned-plans/{{assigned_id}}/activate",
       "description": ""
      }
     },
     {
-     "name": "Pay on the test page",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Sent back to the storefront\", () => pm.response.to.have.status(303));"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [],
-      "url": "{{base_url}}/test-pay/{{order_id}}",
-      "description": "",
-      "body": {
-       "mode": "urlencoded",
-       "urlencoded": [
-        {
-         "key": "key",
-         "value": "{{order_key}}"
-        },
-        {
-         "key": "result",
-         "value": "paid"
-        }
-       ]
-      }
-     },
-     "protocolProfileBehavior": {
-      "followRedirects": false
-     }
-    },
-    {
-     "name": "Order after payment",
+     "name": "Status of the plan",
      "event": [
       {
        "listen": "test",
@@ -317,10 +625,8 @@
         "exec": [
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Paid\", () => pm.expect(b.status === \"paid\").to.be.true);",
-         "pm.test(\"Delivered\", () => pm.expect(b.delivery === \"delivered\").to.be.true);",
-         "pm.test(\"Has an activation code\", () => pm.expect(b.install.activation_code.startsWith(\"LPA:\")).to.be.true);",
-         "pm.collectionVariables.set(\"iccid\", b.iccid);"
+         "pm.test(\"Active\", () => pm.expect(b.status === \"active\").to.be.true);",
+         "pm.test(\"Data was used\", () => pm.expect(b.data_used_mb > 0).to.be.true);"
         ]
        }
       }
@@ -328,17 +634,128 @@
      "request": {
       "method": "GET",
       "header": [],
-      "url": "{{base_url}}/orders/{{order_id}}?key={{order_key}}",
+      "url": "{{base_url}}/assigned-plans/{{assigned_id}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Status of the second plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Not started\", () => pm.expect(b.status === \"ready\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/assigned-plans/{{second_id}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Usage of the plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Three records\", () => pm.expect(b.records === 3).to.be.true);",
+         "pm.test(\"Has a country\", () => pm.expect(b.countries.length === 1).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/assigned-plans/{{assigned_id}}/usage",
+      "description": ""
+     }
+    },
+    {
+     "name": "CDRs of the plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Three records\", () => pm.expect(b.length === 3).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/assigned-plans/{{assigned_id}}/cdrs",
+      "description": ""
+     }
+    },
+    {
+     "name": "CDRs of the second plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"None\", () => pm.expect(b.length === 0).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/assigned-plans/{{second_id}}/cdrs",
+      "description": ""
+     }
+    },
+    {
+     "name": "Find it by your order number",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"One plan\", () => pm.expect(b.length === 1 && b[0].id === pm.collectionVariables.get(\"assigned_id\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/assigned-plans?reference=ORDER-{{run}}-1",
       "description": ""
      }
     }
    ]
   },
   {
-   "name": "4. Sign the customer in",
+   "name": "5. Details",
    "item": [
     {
-     "name": "Send a sign-in code",
+     "name": "By email",
      "event": [
       {
        "listen": "test",
@@ -347,451 +764,17 @@
         "exec": [
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Sent\", () => pm.expect(b.sent === true).to.be.true);",
-         "pm.collectionVariables.set(\"test_code\", b.test_code);"
+         "pm.test(\"One eSIM with two plans\", () => pm.expect(b.esims.length === 1 && b.esims[0].plans.length === 2).to.be.true);",
+         "pm.test(\"The cancelled one is waiting no more\", () => pm.expect(b.waiting.every(p => p.status === \"cancelled\")).to.be.true);"
         ]
        }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": "{{base_url}}/customer/code",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"email\": \"{{email}}\"\n}"
-      }
-     }
-    },
-    {
-     "name": "Sign in with the code",
-     "event": [
+      },
       {
-       "listen": "test",
+       "listen": "prerequest",
        "script": {
         "type": "text/javascript",
         "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.collectionVariables.set(\"customer_token\", b.token);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": "{{base_url}}/customer/verify",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{test_code}}\"\n}"
-      }
-     }
-    },
-    {
-     "name": "Read the customer",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Same email\", () => pm.expect(b.email === pm.collectionVariables.get(\"email\")).to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/customer",
-      "description": ""
-     }
-    },
-    {
-     "name": "Change the customer's details",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Phone saved\", () => pm.expect(b.phone === \"+44 7700 900123\").to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "PUT",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       },
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/customer",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"first_name\": \"Asha\",\n  \"last_name\": \"Verma\",\n  \"phone\": \"+44 7700 900123\"\n}"
-      }
-     }
-    }
-   ]
-  },
-  {
-   "name": "5. Manage the eSIM",
-   "item": [
-    {
-     "name": "List the customer's orders",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"One order\", () => pm.expect(b.length === 1).to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/customer/orders",
-      "description": ""
-     }
-    },
-    {
-     "name": "List the customer's eSIMs",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"One eSIM\", () => pm.expect(b.length === 1).to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/esims",
-      "description": ""
-     }
-    },
-    {
-     "name": "Look up the eSIM by ICCID",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Plan is ready\", () => pm.expect(b.plans[0].status === \"ready\").to.be.true);",
-         "pm.collectionVariables.set(\"esim_plan_id\", b.plans[0].id);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/esims/{{iccid}}",
-      "description": ""
-     }
-    },
-    {
-     "name": "Activate the plan",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Plan is active\", () => pm.expect(b.plans[0].status === \"active\").to.be.true);",
-         "pm.test(\"Has an end date\", () => pm.expect(b.plans[0].expires_at !== null).to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/esims/{{iccid}}/plans/{{esim_plan_id}}/activate",
-      "description": ""
-     }
-    },
-    {
-     "name": "Email the QR code again",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Sent\", () => pm.expect(b.sent === true).to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/esims/{{iccid}}/resend",
-      "description": ""
-     }
-    }
-   ]
-  },
-  {
-   "name": "6. Top up the same eSIM",
-   "item": [
-    {
-     "name": "Start a top-up checkout",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.collectionVariables.set(\"order_id\", b.order_id);",
-         "pm.collectionVariables.set(\"order_key\", b.key);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       },
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/checkout",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true,\n  \"iccid\": \"{{iccid}}\"\n}"
-      }
-     }
-    },
-    {
-     "name": "Pay for the top-up",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Sent back to the storefront\", () => pm.response.to.have.status(303));"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [],
-      "url": "{{base_url}}/test-pay/{{order_id}}",
-      "description": "",
-      "body": {
-       "mode": "urlencoded",
-       "urlencoded": [
-        {
-         "key": "key",
-         "value": "{{order_key}}"
-        },
-        {
-         "key": "result",
-         "value": "paid"
-        }
-       ]
-      }
-     },
-     "protocolProfileBehavior": {
-      "followRedirects": false
-     }
-    },
-    {
-     "name": "The eSIM now has two plans",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Two plans\", () => pm.expect(b.plans.length === 2).to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/esims/{{iccid}}",
-      "description": ""
-     }
-    }
-   ]
-  },
-  {
-   "name": "7. Errors to handle",
-   "item": [
-    {
-     "name": "Start a checkout to decline",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.collectionVariables.set(\"order_id\", b.order_id);",
-         "pm.collectionVariables.set(\"order_key\", b.key);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": "{{base_url}}/checkout",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true\n}"
-      }
-     }
-    },
-    {
-     "name": "Decline the card",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Sent back to the storefront\", () => pm.response.to.have.status(303));"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [],
-      "url": "{{base_url}}/test-pay/{{order_id}}",
-      "description": "",
-      "body": {
-       "mode": "urlencoded",
-       "urlencoded": [
-        {
-         "key": "key",
-         "value": "{{order_key}}"
-        },
-        {
-         "key": "result",
-         "value": "failed"
-        }
-       ]
-      }
-     },
-     "protocolProfileBehavior": {
-      "followRedirects": false
-     }
-    },
-    {
-     "name": "Order after a declined card",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Failed\", () => pm.expect(b.status === \"failed\").to.be.true);"
+         "pm.variables.set(\"email\", encodeURIComponent(pm.collectionVariables.get(\"email\")));"
         ]
        }
       }
@@ -799,12 +782,56 @@
      "request": {
       "method": "GET",
       "header": [],
-      "url": "{{base_url}}/orders/{{order_id}}?key={{order_key}}",
+      "url": "{{base_url}}/details?email={{email}}",
       "description": ""
      }
     },
     {
-     "name": "Wrong promo code",
+     "name": "By ICCID",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Two plans\", () => pm.expect(b.esims[0].plans.length === 2).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/details?iccid={{iccid}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "By id",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Only that plan\", () => pm.expect(b.esims[0].plans.length === 1 && b.esims[0].plans[0].id === pm.collectionVariables.get(\"second_id\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/details?id={{second_id}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Nothing to search for",
      "event": [
       {
        "listen": "test",
@@ -813,60 +840,20 @@
         "exec": [
          "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Error code is checkout_refused\", () => pm.expect(b.error.code === \"checkout_refused\").to.be.true);"
+         "pm.test(\"Says one_search_needed\", () => pm.expect(b.error.code === \"one_search_needed\").to.be.true);"
         ]
        }
       }
      ],
      "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": "{{base_url}}/checkout",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true,\n  \"code\": \"NO-SUCH-CODE\"\n}"
-      }
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/details",
+      "description": ""
      }
     },
     {
-     "name": "Return address not allowed",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Error code is return_url_not_allowed\", () => pm.expect(b.error.code === \"return_url_not_allowed\").to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": "{{base_url}}/checkout",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"https://not-your-site.example/\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true\n}"
-      }
-     }
-    },
-    {
-     "name": "Order with the wrong key",
+     "name": "Somebody unknown",
      "event": [
       {
        "listen": "test",
@@ -875,7 +862,7 @@
         "exec": [
          "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Error code is not_found\", () => pm.expect(b.error.code === \"not_found\").to.be.true);"
+         "pm.test(\"Says not_found\", () => pm.expect(b.error.code === \"not_found\").to.be.true);"
         ]
        }
       }
@@ -883,52 +870,94 @@
      "request": {
       "method": "GET",
       "header": [],
-      "url": "{{base_url}}/orders/{{order_id}}?key=wrong",
+      "url": "{{base_url}}/details?email=nobody@example.com",
       "description": ""
      }
-    },
+    }
+   ]
+  },
+  {
+   "name": "6. eSIMs",
+   "item": [
     {
-     "name": "Wrong sign-in code",
+     "name": "Inventory",
      "event": [
       {
        "listen": "test",
        "script": {
         "type": "text/javascript",
         "exec": [
-         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Error code is wrong_code\", () => pm.expect(b.error.code === \"wrong_code\").to.be.true);"
+         "pm.test(\"Has free eSIMs\", () => pm.expect(b.available > 0).to.be.true);",
+         "pm.test(\"At least one active\", () => pm.expect(b.active > 0).to.be.true);"
         ]
        }
       }
      ],
      "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Content-Type",
-        "value": "application/json"
-       }
-      ],
-      "url": "{{base_url}}/customer/verify",
-      "description": "",
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"000000\"\n}"
-      }
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/inventory",
+      "description": ""
      }
     },
     {
-     "name": "eSIM without signing in",
+     "name": "Active eSIMs",
      "event": [
       {
        "listen": "test",
        "script": {
         "type": "text/javascript",
         "exec": [
-         "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
          "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Error code is signed_out\", () => pm.expect(b.error.code === \"signed_out\").to.be.true);"
+         "pm.test(\"Includes ours\", () => pm.expect(b.some(e => e.iccid === pm.collectionVariables.get(\"iccid\"))).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/esims?active=true",
+      "description": ""
+     }
+    },
+    {
+     "name": "eSIMs not active",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Not ours\", () => pm.expect(b.every(e => e.active === false)).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/esims?active=false",
+      "description": ""
+     }
+    },
+    {
+     "name": "Status of an eSIM",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Active\", () => pm.expect(b.active === true).to.be.true);",
+         "pm.test(\"Has its customer\", () => pm.expect(b.customer.email === pm.collectionVariables.get(\"email\")).to.be.true);"
         ]
        }
       }
@@ -939,75 +968,14 @@
       "url": "{{base_url}}/esims/{{iccid}}",
       "description": ""
      }
-    },
+    }
+   ]
+  },
+  {
+   "name": "7. Wallet",
+   "item": [
     {
-     "name": "Someone else's eSIM",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Error code is not_found\", () => pm.expect(b.error.code === \"not_found\").to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
-       }
-      ],
-      "url": "{{base_url}}/esims/8999000000000000000",
-      "description": ""
-     }
-    },
-    {
-     "name": "Wrong API key",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
-         "pm.test(\"Error code is invalid_key\", () => pm.expect(b.error.code === \"invalid_key\").to.be.true);"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [],
-      "url": "{{base_url}}/ping",
-      "description": "",
-      "auth": {
-       "type": "apikey",
-       "apikey": [
-        {
-         "key": "key",
-         "value": "X-Api-Key"
-        },
-        {
-         "key": "value",
-         "value": "kk_b2c_test_0000000000000000_wrong"
-        },
-        {
-         "key": "in",
-         "value": "header"
-        }
-       ]
-      }
-     }
-    },
-    {
-     "name": "Sign the customer out",
+     "name": "Balance",
      "event": [
       {
        "listen": "test",
@@ -1015,20 +983,91 @@
         "type": "text/javascript",
         "exec": [
          "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();"
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Has a state\", () => pm.expect(!!b.billing).to.be.true);"
         ]
        }
       }
      ],
      "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Authorization",
-        "value": "Bearer {{customer_token}}"
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/wallet",
+      "description": ""
+     }
+    },
+    {
+     "name": "Transactions of a day",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"A list\", () => pm.expect(Array.isArray(b)).to.be.true);"
+        ]
        }
-      ],
-      "url": "{{base_url}}/customer/sign-out",
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"today\", new Date().toISOString().slice(0, 10));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/wallet/transactions?date={{today}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Transactions of a range",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"A list\", () => pm.expect(Array.isArray(b)).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/wallet/transactions?from=2026-01-01&to={{today}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Dates the wrong way round",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Says invalid_dates\", () => pm.expect(b.error.code === \"invalid_dates\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/wallet/transactions?from=2026-02-01&to=2026-01-01",
       "description": ""
      }
     }
@@ -1058,7 +1097,7 @@
    "script": {
     "type": "text/javascript",
     "exec": [
-     "if (!pm.variables.get(\"api_key\").startsWith(\"kk_b2c_test_\")) { throw new Error(\"Use a Development key (kk_b2c_test_...). This collection places orders.\"); }"
+     "if (!pm.variables.get(\"api_key\").startsWith(\"kk_b2c_test_\")) { throw new Error(\"Use a Development key (kk_b2c_test_...). This collection assigns plans.\"); }"
     ]
    }
   }

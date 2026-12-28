@@ -1,8 +1,8 @@
 """The B2B API: an account's own systems buy plans and manage eSIMs, with an API key.
 
 This is a separate surface from the admin API (/api/v1) and from the B2C API (the account's own
-storefront, modules/b2c_api). Requests carry `Authorization: Bearer kk_test_...` (Development)
-or `kk_live_...` (Production). The key decides what a request does:
+portal for its subscribers, modules/b2c_api). Requests carry `Authorization: Bearer kk_test_...`
+(Development) or `kk_live_...` (Production). The key decides what a request does:
 
 - Both see the account's real plans and prices.
 - A Production order is paid from the prepaid wallet and takes a real eSIM from stock.
@@ -119,11 +119,9 @@ def check_key(request: Request, db: Session, token: str, api: str) -> PartnerCon
         raise PartnerApiError(problem or "invalid_key")
     if not api_keys.ip_allowed(cred, ip):
         raise PartnerApiError("ip_not_allowed")
-    # A B2C key sits in web pages: each visitor counts on their own.
-    who = f"{cred.public_id}:{ip}" if request.headers.get("origin") else cred.public_id
     limiter = request.app.state.partner_limiter
     limit = cred.rate_per_minute or limiter.limit
-    allowed, left = limiter.take(who, limit)
+    allowed, left = limiter.take(cred.public_id, limit)
     request.state.api_rate = (limit, left)
     if not allowed:
         raise PartnerApiError("rate_limited")
@@ -253,7 +251,10 @@ WalletScope = Annotated[PartnerContext, Depends(require_scope("wallet.read"))]
 def wallet(partner: WalletScope, db: DbDep) -> WalletState:
     """The account's prepaid wallet: what is left for new sales. Always the real wallet, for
     sandbox keys too (it is the account's billing, not test data)."""
-    tid = partner.tenant.id
+    return wallet_state(db, partner.tenant.id)
+
+
+def wallet_state(db: Session, tid: uuid.UUID) -> WalletState:
     if not wallets.on_wallet(db, tid):
         p = db.get(TenantProfile, tid)
         return WalletState(billing=p.billing_model if p is not None else "prepaid")

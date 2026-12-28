@@ -94,8 +94,8 @@ def fulfil(db: Session, settings: Settings, send: Send, order_id: str, fallback_
     customer = cust.upsert_customer(db, settings, order)
     service = _service_for(db, order, customer)
     eff = cust.settings_for(db, order.tenant_id)
-    # A B2B order is refused before it is paid when the plan needs an identity check.
-    needs_check = (order.channel != "b2b" and eff.kyc_for(service.service)
+    # An API order is refused before it is made when the plan needs an identity check.
+    needs_check = (order.channel == "shop" and eff.kyc_for(service.service)
                    and customer.kyc_status != "approved")  # fmt: skip
     if needs_check and eff.kyc_hold:
         service.status = "pending_kyc"
@@ -166,7 +166,7 @@ def _refunded(db: Session, *, tenant_id: uuid.UUID | None, order_id: str | None)
 
 
 def quiet(send: Send, order: StoreOrder | None) -> Send:
-    """No emails for a B2B order whose caller tells its customer itself."""
+    """No emails for an API order whose caller tells its customer itself."""
     if order is None or order.email_customer:
         return send
     return lambda *_: False
@@ -195,8 +195,10 @@ def _service_for(db: Session, order: StoreOrder, customer: Customer) -> Customer
     b = db.get(CatalogueBundle, order.bundle_id)
     c = db.get(PartnerCatalogue, order.catalogue_id)
     s = CustomerService(
-        id=str(uuid.uuid4()), tenant_id=order.tenant_id, customer_id=customer.id,
-        order_id=order.id, catalogue_id=order.catalogue_id, bundle_id=order.bundle_id,
+        # A B2C API caller knows the plan by the one id it got back.
+        id=order.id if order.channel == "b2c" else str(uuid.uuid4()),
+        tenant_id=order.tenant_id, customer_id=customer.id, order_id=order.id,
+        catalogue_id=order.catalogue_id, bundle_id=order.bundle_id,
         supplier_id=order.supplier_id or (c.supplier_id if c else None),
         plan_name=order.plan_name, service=b.service if b else "data", data_mb=data_mb(b),
         data_unlimited=bool(b and b.data_unlimited),
@@ -515,14 +517,10 @@ def _send(send: Send, customer: Customer, key: str, values: dict[str, str]) -> b
 
 
 def order_url(db: Session, settings: Settings, order: StoreOrder, fallback_url: str) -> str:
-    """The customer's own page for the order: on the shop's address, or the page of the
-    account's own storefront a B2C API order came from ("" without either)."""
-    if order.channel == "b2b":
+    """The customer's own page for the order, on the shop's address ("" without a shop, and for
+    orders of the B2B and B2C APIs: their caller has pages of its own)."""
+    if order.channel != "shop":
         return ""
-    if order.channel == "b2c":
-        page = str((order.customer_data or {}).get("return_url") or "")
-        sep = "&" if "?" in page else "?"
-        return f"{page}{sep}order={order.id}&key={order.access_key}" if page else ""
     _, shop = _shop(db, order.tenant_id)
     if shop is None:
         return ""
@@ -532,7 +530,8 @@ def order_url(db: Session, settings: Settings, order: StoreOrder, fallback_url: 
 
 def _send_order(db: Session, settings: Settings, send: Send, order: StoreOrder,
                 customer: Customer, fallback_url: str, next_step: str) -> None:  # fmt: skip
-    if order.confirmation_sent_at is not None:
+    # A B2C API order: the portal confirmed the payment, and our total is the account's cost.
+    if order.confirmation_sent_at is not None or order.channel == "b2c":
         return
     url = order_url(db, settings, order, fallback_url)
     values = {

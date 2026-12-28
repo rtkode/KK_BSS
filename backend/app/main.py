@@ -28,7 +28,6 @@ from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.automation.router import router as automation_router
 from app.modules.b2c_api.access import B2C_API_PREFIX
-from app.modules.b2c_api.customer_area import router as b2c_customer_router
 from app.modules.b2c_api.router import router as b2c_api_router
 from app.modules.billing.router import router as billing_router
 from app.modules.branding.router import router as branding_router
@@ -463,7 +462,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(router, prefix=API_PREFIX)
     app.include_router(partner_api_router)
     app.include_router(b2c_api_router)
-    app.include_router(b2c_customer_router)
     app.include_router(store_public_router)
     app.include_router(store_account_router)
     app.include_router(mvno_store_router)
@@ -478,9 +476,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         """The Store API is cookie-free. A shop's own pages may call it (sandboxed ones have no
         origin on the platform's address), and origins in STORE_ALLOWED_ORIGINS; pages of other
-        websites are refused. The B2C API checks the websites of the key itself. Chat and support
-        stay open to partners' own websites."""
+        websites are refused. The B2C API is for servers only: no browser may read its answers.
+        Chat and support stay open to partners' own websites."""
         path = request.url.path
+        if path.startswith(B2C_API_PREFIX):
+            response = await call_next(request)
+            response.headers.setdefault("Cache-Control", "no-store")
+            return response
         if not path.startswith(STORE_API_PREFIX):
             return await call_next(request)
         if path.startswith(f"{STORE_API_PREFIX}v1/payments/"):
@@ -494,7 +496,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
             )
         if request.method == "OPTIONS":
-            response: Response = Response(status_code=204)
+            response = Response(status_code=204)
         else:
             try:
                 response = await call_next(request)
@@ -510,7 +512,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS"
-        response.headers["Access-Control-Allow-Headers"] = "authorization, content-type, x-api-key"
+        response.headers["Access-Control-Allow-Headers"] = "authorization, content-type"
         response.headers["Access-Control-Max-Age"] = "600"
         response.headers["Access-Control-Expose-Headers"] = (
             "x-request-id, x-ratelimit-limit, x-ratelimit-remaining, retry-after"

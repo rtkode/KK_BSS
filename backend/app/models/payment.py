@@ -175,9 +175,10 @@ class StoreOrder(TimestampMixin, Base):
     # The customer chose to add this plan to an eSIM they already have from the plan's supplier
     # (None: a new eSIM from stock). Checked again when the order is fulfilled.
     target_sim_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
-    # Where it was sold: shop (the hosted shop), b2c (the account's own storefront, through the
-    # B2C API: eSIMs come from the account's own stock only) or b2b (the account's own system,
-    # through the B2B API, paid from its prepaid wallet: provider "wallet").
+    # Where it was sold: shop (the hosted shop), b2c (the account's own portal, through the B2C
+    # API: eSIMs come from the account's own stock only) or b2b (the account's own system, through
+    # the B2B API). Both APIs' customers paid the account itself: the total is what the account
+    # pays, from its prepaid wallet (provider "wallet") or not at all here (provider "partner").
     channel: Mapped[str] = mapped_column(
         String(5), nullable=False, default="shop", server_default="shop"
     )

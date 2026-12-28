@@ -248,7 +248,7 @@ class Shelf:
         shelf = cls(currency, rows, countries, plans, token_svc.active(db, tenant_id, currency),
                     cat.country_defaults(db, tenant_id))  # fmt: skip
         if cover:
-            shelf._hide_unpaid(wallets.cover_for(db, tenant_id, test_orders, own_front=b2c))
+            shelf._hide_unpaid(wallets.cover_for(db, tenant_id, test_orders))
         return shelf
 
     def _hide_unpaid(self, cover: wallets.Cover | None) -> None:
