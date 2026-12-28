@@ -35470,6 +35470,372 @@
         }
       }
     },
+    "/store-api/b2c/v1/customer/code": {
+      "post": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Code",
+        "description": "Email the customer a sign-in code. Always answers \"sent\", so it can't be used to find out\nwho buys here.",
+        "operationId": "b2c_code_store_api_b2c_v1_customer_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/customer/verify": {
+      "post": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Verify",
+        "description": "Sign the customer in with the code. The first time also creates the customer.",
+        "operationId": "b2c_verify_store_api_b2c_v1_customer_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2CSignedIn"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/customer/sign-out": {
+      "post": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Sign Out",
+        "description": "End the customer's session. (A Development token has none to end: forget it.)",
+        "operationId": "b2c_sign_out_store_api_b2c_v1_customer_sign_out_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response B2C Sign Out Store Api B2C V1 Customer Sign Out Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/customer": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Customer",
+        "description": "The signed-in customer's details.",
+        "operationId": "b2c_customer_store_api_b2c_v1_customer_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2CCustomer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Customer Update",
+        "description": "Change the customer's details. Only the fields sent change; the email stays.",
+        "operationId": "b2c_customer_update_store_api_b2c_v1_customer_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2CCustomer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/customer/orders": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Customer Orders",
+        "description": "The customer's orders, newest first (the last 100).",
+        "operationId": "b2c_customer_orders_store_api_b2c_v1_customer_orders_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/B2COrderRow"
+                  },
+                  "type": "array",
+                  "title": "Response B2C Customer Orders Store Api B2C V1 Customer Orders Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/esims": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Esims",
+        "description": "The customer's eSIMs, each with its plans and their usage.",
+        "operationId": "b2c_esims_store_api_b2c_v1_esims_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/B2CEsim"
+                  },
+                  "type": "array",
+                  "title": "Response B2C Esims Store Api B2C V1 Esims Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/esims/{iccid}": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Esim",
+        "description": "One of the customer's eSIMs by ICCID: status, how to install it, each plan's usage and\ndates, and the customer's details.",
+        "operationId": "b2c_esim_store_api_b2c_v1_esims__iccid__get",
+        "parameters": [
+          {
+            "name": "iccid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iccid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2CEsim"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/esims/{iccid}/plans/{plan_id}/activate": {
+      "post": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Activate",
+        "description": "Start a plan that is ready: its days count from now. Starting it again changes nothing.",
+        "operationId": "b2c_activate_store_api_b2c_v1_esims__iccid__plans__plan_id__activate_post",
+        "parameters": [
+          {
+            "name": "iccid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iccid"
+            }
+          },
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2CEsim"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/esims/{iccid}/resend": {
+      "post": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Resend",
+        "description": "Email the eSIM's QR code again, to the customer's own address only.",
+        "operationId": "b2c_resend_store_api_b2c_v1_esims__iccid__resend_post",
+        "parameters": [
+          {
+            "name": "iccid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iccid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response B2C Resend Store Api B2C V1 Esims  Iccid  Resend Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/domain-check": {
       "get": {
         "tags": [
@@ -43417,6 +43783,18 @@
             "title": "Marketing",
             "default": false
           },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 22
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
           "customer_ip": {
             "anyOf": [
               {
@@ -43437,6 +43815,106 @@
           "return_url"
         ],
         "title": "B2CCheckoutIn"
+      },
+      "B2CCustomer": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "marketing_opt_in": {
+            "type": "boolean",
+            "title": "Marketing Opt In"
+          },
+          "identity_check": {
+            "type": "string",
+            "title": "Identity Check"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "first_name",
+          "last_name",
+          "phone",
+          "marketing_opt_in",
+          "identity_check"
+        ],
+        "title": "B2CCustomer"
+      },
+      "B2CEsim": {
+        "properties": {
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "install": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/B2BInstall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/B2CPlanUse"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/B2CCustomer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccid",
+          "status",
+          "install",
+          "plans",
+          "customer"
+        ],
+        "title": "B2CEsim"
       },
       "B2COrder": {
         "properties": {
@@ -43597,6 +44075,201 @@
         ],
         "title": "B2COrder"
       },
+      "B2COrderRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "number",
+          "status",
+          "plan_name",
+          "data",
+          "validity_days",
+          "total",
+          "currency",
+          "created_at"
+        ],
+        "title": "B2COrderRow"
+      },
+      "B2CPlanUse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_unlimited": {
+            "type": "boolean",
+            "title": "Data Unlimited"
+          },
+          "data_used_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Used Mb"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_number",
+          "plan_name",
+          "status",
+          "data_mb",
+          "data_unlimited",
+          "data_used_mb",
+          "validity_days",
+          "activated_at",
+          "expires_at",
+          "last_used_at"
+        ],
+        "title": "B2CPlanUse"
+      },
       "B2CQuoteIn": {
         "properties": {
           "plan_id": {
@@ -43622,6 +44295,28 @@
           "plan_id"
         ],
         "title": "B2CQuoteIn"
+      },
+      "B2CSignedIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/B2CCustomer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "created",
+          "customer"
+        ],
+        "title": "B2CSignedIn"
       },
       "B2cCatalogue": {
         "properties": {
@@ -51357,6 +52052,30 @@
         ],
         "title": "CodeOut"
       },
+      "CodeSent": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          },
+          "test_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent"
+        ],
+        "title": "CodeSent"
+      },
       "CodesIn": {
         "properties": {
           "count": {
@@ -57772,6 +58491,59 @@
           "esims"
         ],
         "title": "CustomerHit"
+      },
+      "CustomerIn": {
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "marketing_opt_in": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marketing Opt In"
+          }
+        },
+        "type": "object",
+        "title": "CustomerIn"
       },
       "CustomerMail": {
         "properties": {

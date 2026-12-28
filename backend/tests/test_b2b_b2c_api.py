@@ -420,6 +420,131 @@ def test_b2c_development_pays_on_a_test_page(admin: Session, stripe: FakeStripe,
         assert db.scalar(select(StoreOrder)) is None
 
 
+def _signed(admin: Session, api: Caller, email: str, code: str) -> Caller:
+    r = api.post("/customer/verify", {"email": email, "code": code})
+    assert r.status_code == 200, r.text
+    return Caller(admin.client, B2C, {**api.h, "authorization": f"Bearer {r.json()['token']}"})
+
+
+def test_b2c_customers_see_only_their_own(
+    admin: Session, stripe: FakeStripe, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+) -> None:
+    codes: dict[str, str] = {}
+
+    def send(self: Any, tenant_id: Any, key: str, to: Any, values: Any = None, *a: Any,
+             **kw: Any) -> bool:  # fmt: skip
+        if key == "customer_login_code":
+            codes[to[0][0]] = values["code"]
+        return True
+
+    monkeypatch.setattr(Mailer, "send", send)
+    shop, api, cid = _b2c_shop(admin, "live")
+    admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
+    _allot(admin, _sim(admin, shop["sid"], 1), shop["pid"])
+    plan = api.get("/plans", params={"country": "IN"}).json()[0]
+    o = api.post("/checkout", _cart(plan)).json()
+    _pay(admin, shop, o["order_id"])
+
+    for path in ("/customer", "/customer/orders", "/esims", "/esims/123"):
+        assert _code(api.get(path)) == "signed_out", path
+    for email in ("asha@example.com", "ravi@example.com"):
+        r = api.post("/customer/code", {"email": email})
+        assert r.json() == {"sent": True}  # never the code, never whether the email is known
+    bad = api.post("/customer/verify", {"email": "asha@example.com", "code": "0000"})
+    assert bad.status_code == 422 and _code(bad) == "wrong_code"
+    asha = _signed(admin, api, "asha@example.com", codes["asha@example.com"])
+    ravi = _signed(admin, api, "ravi@example.com", codes["ravi@example.com"])
+
+    [row] = asha.get("/customer/orders").json()
+    assert (row["id"], row["key"], row["status"]) == (o["order_id"], o["key"], "paid")
+    [sim] = asha.get("/esims").json()
+    path = f"/esims/{sim['iccid']}"
+    assert asha.get(path).json() == sim and sim["install"]["matching_id"] == "MATCH-0001"
+    assert sim["customer"]["email"] == "asha@example.com"
+    p = sim["plans"][0]
+    assert p["status"] == "ready" and p["data_mb"] and p["expires_at"] is None
+    start = f"{path}/plans/{p['id']}/activate"
+    # Knowing the ICCID opens nothing for anyone else.
+    assert ravi.get("/esims").json() == ravi.get("/customer/orders").json() == []
+    for r in (ravi.get(path), ravi.post(start), ravi.post(f"{path}/resend"),
+              ravi.post("/checkout", _cart(plan, iccid=sim["iccid"]))):  # fmt: skip
+        assert r.status_code == 404, r.text
+
+    now = asha.post(start).json()["plans"][0]
+    assert now["status"] == "active" and now["activated_at"] and now["expires_at"]
+    assert asha.post(start).json()["plans"][0] == now  # again changes nothing
+    assert asha.post(f"{path}/resend").json() == {"sent": True}
+
+    put = asha.c.put(B2C + "/customer", headers=asha.h, json={"phone": "+44 7700 900123"})
+    assert put.json()["phone"] == "+44 7700 900123"
+    put = asha.c.put(B2C + "/customer", headers=asha.h, json={"phone": "call me"})
+    assert _code(put) == "invalid_phone"
+
+    # A second plan on the same eSIM: no stock is needed, and nobody can do it signed out.
+    assert _code(api.post("/checkout", _cart(plan))) == "out_of_stock"
+    assert _code(api.post("/checkout", _cart(plan, iccid=sim["iccid"]))) == "signed_out"
+    top = asha.post("/checkout", _cart(plan, iccid=sim["iccid"], email="ravi@example.com"))
+    assert top.status_code == 201, top.text
+    back = stripe.last("/v1/checkout/sessions")["success_url"][0]
+    assert "resume=" not in back
+    _pay(admin, shop, top.json()["order_id"])
+    after = asha.get(path).json()
+    assert [x["status"] for x in after["plans"]] == ["active", "ready"]
+
+    # What the account paid for a B2B order is never shown to its customer.
+    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+        db.execute(update(StoreOrder).where(StoreOrder.id == o["order_id"]).values(channel="b2b"))
+        db.commit()
+    assert len(asha.get("/customer/orders").json()) == 1
+    hosted = admin.client.get(f"{STORE}/stores/{shop['slug']}/account",
+                              headers={"authorization": asha.h["authorization"]})  # fmt: skip
+    assert [x["id"] for x in hosted.json()["orders"]] == [top.json()["order_id"]]
+
+    assert asha.post("/customer/sign-out").json() == {"ok": True}
+    assert _code(asha.get("/customer")) == "signed_out"
+
+
+def test_b2c_development_customers(admin: Session, stripe: FakeStripe,  # noqa: F811
+                                   mails: list[str]) -> None:  # fmt: skip
+    shop, api, cid = _b2c_shop(admin, "sandbox")
+    admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
+    mails.clear()
+    plan = api.get("/plans").json()[0]
+
+    def buy(who: Caller, **extra: Any) -> dict[str, Any]:
+        r = who.post("/checkout", _cart(plan, **extra))
+        assert r.status_code == 201, r.text
+        o: dict[str, Any] = r.json()
+        path = o["checkout_url"].split("example.com", 1)[1].split("?")[0]
+        admin.client.post(path, data={"key": o["key"], "result": "paid"}, follow_redirects=False)
+        return o
+
+    buy(api)
+    sent = api.post("/customer/code", {"email": "Asha@example.com"}).json()
+    assert _code(api.post("/customer/verify", {"email": "a@example.com", "code": "999999"})
+                 ) == "wrong_code"  # fmt: skip
+    asha = _signed(admin, api, "Asha@example.com", sent["test_code"])
+    ravi = _signed(admin, api, "ravi@example.com", sent["test_code"])
+    [sim] = asha.get("/esims").json()
+    path = f"/esims/{sim['iccid']}"
+    start = f"{path}/plans/{sim['plans'][0]['id']}/activate"
+    assert ravi.get(path).status_code == ravi.post(start).status_code == 404
+    assert asha.post(start).json()["status"] == "active"
+    assert asha.post(f"{path}/resend").json() == {"sent": True}
+    buy(asha, iccid=sim["iccid"])
+    assert [p["status"] for p in asha.get(path).json()["plans"]] == ["active", "ready"]
+    assert len(asha.get("/customer/orders").json()) == 2
+    put = asha.c.put(B2C + "/customer", headers=asha.h, json={"first_name": "Asha"})
+    assert put.json()["first_name"] == asha.get(path).json()["customer"]["first_name"] == "Asha"
+    # A made-up token, or one from Development used in Production, opens nothing.
+    forged = {**asha.h, "authorization": asha.h["authorization"][:-4] + "0000"}
+    assert _code(Caller(admin.client, B2C, forged).get("/customer")) == "signed_out"
+    assert mails == []
+    live = _key(admin, shop["pid"], "b2c", "live")
+    assert _code(Caller(admin.client, B2C, {**asha.h, "x-api-key": live}).get("/esims")
+                 ) == "signed_out"  # fmt: skip
+
+
 def test_b2c_needs_retail_and_respects_the_wallet(admin: Session, stripe: FakeStripe  # noqa: F811
                                                   ) -> None:  # fmt: skip
     shop, api, cid = _b2c_shop(admin, "live")

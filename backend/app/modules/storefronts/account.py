@@ -142,6 +142,7 @@ def _account(db: Any, shop: svc.Shop, c: Customer, settings: Settings) -> dict[s
             StoreOrder.tenant_id == shop.tenant.id,
             or_(StoreOrder.customer_id == c.id, StoreOrder.email == c.email),
             StoreOrder.status.in_(("paid", "refunded", "pending")),
+            StoreOrder.channel != "b2b",  # its price is what the account pays, not the customer
         ).order_by(StoreOrder.created_at.desc()).limit(100)
     ))  # fmt: skip
     numbers = {o.id: o.number for o in orders}

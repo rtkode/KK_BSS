@@ -27,7 +27,8 @@ from app.modules.api_access.router import router as api_access_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.automation.router import router as automation_router
-from app.modules.b2c_api.router import B2C_API_PREFIX
+from app.modules.b2c_api.access import B2C_API_PREFIX
+from app.modules.b2c_api.customer_area import router as b2c_customer_router
 from app.modules.b2c_api.router import router as b2c_api_router
 from app.modules.billing.router import router as billing_router
 from app.modules.branding.router import router as branding_router
@@ -462,6 +463,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(router, prefix=API_PREFIX)
     app.include_router(partner_api_router)
     app.include_router(b2c_api_router)
+    app.include_router(b2c_customer_router)
     app.include_router(store_public_router)
     app.include_router(store_account_router)
     app.include_router(mvno_store_router)
