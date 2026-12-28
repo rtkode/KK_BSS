@@ -1,0 +1,1066 @@
+{
+ "info": {
+  "name": "telko.lab B2C API (Development)",
+  "description": "Set base_url and api_key (a Development key, kk_b2c_test_...), then run the folders in order. return_url on localhost always works with a Development key. If checkout is refused because a customer detail is missing, add the fields GET /store asks for. Refuses to run with a Production key.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "base_url",
+   "value": "https://your-server.example/store-api/b2c/v1"
+  },
+  {
+   "key": "api_key",
+   "value": ""
+  },
+  {
+   "key": "return_url",
+   "value": "http://localhost:3000/thank-you"
+  },
+  {
+   "key": "email",
+   "value": ""
+  },
+  {
+   "key": "country",
+   "value": ""
+  },
+  {
+   "key": "plan_id",
+   "value": ""
+  },
+  {
+   "key": "order_id",
+   "value": ""
+  },
+  {
+   "key": "order_key",
+   "value": ""
+  },
+  {
+   "key": "customer_token",
+   "value": ""
+  },
+  {
+   "key": "iccid",
+   "value": ""
+  },
+  {
+   "key": "esim_plan_id",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "1. Connect",
+   "item": [
+    {
+     "name": "Check the key",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Key is for Development\", () => pm.expect(b.environment === \"sandbox\").to.be.true);"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"email\", \"traveller+\" + Date.now() + \"@example.com\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/ping",
+      "description": ""
+     }
+    },
+    {
+     "name": "Read the store",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Checkout is open\", () => pm.expect(b.checkout === true).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/store",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "2. Choose a plan",
+   "item": [
+    {
+     "name": "List destinations",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"At least one destination\", () => pm.expect(b.length > 0).to.be.true);",
+         "pm.collectionVariables.set(\"country\", b[0].code);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/destinations",
+      "description": ""
+     }
+    },
+    {
+     "name": "List plans for the destination",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"At least one plan\", () => pm.expect(b.length > 0).to.be.true);",
+         "pm.collectionVariables.set(\"plan_id\", b[0].id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/plans?country={{country}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Read one plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Has coverage\", () => pm.expect(b.coverage.length > 0).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/plans/{{plan_id}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Price the plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Has a final price\", () => pm.expect(b.final > 0).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/quote",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\"\n}"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "3. Buy and pay",
+   "item": [
+    {
+     "name": "Start a checkout",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.collectionVariables.set(\"order_id\", b.order_id);",
+         "pm.collectionVariables.set(\"order_key\", b.key);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/checkout",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true\n}"
+      }
+     }
+    },
+    {
+     "name": "Order before payment",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Pending\", () => pm.expect(b.status === \"pending\").to.be.true);",
+         "pm.test(\"No eSIM yet\", () => pm.expect(b.install === null).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/orders/{{order_id}}?key={{order_key}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Pay on the test page",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Sent back to the storefront\", () => pm.response.to.have.status(303));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{base_url}}/test-pay/{{order_id}}",
+      "description": "",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "key",
+         "value": "{{order_key}}"
+        },
+        {
+         "key": "result",
+         "value": "paid"
+        }
+       ]
+      }
+     },
+     "protocolProfileBehavior": {
+      "followRedirects": false
+     }
+    },
+    {
+     "name": "Order after payment",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Paid\", () => pm.expect(b.status === \"paid\").to.be.true);",
+         "pm.test(\"Delivered\", () => pm.expect(b.delivery === \"delivered\").to.be.true);",
+         "pm.test(\"Has an activation code\", () => pm.expect(b.install.activation_code.startsWith(\"LPA:\")).to.be.true);",
+         "pm.collectionVariables.set(\"iccid\", b.iccid);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/orders/{{order_id}}?key={{order_key}}",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "4. Sign the customer in",
+   "item": [
+    {
+     "name": "Send a sign-in code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Sent\", () => pm.expect(b.sent === true).to.be.true);",
+         "pm.collectionVariables.set(\"test_code\", b.test_code);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/customer/code",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Sign in with the code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.collectionVariables.set(\"customer_token\", b.token);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/customer/verify",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{test_code}}\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Read the customer",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Same email\", () => pm.expect(b.email === pm.collectionVariables.get(\"email\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/customer",
+      "description": ""
+     }
+    },
+    {
+     "name": "Change the customer's details",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Phone saved\", () => pm.expect(b.phone === \"+44 7700 900123\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/customer",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"first_name\": \"Asha\",\n  \"last_name\": \"Verma\",\n  \"phone\": \"+44 7700 900123\"\n}"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "5. Manage the eSIM",
+   "item": [
+    {
+     "name": "List the customer's orders",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"One order\", () => pm.expect(b.length === 1).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/customer/orders",
+      "description": ""
+     }
+    },
+    {
+     "name": "List the customer's eSIMs",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"One eSIM\", () => pm.expect(b.length === 1).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/esims",
+      "description": ""
+     }
+    },
+    {
+     "name": "Look up the eSIM by ICCID",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Plan is ready\", () => pm.expect(b.plans[0].status === \"ready\").to.be.true);",
+         "pm.collectionVariables.set(\"esim_plan_id\", b.plans[0].id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/esims/{{iccid}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Activate the plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Plan is active\", () => pm.expect(b.plans[0].status === \"active\").to.be.true);",
+         "pm.test(\"Has an end date\", () => pm.expect(b.plans[0].expires_at !== null).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/esims/{{iccid}}/plans/{{esim_plan_id}}/activate",
+      "description": ""
+     }
+    },
+    {
+     "name": "Email the QR code again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Sent\", () => pm.expect(b.sent === true).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/esims/{{iccid}}/resend",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "6. Top up the same eSIM",
+   "item": [
+    {
+     "name": "Start a top-up checkout",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.collectionVariables.set(\"order_id\", b.order_id);",
+         "pm.collectionVariables.set(\"order_key\", b.key);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/checkout",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true,\n  \"iccid\": \"{{iccid}}\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Pay for the top-up",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Sent back to the storefront\", () => pm.response.to.have.status(303));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{base_url}}/test-pay/{{order_id}}",
+      "description": "",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "key",
+         "value": "{{order_key}}"
+        },
+        {
+         "key": "result",
+         "value": "paid"
+        }
+       ]
+      }
+     },
+     "protocolProfileBehavior": {
+      "followRedirects": false
+     }
+    },
+    {
+     "name": "The eSIM now has two plans",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Two plans\", () => pm.expect(b.plans.length === 2).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/esims/{{iccid}}",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "7. Errors to handle",
+   "item": [
+    {
+     "name": "Start a checkout to decline",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.collectionVariables.set(\"order_id\", b.order_id);",
+         "pm.collectionVariables.set(\"order_key\", b.key);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/checkout",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true\n}"
+      }
+     }
+    },
+    {
+     "name": "Decline the card",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Sent back to the storefront\", () => pm.response.to.have.status(303));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{base_url}}/test-pay/{{order_id}}",
+      "description": "",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "key",
+         "value": "{{order_key}}"
+        },
+        {
+         "key": "result",
+         "value": "failed"
+        }
+       ]
+      }
+     },
+     "protocolProfileBehavior": {
+      "followRedirects": false
+     }
+    },
+    {
+     "name": "Order after a declined card",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Failed\", () => pm.expect(b.status === \"failed\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/orders/{{order_id}}?key={{order_key}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Wrong promo code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is checkout_refused\", () => pm.expect(b.error.code === \"checkout_refused\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/checkout",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"{{return_url}}\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true,\n  \"code\": \"NO-SUCH-CODE\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Return address not allowed",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is return_url_not_allowed\", () => pm.expect(b.error.code === \"return_url_not_allowed\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/checkout",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"email\": \"{{email}}\",\n  \"return_url\": \"https://not-your-site.example/\",\n  \"customer\": {\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"accept_terms\": true\n}"
+      }
+     }
+    },
+    {
+     "name": "Order with the wrong key",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is not_found\", () => pm.expect(b.error.code === \"not_found\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/orders/{{order_id}}?key=wrong",
+      "description": ""
+     }
+    },
+    {
+     "name": "Wrong sign-in code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is wrong_code\", () => pm.expect(b.error.code === \"wrong_code\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/customer/verify",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"000000\"\n}"
+      }
+     }
+    },
+    {
+     "name": "eSIM without signing in",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is signed_out\", () => pm.expect(b.error.code === \"signed_out\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/esims/{{iccid}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Someone else's eSIM",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is not_found\", () => pm.expect(b.error.code === \"not_found\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/esims/8999000000000000000",
+      "description": ""
+     }
+    },
+    {
+     "name": "Wrong API key",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is invalid_key\", () => pm.expect(b.error.code === \"invalid_key\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/ping",
+      "description": "",
+      "auth": {
+       "type": "apikey",
+       "apikey": [
+        {
+         "key": "key",
+         "value": "X-Api-Key"
+        },
+        {
+         "key": "value",
+         "value": "kk_b2c_test_0000000000000000_wrong"
+        },
+        {
+         "key": "in",
+         "value": "header"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Sign the customer out",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{customer_token}}"
+       }
+      ],
+      "url": "{{base_url}}/customer/sign-out",
+      "description": ""
+     }
+    }
+   ]
+  }
+ ],
+ "auth": {
+  "type": "apikey",
+  "apikey": [
+   {
+    "key": "key",
+    "value": "X-Api-Key"
+   },
+   {
+    "key": "value",
+    "value": "{{api_key}}"
+   },
+   {
+    "key": "in",
+    "value": "header"
+   }
+  ]
+ },
+ "event": [
+  {
+   "listen": "prerequest",
+   "script": {
+    "type": "text/javascript",
+    "exec": [
+     "if (!pm.variables.get(\"api_key\").startsWith(\"kk_b2c_test_\")) { throw new Error(\"Use a Development key (kk_b2c_test_...). This collection places orders.\"); }"
+    ]
+   }
+  }
+ ]
+}

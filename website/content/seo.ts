@@ -1,7 +1,7 @@
 // What search engines and shared links show for each page. The covers speak to feelings; these lines use the words people search for.
 // Titles stay under 60 characters and descriptions under 160 (tests check this).
 export type Seo = { title: string; description: string };
-export const UPDATED = '2026-12-27'; // change it when the words of the site really change; the sitemap shows it
+export const UPDATED = '2026-12-28'; // change it when the words of the site really change; the sitemap shows it
 
 export const PAGES: Record<string, Seo> = {
   '/': { title: 'telko.lab: white-label MVNO and eSIM platform', description: 'Launch your own mobile brand. One platform for phone plans, travel eSIMs, shop, billing, support and a white-label mobile app.' },
@@ -10,6 +10,9 @@ export const PAGES: Record<string, Seo> = {
   '/investors': { title: 'For investors: the platform behind mobile brands', description: 'Why the next mobile networks will be brands, how fast virtual operators and eSIM are growing, and the platform that opens the market.' },
   '/privacy': { title: 'Privacy and credits', description: 'What telko.lab keeps when you write to us, what stays in your browser, and who filmed the pictures on this site.' },
   '/terms': { title: 'Terms of use', description: 'The terms for using the telko.lab website: what the examples mean, whose names and designs you see, and what is agreed separately with partners.' },
+  '/APIs/Documentation': { title: 'eSIM and mobile plan API documentation', description: 'Sell travel eSIMs and mobile plans from your own system or your own storefront. Guides, code samples and tests for the telko.lab APIs.' },
+  '/APIs/Documentation/B2B': { title: 'B2B eSIM API: order plans from your system', description: 'Read plans, order eSIMs from a prepaid wallet, deliver the QR code and follow usage. Every call with fields, code, answers and errors.' },
+  '/APIs/Documentation/B2C': { title: 'B2C eSIM API: build your own storefront', description: 'Plans, checkout, payment, customer sign-in, activation, usage and top-up for your own eSIM shop. Every call with code, answers and errors.' },
   '/clubs': { title: 'Launch a mobile network for your sports club', description: 'Give fans a mobile plan and a travel eSIM in club colours. telko.lab runs the plans, shop, payments and support behind your sports club.' },
   '/media': { title: 'Start a mobile brand for your media house', description: 'Channels, newspapers and radio can sell phone plans and eSIMs to the audience they already reach. White-label platform by telko.lab.' },
   '/creators': { title: 'Launch your own phone company as a creator', description: 'Podcasters, streamers and artists can sell mobile plans and eSIMs under their own name. telko.lab is the white-label system behind it.' },

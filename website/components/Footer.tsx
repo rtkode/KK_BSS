@@ -2,10 +2,10 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { LETTERS } from './logoPaths';
 import { useSite } from './Site';
-import { MAIL, to } from '@/lib/links';
+import { MAIL, PREVIEW, to } from '@/lib/links';
 import { MARKETS } from '@/content/markets';
 
-const LINKS = [['/platform', 'Platform'], ['/platform#app', 'Your own app'], ['/why', 'Why now'], ['/investors', 'Investors'], ['/privacy', 'Privacy'], ['/terms', 'Terms']];
+const LINKS = [['/platform', 'Platform'], ['/platform#app', 'Your own app'], ['/why', 'Why now'], ['/investors', 'Investors'], ...(PREVIEW ? [] : [['/APIs/Documentation', 'Developers']]), ['/privacy', 'Privacy'], ['/terms', 'Terms']];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Everybody a brand can have, as one slow line of words. It can be swiped, and it waits while somebody points at it, touches it or tabs through it. */
