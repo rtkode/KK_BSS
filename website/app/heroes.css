@@ -127,3 +127,6 @@
 }
 @media(max-width:380px){.mh .ask-name span{font-size:14px}:is(.sheet,.bankcard,.coupon) .ask-name span{display:none}}
 @media(prefers-reduced-motion:reduce){.live li:nth-child(n+4){display:none}.live li{transform:translateY(calc(var(--i)*-52px))}.hello{opacity:1}.h2,.h3,.h4,.h5{display:none}}
+/* A narrow field shows no character hint; it would run past its box. */
+.mh .try{container-type:inline-size}@container (max-width:352px){.ask-name span{display:none}.coupon .try input{font-size:16px;padding-left:10px}.coupon .btn{padding:0 12px;font-size:16px}}
+@media(min-width:901px) and (max-width:1100px){.floor{gap:3vw;grid-template-columns:auto minmax(280px,1fr)}.floor h1{font-size:min(3.5vw,8.6svh)}}

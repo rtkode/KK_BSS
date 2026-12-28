@@ -8,7 +8,7 @@ type Mode = 'off' | 'play' | 'rest' | 'pause' | 'end';
     Whatever the visitor does comes first: the story waits, and goes on when nothing has happened for a while. It never runs for people who asked for less motion, and never outside its own section. */
 export function useAuto({ box, stage, at, count, pace }: { box: RefObject<HTMLElement | null>; stage: RefObject<HTMLDivElement | null>; at: number; count: number; pace: number }) {
   const [mode, show] = useState<Mode>('off'), [lap, setLap] = useState({ n: 0, ms: FIRST });
-  const s = useRef({ mode: 'off' as Mode, due: 0, frame: 0, moving: false, at: 0, still: false }).current; s.at = at;
+  const s = useRef({ mode: 'off' as Mode, due: 0, frame: 0, moving: false, y: 0, at: 0, still: false }).current; s.at = at;
   const set = (m: Mode) => { s.mode = m; show(m); };
   const wait = (ms: number) => { s.due = performance.now() + ms; setLap(l => ({ n: l.n + 1, ms })); };
   const halt = () => { cancelAnimationFrame(s.frame); s.moving = false; };
@@ -16,8 +16,8 @@ export function useAuto({ box, stage, at, count, pace }: { box: RefObject<HTMLEl
     halt(); const from = scrollY, way = box.current!.getBoundingClientRect().top + i * stage.current!.clientHeight * pace, t0 = performance.now(); s.moving = true;
     const step = (t: number) => {
       const p = Math.min(1, Math.max(0, (t - t0) / TRIP)), e = p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
-      scrollTo({ top: from + way * e, behavior: 'instant' });
-      if (p < 1) s.frame = requestAnimationFrame(step); else { wait(STAY); setTimeout(() => { s.moving = false; }, 120); }
+      scrollTo({ top: from + way * e, behavior: 'instant' }); s.y = scrollY;
+      if (p < 1) s.frame = requestAnimationFrame(step); else { wait(STAY); s.moving = false; }
     };
     s.due = Infinity; s.frame = requestAnimationFrame(step);
   };
@@ -31,10 +31,10 @@ export function useAuto({ box, stage, at, count, pace }: { box: RefObject<HTMLEl
   const hold = () => { if (s.mode !== 'off') { halt(); set('pause'); } };
   useEffect(() => {
     s.still = matchMedia('(prefers-reduced-motion: reduce)').matches; if (s.still) return;
-    set('play'); wait(FIRST);
+    s.y = scrollY; set('play'); wait(FIRST);
     const did = (e: Event) => {
       if (e.target instanceof Element && e.target.closest('[data-auto]')) return;
-      if (e.type === 'scroll' && (s.moving || e.target !== document)) return;
+      if (e.type === 'scroll' && (s.moving || e.target !== document || Math.abs(scrollY - s.y) < 2)) return; // our own scrolling can be reported late
       if (s.moving) halt();
       if (s.mode === 'play') set('rest'); if (s.mode === 'rest') s.due = performance.now() + REST;
     };
