@@ -131,8 +131,12 @@ def ensure(db: Session, tenant_id: uuid.UUID, by: str | None = None) -> Wallet:
         # Opened with the billing details, before the partner had a rate card: sales are priced
         # in the card's currency, so a wallet nobody has used yet moves to it.
         card = pr.active_card(db, tenant_id)
-        if card is not None and card.currency != w.currency and db.scalar(
-                select(WalletEntry.id).where(WalletEntry.tenant_id == tenant_id).limit(1)) is None:
+        if (
+            card is not None
+            and card.currency != w.currency
+            and db.scalar(select(WalletEntry.id).where(WalletEntry.tenant_id == tenant_id).limit(1))
+            is None
+        ):
             w.currency = card.currency
             db.flush()
     return w

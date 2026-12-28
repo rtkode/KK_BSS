@@ -207,7 +207,8 @@ def inventory(db: Session, tenant_id: uuid.UUID,
     for e in _given(_all(db, tenant_id)):
         counts[e["status"]] += 1
     return {
-        "total": sum(counts.values()), **counts,
+        "total": sum(counts.values()),
+        **counts,
         "catalogues": [{"id": c["id"], "name": c["name"], "available": STOCK} for c in catalogues],
     }
 

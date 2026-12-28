@@ -441,7 +441,9 @@ def _wrap(
         # A rounded colour box around the block; blocks in a row with the same box (rounded at the
         # top of the first, the bottom of the last) read as one panel.
         r = _n(props, "box_radius", 28, 0, 48)
-        round_ = props.get("box_round") if props.get("box_round") in BOX_ROUNDS else "all"
+        round_ = str(props.get("box_round"))
+        if round_ not in BOX_ROUNDS:
+            round_ = "all"
         corners = {"all": f"{r}px", "top": f"{r}px {r}px 0 0", "bottom": f"0 0 {r}px {r}px"}.get(
             round_, "0"
         )
@@ -1196,8 +1198,9 @@ def _motion(p: dict[str, Any], ctx: Ctx) -> str:
 
 
 def dots_query(p: dict[str, Any]) -> str:
-    shape = p.get("shape") if p.get("shape") in dots.SHAPES else "globe"
-    palette = p.get("palette") if p.get("palette") in dots.PALETTES else "mixed"
+    shape, palette = str(p.get("shape")), str(p.get("palette"))
+    shape = shape if shape in dots.SHAPES else "globe"
+    palette = palette if palette in dots.PALETTES else "mixed"
     return dots.query(shape, palette, _n(p, "variation", 1, 1, 99))
 
 

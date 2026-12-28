@@ -27,8 +27,11 @@ def test_unlimited_bundle_is_costed_on_its_priced_amount(admin: Session) -> None
     assert unl["cost_now"] is not None and unl["cost_now"] == seven["cost_now"]
 
     # Two unlimited bundles for the same days are the same plan, whatever they're priced on.
-    r = admin.post(API, params={"tenant_id": pid},
-                   json=_body(sid, countries=["JP"], bundles=[UNL, {**UNL, "data_amount": 3}]))
+    r = admin.post(
+        API,
+        params={"tenant_id": pid},
+        json=_body(sid, countries=["JP"], bundles=[UNL, {**UNL, "data_amount": 3}]),
+    )
     assert r.status_code == 422 and "Unlimited for 7 days" in r.text
 
     plans = admin.get(f"{API}/plans", params={"tenant_id": pid}).json()

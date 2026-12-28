@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, stat
 from pydantic import BaseModel, EmailStr, Field
 
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
+from app.core.i18n import account_language
 from app.models import Branding, MailSettings, Tenant
 from app.models.base import utcnow
 from app.models.campaign import MarketingMailSettings
@@ -137,7 +138,7 @@ def _out(db: DbDep, ctx: SessionContext) -> MarketingMailOut:
         logo_dark_url=media_url(b.logo_dark_file if b else None),
         support_email=b.support_email if b else None,
     )
-    tx = svc.texts(svc.account_language(db, tid))
+    tx = svc.texts(account_language(db, tid))
     mains.footer_reason, mains.view_text, mains.unsubscribe_text = (
         tx["reason"],
         tx["view"],

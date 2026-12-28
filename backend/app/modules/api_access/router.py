@@ -56,9 +56,7 @@ from app.services.tenants import enabled_modules
 router = APIRouter(prefix="/api-credentials", tags=["partner api keys"])
 
 ViewCtx = Annotated[SessionContext, Depends(require_any("api.credentials.view", "b2c.view"))]
-ManageCtx = Annotated[
-    SessionContext, Depends(require_any("api.credentials.manage", "b2c.manage"))
-]
+ManageCtx = Annotated[SessionContext, Depends(require_any("api.credentials.manage", "b2c.manage"))]
 B2cViewCtx = Annotated[SessionContext, Depends(require("b2c.view"))]
 B2cManageCtx = Annotated[SessionContext, Depends(require("b2c.manage"))]
 Api = Literal["b2b", "b2c"]
@@ -528,8 +526,13 @@ def open_for_b2c(
 
 @router.post("", response_model=CredentialIssued, status_code=status.HTTP_201_CREATED)
 def create_credential(
-    form: CredentialCreate, request: Request, db: DbDep, meta: MetaDep, ctx: ManageCtx,
-    mailer: MailerDep, settings: SettingsDep,
+    form: CredentialCreate,
+    request: Request,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    mailer: MailerDep,
+    settings: SettingsDep,
 ) -> CredentialIssued:
     tenant = tenant_in_scope(db, ctx, form.tenant_id)
     _need(ctx, form.api, "manage")
@@ -562,8 +565,14 @@ def create_credential(
 
 @router.patch("/{credential_id}", response_model=CredentialOut)
 def update_credential(
-    credential_id: uuid.UUID, form: CredentialUpdate, request: Request, db: DbDep, meta: MetaDep,
-    ctx: ManageCtx, mailer: MailerDep, settings: SettingsDep,
+    credential_id: uuid.UUID,
+    form: CredentialUpdate,
+    request: Request,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    mailer: MailerDep,
+    settings: SettingsDep,
 ) -> CredentialOut:
     cred = _credential(db, ctx, credential_id, "manage")
     rules = form.ip_allowlist is not None or form.limits is not None
@@ -589,8 +598,14 @@ def update_credential(
 
 @router.post("/{credential_id}/rotate", response_model=CredentialIssued)
 def rotate_credential(
-    credential_id: uuid.UUID, form: RotateForm, request: Request, db: DbDep, meta: MetaDep,
-    ctx: ManageCtx, mailer: MailerDep, settings: SettingsDep,
+    credential_id: uuid.UUID,
+    form: RotateForm,
+    request: Request,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    mailer: MailerDep,
+    settings: SettingsDep,
 ) -> CredentialIssued:
     cred = _credential(db, ctx, credential_id, "manage")
     _prove(request, db, settings, ctx, cred.environment, form.proof)

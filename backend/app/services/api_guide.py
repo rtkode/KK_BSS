@@ -268,19 +268,31 @@ def _b2c(base: str) -> str:
              '  "country": "FR", "network": "Orange", "data_mb": 12.5, ...}]'),
     ]  # fmt: skip
     stock = [
-        Call("GET", "/inventory", "Count your eSIMs",
-             "How many are available, assigned, active and so on, and how many fit each open"
-             " catalogue.",
-             answer='{"total": 500, "available": 312, "assigned": 41, "active": 120, ...,\n'
-             ' "catalogues": [{"id": "5f0c…", "name": "Europe", "available": 312}]}'),
-        Call("GET", "/esims?active=false", "List your eSIMs",
-             "<code>active</code> true or false gives the eSIMs subscribers were given that are"
-             " in use now, or not. Also takes <code>status</code> and <code>email</code>. Page"
-             " with <code>after</code> = the last ICCID you got."),
-        Call("GET", "/esims/{iccid}", "Get the status of an eSIM",
-             "Its status, who has it, how to install it, and its plans.",
-             answer='{"iccid": "8944…", "status": "active", "active": true,\n'
-             ' "customer": {...}, "install": {...}, "plans": [...]}'),
+        Call(
+            "GET",
+            "/inventory",
+            "Count your eSIMs",
+            "How many are available, assigned, active and so on, and how many fit each open"
+            " catalogue.",
+            answer='{"total": 500, "available": 312, "assigned": 41, "active": 120, ...,\n'
+            ' "catalogues": [{"id": "5f0c…", "name": "Europe", "available": 312}]}',
+        ),
+        Call(
+            "GET",
+            "/esims?active=false",
+            "List your eSIMs",
+            "<code>active</code> true or false gives the eSIMs subscribers were given that are"
+            " in use now, or not. Also takes <code>status</code> and <code>email</code>. Page"
+            " with <code>after</code> = the last ICCID you got.",
+        ),
+        Call(
+            "GET",
+            "/esims/{iccid}",
+            "Get the status of an eSIM",
+            "Its status, who has it, how to install it, and its plans.",
+            answer='{"iccid": "8944…", "status": "active", "active": true,\n'
+            ' "customer": {...}, "install": {...}, "plans": [...]}',
+        ),
     ]
     money = [
         Call("GET", "/wallet", "Get your wallet balance",

@@ -547,11 +547,7 @@ def sell(
         if me is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
         # Test when the shop isn't open yet (a preview link) or its payments are in test mode.
-        mode = (
-            "test"
-            if not is_open or (tg is not None and tg.mode == "test")
-            else "live"
-        )
+        mode = "test" if not is_open or (tg is not None and tg.mode == "test") else "live"
     elif not can_pay or tg is None or not shelf.currency:
         raise HTTPException(status.HTTP_409_CONFLICT, "checkout_closed")
     else:

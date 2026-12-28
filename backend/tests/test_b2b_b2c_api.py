@@ -359,7 +359,9 @@ def test_b2c_is_called_from_a_server_only(admin: Session) -> None:
 
 
 def test_b2c_sells_open_catalogues_from_allotted_stock(
-    admin: Session, stripe: FakeStripe, mails: list[str]  # noqa: F811
+    admin: Session,
+    stripe: FakeStripe,
+    mails: list[str],  # noqa: F811
 ) -> None:
     shop, api, cid = _b2c_shop(admin, "live")
     pid = shop["pid"]
@@ -413,7 +415,9 @@ def test_b2c_sells_open_catalogues_from_allotted_stock(
 
 
 def test_b2c_details_and_cdrs_tell_plans_apart(
-    admin: Session, stripe: FakeStripe, tmp_path: Path  # noqa: F811
+    admin: Session,
+    stripe: FakeStripe,
+    tmp_path: Path,  # noqa: F811
 ) -> None:
     shop, api, _ = _b2c_shop(admin, "live")
     pid, sid = shop["pid"], shop["sid"]
@@ -745,8 +749,7 @@ def test_daily_limits_protect_the_wallet(admin: Session, stripe: FakeStripe  # n
     assert rows[1]["orders_today"] == 1 and rows[1]["errors_24h"] == 1
 
 
-def test_orders_sent_together_stay_within_the_limit(admin: Session,
-                                                    stripe: FakeStripe) -> None:  # noqa: F811
+def test_orders_sent_together_stay_within_the_limit(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
     shop = _shop(admin)
     pid = shop["pid"]
     _access(admin, pid, "b2b")
@@ -754,8 +757,9 @@ def test_orders_sent_together_stay_within_the_limit(admin: Session,
     api = _b2b(admin, _key(admin, pid, "b2b", "live", limits={"daily_orders": 2}))
     plan = next(p for p in api.get("/plans").json() if p["price"] == 75)
     with ThreadPoolExecutor(6) as pool:
-        codes = list(pool.map(
-            lambda i: api.post("/orders", _order(plan, f"P-{i}")).status_code, range(6)))
+        codes = list(
+            pool.map(lambda i: api.post("/orders", _order(plan, f"P-{i}")).status_code, range(6))
+        )
     assert sorted(codes) == [201, 201, 429, 429, 429, 429]
     # One reference sent several times at once buys once.
     twin = _b2b(admin, _key(admin, pid, "b2b", "live"))

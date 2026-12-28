@@ -437,7 +437,7 @@ def brand_logos(db: Session, tenant_id: uuid.UUID, base: str = "") -> tuple[str 
 
 def footer_texts(
     db: Session, tenant_id: uuid.UUID, tx: dict[str, str], name: str
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """The footer words of campaign emails: the account's own (Marketing > Mail settings), else
     the default in its language. The reason line and the view link can be hidden; the
     unsubscribe link is always there."""

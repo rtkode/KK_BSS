@@ -228,9 +228,7 @@ def start(db: Session, tenant_id: uuid.UUID, plan: str) -> dict[str, Any] | None
     return _rows(db, [s])[0]
 
 
-CANNOT_START = b2b_orders.OrderError(
-    "cannot_activate", "Only a plan that is ready can be started."
-)
+CANNOT_START = b2b_orders.OrderError("cannot_activate", "Only a plan that is ready can be started.")
 
 
 def after_import(db: Session, file_id: str) -> int:

@@ -66,7 +66,8 @@ def test_brand_pictures_render_from_this_server():
     assert 'src="https://app.example.com/api/v1/c/b/tele/logo-black.png"' in html
     assert 'src="https://app.example.com/api/v1/c/b/tele/globe.gif"' in html
     assert "passwd" not in html
-    for f in ("logo-black.png", "logo-white.png", "logo-pink.png", "globe.gif", "palm.gif", "heart.png"):
+    logos = ("logo-black.png", "logo-white.png", "logo-pink.png")
+    for f in (*logos, "globe.gif", "palm.gif", "heart.png"):
         assert (cr.BRAND_ASSET_DIR / "tele" / f).is_file()
 
 
