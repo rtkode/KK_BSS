@@ -68,3 +68,11 @@ Films are from Pexels (free licence); names are on `/privacy`. Never test the fo
 ## Eight brand designs
 
 The section "We white label our partners" on the homepage and "This is {brand}" on every market page (`components/Studio.tsx`) shows the visitor's name on a SIM, a shop and an email in one of eight invented designs. Colours, words and the choice are in `lib/design.ts`, signs and patterns in `components/Looks.tsx`, type and layout in `app/looks.css`. A visit never opens on the design seen last, a new name gets another design, and they change every 4.5 seconds until the visitor presses, types or picks a colour (not with reduced motion). `?design=1` to `8` opens a certain one. Fonts: `public/fonts/LICENSES.txt`.
+
+## API documentation (`/APIs/Documentation`)
+
+- One start page and two separate guides, `/B2B` and `/B2C`. All words, fields, answers and errors are in `content/api.ts`; the code samples are made from it by `lib/snippet.ts`.
+- When a call is added or changed in `backend/app/modules/partner_api` or `b2c_api`, change `content/api.ts` too. `tests/api.test.ts` fails when the two lists of calls differ.
+- The Postman files are in `public/api/`. They hold no real key and no real address.
+- `proxy.server.ts` leads other spellings (`/apis`, `/apis/documentation`) to the right address. Never add a folder `app/apis`: a Mac cannot keep it apart from `app/APIs`.
+- The static preview (`npm run preview`) leaves these pages out.

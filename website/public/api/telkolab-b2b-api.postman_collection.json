@@ -1,0 +1,632 @@
+{
+ "info": {
+  "name": "telko.lab B2B API (Development)",
+  "description": "Set base_url and api_key (a Development key, kk_test_...), then run the folders in order. Refuses to run with a Production key.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "base_url",
+   "value": "https://your-server.example/partner-api/v1"
+  },
+  {
+   "key": "api_key",
+   "value": ""
+  },
+  {
+   "key": "country",
+   "value": ""
+  },
+  {
+   "key": "plan_id",
+   "value": ""
+  },
+  {
+   "key": "reference",
+   "value": ""
+  },
+  {
+   "key": "order_id",
+   "value": ""
+  },
+  {
+   "key": "iccid",
+   "value": ""
+  },
+  {
+   "key": "waiting_id",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "1. Connect",
+   "item": [
+    {
+     "name": "Check the key",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Key is for Development\", () => pm.expect(b.environment === \"sandbox\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/ping",
+      "description": ""
+     }
+    },
+    {
+     "name": "Read the account",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Has scopes\", () => pm.expect(b.scopes.length > 0).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/account",
+      "description": ""
+     }
+    },
+    {
+     "name": "Read the wallet",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/wallet",
+      "description": ""
+     }
+    },
+    {
+     "name": "List wallet transactions",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/wallet/transactions?limit=10",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "2. Choose a plan",
+   "item": [
+    {
+     "name": "List plans",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"At least one plan is on sale\", () => pm.expect(b.length > 0).to.be.true);",
+         "pm.collectionVariables.set(\"plan_id\", b[0].id);",
+         "pm.collectionVariables.set(\"country\", b[0].countries[0]);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/plans",
+      "description": ""
+     }
+    },
+    {
+     "name": "List plans for one country",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"At least one plan\", () => pm.expect(b.length > 0).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/plans?country={{country}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Read one plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Same plan\", () => pm.expect(b.id === pm.collectionVariables.get(\"plan_id\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/plans/{{plan_id}}",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "3. Order and deliver",
+   "item": [
+    {
+     "name": "Place an order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Delivered\", () => pm.expect(b.status === \"delivered\").to.be.true);",
+         "pm.test(\"Has an activation code\", () => pm.expect(b.install.activation_code.startsWith(\"LPA:\")).to.be.true);",
+         "pm.collectionVariables.set(\"order_id\", b.id);",
+         "pm.collectionVariables.set(\"iccid\", b.iccid);"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"reference\", \"TEST-\" + Date.now());"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/orders",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"{{reference}}\",\n  \"customer\": {\n    \"email\": \"traveller@example.com\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"email_customer\": false\n}"
+      }
+     }
+    },
+    {
+     "name": "Send the same order again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Same order, not a second one\", () => pm.expect(b.id === pm.collectionVariables.get(\"order_id\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/orders",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"{{reference}}\",\n  \"customer\": {\n    \"email\": \"traveller@example.com\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"email_customer\": false\n}"
+      }
+     }
+    },
+    {
+     "name": "Read the order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Same order\", () => pm.expect(b.id === pm.collectionVariables.get(\"order_id\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/orders/{{order_id}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Find the order by reference",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Exactly one\", () => pm.expect(b.length === 1).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/orders?reference={{reference}}",
+      "description": ""
+     }
+    },
+    {
+     "name": "Read the eSIM and its usage",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Has a plan\", () => pm.expect(b.plans.length === 1).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/esims/{{iccid}}",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "4. Out of stock, then cancel",
+   "item": [
+    {
+     "name": "Order with no stock",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Waiting for stock\", () => pm.expect(b.status === \"awaiting_stock\").to.be.true);",
+         "pm.test(\"No eSIM yet\", () => pm.expect(b.iccid === null).to.be.true);",
+         "pm.collectionVariables.set(\"waiting_id\", b.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/orders",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"{{reference}}-W\",\n  \"customer\": {\n    \"email\": \"traveller@example.com\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"simulate\": \"awaiting_stock\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Cancel it",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Cancelled\", () => pm.expect(b.status === \"cancelled\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{base_url}}/orders/{{waiting_id}}/cancel",
+      "description": ""
+     }
+    },
+    {
+     "name": "Cancel a delivered order (refused)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is already_issued\", () => pm.expect(b.error.code === \"already_issued\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{base_url}}/orders/{{order_id}}/cancel",
+      "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "5. Errors to handle",
+   "item": [
+    {
+     "name": "Wallet is empty",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 402\", () => pm.response.to.have.status(402));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is insufficient_balance\", () => pm.expect(b.error.code === \"insufficient_balance\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/orders",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"{{reference}}-B\",\n  \"customer\": {\n    \"email\": \"traveller@example.com\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  },\n  \"simulate\": \"insufficient_balance\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Unknown plan",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is plan_not_found\", () => pm.expect(b.error.code === \"plan_not_found\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/orders",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"no-such-plan\",\n  \"reference\": \"{{reference}}-P\",\n  \"customer\": {\n    \"email\": \"traveller@example.com\",\n    \"first_name\": \"Asha\",\n    \"last_name\": \"Verma\"\n  }\n}"
+      }
+     }
+    },
+    {
+     "name": "Unknown order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is not_found\", () => pm.expect(b.error.code === \"not_found\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/orders/no-such-order",
+      "description": ""
+     }
+    },
+    {
+     "name": "Missing field",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Names the field\", () => pm.expect(JSON.stringify(b.detail).includes('customer')).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{base_url}}/orders",
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"plan_id\": \"{{plan_id}}\",\n  \"reference\": \"X\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Wrong key",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is invalid_key\", () => pm.expect(b.error.code === \"invalid_key\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/ping",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "kk_test_0000000000000000_wrong",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "No key",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+         "const b = (() => { try { return pm.response.json(); } catch (e) { return null; } })();",
+         "pm.test(\"Error code is missing_key\", () => pm.expect(b.error.code === \"missing_key\").to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{base_url}}/ping",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "auth": {
+  "type": "bearer",
+  "bearer": [
+   {
+    "key": "token",
+    "value": "{{api_key}}",
+    "type": "string"
+   }
+  ]
+ },
+ "event": [
+  {
+   "listen": "prerequest",
+   "script": {
+    "type": "text/javascript",
+    "exec": [
+     "if (!pm.variables.get(\"api_key\").startsWith(\"kk_test_\")) { throw new Error(\"Use a Development key (kk_test_...). This collection places orders.\"); }"
+    ]
+   }
+  }
+ ]
+}
