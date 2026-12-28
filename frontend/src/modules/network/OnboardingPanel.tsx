@@ -60,8 +60,8 @@ function useOnboarding({ p, goTab, tabs }: PanelProps) {
   const open = (i: Item) => {
     const [kind, where] = i.target.split(":") as [string, string];
     if (kind === "step") nav(`/network/${p.id}/setup?step=${where}`);
-    // Live API approval sits on the Details tab.
-    else if (where === "overview") { goTab("details"); window.setTimeout(() => document.getElementById("live-access")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }
+    // Live API approval sits on the API access tab.
+    else if (where === "overview") goTab("api");
     else goTab(where);
   };
 

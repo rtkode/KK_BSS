@@ -14,7 +14,7 @@ from aiosmtpd.controller import Controller
 from aiosmtpd.smtp import AuthResult, LoginPassword
 from sqlalchemy import create_engine, text
 
-from tests.conftest import Session, db_config, sign_in_new_user
+from tests.conftest import NEW_PASSWORD, Session, db_config, sign_in_new_user
 from tests.test_network import make_tenant, partner_with_admin
 
 API = "/api/v1"
@@ -291,7 +291,9 @@ def test_account_and_api_notices(admin: Session, smtp: tuple[int, Inbox]) -> Non
     assert r.status_code == 200, r.text
     assert any("Live API access approved" in m["Subject"] for m in inbox.to("boss@acme"))
 
-    r = acme.post(f"{API}/api-credentials", json={"name": "Prod backend", "environment": "live"})
+    r = acme.post(f"{API}/api-credentials", json={
+        "name": "Prod backend", "environment": "live",
+        "proof": {"password": NEW_PASSWORD, "confirm": True}})  # fmt: skip
     assert r.status_code == 201, r.text
     [notice] = [m for m in inbox.to("boss@acme") if "live API key was created" in m["Subject"]]
     assert "Prod backend" in html_part(notice)

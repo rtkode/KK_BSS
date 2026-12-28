@@ -6,11 +6,13 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from tests.conftest import Session
+from tests.conftest import NEW_PASSWORD, Session
 from tests.test_network import partner_with_admin
 
 API = "/api/v1"
 PAPI = "/partner-api/v1"
+# Whatever touches a Production key asks for the password again.
+PROOF = {"password": NEW_PASSWORD, "confirm": True}
 
 
 def call(client: TestClient, key: str, path: str = "/ping") -> Any:
@@ -25,7 +27,7 @@ def setup_partner(admin: Session) -> tuple[str, Session]:
 
 
 def new_key(s: Session, **body: Any) -> dict[str, Any]:
-    r = s.post(f"{API}/api-credentials", json={"name": "Backend", **body})
+    r = s.post(f"{API}/api-credentials", json={"name": "Backend", "proof": PROOF, **body})
     assert r.status_code == 201, r.text
     return dict(r.json())
 
@@ -54,7 +56,8 @@ def test_sandbox_key_works_and_live_needs_approval(admin: Session) -> None:
     assert r.headers["x-request-id"]
 
     # Live keys are refused until the parent approves live access.
-    r = acme.post(f"{API}/api-credentials", json={"name": "Prod", "environment": "live"})
+    r = acme.post(f"{API}/api-credentials", json={"name": "Prod", "environment": "live",
+                                                     "proof": PROOF})  # fmt: skip
     assert r.status_code == 422
     r = admin.put(f"{API}/tenants/{acme_id}/live-api", json={"approved": True})
     assert r.status_code == 200 and r.json()["live_api_approved"] is True

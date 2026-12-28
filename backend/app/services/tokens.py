@@ -321,9 +321,12 @@ def paid_from_wallet(order: StoreOrder) -> bool:
 
 
 def paid_with(order: StoreOrder) -> str:
-    """card, tokens (the wallet alone) or split (wallet + card), for people and reports."""
+    """card, tokens (the wallet alone), split (wallet + card) or wallet (B2B API: the account's
+    own prepaid wallet), for people and reports."""
     if order.provider == "tokens":
         return "tokens"
+    if order.provider == "wallet":
+        return "wallet"  # B2B API: the account's prepaid wallet
     if order.token_hold in ("held", "captured") and order.tokens:
         return "split"
     return "card"
@@ -331,7 +334,7 @@ def paid_with(order: StoreOrder) -> str:
 
 def card_part(order: StoreOrder) -> Decimal:
     """The money the card pays (or paid) for an order: its total less what the wallet covers."""
-    if order.provider == "tokens":
+    if order.provider in ("tokens", "wallet"):
         return ZERO
     if order.token_hold in ("held", "captured") and order.wallet_amount:
         return q2(order.total) - q2(order.wallet_amount)

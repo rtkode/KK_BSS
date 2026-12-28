@@ -223,13 +223,16 @@ class Shelf:
     hidden: dict[str, Offer] = field(default_factory=dict)
 
     @classmethod
-    def load(cls, db: Session, tenant_id: uuid.UUID, test_orders: bool = False) -> Shelf:
-        """`test_orders`: the WALLET_CHARGE_TEST_ORDERS setting (see wallets.cover_for)."""
+    def load(cls, db: Session, tenant_id: uuid.UUID, test_orders: bool = False, *,
+             b2c: bool = False, cover: bool = True) -> Shelf:  # fmt: skip
+        """`test_orders`: the WALLET_CHARGE_TEST_ORDERS setting (see wallets.cover_for).
+        `b2c`: only the catalogues open for the B2C API. `cover` off: also the plans the
+        prepaid wallets can't pay for now."""
         card = cat.active_rate_card(db, tenant_id)
         # With the Catalogue module switched off for the account, nothing is on sale.
         on = module_enabled(db, tenant_id, "catalogue")
         rows = cat.list_catalogues(db, tenant_id) if on else []
-        live = [c for c in rows if c.status == "active"]
+        live = [c for c in rows if c.status == "active" and (c.b2c_open or not b2c)]
         ids = {c.supplier_id for c in live if c.supplier_id}
         sups = list(db.scalars(select(Supplier).where(Supplier.id.in_(ids or {""}))))
         plans = {x.id: supplier_svc.plan_types(x) for x in sups}
@@ -244,7 +247,8 @@ class Shelf:
         currency = card.currency if card else None
         shelf = cls(currency, rows, countries, plans, token_svc.active(db, tenant_id, currency),
                     cat.country_defaults(db, tenant_id))  # fmt: skip
-        shelf._hide_unpaid(wallets.cover_for(db, tenant_id, test_orders))
+        if cover:
+            shelf._hide_unpaid(wallets.cover_for(db, tenant_id, test_orders, own_front=b2c))
         return shelf
 
     def _hide_unpaid(self, cover: wallets.Cover | None) -> None:

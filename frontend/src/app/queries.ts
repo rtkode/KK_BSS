@@ -20,8 +20,9 @@ export const keys = {
   accessMap: ["access-map"] as const,
   menu: ["menu"] as const,
   menuAdmin: ["menu", "admin"] as const,
-  credentials: (tenantId?: string) => ["api-credentials", tenantId ?? "own"] as const,
-  apiOptions: (tenantId?: string) => ["api-credentials", "options", tenantId ?? "own"] as const,
+  credentials: (which: string, tenantId?: string) => ["api-credentials", which, tenantId ?? "own"] as const,
+  apiOptions: (which: string, tenantId?: string) => ["api-credentials", "options", which, tenantId ?? "own"] as const,
+  b2cSetup: (tenantId?: string) => ["api-credentials", "b2c-setup", tenantId ?? "own"] as const,
   apiRequests: (id: string) => ["api-credentials", "requests", id] as const,
 };
 

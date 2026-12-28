@@ -170,7 +170,7 @@ export const adminRoutes = (
     <Route path="accounts/invoices" element={<Need any={["tenants.view"]}><InvoicesPage /></Need>} />
     <Route path="users" element={<Need any={["users.view"]}><UsersPage /></Need>} />
     <Route path="roles" element={<Need any={["users.view"]}><RolesPage /></Need>} />
-    <Route path="api-keys" element={<Need any={["api.credentials.view"]}><ApiKeysPage /></Need>} />
+    <Route path="api-keys" element={<Need any={["api.credentials.view", "b2c.view"]}><ApiKeysPage /></Need>} />
     <Route path="settings/database" element={<Need any={["platform.settings.manage"]} platform><DatabasePage /></Need>} />
     <Route path="settings/security" element={<Need any={["platform.settings.manage"]} platform><SecurityPage /></Need>} />
     <Route path="settings/mail" element={<Need any={["mail.manage"]}><MailPage /></Need>} />

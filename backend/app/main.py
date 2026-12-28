@@ -27,6 +27,8 @@ from app.modules.api_access.router import router as api_access_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.automation.router import router as automation_router
+from app.modules.b2c_api.router import B2C_API_PREFIX
+from app.modules.b2c_api.router import router as b2c_api_router
 from app.modules.billing.router import router as billing_router
 from app.modules.branding.router import router as branding_router
 from app.modules.campaigns.external import router as campaign_external_router
@@ -102,6 +104,7 @@ from app.modules.usage.router import router as usage_router
 from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
 from app.services import (
+    api_guard,
     automation,
     cdr_import,
     db_monitor,
@@ -188,7 +191,7 @@ def _start_database(app: FastAPI, settings: Settings) -> None:
 
 
 def _log_partner_call(
-    database: Database, request: Request, status_code: int, started: float
+    database: Database, request: Request, status_code: int, started: float, request_id: str
 ) -> None:
     cred = getattr(request.state, "api_credential", None)
     if cred is None:
@@ -206,6 +209,7 @@ def _log_partner_call(
                 duration_ms=int((time.perf_counter() - started) * 1000),
                 ip=request.client.host if request.client else None,
                 error=getattr(request.state, "api_error", None),
+                request_id=request_id,
             )
         )
         db.commit()
@@ -242,6 +246,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.esim_rescue_worker and settings.app_env != "test" and app.state.db_config:
             rescue = esim_rescue.Worker(app.state, settings)
             rescue.start()
+        guard = None
+        if settings.api_guard_worker and settings.app_env != "test" and app.state.db_config:
+            guard = api_guard.Worker(app.state, settings)
+            guard.start()
         cdr = None
         if settings.cdr_worker and settings.app_env != "test" and app.state.db_config:
             cdr = cdr_import.Worker(app.state, settings)
@@ -255,6 +263,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             mvno.shutdown()
         if rescue is not None:
             rescue.shutdown()
+        if guard is not None:
+            guard.shutdown()
         if cdr is not None:
             cdr.shutdown()
         if agents is not None:
@@ -291,6 +301,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.login_limiter = RateLimiter(settings.login_rate_limit_per_minute)
     app.state.mfa_limiter = RateLimiter(10)
+    app.state.api_fail_limiter = RateLimiter(30)
     app.state.partner_limiter = RateLimiter(settings.partner_api_rate_limit_per_minute)
     app.state.store_limiter = RateLimiter(settings.store_rate_limit_per_minute)
     app.state.store_quote_limiter = RateLimiter(30)
@@ -318,7 +329,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         path = request.url.path
         started = time.perf_counter()
         read_only = app.state.db_switch.read_only and (
-            path.startswith(PARTNER_API_PREFIX)
+            path.startswith((PARTNER_API_PREFIX, B2C_API_PREFIX))
             or (request.method not in SAFE_METHODS and not path.startswith(READ_ONLY_ALLOWED))
         )
         job = db_monitor.busy()
@@ -327,7 +338,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response: Response = JSONResponse({"detail": "setup_required"}, status_code=503)
         elif (
             restoring
-            and path.startswith((API_PREFIX, PARTNER_API_PREFIX))
+            and path.startswith((API_PREFIX, PARTNER_API_PREFIX, B2C_API_PREFIX))
             and path != RESTORE_WATCH
         ):
             # Tables are being reloaded: answer nothing until they're whole again.
@@ -352,8 +363,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response = JSONResponse({"detail": "Not Found"}, status_code=404)
         else:
             response = await call_next(request)
-        if path.startswith(PARTNER_API_PREFIX):
-            response.headers["X-Request-Id"] = uuid.uuid4().hex
+        if path.startswith((PARTNER_API_PREFIX, B2C_API_PREFIX)):
+            request_id = uuid.uuid4().hex
+            response.headers["X-Request-Id"] = request_id
+            if rate := getattr(request.state, "api_rate", None):
+                response.headers["X-RateLimit-Limit"] = str(rate[0])
+                response.headers["X-RateLimit-Remaining"] = str(rate[1])
             if app.state.database.configured and not restoring:
                 try:
                     await run_in_threadpool(
@@ -362,6 +377,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         request,
                         response.status_code,
                         started,
+                        request_id,
                     )
                 except Exception:
                     log.exception("Could not write the partner API request log")
@@ -445,6 +461,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)
     app.include_router(partner_api_router)
+    app.include_router(b2c_api_router)
     app.include_router(store_public_router)
     app.include_router(store_account_router)
     app.include_router(mvno_store_router)
@@ -459,7 +476,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         """The Store API is cookie-free. A shop's own pages may call it (sandboxed ones have no
         origin on the platform's address), and origins in STORE_ALLOWED_ORIGINS; pages of other
-        websites are refused. Chat and support stay open to partners' own websites."""
+        websites are refused. The B2C API checks the websites of the key itself. Chat and support
+        stay open to partners' own websites."""
         path = request.url.path
         if not path.startswith(STORE_API_PREFIX):
             return await call_next(request)
@@ -490,8 +508,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS"
-        response.headers["Access-Control-Allow-Headers"] = "authorization, content-type"
+        response.headers["Access-Control-Allow-Headers"] = "authorization, content-type, x-api-key"
         response.headers["Access-Control-Max-Age"] = "600"
+        response.headers["Access-Control-Expose-Headers"] = (
+            "x-request-id, x-ratelimit-limit, x-ratelimit-remaining, retry-after"
+        )
         response.headers.setdefault("Cache-Control", "no-store")
         return response
 

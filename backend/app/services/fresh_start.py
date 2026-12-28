@@ -118,7 +118,9 @@ GROUPS: tuple[Group, ...] = (
     ),
     # What the automation agents found and their run history (report cards start again).
     Group("automation", "activity", ("automation_issues", "automation_runs")),
-    Group("logs", "activity", ("audit_log", "mail_log", "api_request_log", "supplier_api_calls")),
+    Group("logs", "activity", (
+        "audit_log", "mail_log", "api_request_log", "api_test_orders", "supplier_api_calls",
+    )),
     # --- master and setup: kept by default
     Group(
         "suppliers",

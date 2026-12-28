@@ -895,7 +895,8 @@ export interface paths {
         get?: never;
         /**
          * Set Live Api
-         * @description Approve (or withdraw) live API keys for an account below the caller.
+         * @description Approve (or withdraw) Production keys of one API (B2B or B2C, each on its own) for an
+         *     account below the caller.
          *
          *     Withdrawing does not revoke existing live keys automatically: they stop working because
          *     the partner API checks the approval on every call.
@@ -1119,6 +1120,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/api-credentials/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Developer Guide
+         * @description The developer guide of one API, as a page to read here or to send to the client's
+         *     developers. Only this API is in it.
+         */
+        get: operations["developer_guide_api_v1_api_credentials_guide_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-credentials/b2c": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** B2C Setup */
+        get: operations["b2c_setup_api_v1_api_credentials_b2c_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-credentials/b2c/catalogues/{catalogue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Open For B2C
+         * @description Open a catalogue for the B2C API, or close it. The hosted shop doesn't change.
+         */
+        put: operations["open_for_b2c_api_v1_api_credentials_b2c_catalogues__catalogue_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/api-credentials/{credential_id}": {
         parameters: {
             query?: never;
@@ -1147,6 +1206,81 @@ export interface paths {
         put?: never;
         /** Rotate Credential */
         post: operations["rotate_credential_api_v1_api_credentials__credential_id__rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-credentials/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop All
+         * @description Emergency stop: every key of this API is refused from now on, until it is switched on
+         *     again one by one. Needs no password, so nothing slows it down.
+         */
+        post: operations["stop_all_api_v1_api_credentials_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-credentials/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Key History
+         * @description Who did what with the account's keys, newest first.
+         */
+        get: operations["key_history_api_v1_api_credentials_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-credentials/{credential_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Credential */
+        post: operations["pause_credential_api_v1_api_credentials__credential_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-credentials/{credential_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Credential */
+        post: operations["resume_credential_api_v1_api_credentials__credential_id__resume_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10801,6 +10935,288 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner-api/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans
+         * @description The plans the account has on sale, with what each costs it. Same in both environments.
+         */
+        get: operations["plans_partner_api_v1_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner-api/v1/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** B2B Plan */
+        get: operations["b2b_plan_partner_api_v1_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner-api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders
+         * @description The orders placed through this API, newest first.
+         */
+        get: operations["list_orders_partner_api_v1_orders_get"];
+        put?: never;
+        /**
+         * Create Order
+         * @description Buy a plan. Production: the plan's price leaves the prepaid wallet and an eSIM is taken
+         *     from stock at once. The same `reference` always gives the same order.
+         */
+        post: operations["create_order_partner_api_v1_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner-api/v1/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["get_order_partner_api_v1_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner-api/v1/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Order
+         * @description Cancel an order still waiting for an eSIM. Its price goes back to the wallet. Once the
+         *     eSIM is issued an order can't be cancelled here.
+         */
+        post: operations["cancel_order_partner_api_v1_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner-api/v1/esims/{iccid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Esim
+         * @description An eSIM of one of the account's customers: how to install it, its plans and their usage.
+         */
+        get: operations["get_esim_partner_api_v1_esims__iccid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/ping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Ping
+         * @description Check the key works from here.
+         */
+        get: operations["b2c_ping_store_api_b2c_v1_ping_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Store
+         * @description The name, currency, whether customers can pay, and what to ask them at checkout.
+         */
+        get: operations["b2c_store_store_api_b2c_v1_store_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Destinations
+         * @description Countries on sale, how many plans each has and the lowest price.
+         */
+        get: operations["b2c_destinations_store_api_b2c_v1_destinations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Plans
+         * @description Every plan on sale, or a country's (its own first, then regional and global ones).
+         */
+        get: operations["b2c_plans_store_api_b2c_v1_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Plan
+         * @description One plan and the countries it covers.
+         */
+        get: operations["b2c_plan_store_api_b2c_v1_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * B2C Quote
+         * @description What a plan costs with a promo code, or with the best offer running now.
+         */
+        post: operations["b2c_quote_store_api_b2c_v1_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * B2C Checkout
+         * @description Make an order and its payment page: send the customer's browser to `checkout_url`. Keep
+         *     `order_id` and `key` to look the order up.
+         */
+        post: operations["b2c_checkout_store_api_b2c_v1_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/b2c/v1/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2C Order
+         * @description An order, by its id and its own key: paid or not, and once delivered the eSIM to install
+         *     and how much of the plan is used.
+         */
+        get: operations["b2c_order_store_api_b2c_v1_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-api/v1/domain-check": {
         parameters: {
             query?: never;
@@ -12351,6 +12767,22 @@ export interface components {
             scopes: components["schemas"]["ScopeOption"][];
             /** Base Path */
             base_path: string;
+            /** Base Url */
+            base_url: string;
+            /** Can Switch */
+            can_switch: boolean;
+            /** Can Approve */
+            can_approve: boolean;
+            /** Wallet */
+            wallet: boolean;
+            /** Currency */
+            currency: string | null;
+            /** Default Rate */
+            default_rate: number;
+            /** Max Rate */
+            max_rate: number;
+            /** Secure */
+            secure: boolean;
         };
         /** ApiOut */
         ApiOut: {
@@ -13014,6 +13446,273 @@ export interface components {
             sms: components["schemas"]["AverageOut"];
             voice_mo: components["schemas"]["AverageOut"];
             voice_mt: components["schemas"]["AverageOut"];
+        };
+        /** B2BCustomer */
+        B2BCustomer: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+        };
+        /** B2BEsim */
+        B2BEsim: {
+            /** Iccid */
+            iccid: string;
+            /** Status */
+            status: string;
+            install: components["schemas"]["B2BInstall"] | null;
+            /** Plans */
+            plans: components["schemas"]["B2BEsimPlan"][];
+        };
+        /** B2BEsimPlan */
+        B2BEsimPlan: {
+            /** Order Number */
+            order_number: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Status */
+            status: string;
+            /** Data Mb */
+            data_mb: number | null;
+            /** Data Used Mb */
+            data_used_mb: number | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+        };
+        /** B2BInstall */
+        B2BInstall: {
+            /** Activation Code */
+            activation_code: string;
+            /** Smdp Address */
+            smdp_address: string;
+            /** Matching Id */
+            matching_id: string;
+            /** Ios Install Url */
+            ios_install_url: string;
+        };
+        /** B2BOrder */
+        B2BOrder: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Reference */
+            reference: string | null;
+            environment: components["schemas"]["ApiEnvironment"];
+            /** Status */
+            status: string;
+            /** Plan Id */
+            plan_id: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Data */
+            data: string | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Country */
+            country: string | null;
+            /** Price */
+            price: number;
+            /** Currency */
+            currency: string;
+            /** Customer Email */
+            customer_email: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Iccid */
+            iccid: string | null;
+            install: components["schemas"]["B2BInstall"] | null;
+        };
+        /** B2BOrderIn */
+        B2BOrderIn: {
+            /** Plan Id */
+            plan_id: string;
+            /** Reference */
+            reference: string;
+            customer: components["schemas"]["B2BCustomer"];
+            /** Country */
+            country?: string | null;
+            /**
+             * Email Customer
+             * @default false
+             */
+            email_customer: boolean;
+            /**
+             * Simulate
+             * @default delivered
+             * @enum {string}
+             */
+            simulate: "delivered" | "awaiting_stock" | "insufficient_balance";
+        };
+        /** B2BPlan */
+        B2BPlan: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Catalogue */
+            catalogue: string;
+            /** Region */
+            region: string | null;
+            /** Service */
+            service: string;
+            /** Data */
+            data: string;
+            /** Data Mb */
+            data_mb: number | null;
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Countries */
+            countries: string[];
+            /** Currency */
+            currency: string;
+            /** Price */
+            price: number;
+            /** Retail Price */
+            retail_price: number;
+        };
+        /** B2CCheckoutIn */
+        B2CCheckoutIn: {
+            /** Plan Id */
+            plan_id: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Return Url */
+            return_url: string;
+            /** Code */
+            code?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Customer */
+            customer?: {
+                [key: string]: string | null;
+            } | null;
+            /** Kyc */
+            kyc?: {
+                [key: string]: string | null;
+            } | null;
+            /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms: boolean;
+            /**
+             * Marketing
+             * @default false
+             */
+            marketing: boolean;
+            /** Customer Ip */
+            customer_ip?: string | null;
+        };
+        /** B2COrder */
+        B2COrder: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            environment: components["schemas"]["ApiEnvironment"];
+            /** Status */
+            status: string;
+            /** Delivery */
+            delivery: string | null;
+            /** Email */
+            email: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Data */
+            data: string | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Country */
+            country: string | null;
+            /** Price */
+            price: number;
+            /** Discount */
+            discount: number;
+            /** Total */
+            total: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Checkout Url */
+            checkout_url: string | null;
+            /** Iccid */
+            iccid: string | null;
+            install: components["schemas"]["B2BInstall"] | null;
+            /** Usage */
+            usage: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** B2CQuoteIn */
+        B2CQuoteIn: {
+            /** Plan Id */
+            plan_id: string;
+            /** Code */
+            code?: string | null;
+        };
+        /** B2cCatalogue */
+        B2cCatalogue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Plans */
+            plans: number;
+            /** Countries */
+            countries: number;
+            /** Open */
+            open: boolean;
+            /** Stock */
+            stock: number;
+        };
+        /** B2cOpenForm */
+        B2cOpenForm: {
+            /** Open */
+            open: boolean;
+        };
+        /**
+         * B2cSetup
+         * @description What a B2C sale needs: catalogues open for it, allotted eSIMs and a payment gateway.
+         */
+        B2cSetup: {
+            /** Catalogues */
+            catalogues: components["schemas"]["B2cCatalogue"][];
+            /** Allotted */
+            allotted: number;
+            /** Payments Ready */
+            payments_ready: boolean;
+            /** Payments Mode */
+            payments_mode: string | null;
+            /** Sells Retail */
+            sells_retail: boolean;
         };
         /** BackupBrief */
         BackupBrief: {
@@ -16969,6 +17668,12 @@ export interface components {
         CredentialCreate: {
             /** Tenant Id */
             tenant_id?: string | null;
+            /**
+             * Api
+             * @default b2b
+             * @enum {string}
+             */
+            api: "b2b" | "b2c";
             /** Name */
             name: string;
             /** @default sandbox */
@@ -16983,8 +17688,16 @@ export interface components {
              * @default []
              */
             ip_allowlist: string[];
+            /**
+             * Websites
+             * @default []
+             */
+            websites: string[];
             /** Expires At */
             expires_at?: string | null;
+            /** @default {} */
+            limits: components["schemas"]["Limits"];
+            proof?: components["schemas"]["Confirm"] | null;
         };
         /** CredentialFieldOut */
         CredentialFieldOut: {
@@ -17025,6 +17738,11 @@ export interface components {
              * Format: uuid
              */
             tenant_id: string;
+            /**
+             * Api
+             * @enum {string}
+             */
+            api: "b2b" | "b2c";
             /** Name */
             name: string;
             environment: components["schemas"]["ApiEnvironment"];
@@ -17034,7 +17752,11 @@ export interface components {
             scopes: string[];
             /** Ip Allowlist */
             ip_allowlist: string[];
+            /** Websites */
+            websites: string[];
             status: components["schemas"]["ApiCredentialStatus"];
+            /** Paused */
+            paused: boolean;
             /** Expired */
             expired: boolean;
             /** Expires At */
@@ -17050,6 +17772,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Rotated At */
+            rotated_at: string | null;
+            /** Rate Per Minute */
+            rate_per_minute: number | null;
+            /** Daily Orders */
+            daily_orders: number | null;
+            /** Daily Spend */
+            daily_spend: number | null;
+            /** Orders Today */
+            orders_today: number;
+            /** Spent Today */
+            spent_today: number;
+            /** Calls 24H */
+            calls_24h: number;
+            /** Errors 24H */
+            errors_24h: number;
+            /** Warnings */
+            warnings: string[];
         };
         /** CredentialUpdate */
         CredentialUpdate: {
@@ -17057,6 +17799,10 @@ export interface components {
             name?: string | null;
             /** Ip Allowlist */
             ip_allowlist?: string[] | null;
+            /** Websites */
+            websites?: string[] | null;
+            limits?: components["schemas"]["Limits"] | null;
+            proof?: components["schemas"]["Confirm"] | null;
         };
         /** CredentialsIn */
         CredentialsIn: {
@@ -19084,6 +19830,13 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** GuideOut */
+        GuideOut: {
+            /** Html */
+            html: string;
+            /** Filename */
+            filename: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -20083,6 +20836,24 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /** KeyEvent */
+        KeyEvent: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Action */
+            action: string;
+            /** Key Name */
+            key_name: string;
+            /** Environment */
+            environment: string;
+            /** By */
+            by: string | null;
+            /** Ip */
+            ip: string | null;
+        };
         /** KeyIn */
         KeyIn: {
             /** Key */
@@ -20574,6 +21345,15 @@ export interface components {
             /** Users */
             users: number;
         };
+        /** Limits */
+        Limits: {
+            /** Rate Per Minute */
+            rate_per_minute?: number | null;
+            /** Daily Orders */
+            daily_orders?: number | null;
+            /** Daily Spend */
+            daily_spend?: number | string | null;
+        };
         /** Line */
         Line: {
             /** Kind */
@@ -20662,6 +21442,12 @@ export interface components {
         LiveApproval: {
             /** Approved */
             approved: boolean;
+            /**
+             * Api
+             * @default b2b
+             * @enum {string}
+             */
+            api: "b2b" | "b2c";
         };
         /**
          * Location
@@ -26261,6 +27047,8 @@ export interface components {
             ip: string | null;
             /** Error */
             error: string | null;
+            /** Request Id */
+            request_id: string | null;
         };
         /** RescueSettingsIn */
         RescueSettingsIn: {
@@ -26691,6 +27479,10 @@ export interface components {
              */
             confirm: true;
         };
+        /** ResumeForm */
+        ResumeForm: {
+            proof?: components["schemas"]["Confirm"] | null;
+        };
         /** ResumeIn */
         ResumeIn: {
             /** Key */
@@ -26982,6 +27774,7 @@ export interface components {
         };
         /** RotateForm */
         RotateForm: {
+            proof?: components["schemas"]["Confirm"] | null;
             /**
              * Grace Hours
              * @default 24
@@ -29327,6 +30120,21 @@ export interface components {
              * @default []
              */
             partners: components["schemas"]["HoldingPartner"][];
+        };
+        /** StopForm */
+        StopForm: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /**
+             * Api
+             * @enum {string}
+             */
+            api: "b2b" | "b2c";
+        };
+        /** StopOut */
+        StopOut: {
+            /** Stopped */
+            stopped: number;
         };
         /** StoreCheckoutIn */
         StoreCheckoutIn: {
@@ -34884,6 +35692,7 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string | null;
+                api?: "b2b" | "b2c";
             };
             header?: never;
             path?: never;
@@ -34948,6 +35757,7 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string | null;
+                api?: "b2b" | "b2c";
             };
             header?: never;
             path?: never;
@@ -34962,6 +35772,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiOptions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    developer_guide_api_v1_api_credentials_guide_get: {
+        parameters: {
+            query?: {
+                api?: "b2b" | "b2c";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_setup_api_v1_api_credentials_b2c_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2cSetup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_for_b2c_api_v1_api_credentials_b2c_catalogues__catalogue_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["B2cOpenForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2cSetup"];
                 };
             };
             /** @description Validation Error */
@@ -35032,6 +35939,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CredentialIssued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_all_api_v1_api_credentials_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    key_history_api_v1_api_credentials_history_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                api?: "b2b" | "b2c";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_credential_api_v1_api_credentials__credential_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                credential_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_credential_api_v1_api_credentials__credential_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                credential_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialOut"];
                 };
             };
             /** @description Validation Error */
@@ -54291,6 +55330,460 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletTransaction"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_partner_api_v1_plans_get: {
+        parameters: {
+            query?: {
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2BPlan"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2b_plan_partner_api_v1_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2BPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_partner_api_v1_orders_get: {
+        parameters: {
+            query?: {
+                reference?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2BOrder"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_order_partner_api_v1_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["B2BOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2BOrder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_partner_api_v1_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2BOrder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_order_partner_api_v1_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2BOrder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_esim_partner_api_v1_esims__iccid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                iccid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2BEsim"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_ping_store_api_b2c_v1_ping_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    b2c_store_store_api_b2c_v1_store_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    b2c_destinations_store_api_b2c_v1_destinations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    b2c_plans_store_api_b2c_v1_plans_get: {
+        parameters: {
+            query?: {
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_plan_store_api_b2c_v1_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_quote_store_api_b2c_v1_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["B2CQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_checkout_store_api_b2c_v1_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["B2CCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    b2c_order_store_api_b2c_v1_orders__order_id__get: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["B2COrder"];
                 };
             };
             /** @description Validation Error */

@@ -140,8 +140,9 @@ def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
     rows = db.execute(q).all()
 
     # Subscribers' payments to the account itself: its shop's paid orders this month (cash
-    # collected, so plans paid with tokens are left out, and of a plan paid with wallet + card
-    # only the card part counts; token top-ups are not plan sales: see `wallet` below).
+    # collected, so plans paid with tokens or bought through the B2B API are left out, and of a
+    # plan paid with wallet + card only the card part counts; token top-ups are not plan
+    # sales: see `wallet` below).
     start, end = bounds(period)
     lo = datetime(start.year, start.month, start.day)
     hi = datetime(end.year, end.month, end.day) + timedelta(days=1)
@@ -152,7 +153,7 @@ def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
                    (StoreOrder.token_hold == "captured",
                     func.coalesce(StoreOrder.wallet_amount, 0)), else_=0)))
         .where(StoreOrder.tenant_id == me.id, StoreOrder.status == "paid",
-               StoreOrder.provider != "tokens",
+               StoreOrder.provider.not_in(("tokens", "wallet")),
                StoreOrder.paid_at >= lo, StoreOrder.paid_at < hi)
         .group_by(StoreOrder.mode, StoreOrder.currency, func.date(StoreOrder.paid_at),
                   StoreOrder.country_iso2)

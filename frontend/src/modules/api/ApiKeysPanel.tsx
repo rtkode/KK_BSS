@@ -1,11 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { api, call, type Credential } from "@/api/client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { BookOpen, Check as Tick, Copy, Download, FlaskConical, History, Monitor, OctagonX, Rocket, Server } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+import { api, call, type Credential, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { NeedBar, StatePill, stateCard, type CardState } from "@/app/CardState";
 import { keys, useMe } from "@/app/queries";
-import { useT } from "@/i18n";
-import { useCatalog } from "@/i18n/catalog";
-import { Alert, Badge, Button, Card, Check, EmptyRow, Field, Modal, SecretOnce, Select, Spinner, fmtDate } from "@/ui";
+import { getLanguage, useT } from "@/i18n";
+import { Switch } from "@/modules/catalogues/AllPlansPage";
+import { Alert, Badge, Button, Card, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { CreateKey, KeyDetails } from "./KeyDialogs";
+import { MODULE, RIGHTS, useRefresh, type Api, type Env, type Options } from "./shared";
 
 export function ApiKeysPage() {
   const t = useT();
@@ -17,216 +22,318 @@ export function ApiKeysPage() {
   );
 }
 
-/** API keys of one account (the caller's own when tenantId is undefined). */
+const APIS: { key: Api; icon: typeof Server }[] = [{ key: "b2b", icon: Server }, { key: "b2c", icon: Monitor }];
+
+/** The two APIs of one account (the caller's own when tenantId is undefined), one at a time. */
 export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
   const t = useT();
   const { data: me } = useMe();
-  const canManage = !!me?.permissions.includes("api.credentials.manage");
-  const query = { tenant_id: tenantId };
+  const [params, setParams] = useSearchParams();
+  const mine = APIS.filter((a) => me?.permissions.includes(`${RIGHTS[a.key]}.view`));
+  const which = mine.find((a) => a.key === params.get("api"))?.key ?? mine[0]?.key;
+  if (!which) return null;
+  return (
+    <div className="space-y-4">
+      <div role="tablist" className="grid gap-3 sm:grid-cols-2">
+        {mine.map(({ key, icon: Icon }) => (
+          <button key={key} type="button" role="tab" aria-selected={which === key}
+            onClick={() => setParams((p) => { p.set("api", key); return p; }, { replace: true })}
+            className={cx("flex items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left transition",
+              which === key ? "border-brand ring-2 ring-brand/20" : "border-slate-200 hover:border-slate-300")}>
+            <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", which === key ? "bg-brand/10 text-brand-ink" : "bg-slate-100 text-slate-500")}><Icon className="size-5" /></span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-slate-900">{t(`api.${key}.name`)}</span>
+              <span className="block text-xs text-slate-500">{t(`api.${key}.text`)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <OneApi key={`${which}${tenantId ?? ""}`} which={which} tenantId={tenantId} />
+    </div>
+  );
+}
+
+function OneApi({ which, tenantId }: { which: Api; tenantId?: string }) {
+  const t = useT();
+  const { data: me } = useMe();
+  const canManage = !!me?.permissions.includes(`${RIGHTS[which]}.manage`);
+  const query = { tenant_id: tenantId, api: which };
   const options = useQuery({
-    queryKey: keys.apiOptions(tenantId),
+    queryKey: keys.apiOptions(which, tenantId),
     queryFn: () => call(api.GET("/api/v1/api-credentials/options", { params: { query } })),
   });
   const creds = useQuery({
-    queryKey: keys.credentials(tenantId),
+    queryKey: keys.credentials(which, tenantId),
     queryFn: () => call(api.GET("/api/v1/api-credentials", { params: { query } })),
   });
-  const [creating, setCreating] = useState(false);
+  const setup = useQuery({
+    queryKey: keys.b2cSetup(tenantId), enabled: which === "b2c",
+    queryFn: () => call(api.GET("/api/v1/api-credentials/b2c", { params: { query: { tenant_id: tenantId } } })),
+  });
+  const [creating, setCreating] = useState<Env | null>(null);
   const [open, setOpen] = useState<Credential | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [history, setHistory] = useState(false);
   const o = options.data;
+  if (options.error) return <Alert>{options.error.message}</Alert>;
+  if (!o) return <Spinner />;
+  const running = (creds.data ?? []).filter((c) => c.status === "active" && !c.expired && !c.paused);
 
   return (
     <div className="space-y-4">
-      {o && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Status label={t("api.module")} ok={o.module_enabled} yes={t("api.switchedOn")} no={t("api.switchedOff")} />
-          <Status label={t("api.sandbox")} ok={o.sandbox_available} yes={t("api.available")} no={t("api.unavailable")} />
-          <Status label={t("api.liveAccess")} ok={o.live_approved} yes={t("api.approved")} no={t("api.notApprovedYet")} />
-        </div>
-      )}
-      {o && !o.module_enabled && (
-        <Alert tone="info">{t("api.moduleOff")}</Alert>
-      )}
-      <Card title={t("api.keys")} actions={canManage && o?.module_enabled ? <Button onClick={() => setCreating(true)}>{t("api.createKey")}</Button> : undefined}>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {(["sandbox", "live"] as const).map((env) => (
+          <EnvCard key={env} which={which} env={env} o={o} setup={setup.data} tenantId={tenantId} canManage={canManage}
+            count={running.filter((c) => c.environment === env).length} onCreate={() => setCreating(env)} />
+        ))}
+      </div>
+      <Address which={which} o={o} />
+      {which === "b2c" && setup.data && <OnSale setup={setup.data} canManage={canManage} />}
+      <Card title={t("api.keys")} actions={
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setHistory(true)}><History className="size-4" />{t("api.history")}</Button>
+          {canManage && running.length > 0 && <Button variant="danger" onClick={() => setAsking(true)}><OctagonX className="size-4" />{t("api.stopAll")}</Button>}
+        </div>}>
         {creds.isPending && <Spinner />}
         {creds.error && <Alert>{creds.error.message}</Alert>}
-        {creds.data && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-slate-500">
-                <tr><th className="py-2 pr-4">{t("roles.name")}</th><th className="py-2 pr-4">{t("api.key")}</th><th className="py-2 pr-4">{t("api.environment")}</th><th className="py-2 pr-4">{t("users.status")}</th><th className="py-2 pr-4">{t("api.lastUsed")}</th><th className="py-2" /></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {creds.data.map((c) => (
-                  <tr key={c.id}>
-                    <td className="py-2 pr-4 font-medium text-slate-800">{c.name}</td>
-                    <td className="py-2 pr-4 font-mono text-xs text-slate-600">{c.key_hint}</td>
-                    <td className="py-2 pr-4"><Badge tone={c.environment === "live" ? "blue" : "slate"}>{t(`api.env.${c.environment}`)}</Badge></td>
-                    <td className="py-2 pr-4">
-                      <Badge tone={c.status === "active" && !c.expired ? "green" : "red"}>{c.expired ? t("api.statuses.expired") : t(`api.statuses.${c.status}`)}</Badge>
-                    </td>
-                    <td className="whitespace-nowrap py-2 pr-4 text-xs text-slate-500">{fmtDate(c.last_used_at)}</td>
-                    <td className="py-2 text-right"><Button variant="secondary" onClick={() => setOpen(c)}>{t("audit.details")}</Button></td>
-                  </tr>
-                ))}
-                {creds.data.length === 0 && <EmptyRow cols={6}>{t("api.none")}</EmptyRow>}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {creds.data && <KeyTable which={which} rows={creds.data} o={o} onOpen={setOpen} />}
       </Card>
-      <Card title={t("api.tryIt")}>
-        <p className="mb-2 text-sm text-slate-600">{t("api.tryItText")}</p>
-        <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">
-{`curl ${window.location.origin}${o?.base_path ?? "/partner-api/v1"}/ping \\
-  -H "Authorization: Bearer kk_test_..."`}
-        </pre>
-      </Card>
-      {creating && o && <CreateKey tenantId={tenantId} options={o} onClose={() => setCreating(false)} />}
-      {open && <KeyDetails cred={open} canManage={canManage} onClose={() => setOpen(null)} />}
+      {creating && <CreateKey tenantId={tenantId} which={which} env={creating} options={o} onClose={() => setCreating(null)} />}
+      {open && <KeyDetails cred={open} options={o} canManage={canManage} onClose={() => setOpen(null)} />}
+      {asking && <StopAll which={which} tenantId={tenantId} count={running.length} onClose={() => setAsking(false)} />}
+      {history && <KeyHistory which={which} tenantId={tenantId} onClose={() => setHistory(false)} />}
     </div>
   );
 }
 
-function Status({ label, ok, yes, no }: { label: string; ok: boolean; yes: string; no: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={ok ? "font-medium text-emerald-700" : "font-medium text-slate-500"}>{ok ? yes : no}</p>
-    </div>
-  );
-}
-
-type Options = { live_approved: boolean; scopes: { key: string; description: string; available: boolean }[] };
-
-const parseIps = (s: string) => s.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
-
-function CreateKey({ tenantId, options, onClose }: { tenantId?: string; options: Options; onClose: () => void }) {
+function EnvCard({ which, env, o, setup, tenantId, canManage, count, onCreate }: {
+  which: Api; env: Env; o: Options; setup?: Schemas["B2cSetup"]; tenantId?: string; canManage: boolean; count: number; onCreate: () => void;
+}) {
   const t = useT();
-  const cat = useCatalog();
-  const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [environment, setEnvironment] = useState<"sandbox" | "live">("sandbox");
-  const [scopes, setScopes] = useState<string[]>(["account.read"]);
-  const [ips, setIps] = useState("");
-  const create = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/api-credentials", {
-      body: { tenant_id: tenantId, name, environment, scopes, ip_allowlist: parseIps(ips) },
-    })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["api-credentials"] }),
+  const refresh = useRefresh();
+  const live = env === "live";
+  const switchOn = useMutation({
+    mutationFn: () => call(api.PUT("/api/v1/tenants/{tenant_id}/modules/{module_key}", { params: { path: { tenant_id: tenantId ?? "", module_key: MODULE[which] } }, body: { enabled: true } })),
+    onSuccess: refresh,
   });
-  const submit = (e: FormEvent) => { e.preventDefault(); create.mutate(); };
+  const approve = useMutation({
+    mutationFn: (approved: boolean) => call(api.PUT("/api/v1/tenants/{tenant_id}/live-api", { params: { path: { tenant_id: tenantId ?? "" } }, body: { approved, api: which } })),
+    onSuccess: refresh,
+  });
+  // What still stands in the way, the first thing first.
+  let need: ReactNode = null;
+  let action: ReactNode = null;
+  if (!o.module_enabled) {
+    need = t(o.can_switch ? "api.need.off" : "api.need.offAsk");
+    action = o.can_switch && <Button busy={switchOn.isPending} onClick={() => switchOn.mutate()}>{t("api.switchOn")}</Button>;
+  } else if (!live && !o.sandbox_available) need = t("api.need.sandbox");
+  else if (live && !o.live_approved) {
+    need = t(o.can_approve ? "api.need.approve" : "api.need.approveAsk");
+    action = o.can_approve && <Button busy={approve.isPending} onClick={() => approve.mutate(true)}>{t("network.approve")}</Button>;
+  } else if (live && which === "b2b" && !o.wallet) need = t("api.need.wallet");
+  else if (which === "b2c" && setup) {
+    if (!setup.sells_retail) need = t("api.need.retail");
+    else if (!setup.catalogues.some((c) => c.open)) need = t("api.need.catalogue");
+    else if (live && !setup.payments_ready) need = t("api.need.payments");
+    else if (live && setup.payments_mode === "test") need = t("api.need.paymentsTest");
+    else if (live && !setup.allotted) need = t("api.need.stock");
+  }
+  const usable = o.module_enabled && (live ? o.live_approved : o.sandbox_available);
+  const state: CardState = !usable ? "off" : need || !count ? "part" : "live";
+  const Icon = live ? Rocket : FlaskConical;
+  const error = switchOn.error ?? approve.error;
   return (
-    <Modal title={t("api.createTitle")} onClose={onClose}>
-      {create.data ? (
-        <div className="space-y-4">
-          <SecretOnce label={create.data.credential.environment === "live" ? t("api.liveKey") : t("api.sandboxKey")} value={create.data.api_key}
-            note={t("api.copyNow")} />
-          <div className="flex justify-end"><Button onClick={onClose}>{t("common.done")}</Button></div>
-        </div>
-      ) : (
-        <form className="space-y-4" onSubmit={submit}>
-          <Field label={t("roles.name")} name="name" required minLength={2} maxLength={100} placeholder={t("api.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
-          <Select label={t("api.environment")} name="environment" value={environment} onChange={(e) => setEnvironment(e.target.value as "sandbox" | "live")}
-            options={[
-              { value: "sandbox", label: t("api.sandboxOption") },
-              ...(options.live_approved ? [{ value: "live", label: t("api.liveOption") }] : []),
-            ]} />
-          {!options.live_approved && <p className="text-xs text-slate-500">{t("api.liveLater")}</p>}
-          <fieldset className="space-y-2">
-            <legend className="mb-1 text-sm font-medium text-slate-700">{t("api.scopes")}</legend>
-            {options.scopes.map((s) => (
-              <Check key={s.key} label={<span className="font-mono text-xs">{s.key}</span>}
-                hint={s.available ? cat.scope(s.key, s.description) : t("api.scopeOff", { text: cat.scope(s.key, s.description) })} disabled={!s.available}
-                checked={scopes.includes(s.key)} onChange={(on) => setScopes(on ? [...scopes, s.key] : scopes.filter((x) => x !== s.key))} />
-            ))}
-          </fieldset>
-          <Field label={t("api.ipsOptional")} name="ips" placeholder="203.0.113.10, 198.51.100.0/24" value={ips} onChange={(e) => setIps(e.target.value)}
-            hint={t("api.ipsHint")} />
-          {create.error && <Alert>{create.error.message}</Alert>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-            <Button type="submit" busy={create.isPending}>{t("api.createKey")}</Button>
+    <section data-tour={`api-${env}`} className={cx("flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white", stateCard(state))}>
+      <div className="flex flex-1 items-start gap-3 p-4">
+        <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", live ? "bg-emerald-50 text-emerald-700" : "bg-sky-50 text-sky-700", state === "off" && "sc-dim")}><Icon className="size-5" /></span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-semibold text-slate-900">{t(`api.env.${env}`)}</h2>
+            <StatePill state={state}>{t(!usable ? "api.state.off" : need ? "api.state.notReady" : count ? "api.state.inUse" : "api.state.ready")}</StatePill>
           </div>
-        </form>
+          <p className="mt-0.5 text-xs text-slate-500">{t(`api.${which}.${env}`)}</p>
+          {live && o.live_approved && o.can_approve && (
+            <button type="button" className="mt-1 text-xs font-medium text-slate-500 underline-offset-2 hover:underline" disabled={approve.isPending} onClick={() => approve.mutate(false)}>{t("api.withdraw")}</button>
+          )}
+        </div>
+        {canManage && usable && <Button onClick={onCreate}>{t("api.createKey")}</Button>}
+      </div>
+      {error && <div className="px-4 pb-3"><Alert>{error.message}</Alert></div>}
+      {need && <NeedBar action={action}>{need}</NeedBar>}
+    </section>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const t = useT();
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" title={t("common.copy")} aria-label={t("common.copy")} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+      onClick={() => { void navigator.clipboard?.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
+      {done ? <Tick className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
+    </button>
+  );
+}
+
+function Address({ which, o }: { which: Api; o: Options }) {
+  const t = useT();
+  const [guide, setGuide] = useState(false);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm">
+        <span className="text-slate-500">{t("api.address")}</span>
+        <span className="flex min-w-0 flex-1 basis-60 items-center gap-1"><code className="min-w-0 break-all font-mono text-xs text-slate-800">{o.base_url}</code><CopyButton text={o.base_url} /></span>
+        <Button variant="secondary" onClick={() => setGuide(true)}><BookOpen className="size-4" />{t("api.guide")}</Button>
+      </div>
+      {!o.secure && <Alert tone="info">{t("api.notSecure")}</Alert>}
+      {guide && <Guide which={which} onClose={() => setGuide(false)} />}
+    </>
+  );
+}
+
+function Guide({ which, onClose }: { which: Api; onClose: () => void }) {
+  const t = useT();
+  const q = useQuery({
+    queryKey: ["api-credentials", "guide", which],
+    queryFn: () => call(api.GET("/api/v1/api-credentials/guide", { params: { query: { api: which } } })),
+  });
+  const save = () => {
+    if (!q.data) return;
+    const url = URL.createObjectURL(new Blob([q.data.html], { type: "text/html" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = q.data.filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <Modal wide="xl" title={t(`api.${which}.guide`)} onClose={onClose}>
+      {q.isPending && <Spinner />}
+      {q.error && <Alert>{q.error.message}</Alert>}
+      {q.data && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">{t("api.guideText")}</p>
+            <Button onClick={save}><Download className="size-4" />{t("api.download")}</Button>
+          </div>
+          <iframe title={t(`api.${which}.guide`)} sandbox="" srcDoc={q.data.html} className="h-[65vh] w-full rounded-xl border border-slate-200 bg-white" />
+        </div>
       )}
     </Modal>
   );
 }
 
-function KeyDetails({ cred, canManage, onClose }: { cred: Credential; canManage: boolean; onClose: () => void }) {
+function OnSale({ setup, canManage }: { setup: Schemas["B2cSetup"]; canManage: boolean }) {
   const t = useT();
-  const qc = useQueryClient();
-  const [grace, setGrace] = useState("24");
-  const [ips, setIps] = useState(cred.ip_allowlist.join(", "));
-  const requests = useQuery({
-    queryKey: keys.apiRequests(cred.id),
-    queryFn: () => call(api.GET("/api/v1/api-credentials/{credential_id}/requests", { params: { path: { credential_id: cred.id } } })),
-  });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["api-credentials"] });
-  const path = { params: { path: { credential_id: cred.id } } };
-  const rotate = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/api-credentials/{credential_id}/rotate", { ...path, body: { grace_hours: Number(grace) } })),
+  const refresh = useRefresh();
+  const flip = useMutation({
+    mutationFn: ({ id, open }: { id: string; open: boolean }) => call(api.PUT("/api/v1/api-credentials/b2c/catalogues/{catalogue_id}", { params: { path: { catalogue_id: id } }, body: { open } })),
     onSuccess: refresh,
   });
-  const revoke = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/api-credentials/{credential_id}/revoke", path)),
-    onSuccess: refresh,
-  });
-  const update = useMutation({
-    mutationFn: () => call(api.PATCH("/api/v1/api-credentials/{credential_id}", { ...path, body: { ip_allowlist: parseIps(ips) } })),
-    onSuccess: refresh,
-  });
-  const current = revoke.data ?? update.data ?? rotate.data?.credential ?? cred;
-  const active = current.status === "active";
-  const error = rotate.error ?? revoke.error ?? update.error;
-
   return (
-    <Modal title={cred.name} onClose={onClose} wide>
-      <div className="space-y-5 text-sm">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2">
-          <dt className="text-slate-500">{t("api.key")}</dt><dd className="font-mono text-xs">{current.key_hint}</dd>
-          <dt className="text-slate-500">{t("api.environment")}</dt><dd>{t(`api.env.${current.environment}`)}</dd>
-          <dt className="text-slate-500">{t("api.scopes")}</dt><dd className="font-mono text-xs">{current.scopes.join(", ")}</dd>
-          <dt className="text-slate-500">{t("api.created")}</dt><dd>{fmtDate(current.created_at)}</dd>
-          <dt className="text-slate-500">{t("users.status")}</dt><dd>{t(`api.statuses.${current.status}`)}</dd>
-          {current.previous_key_valid_until && <><dt className="text-slate-500">{t("api.oldKeyUntil")}</dt><dd>{fmtDate(current.previous_key_valid_until)}</dd></>}
-        </dl>
-        {rotate.data && <SecretOnce label={t("api.newKey")} value={rotate.data.api_key} note={t("api.newKeyNote")} />}
-        {canManage && active && (
-          <div className="space-y-3 border-t border-slate-100 pt-4">
-            <div className="flex flex-wrap items-end gap-2">
-              <Field label={t("api.ips")} name="ips" className="min-w-64 flex-1" value={ips} onChange={(e) => setIps(e.target.value)} placeholder={t("api.anyAddress")} />
-              <Button variant="secondary" busy={update.isPending} onClick={() => update.mutate()}>{t("common.save")}</Button>
-            </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <Select label={t("api.grace")} name="grace" value={grace} onChange={(e) => setGrace(e.target.value)}
-                options={[{ value: "0", label: t("api.graceNone") }, { value: "1", label: t("api.grace1h") }, { value: "24", label: t("api.grace24h") }, { value: "168", label: t("api.grace7d") }]} />
-              <Button variant="secondary" busy={rotate.isPending} onClick={() => rotate.mutate()}>{t("api.rotate")}</Button>
-              <Button variant="danger" busy={revoke.isPending} onClick={() => revoke.mutate()}>{t("api.revoke")}</Button>
-            </div>
-          </div>
-        )}
-        {error && <Alert>{error.message}</Alert>}
-        <div className="border-t border-slate-100 pt-4">
-          <p className="mb-2 font-medium text-slate-700">{t("api.recentCalls")}</p>
-          {requests.isPending && <Spinner />}
-          <table className="w-full text-left text-xs">
-            <tbody className="divide-y divide-slate-100">
-              {requests.data?.map((r, i) => (
-                <tr key={i}>
-                  <td className="whitespace-nowrap py-1 pr-3 text-slate-500">{fmtDate(r.created_at)}</td>
-                  <td className="py-1 pr-3 font-mono">{r.method} {r.path}</td>
-                  <td className="py-1 pr-3"><Badge tone={r.status_code < 400 ? "green" : "red"}>{r.status_code}</Badge></td>
-                  <td className="py-1 pr-3 text-slate-500">{r.error ?? ""}</td>
-                  <td className="py-1 text-right text-slate-500">{r.duration_ms} ms</td>
-                </tr>
-              ))}
-              {requests.data?.length === 0 && <EmptyRow cols={5}>{t("api.noCalls")}</EmptyRow>}
-            </tbody>
-          </table>
-        </div>
+    <Card title={t("api.sale.title")} actions={<Badge tone={setup.allotted ? "green" : "amber"}>{t("api.sale.allotted", { count: setup.allotted.toLocaleString(getLanguage()) })}</Badge>}>
+      <p className="mb-3 text-xs text-slate-500">{t("api.sale.text")}</p>
+      {setup.catalogues.length === 0 && <p className="py-4 text-center text-sm text-slate-500">{t("api.sale.none")}</p>}
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {setup.catalogues.map((c) => {
+          const state: CardState = !c.open ? "off" : c.stock && c.plans ? "live" : "part";
+          return (
+            <li key={c.id} className={cx("flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3", stateCard(state))}>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-slate-900">{c.name}</p>
+                <p className="text-xs text-slate-500">{t("api.sale.line", { plans: c.plans, countries: c.countries })}</p>
+                <p className={cx("text-xs", c.stock ? "text-slate-500" : "font-medium text-amber-800")}>{c.stock ? t("api.sale.stock", { count: c.stock.toLocaleString(getLanguage()) }) : t("api.sale.noStock")}</p>
+              </div>
+              <Switch label={t("api.sale.open", { name: c.name })} on={c.open} disabled={!canManage || flip.isPending} onChange={(open) => flip.mutate({ id: c.id, open })} />
+            </li>
+          );
+        })}
+      </ul>
+      {flip.error && <div className="mt-3"><Alert>{flip.error.message}</Alert></div>}
+    </Card>
+  );
+}
+
+function KeyTable({ which, rows, o, onOpen }: { which: Api; rows: Credential[]; o: Options; onOpen: (c: Credential) => void }) {
+  const t = useT();
+  const n = (v: number) => v.toLocaleString(getLanguage());
+  const b2b = which === "b2b";
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-xs uppercase tracking-wide text-slate-500">
+          <tr>{["roles.name", "api.environment", "users.status", "api.calls24", ...(b2b ? ["api.today"] : []), "api.expires"].map((k) => <th key={k} className="py-2 pr-4">{t(k)}</th>)}<th className="py-2" /></tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((c) => {
+            const on = c.status === "active" && !c.expired && !c.paused;
+            const limited = c.daily_orders != null || c.daily_spend != null;
+            return (
+              <tr key={c.id} className={cx(!on && "text-slate-400")}>
+                <td className="py-2 pr-4">
+                  <span className={cx("block font-medium", on && "text-slate-800")}>{c.name}</span>
+                  <span className="block font-mono text-xs text-slate-500">{c.key_hint}</span>
+                  {c.warnings.length > 0 && <span className="mt-0.5 block text-xs font-medium text-amber-800">{c.warnings.map((w) => t(`api.warn.${w}`)).join(" · ")}</span>}
+                </td>
+                <td className="py-2 pr-4"><Badge tone={c.environment === "live" ? "blue" : "slate"}>{t(`api.env.${c.environment}`)}</Badge></td>
+                <td className="py-2 pr-4"><Badge tone={on ? "green" : c.paused ? "amber" : "red"}>{t(`api.statuses.${c.status === "revoked" ? "revoked" : c.expired ? "expired" : c.paused ? "paused" : "active"}`)}</Badge></td>
+                <td className="whitespace-nowrap py-2 pr-4 tabular-nums">{n(c.calls_24h)}{c.errors_24h > 0 && <span className="ml-1 text-xs text-red-700">{t("api.errors", { count: n(c.errors_24h) })}</span>}</td>
+                {b2b && <td className="whitespace-nowrap py-2 pr-4 text-xs tabular-nums">
+                  {c.environment === "live" && (limited || c.orders_today > 0) ? (
+                    <>
+                      <span className="block">{c.daily_orders != null ? t("api.ordersOf", { used: n(c.orders_today), limit: n(c.daily_orders) }) : t("api.orders", { used: n(c.orders_today) })}</span>
+                      <span className="block text-slate-500">{o.currency} {c.daily_spend != null ? t("api.of", { used: n(c.spent_today), limit: n(c.daily_spend) }) : n(c.spent_today)}</span>
+                    </>
+                  ) : "—"}
+                </td>}
+                <td className="whitespace-nowrap py-2 pr-4 text-xs">{c.expires_at ? new Date(c.expires_at).toLocaleDateString(getLanguage()) : t("api.never")}</td>
+                <td className="py-2 text-right"><Button variant="secondary" onClick={() => onOpen(c)}>{t("audit.details")}</Button></td>
+              </tr>
+            );
+          })}
+          {rows.length === 0 && <EmptyRow cols={b2b ? 7 : 6}>{t("api.none")}</EmptyRow>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function StopAll({ which, tenantId, count, onClose }: { which: Api; tenantId?: string; count: number; onClose: () => void }) {
+  const t = useT();
+  const refresh = useRefresh();
+  const stop = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/api-credentials/stop", { body: { tenant_id: tenantId, api: which } })),
+    onSuccess: () => { refresh(); onClose(); },
+  });
+  return (
+    <Modal title={t("api.stopTitle", { api: t(`api.${which}.name`) })} onClose={onClose}>
+      <p className="text-sm text-slate-600">{t("api.stopText", { count })}</p>
+      {stop.error && <div className="mt-3"><Alert>{stop.error.message}</Alert></div>}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="danger" busy={stop.isPending} onClick={() => stop.mutate()}>{t("api.stopAll")}</Button>
       </div>
+    </Modal>
+  );
+}
+
+function KeyHistory({ which, tenantId, onClose }: { which: Api; tenantId?: string; onClose: () => void }) {
+  const t = useT();
+  const q = useQuery({
+    queryKey: ["api-credentials", "history", which, tenantId ?? "own"],
+    queryFn: () => call(api.GET("/api/v1/api-credentials/history", { params: { query: { tenant_id: tenantId, api: which } } })),
+  });
+  return (
+    <Modal wide title={t("api.history")} onClose={onClose}>
+      {q.isPending && <Spinner />}
+      {q.error && <Alert>{q.error.message}</Alert>}
+      <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-auto text-sm">
+        {q.data?.map((e, i) => (
+          <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
+            <span><span className="font-medium text-slate-900">{e.key_name}</span> <span className="text-slate-600">{t(`api.did.${e.action}`)}</span></span>
+            <span className="text-xs text-slate-500">{[e.by, e.ip, fmtDate(e.created_at)].filter(Boolean).join(" · ")}</span>
+          </li>
+        ))}
+        {q.data?.length === 0 && <li className="py-6 text-center text-slate-500">{t("api.none")}</li>}
+      </ul>
     </Modal>
   );
 }

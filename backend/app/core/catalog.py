@@ -71,10 +71,17 @@ MODULES: tuple[ModuleDef, ...] = (
     ),
     ModuleDef(
         "partner_api",
-        "Partner API",
-        "API keys for backend integration, sandbox and live",
+        "B2B API",
+        "B2B: API keys for the account's own systems, development and production",
         False,
         60,
+    ),
+    ModuleDef(
+        "b2c_api",
+        "B2C API",
+        "B2C: the account's own storefront sells its catalogues and allotted eSIMs through an API",
+        False,
+        62,
     ),
     # Business modules: defined now so they can be switched on per tenant as they are built.
     ModuleDef(
@@ -157,6 +164,7 @@ AVAILABLE_MODULES = frozenset(
         "iam",
         "master_data",
         "partner_api",
+        "b2c_api",
         "inventory",
         "mvno",
         "catalogue",
@@ -413,11 +421,18 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         " cancel",
     ),
     PermissionDef("mvno.secrets", "mvno", "Show MVNO SIMs' PIN, PUK and activation codes"),
-    PermissionDef("api.credentials.view", "partner_api", "View API keys"),
-    PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),
+    PermissionDef("api.credentials.view", "partner_api", "View B2B API keys"),
     PermissionDef(
-        "api.live.approve", "partner_api", "Approve live API access for partners below you"
+        "api.credentials.manage", "partner_api", "Create, roll, stop and revoke B2B keys"
     ),
+    PermissionDef(
+        "api.live.approve", "partner_api", "Approve B2B production access for partners below you"
+    ),
+    PermissionDef("b2c.view", "b2c_api", "View B2C API keys and what is open for B2C"),
+    PermissionDef(
+        "b2c.manage", "b2c_api", "Create and revoke B2C API keys and open catalogues for B2C"
+    ),
+    PermissionDef("b2c.approve", "b2c_api", "Approve B2C production access for partners below you"),
 )
 
 # Parts of a module that can be switched off for a partner while the rest stays on.
@@ -589,16 +604,30 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
     SubModuleDef(
         "partner_api.keys",
         "partner_api",
-        "API keys",
-        "Sandbox and live API keys",
+        "B2B API keys",
+        "Development and production keys",
         ("api.credentials.view", "api.credentials.manage"),
     ),
     SubModuleDef(
         "partner_api.live",
         "partner_api",
-        "Live approval",
-        "Approve live API access for accounts below",
+        "B2B production approval",
+        "Approve B2B production access for accounts below",
         ("api.live.approve",),
+    ),
+    SubModuleDef(
+        "b2c_api.keys",
+        "b2c_api",
+        "B2C API keys",
+        "Development and production keys, websites and open catalogues",
+        ("b2c.view", "b2c.manage"),
+    ),
+    SubModuleDef(
+        "b2c_api.live",
+        "b2c_api",
+        "B2C production approval",
+        "Approve B2C production access for accounts below",
+        ("b2c.approve",),
     ),
 )
 
@@ -648,10 +677,14 @@ ACCESS_SECTIONS: tuple[AccessSectionDef, ...] = (
     AccessSectionDef(
         "partner_api.keys",
         "partner_api",
-        "API keys",
+        "B2B API keys",
         ("api.credentials.view", "api.credentials.manage"),
     ),
-    AccessSectionDef("partner_api.live", "partner_api", "Live approval", ("api.live.approve",)),
+    AccessSectionDef(
+        "partner_api.live", "partner_api", "B2B production approval", ("api.live.approve",)
+    ),
+    AccessSectionDef("b2c_api.keys", "b2c_api", "B2C API keys", ("b2c.view", "b2c.manage")),
+    AccessSectionDef("b2c_api.live", "b2c_api", "B2C production approval", ("b2c.approve",)),
     AccessSectionDef(
         "mvno.market",
         "mvno",
@@ -779,6 +812,7 @@ _PARTNER_ADMIN = (
     "tenants.view", "tenants.manage", "modules.manage", "tenants.rates", "tenants.view_as",
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
+    "b2c.view", "b2c.manage", "b2c.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
     "storefront.view", "storefront.manage", "storefront.customer_data",
     "payments.view", "payments.manage", "reports.view", "accounts.view", "accounts.manage",
@@ -824,6 +858,7 @@ ROLES: tuple[RoleDef, ...] = (
             "users.view",
             "masters.view",
             "api.credentials.view",
+            "b2c.view",
             "inventory.view",
             "catalogue.view",
             "promo.view",
@@ -902,9 +937,9 @@ ROLES: tuple[RoleDef, ...] = (
 # granted when its module is switched on for the tenant.
 API_SCOPES: tuple[ApiScopeDef, ...] = (
     ApiScopeDef("account.read", "partner_api", "Read the account and key details"),
-    ApiScopeDef("catalogue.read", "catalogue", "Read destinations, bundles and prices"),
-    ApiScopeDef("orders.read", "orders", "Read orders"),
-    ApiScopeDef("orders.write", "orders", "Place and cancel orders"),
-    ApiScopeDef("esim.read", "inventory", "Read eSIM status, usage and QR codes"),
+    ApiScopeDef("catalogue.read", "catalogue", "Read plans and prices"),
+    ApiScopeDef("orders.read", "catalogue", "Read orders"),
+    ApiScopeDef("orders.write", "catalogue", "Place and cancel orders"),
+    ApiScopeDef("esim.read", "catalogue", "Read eSIM status, usage and QR codes"),
     ApiScopeDef("wallet.read", "billing", "Read wallet balance and transactions"),
 )

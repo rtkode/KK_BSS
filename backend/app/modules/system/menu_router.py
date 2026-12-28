@@ -29,6 +29,10 @@ PERMISSION_KEYS = frozenset(p.key for p in PERMISSIONS)
 BELOW_ONLY_ROUTES: dict[str, frozenset[str]] = {
     "/my-rate-card": frozenset({"tenants.view", "tenants.rates", "catalogue.view"}),
 }
+# Pages about two things with rights of their own: shown to anyone holding either right.
+ANY_OF_ROUTES: dict[str, frozenset[str]] = {
+    "/api-keys": frozenset({"api.credentials.view", "b2c.view"}),
+}
 # Pages a reseller never gets, whatever rights it holds: it has no partners below it (only
 # resellers, on /resellers) and no rate card of its own.
 NOT_FOR_RESELLERS = frozenset({"/network", "/my-rate-card"})
@@ -42,7 +46,8 @@ def _visible(m: MenuItem, perms: set[str], below: bool, reseller: bool = False) 
     any_of = BELOW_ONLY_ROUTES.get(m.route_path or "")
     if any_of is not None:
         return below and bool(any_of & perms)
-    return not m.permission or m.permission in perms
+    either = ANY_OF_ROUTES.get(m.route_path or "", frozenset())
+    return not m.permission or m.permission in perms or bool(either & perms)
 
 
 class MenuPage(BaseModel):

@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+from dataclasses import dataclass
 from decimal import Decimal
 from html import escape
 from pathlib import PurePosixPath
@@ -57,7 +58,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.deps import DbDep, MailerDep, SettingsDep, client_ip
+from app.core.deps import DbDep, Mailer, MailerDep, SettingsDep, client_ip
 from app.models import (
     Branding,
     Customer,
@@ -65,6 +66,7 @@ from app.models import (
     Promotion,
     SimCard,
     StoreOrder,
+    Tenant,
     TokenSettings,
 )
 from app.services import (
@@ -447,45 +449,38 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     _limit(request, "checkout")
     shelf = svc.Shelf.load(db, shop.tenant.id, settings.wallet_charge_test_orders)
     info = svc.checkout_info(db, shop, shelf.currency)
-    tg = payments.active_gateway(db, shop.tenant.id)
-    me: Customer | None = None
-    ts = shelf.tokens
-    if body.pay_with == "tokens":
-        # Paid at once from the customer's token wallet: needs the shop's tokens with paying
-        # switched on, customer accounts, and the customer signed in.
-        if (ts is None or not ts.pay_with_tokens or not shelf.currency
-                or not module_enabled(db, shop.tenant.id, "support")):  # fmt: skip
-            raise HTTPException(status.HTTP_409_CONFLICT,
-                                [NO_TOKENS])  # fmt: skip
-        me = customer_auth.current(db, shop.tenant.id, _bearer(request))
-        if me is None:
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
-        # Test when the shop isn't open yet (a preview link) or its payments are in test mode.
-        mode = (
-            "test"
-            if not svc.is_open(db, shop) or (tg is not None and tg.mode == "test")
-            else "live"
-        )
-    elif not info["checkout"] or tg is None or not shelf.currency:
-        raise HTTPException(status.HTTP_409_CONFLICT, "checkout_closed")
-    else:
-        mode = tg.mode
-        if body.pay_with == "split":
-            # Wallet + card: the same needs as paying with tokens, and the card page open.
-            accounts = module_enabled(db, shop.tenant.id, "support")
-            if ts is None or not ts.pay_with_tokens or not accounts:
-                raise HTTPException(status.HTTP_409_CONFLICT, [NO_TOKENS])
-            me = customer_auth.current(db, shop.tenant.id, _bearer(request))
-            if me is None:
-                raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
+    return sell(
+        db, settings, request, mailer, tenant=shop.tenant, shelf=shelf, body=body,
+        name=shop.storefront.display_name or shop.tenant.name,
+        back=_return_url(settings, request, shop, body.return_url),
+        can_pay=bool(info["checkout"]), is_open=svc.is_open(db, shop),
+    )  # fmt: skip
+
+
+@dataclass
+class ReadySale:
+    """A checkout that passed every check: what is sold and what the customer answered."""
+
+    offer: svc.Offer
+    sale: payments.Sale
+    email: str
+    answers: customers.Answers
+    buyer_country: str | None
+
+
+def prepare_sale(
+    db: Session, settings: Settings, request: Request, *, tenant: Tenant, shelf: svc.Shelf,
+    body: StoreCheckoutIn, email: str, buyer_ip: str | None,
+) -> ReadySale:  # fmt: skip
+    """Check a checkout and work out its price. Raises HTTPException with what is wrong.
+    Changes nothing, so a B2C Development key goes through the same checks."""
     # A plan hidden for want of wallet balance goes on to `reserve`, which turns it away.
     o = shelf.offer(body.plan_id) or shelf.hidden.get(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    email = me.email if me is not None else str(body.email).strip().lower()
-    q = _store_quote(db, shop.tenant.id, o.id, body.code, body.offer_id, body.no_offer,
+    q = _store_quote(db, tenant.id, o.id, body.code, body.offer_id, body.no_offer,
                      customer_ref=email,
-                     first_purchase=payments.first_purchase(db, shop.tenant.id, email))  # fmt: skip
+                     first_purchase=payments.first_purchase(db, tenant.id, email))  # fmt: skip
     chosen = promos.clean_code(body.code) or (body.offer_id and not body.no_offer)
     if chosen and not q.ok:
         # A code or an offer the customer chose that can't be had: say so rather than charge
@@ -509,8 +504,8 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         country = o.countries[0]
     # What the shop asks the customer, checked against the account's customer data settings for
     # this kind of plan, and where the buyer is (shops that sell to some countries only).
-    eff = customers.settings_for(db, shop.tenant.id)
-    buyer_country = customers.visitor_country(db, settings, request.headers, client_ip(request))
+    eff = customers.settings_for(db, tenant.id)
+    buyer_country = customers.visitor_country(db, settings, request.headers, buyer_ip)
     try:
         answers = customers.clean_answers(
             eff, o.bundle.service, body.customer, body.kyc, marketing=body.marketing,
@@ -518,17 +513,75 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         )  # fmt: skip
     except customers.CustomerError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(e)]) from None
-    known = db.scalar(select(Customer).where(Customer.tenant_id == shop.tenant.id,
+    known = db.scalar(select(Customer).where(Customer.tenant_id == tenant.id,
                                              Customer.email == email))  # fmt: skip
     if known is not None and known.status == "blocked":
         raise HTTPException(status.HTTP_409_CONFLICT, [wallets.UNAVAILABLE])
+    assert shelf.currency is not None
+    sale = payments.Sale(
+        bundle_id=o.bundle.id, catalogue_id=o.catalogue.id,
+        plan_name=o.bundle.name or svc.data_label(o.bundle), data_label=svc.data_label(o.bundle),
+        validity_days=o.bundle.validity_days, currency=shelf.currency, price=price,
+        discount=discount, total=total, promo=use, country_iso2=country, area=o.area or None,
+    )  # fmt: skip
+    return ReadySale(o, sale, email, answers, buyer_country)
+
+
+def sell(
+    db: Session, settings: Settings, request: Request, mailer: Mailer, *, tenant: Tenant,
+    shelf: svc.Shelf, body: StoreCheckoutIn, name: str, back: str, can_pay: bool, is_open: bool,
+    channel: str = "shop", buyer_ip: str | None = None,
+) -> dict[str, Any] | JSONResponse:  # fmt: skip
+    """Make the order and its payment page, for the hosted shop and for the B2C API (`channel`
+    "b2c": the account's own storefront, whose eSIMs come from its allotted stock only)."""
+    buyer_ip = buyer_ip or client_ip(request)
+    tg = payments.active_gateway(db, tenant.id)
+    me: Customer | None = None
+    ts = shelf.tokens
+    if body.pay_with == "tokens":
+        # Paid at once from the customer's token wallet: needs the shop's tokens with paying
+        # switched on, customer accounts, and the customer signed in.
+        if (ts is None or not ts.pay_with_tokens or not shelf.currency
+                or not module_enabled(db, tenant.id, "support")):  # fmt: skip
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                [NO_TOKENS])  # fmt: skip
+        me = customer_auth.current(db, tenant.id, _bearer(request))
+        if me is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
+        # Test when the shop isn't open yet (a preview link) or its payments are in test mode.
+        mode = (
+            "test"
+            if not is_open or (tg is not None and tg.mode == "test")
+            else "live"
+        )
+    elif not can_pay or tg is None or not shelf.currency:
+        raise HTTPException(status.HTTP_409_CONFLICT, "checkout_closed")
+    else:
+        mode = tg.mode
+        if body.pay_with == "split":
+            # Wallet + card: the same needs as paying with tokens, and the card page open.
+            accounts = module_enabled(db, tenant.id, "support")
+            if ts is None or not ts.pay_with_tokens or not accounts:
+                raise HTTPException(status.HTTP_409_CONFLICT, [NO_TOKENS])
+            me = customer_auth.current(db, tenant.id, _bearer(request))
+            if me is None:
+                raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
+    email = me.email if me is not None else str(body.email).strip().lower()
+    ready = prepare_sale(db, settings, request, tenant=tenant, shelf=shelf, body=body,
+                         email=email, buyer_ip=buyer_ip)  # fmt: skip
+    o, sale, answers = ready.offer, ready.sale, ready.answers
+    buyer_country = ready.buyer_country
+    if channel == "b2c" and not fulfilment.own_stock(
+        db, tenant.id, o.catalogue.supplier_id, o.bundle.service, o.catalogue.supply_type
+    ):  # fmt: skip
+        # Said before anybody pays: a B2C sale only takes eSIMs allotted to the account.
+        raise HTTPException(status.HTTP_409_CONFLICT, "out_of_stock")
     kyc_enc = (customers.crypto(settings).encrypt(answers.document_number)
                if answers.document_number else None)  # fmt: skip
-    buyer_ip = client_ip(request)
     # An eSIM the customer already has from this plan's supplier, when they chose one.
     target: str | None = None
     if body.esim and body.esim != "new":
-        ok = fulfilment.reusable(db, shop.tenant.id, email, o.catalogue.supplier_id,
+        ok = fulfilment.reusable(db, tenant.id, email, o.catalogue.supplier_id,
                                  o.bundle.service, o.catalogue.supply_type)  # fmt: skip
         if body.esim not in {x.id for x in ok}:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -542,29 +595,23 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         order.buyer_ip = buyer_ip
         order.buyer_country = buyer_country
         order.target_sim_id = target
+        order.channel = channel
+        if channel == "b2c":  # for the links in the customer's emails
+            order.customer_data = {**order.customer_data, "return_url": back}
         wallets.hold(db, locked, charges, order)
 
-    assert shelf.currency is not None
-    sale = payments.Sale(
-        bundle_id=o.bundle.id, catalogue_id=o.catalogue.id,
-        plan_name=o.bundle.name or svc.data_label(o.bundle), data_label=svc.data_label(o.bundle),
-        validity_days=o.bundle.validity_days, currency=shelf.currency, price=price,
-        discount=discount, total=total, promo=use, country_iso2=country, area=o.area or None,
-    )  # fmt: skip
-    name = shop.storefront.display_name or shop.tenant.name
-    back = _return_url(settings, request, shop, body.return_url)
     # Signed in: a one-time key in the way back signs the customer in again (no storage
     # survives leaving a sandboxed page).
-    signed = me or (customer_auth.current(db, shop.tenant.id, _bearer(request))
+    signed = me or (customer_auth.current(db, tenant.id, _bearer(request))
                     if _bearer(request) else None)  # fmt: skip
     if signed is not None:
-        back = with_resume(back, customer_auth.handoff(db, signed, shop.tenant.id))
+        back = with_resume(back, customer_auth.handoff(db, signed, tenant.id))
     charges: list[wallets.Charge] = []
     locked: dict[Any, Any] = {}
     if wallets.charged(settings.wallet_charge_test_orders, mode):
-        tenant_id = shop.tenant.id
+        tenant_id = tenant.id
         try:
-            charges = wallets.charges_for(db, shop.tenant, o.catalogue, o.bundle, shelf.currency,
+            charges = wallets.charges_for(db, tenant, o.catalogue, o.bundle, shelf.currency,
                                           o.countries)  # fmt: skip
             locked = wallets.reserve(db, charges)
         except wallets.Refused as refused:
@@ -577,7 +624,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
             return JSONResponse({"detail": [wallets.UNAVAILABLE]}, status.HTTP_409_CONFLICT)
     if body.pay_with == "tokens" and me is not None and ts is not None:
         try:
-            order = payments.pay_with_tokens(db, shop.tenant, sale, me, ts, mode,
+            order = payments.pay_with_tokens(db, tenant, sale, me, ts, mode,
                                              before_payment=before_payment)  # fmt: skip
         except tokens.TokenError as e:
             db.rollback()
@@ -593,7 +640,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     split = (me, ts) if body.pay_with == "split" and me is not None and ts is not None else None
     try:
         order = payments.start_checkout(
-            db, settings, shop.tenant, tg, sale, email, name, back,
+            db, settings, tenant, tg, sale, email, name, back,
             before_payment=before_payment, wallet=split,
         )  # fmt: skip
     except tokens.TokenError as e:
@@ -601,7 +648,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         raise HTTPException(status.HTTP_409_CONFLICT, [str(e)]) from None
     except payments.PaymentError as e:
         # The provider's own words are for the shop's owner (the log), not the customer.
-        log.warning("Shop %s: the payment page couldn't be opened: %s", slug, e)
+        log.warning("Shop %s: the payment page couldn't be opened: %s", tenant.slug, e)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, [PAYMENT_DOWN]) from None
     db.commit()  # the order (and what it holds) exists before the customer can pay
     wallets.send_alerts(db, mailer.send)  # this sale took a wallet below its alert level
