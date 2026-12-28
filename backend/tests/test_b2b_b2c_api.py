@@ -360,8 +360,8 @@ def test_b2c_is_called_from_a_server_only(admin: Session) -> None:
 
 def test_b2c_sells_open_catalogues_from_allotted_stock(
     admin: Session,
-    stripe: FakeStripe,
-    mails: list[str],  # noqa: F811
+    stripe: FakeStripe,  # noqa: F811
+    mails: list[str],
 ) -> None:
     shop, api, cid = _b2c_shop(admin, "live")
     pid = shop["pid"]
@@ -416,8 +416,8 @@ def test_b2c_sells_open_catalogues_from_allotted_stock(
 
 def test_b2c_details_and_cdrs_tell_plans_apart(
     admin: Session,
-    stripe: FakeStripe,
-    tmp_path: Path,  # noqa: F811
+    stripe: FakeStripe,  # noqa: F811
+    tmp_path: Path,
 ) -> None:
     shop, api, _ = _b2c_shop(admin, "live")
     pid, sid = shop["pid"], shop["sid"]
