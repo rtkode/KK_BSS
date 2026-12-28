@@ -112,7 +112,7 @@ export function Film() {
   const [on, setOn] = useState(false), v = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (on) v.current?.play().catch(() => {}); }, [on]);
   return <div className="film">
-    <video ref={v} src={on ? file('media/teaser.mp4') : undefined} poster={file('media/teaser.webp')} controls={on} playsInline preload="none" aria-label="telko.lab launch film, 21 seconds" onEnded={() => setOn(false)} />
+    <video ref={v} src={on ? file('media/film.mp4') : undefined} poster={file('media/teaser.webp')} controls={on} playsInline preload="none" aria-label="telko.lab launch film, 21 seconds" onEnded={() => setOn(false)} />
     {!on && <button className="play" onClick={() => setOn(true)}><i aria-hidden="true" /><span>Watch the film, 21 seconds</span></button>}
   </div>;
 }

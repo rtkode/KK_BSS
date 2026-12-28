@@ -58,6 +58,10 @@ conf() {  # http|https "www or nothing" [cert-pending: www has no certificate ye
   proxy_set_header X-Forwarded-Proto https;
   add_header Strict-Transport-Security "max-age=31536000" always;
   location / { proxy_pass http://127.0.0.1:$PORT; }
+  # /media is a page (media houses), /media/... are files. Without these two lines nginx sends /media to /media/
+  # and the website sends it back, for ever.
+  location = /media { proxy_pass http://127.0.0.1:$PORT; }
+  location = /media/ { proxy_pass http://127.0.0.1:$PORT/media; }
   location /media/ {
     proxy_pass http://127.0.0.1:$PORT;
     proxy_hide_header Cache-Control;
