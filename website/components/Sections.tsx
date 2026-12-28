@@ -4,7 +4,7 @@ import { Clip, Dotted } from './Bits';
 import { useSite } from './Site';
 import { GROUPS } from '@/content/modules';
 import { MINDS, PROOF, WHAT, WHO } from '@/content/story';
-import { file, to } from '@/lib/links';
+import { to } from '@/lib/links';
 
 export function Proof() {
   return <section className="proof wide">
@@ -59,18 +59,26 @@ export function AskToSee() {
   return <button className="btn" onClick={() => { dispatchEvent(new CustomEvent('tl-idea', { detail: 'I would like a private showing of telko.lab.' })); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); }}>Ask for a private showing</button>;
 }
 
-/** The product behind frosted glass. Both pictures are blurred files, so nothing readable is ever sent to the browser. */
-export function Glass() {
-  const r = useRef<HTMLDivElement>(null);
-  const move = (e: React.PointerEvent) => { const b = r.current!.getBoundingClientRect(); r.current!.style.setProperty('--x', `${e.clientX - b.left}px`); r.current!.style.setProperty('--y', `${e.clientY - b.top}px`); };
-  return <div className="frost" ref={r} onPointerMove={move} role="img" aria-label="The telko.lab control room, kept behind frosted glass">
-    <img src={file('media/behind.webp')} alt="" loading="lazy" /><img className="near" src={file('media/behind-near.webp')} alt="" loading="lazy" /><i />
+/** The brand owner's own screen: what came in, who joined, who needs help. A drawing with example numbers, not a screen of the product. A laptop, and a tablet on small screens. */
+export function OwnScreen() {
+  const { name } = useSite(), brand = name.trim() || 'Your Brand';
+  return <div className="own-screen" role="img" aria-label={`An example of the screen ${brand} works on: $19,260 paid this month, 1,284 people on the network, and one question from a customer, solved`}>
+    <div className="lid"><div className="view">
+      <header><b>{brand}</b><span>Monday, 9:41</span></header>
+      <div className="came"><span>Paid to you this month</span><strong>$19,260</strong>
+        <svg viewBox="0 0 400 120" preserveAspectRatio="none"><path className="fill" d="M0 104C50 100 74 84 118 86s70-22 112-26 66 6 100-18 30-23 46-26l24-4V120H0Z" /><path className="rise" d="M0 104C50 100 74 84 118 86s70-22 112-26 66 6 100-18 30-23 46-26l24-4" /></svg><i /></div>
+      <div className="joined"><span>People on your network</span><strong>1,284</strong><small>36 joined this week</small></div>
+      <div className="care"><span>Maya needs a hand</span><q>My eSIM will not connect.</q><small><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>Solved</small></div>
+    </div></div>
+    <i className="deck" />
   </div>;
 }
-export function Behind() {
-  return <section className="behind">
-    <Glass />
-    <div className="behind-words"><h2><em>You are this close</em> <strong><Dotted>to the control room.</Dotted></strong></h2><p className="lead">We do not put it on a website. We open it for you, with your name already on it.</p><AskToSee /></div>
+export function ControlRoom() {
+  return <section className="room">
+    <div><h2><em>Your whole network,</em> <strong><Dotted>on one screen.</Dotted></strong></h2>
+      <p className="lead">See what came in, who joined and who needs help. In a private showing we open the real one for you, with your name already on it.</p>
+      <AskToSee /><p className="fine">The picture is an example with example numbers.</p></div>
+    <OwnScreen />
   </section>;
 }
 

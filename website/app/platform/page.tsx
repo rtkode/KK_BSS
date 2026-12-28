@@ -5,7 +5,7 @@ import { GROUPS } from '@/content/modules';
 import { Facts } from '@/components/Seo';
 import { meta, service } from '@/lib/seo';
 import { MobileApp } from '@/components/Platform';
-import { Behind } from '@/components/Sections';
+import { ControlRoom } from '@/components/Sections';
 
 export const metadata = meta('/platform');
 export default function Platform() {
@@ -13,7 +13,7 @@ export default function Platform() {
     <Facts data={service('/platform')} />
     <Whole />
     <MobileApp />
-    <Behind />
+    <ControlRoom />
     <details className="full"><summary>For the ones who read everything</summary>
       <div>{GROUPS.map(g => <dl key={g.id}><dt>{g.name}</dt>{g.modules.map(m => <dd key={m.id}><b>{m.name}</b>{m.line}</dd>)}</dl>)}</div>
     </details>
