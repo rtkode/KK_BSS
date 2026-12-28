@@ -28,7 +28,7 @@ The public site: product overview, 13 market pages, investor page and enquiries.
 - `content/platform.ts`: who does what (suppliers, telko.lab, partners, subscribers), the sale that is followed, the promises about trust. The mobile app is described as a development service.
 - `content/story.ts`: facts with sources, people of the timeline, parts of the idea machine.
 
-App screens are left out on purpose. The only glimpse is `media/behind*.webp`, two pictures that are already blurred.
+App screens are left out on purpose. `OwnScreen` in `components/Sections.tsx` is a drawing with example numbers.
 
 ## Search engines
 
