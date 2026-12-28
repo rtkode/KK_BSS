@@ -127,7 +127,8 @@
     "locked_by_owner": "Esta persona bloqueó su propia cuenta. Restablezca su contraseña en Usuarios para desbloquearla.",
     "update_running": "La app se está actualizando. Espera a que termine.",
     "publish_running": "Hay una publicación en curso. Espera a que termine.",
-    "setup_running": "Hay un comando de configuración del servidor en curso. Espera a que termine."
+    "setup_running": "Hay un comando de configuración del servidor en curso. Espera a que termine.",
+    "confirm_with_password": "Introduzca su contraseña para confirmar este cambio."
   },
   "_meta": {
     "name": "Español"
@@ -607,8 +608,8 @@
         "description": "Usuarios, roles y permisos"
       },
       "partner_api": {
-        "name": "API para socios",
-        "description": "Claves de API para integración, de pruebas y de producción"
+        "name": "API B2B",
+        "description": "Claves de API para los sistemas de la cuenta, desarrollo y producción"
       },
       "catalogue": {
         "name": "Catálogo y precios",
@@ -661,6 +662,10 @@
       "mvno": {
         "name": "OMV",
         "description": "Planes mensuales con número permanente: paquetes, tarifas, stock de SIM y suscriptores"
+      },
+      "b2c_api": {
+        "name": "API B2C",
+        "description": "La tienda propia de la cuenta vende sus catálogos y eSIM asignadas"
       }
     },
     "permissions": {
@@ -676,9 +681,9 @@
       "users_view": "Ver usuarios",
       "users_manage": "Crear y cambiar usuarios y sus roles",
       "roles_manage": "Crear y cambiar roles personalizados",
-      "api_credentials_view": "Ver claves de API",
-      "api_credentials_manage": "Crear, rotar y revocar claves de API",
-      "api_live_approve": "Aprobar el acceso a la API de producción para los socios por debajo de ti",
+      "api_credentials_view": "Ver claves de la API B2B",
+      "api_credentials_manage": "Crear, renovar, detener y revocar claves de la API B2B",
+      "api_live_approve": "Aprobar el acceso B2B a producción para los socios por debajo de ti",
       "masters_view": "Ver datos maestros: países y regiones",
       "masters_manage": "Cambiar datos maestros e importarlos del sistema anterior",
       "catalogue_view": "Ver catálogos, sus planes y las tarifas a las que cuestan",
@@ -710,11 +715,14 @@
       "mvno_stock": "Cargar SIM y números OMV y darlos a los socios",
       "mvno_plans": "Configurar los planes y precios OMV de la tienda, los recordatorios y las reglas de pago",
       "mvno_subscribers": "Gestionar suscripciones OMV: activar SIM, registrar pagos, portar números y terminarlas",
-      "mvno_secrets": "Ver el PIN, PUK y códigos de activación de las SIM OMV"
+      "mvno_secrets": "Ver el PIN, PUK y códigos de activación de las SIM OMV",
+      "b2c_view": "Ver claves de la API B2C y lo que está abierto para B2C",
+      "b2c_manage": "Crear, renovar, detener y revocar claves de la API B2C y abrir catálogos para B2C",
+      "b2c_approve": "Aprobar el acceso B2C a producción para los socios por debajo de ti"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
-      "catalogue_read": "Leer destinos, paquetes y precios",
+      "catalogue_read": "Leer planes y precios",
       "orders_read": "Leer pedidos",
       "orders_write": "Crear y cancelar pedidos",
       "esim_read": "Leer el estado, el uso y los códigos QR de las eSIM",
@@ -797,12 +805,12 @@
         "description": "Stock de eSIM y pSIM, cargas y niveles mínimos"
       },
       "partner_api_keys": {
-        "name": "Claves de API",
-        "description": "Claves de API de pruebas y reales"
+        "name": "Claves API B2B",
+        "description": "Claves de desarrollo y producción"
       },
       "partner_api_live": {
-        "name": "Aprobación real",
-        "description": "Aprobar el acceso real a la API para las cuentas de abajo"
+        "name": "Aprobación B2B de producción",
+        "description": "Aprobar el acceso B2B a producción para cuentas inferiores"
       },
       "billing_wallets": {
         "name": "Monederos de cuentas por debajo",
@@ -843,6 +851,14 @@
       "mvno_network": {
         "name": "Socios OMV por debajo",
         "description": "Crear tarifas OMV y dar SIM a las cuentas por debajo"
+      },
+      "b2c_api_keys": {
+        "name": "Claves API B2C",
+        "description": "Claves de desarrollo y producción, sitios web y catálogos abiertos"
+      },
+      "b2c_api_live": {
+        "name": "Aprobación B2C de producción",
+        "description": "Aprobar el acceso B2C a producción para cuentas inferiores"
       }
     },
     "sections": {
@@ -856,8 +872,8 @@
       "iam_users": "Usuarios",
       "iam_roles": "Roles",
       "master_data_places": "Países y regiones",
-      "partner_api_keys": "Claves API",
-      "partner_api_live": "Aprobación en vivo",
+      "partner_api_keys": "Claves API B2B",
+      "partner_api_live": "Aprobación B2B de producción",
       "catalogue_catalogues": "Catálogos y paquetes",
       "catalogue_promos": "Promociones",
       "storefront_shops": "Tiendas",
@@ -884,7 +900,9 @@
       "inventory_rates": "Tarifas de proveedores",
       "inventory_sims": "Stock de SIM",
       "mvno_market": "Paquetes, tarifas y planes",
-      "mvno_subscribers": "Stock de SIM y suscriptores"
+      "mvno_subscribers": "Stock de SIM y suscriptores",
+      "b2c_api_keys": "Claves API B2C",
+      "b2c_api_live": "Aprobación B2C de producción"
     }
   },
   "dashboard": {
@@ -1399,70 +1417,150 @@
     "comingLater": "Próximamente",
     "notOnAbove": "No está activado en la cuenta superior",
     "off": "Desactivado",
-    "liveAccess": "Acceso a la API de producción",
     "approvedOn": "Aprobado el {date}. Las claves de producción pueden hacer pedidos reales.",
-    "notApproved": "No aprobado. Esta cuenta solo puede usar claves de pruebas.",
-    "withdraw": "Retirar la aprobación",
-    "approve": "Aprobar el acceso de producción",
-    "apiFirst": "Activa primero el módulo API para socios."
+    "approve": "Aprobar producción"
   },
   "api": {
     "title": "Acceso a la API",
-    "subtitle": "Claves para socios que se integran desde su propio backend. Las claves de pruebas usan datos de prueba y proveedores simulados; las de producción necesitan aprobación.",
-    "module": "Módulo API para socios",
-    "switchedOn": "Activado",
-    "switchedOff": "Desactivado",
-    "sandbox": "Pruebas",
-    "available": "Disponible",
-    "unavailable": "No disponible",
-    "liveAccess": "Acceso de producción",
-    "approved": "Aprobado",
-    "notApprovedYet": "Aún no aprobado",
-    "moduleOff": "La API para socios está desactivada para esta cuenta. La cuenta superior puede activarla en Red de socios.",
+    "subtitle": "Deje que sus propios sistemas o su propia tienda vendan a través de esta plataforma.",
+    "b2b": {
+      "name": "API B2B",
+      "text": "Para sus propios sistemas. Los pedidos se pagan con el monedero de prepago.",
+      "sandbox": "Planes y precios reales, eSIM inventadas. No se cobra nada.",
+      "live": "Pedidos reales, pagados con el monedero, con eSIM del stock.",
+      "guide": "Guía de la API B2B para desarrolladores"
+    },
+    "b2c": {
+      "name": "API B2C",
+      "text": "Para su propia tienda. Los clientes pagan en su página de pago.",
+      "sandbox": "Planes y precios reales, una página de pago de prueba y eSIM inventadas.",
+      "live": "Clientes y pagos reales, con eSIM asignadas a esta cuenta.",
+      "guide": "Guía de la API B2C para desarrolladores"
+    },
+    "env": {
+      "sandbox": "Desarrollo",
+      "live": "Producción"
+    },
+    "state": {
+      "off": "No disponible",
+      "notReady": "Falta algo",
+      "ready": "Lista",
+      "inUse": "En uso"
+    },
+    "need": {
+      "off": "Desactivada para esta cuenta",
+      "offAsk": "Desactivada. Pida a la cuenta superior que la active.",
+      "sandbox": "Desarrollo no está en marcha en este servidor",
+      "approve": "Producción necesita su aprobación",
+      "approveAsk": "A la espera de la aprobación de la cuenta superior",
+      "wallet": "Los pedidos necesitan un monedero de prepago: ponga la facturación en monedero",
+      "retail": "Esta cuenta no está configurada para vender a consumidores",
+      "catalogue": "Abra un catálogo para B2C más abajo",
+      "payments": "Conecte primero una pasarela de pago",
+      "paymentsTest": "La pasarela de pago sigue en modo de prueba",
+      "stock": "No hay eSIM asignadas a esta cuenta"
+    },
+    "switchOn": "Activar",
+    "withdraw": "Retirar la aprobación",
+    "address": "Dirección",
+    "guide": "Guía para desarrolladores",
+    "guideText": "Envíe este archivo a los desarrolladores del cliente. Trata solo de esta API.",
+    "download": "Descargar",
+    "notSecure": "Este servidor aún no tiene dirección https, así que las claves podrían leerse por el camino. Configúrela antes de entregar claves de producción.",
+    "sale": {
+      "title": "Abierto para B2C",
+      "allotted": "{count} eSIM asignadas",
+      "text": "Solo estos catálogos se venden con la API B2C, con las eSIM asignadas a esta cuenta. La tienda alojada no cambia.",
+      "none": "Esta cuenta aún no tiene catálogos.",
+      "line": "{plans} planes a la venta · {countries} países",
+      "stock": "{count} eSIM compatibles",
+      "noStock": "Sin eSIM asignadas compatibles",
+      "open": "Abrir {name} para B2C"
+    },
     "keys": "Claves",
     "createKey": "Crear clave",
     "key": "Clave",
     "environment": "Entorno",
     "lastUsed": "Último uso",
-    "env": {
-      "sandbox": "pruebas",
-      "live": "producción"
-    },
     "statuses": {
       "active": "activa",
+      "paused": "detenida",
       "revoked": "revocada",
       "expired": "caducada"
     },
-    "none": "Aún no hay claves. Empieza con una clave de pruebas.",
-    "tryIt": "Pruébala",
-    "tryItText": "Comprueba una clave desde tu servidor. La clave decide si la llamada usa datos de pruebas o de producción.",
-    "createTitle": "Crear clave de API",
-    "liveKey": "Clave de API de producción",
-    "sandboxKey": "Clave de API de pruebas",
-    "copyNow": "Cópiala ahora y guárdala en el almacén de secretos de tu servidor. Solo se muestra una vez; si la pierdes, rota la clave.",
-    "namePlaceholder": "p. ej., Backend de reservas",
-    "sandboxOption": "Pruebas (datos de prueba, proveedores simulados)",
-    "liveOption": "Producción (pedidos y dinero reales)",
-    "liveLater": "Las claves de producción aparecen cuando la cuenta superior aprueba el acceso de producción.",
-    "scopes": "Ámbitos",
-    "scopeOff": "{text} (módulo no activado)",
-    "ipsOptional": "Direcciones IP permitidas (opcional)",
-    "ipsHint": "Déjalo vacío para permitir cualquier dirección. Separa las entradas con comas.",
-    "created": "Creada",
-    "oldKeyUntil": "La clave anterior funciona hasta",
-    "newKey": "Nueva clave de API",
-    "newKeyNote": "Solo se muestra una vez. Actualiza tu servidor antes de que la clave anterior deje de funcionar.",
+    "calls24": "Llamadas, 24 h",
+    "today": "Pedidos hoy",
+    "errors": "{count} rechazadas",
+    "orders": "{used} pedidos",
+    "ordersOf": "{used} de {limit} pedidos",
+    "of": "{used} de {limit}",
+    "warn": {
+      "no_ip_list": "Funciona desde cualquier dirección",
+      "no_daily_limit": "Sin límite diario",
+      "no_expiry": "No caduca: renuévela para ponerle fecha",
+      "expires_soon": "Caduca pronto",
+      "unused": "Sin uso desde hace 90 días",
+      "creator_left": "Creada por alguien que ya no está"
+    },
+    "none": "Aún no hay claves. Empiece con una de desarrollo.",
+    "create": {
+      "b2b_sandbox": "Nueva clave B2B de desarrollo",
+      "b2b_live": "Nueva clave B2B de producción",
+      "b2c_sandbox": "Nueva clave B2C de desarrollo",
+      "b2c_live": "Nueva clave B2C de producción"
+    },
+    "copyNow": "Cópiela ahora en el almacén de secretos de su servidor. Solo se muestra una vez.",
+    "copyNowB2c": "Cópiela ahora. Solo se muestra una vez. Puede usarse en páginas de los sitios de su lista.",
+    "namePlaceholder": "p. ej. Sistema de reservas",
+    "namePlaceholderB2c": "p. ej. Nuestro sitio web",
+    "expires": "Caduca",
+    "never": "Nunca",
+    "inDays": "En {days} días",
     "ips": "Direcciones IP permitidas",
+    "ipsHint": "Separe con comas. Vacío: cualquier dirección, menos seguro.",
     "anyAddress": "Cualquier dirección",
-    "grace": "Mantener la clave anterior activa durante",
-    "graceNone": "Nada (dejar de funcionar al momento)",
+    "websites": "Sitios web que pueden usar la clave",
+    "websitesHint": "Separe con comas. Vacío: solo desde un servidor o una app.",
+    "websitesHintDev": "Separe con comas. localhost siempre funciona.",
+    "dailyOrders": "Pedidos máx. al día",
+    "dailySpend": "Gasto máx. al día",
+    "dailySpendIn": "Gasto máx. al día ({currency})",
+    "noLimit": "Sin límite",
+    "rate": "Llamadas por minuto",
+    "ratePerVisitor": "Llamadas por minuto por visitante",
+    "scopes": "Puede hacer",
+    "scopeOff": "Módulo no activado",
+    "proofText": "Esto afecta a una clave de producción: confirme que es usted.",
+    "createdBy": "Creada",
+    "rolled": "Última renovación",
+    "oldKeyUntil": "La clave antigua funciona hasta",
+    "newKey": "Nueva clave de API",
+    "newKeyNote": "Solo se muestra una vez. Úsela antes de que la antigua deje de funcionar.",
+    "editRules": "Cambiar límites",
+    "rotate": "Renovar clave",
+    "pause": "Detener",
+    "resume": "Volver a activar",
+    "revoke": "Revocar clave",
+    "revokeText": "La clave se detiene al momento y no se puede volver a activar.",
+    "grace": "Mantener la clave antigua durante",
+    "graceNone": "Nada (detener al momento)",
     "grace1h": "1 hora",
     "grace24h": "24 horas",
     "grace7d": "7 días",
-    "rotate": "Rotar clave",
-    "revoke": "Revocar clave",
     "recentCalls": "Llamadas recientes",
-    "noCalls": "Aún no hay llamadas."
+    "noCalls": "Aún no hay llamadas.",
+    "stopAll": "Detener todas",
+    "stopTitle": "¿Detener todas las claves de la {api}?",
+    "stopText": "Las {count} claves en uso, de desarrollo y de producción, se rechazan desde ahora. Puede volver a activarlas una a una.",
+    "history": "Historial de claves",
+    "did": {
+      "created": "se creó",
+      "updated": "se modificó",
+      "rotated": "se renovó",
+      "paused": "se detuvo",
+      "resumed": "se volvió a activar",
+      "revoked": "se revocó"
+    }
   },
   "db": {
     "title": "Servidor de base de datos",
@@ -1758,7 +1856,7 @@
       },
       "api_key_created": {
         "name": "Clave de API de producción creada",
-        "description": "Aviso de seguridad para los responsables de API de una cuenta cuando se crea una clave de API de producción."
+        "description": "Aviso de seguridad a los responsables de API de la cuenta cuando se crea una clave de producción."
       },
       "db_alert": {
         "name": "Alerta de base de datos",
@@ -1787,6 +1885,18 @@
       "automation_sales_report": {
         "name": "Automatización: ventas diarias de SIM",
         "description": "Lo envía una vez al día el agente Ventas diarias de SIM a sus direcciones: SIM vendidas por la cuenta y sus socios."
+      },
+      "api_key_changed": {
+        "name": "Clave de API modificada",
+        "description": "Aviso de seguridad cuando una clave de producción se renueva, se detiene, se reactiva o se revoca, o cambian sus límites."
+      },
+      "api_key_blocked": {
+        "name": "Clave de API: llamadas bloqueadas",
+        "description": "Se envía como máximo una vez al día por clave, cuando se usa desde una dirección o un sitio que no está en su lista o alcanza su límite diario."
+      },
+      "api_key_expiring": {
+        "name": "Clave de API a punto de caducar",
+        "description": "Se envía 14 días y 3 días antes de que caduque una clave de producción."
       }
     }
   },
@@ -4341,7 +4451,6 @@
       "suspendText": "Nadie de esta cuenta ni de las de debajo podrá entrar ni usar la API hasta que la reactive.",
       "reactivate": "Reactivar",
       "liveSince": "Activo desde el {date}",
-      "liveApproved": "Aprobado. Las claves de API reales pueden hacer pedidos de verdad.",
       "tiles": {
         "users": "Usuarios",
         "below": "Cuentas por debajo",
@@ -9454,23 +9563,23 @@
       },
       "apiKeys": {
         "title": "Acceso API",
-        "summary": "Claves para que tus sistemas llamen a la API de partners.",
+        "summary": "Claves para sus propios sistemas (B2B) o su propia tienda (B2C).",
         "steps": {
           "intro": {
-            "title": "Acceso API",
-            "body": "Claves para la API de partners, con un entorno de pruebas para probarla con seguridad."
+            "title": "Acceso a la API",
+            "body": "Dos API separadas. Elija B2B o B2C arriba."
+          },
+          "dev": {
+            "title": "Desarrollo",
+            "body": "Construya y pruebe aquí. Planes y precios reales, pero no se cobra nada ni se usa ninguna eSIM real."
+          },
+          "live": {
+            "title": "Producción",
+            "body": "Pedidos reales. Necesita la aprobación de la cuenta superior, y la tarjeta dice qué falta."
           },
           "keys": {
-            "title": "Tus claves",
-            "body": "Cada clave con su entorno, direcciones permitidas y último uso. Revoca una clave cuando quieras."
-          },
-          "create": {
-            "title": "Crear una clave",
-            "body": "Se muestra una vez: cópiala enseguida. Las claves reales necesitan el acceso real aprobado."
-          },
-          "try": {
-            "title": "Pruébala",
-            "body": "Llamadas de ejemplo para probar una clave."
+            "title": "Sus claves",
+            "body": "Uso, límites y avisos de cada clave. Detenga todas a la vez si alguna pudo filtrarse."
           }
         }
       },

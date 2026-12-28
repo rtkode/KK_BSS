@@ -224,6 +224,46 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "api_url", "key_name", "created_by"),
     ),
     TemplateDef(
+        "api_key_changed",
+        "API key changed",
+        "Security notice to an account's API managers when a Production key is replaced, stopped,"
+        " switched on again or revoked, or its limits change.",
+        "API key {{key_name}}: {{change}}",
+        "# A Production API key was changed\n\nHello {{name}}, {{changed_by}} changed the"
+        " {{api_name}} key **{{key_name}}** of {{account_name}}: **{{change}}**.\n\nIf this"
+        " wasn't expected, stop the key now and change your password.\n\n{{button}}",
+        "Review API keys",
+        "api_url",
+        (*_COMMON, "api_url", "key_name", "api_name", "change", "changed_by"),
+    ),
+    TemplateDef(
+        "api_key_blocked",
+        "API key: calls blocked",
+        "Sent to an account's API managers, at most once a day per key, when a Production key is"
+        " used from an address or website that isn't on its list, or reaches its daily limit.",
+        "Calls blocked for API key {{key_name}}",
+        "# Calls were blocked\n\nHello {{name}}, {{count}} calls with the {{api_name}} key"
+        " **{{key_name}}** of {{account_name}} were blocked: **{{reason}}**. The last one came"
+        " from {{ip}}.\n\nIf that isn't your system, someone else may have the key: replace it."
+        "\n\n{{button}}",
+        "Review API keys",
+        "api_url",
+        (*_COMMON, "api_url", "key_name", "api_name", "count", "reason", "ip"),
+    ),
+    TemplateDef(
+        "api_key_expiring",
+        "API key about to expire",
+        "Sent to an account's API managers 14 days and 3 days before a Production key expires.",
+        "API key {{key_name}} expires in {{days}} days",
+        "# Replace this key soon\n\nHello {{name}}, the {{api_name}} key **{{key_name}}** of"
+        " {{account_name}} expires on {{date}}. After that its calls are refused.\n\nRoll the key"
+        " to get a new one. The old one can keep working for up to 7 days while you change it."
+        "\n\n{{button}}",
+        "Roll the key",
+        "api_url",
+        (*_COMMON, "api_url", "key_name", "api_name", "days", "date"),
+    ),
+    TemplateDef(
         "login_code",
         "Login code",
         "Sent when a user chooses to sign in with a code by email instead of a password."

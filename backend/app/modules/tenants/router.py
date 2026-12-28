@@ -11,7 +11,15 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 
 from app.core import catalog
-from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.deps import (
+    DbDep,
+    MailerDep,
+    MetaDep,
+    SessionContext,
+    require,
+    require_any,
+    tenant_in_scope,
+)
 from app.models import (
     ApiCredential,
     Module,
@@ -22,7 +30,7 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.services import audit, iam, mail, partner_access, resellers, tenants
+from app.services import api_keys, audit, iam, mail, partner_access, resellers, tenants
 from app.services.media import media_url
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access, limit_clause
 
@@ -31,7 +39,7 @@ router = APIRouter(prefix="/tenants", tags=["tenants"])
 ViewCtx = Annotated[SessionContext, Depends(require("tenants.view"))]
 ManageCtx = Annotated[SessionContext, Depends(require("tenants.manage"))]
 ModulesCtx = Annotated[SessionContext, Depends(require("modules.manage"))]
-ApproveCtx = Annotated[SessionContext, Depends(require("api.live.approve"))]
+ApproveCtx = Annotated[SessionContext, Depends(require_any("api.live.approve", "b2c.approve"))]
 
 
 class TenantOut(BaseModel):
@@ -98,6 +106,7 @@ class ModuleSwitch(BaseModel):
 
 class LiveApproval(BaseModel):
     approved: bool
+    api: Literal["b2b", "b2c"] = "b2b"
 
 
 def _out(t: Tenant, depth: int) -> TenantOut:
@@ -338,22 +347,32 @@ def set_live_api(
     ctx: ApproveCtx,
     mailer: MailerDep,
 ) -> TenantDetail:
-    """Approve (or withdraw) live API keys for an account below the caller.
+    """Approve (or withdraw) Production keys of one API (B2B or B2C, each on its own) for an
+    account below the caller.
 
     Withdrawing does not revoke existing live keys automatically: they stop working because
     the partner API checks the approval on every call.
     """
     t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
-    if form.approved == (t.live_api_approved_at is not None):
+    right, manage = (
+        ("b2c.approve", "b2c.manage")
+        if form.api == "b2c"
+        else ("api.live.approve", "api.credentials.manage")
+    )
+    if right not in ctx.permissions:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+    if form.approved == api_keys.live_approved(t, form.api):
         return _detail(db, ctx, t)
-    if form.approved:
-        if not tenants.module_enabled(db, t.id, "partner_api"):
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, ["Switch on the Partner API module first."]
-            )
-        t.live_api_approved_at, t.live_api_approved_by = utcnow(), ctx.user.id
+    if form.approved and not tenants.module_enabled(db, t.id, api_keys.MODULE[form.api]):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            [f"Switch on the {api_keys.NAME[form.api]} module first."],
+        )
+    at, by = (utcnow(), ctx.user.id) if form.approved else (None, None)
+    if form.api == "b2c":
+        t.b2c_live_approved_at, t.b2c_live_approved_by = at, by
     else:
-        t.live_api_approved_at, t.live_api_approved_by = None, None
+        t.live_api_approved_at, t.live_api_approved_by = at, by
     audit.record(
         db,
         action="tenant.live_api_approved" if form.approved else "tenant.live_api_withdrawn",
@@ -363,9 +382,10 @@ def set_live_api(
         entity_id=str(t.id),
         actor_user_id=ctx.user.id,
         actor_email=ctx.user.email,
+        after={"api": form.api},
     )
     db.flush()
     if form.approved:
-        managers = mail.tenant_recipients(db, t.id, "api.credentials.manage")
+        managers = mail.tenant_recipients(db, t.id, manage)
         mailer.send(t.id, "live_api_approved", managers)
     return _detail(db, ctx, t)

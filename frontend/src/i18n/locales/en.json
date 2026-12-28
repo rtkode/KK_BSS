@@ -127,7 +127,8 @@
     "locked_by_owner": "This person locked their own account. Reset their password in Users to unlock it.",
     "update_running": "The app is being updated. Wait until that finishes.",
     "publish_running": "A publish is running. Wait until that finishes.",
-    "setup_running": "A server setup command is running. Wait until that finishes."
+    "setup_running": "A server setup command is running. Wait until that finishes.",
+    "confirm_with_password": "Enter your password to confirm this change."
   },
   "_meta": {
     "name": "English"
@@ -607,8 +608,8 @@
         "description": "Users, roles and permissions"
       },
       "partner_api": {
-        "name": "Partner API",
-        "description": "API keys for backend integration, sandbox and live"
+        "name": "B2B API",
+        "description": "API keys for the account's own systems, development and production"
       },
       "catalogue": {
         "name": "Catalogue and pricing",
@@ -661,6 +662,10 @@
       "mvno": {
         "name": "MVNO",
         "description": "Monthly plans with a permanent number: packages, rate cards, SIM stock, subscribers"
+      },
+      "b2c_api": {
+        "name": "B2C API",
+        "description": "The account's own storefront sells its catalogues and allotted eSIMs"
       }
     },
     "permissions": {
@@ -676,9 +681,9 @@
       "users_view": "View users",
       "users_manage": "Create and change users and their roles",
       "roles_manage": "Create and change custom roles",
-      "api_credentials_view": "View API keys",
-      "api_credentials_manage": "Create, rotate and revoke API keys",
-      "api_live_approve": "Approve live API access for partners below you",
+      "api_credentials_view": "View B2B API keys",
+      "api_credentials_manage": "Create, roll, stop and revoke B2B API keys",
+      "api_live_approve": "Approve B2B production access for partners below you",
       "masters_view": "View master data: countries and regions",
       "masters_manage": "Change master data, import it from the old system",
       "catalogue_view": "View catalogues, their bundles and the rates they cost at",
@@ -710,11 +715,14 @@
       "mvno_stock": "Load MVNO SIMs and phone numbers and give them to partners",
       "mvno_plans": "Set up the shop's MVNO plans and prices, reminders and payment rules",
       "mvno_subscribers": "Work on MVNO subscriptions: activate SIMs, record payments, port numbers in and out, end them",
-      "mvno_secrets": "Show MVNO SIMs' PIN, PUK and activation codes"
+      "mvno_secrets": "Show MVNO SIMs' PIN, PUK and activation codes",
+      "b2c_view": "View B2C API keys and what is open for B2C",
+      "b2c_manage": "Create, roll, stop and revoke B2C API keys and open catalogues for B2C",
+      "b2c_approve": "Approve B2C production access for partners below you"
     },
     "scopes": {
       "account_read": "Read the account and key details",
-      "catalogue_read": "Read destinations, bundles and prices",
+      "catalogue_read": "Read plans and prices",
       "orders_read": "Read orders",
       "orders_write": "Place and cancel orders",
       "esim_read": "Read eSIM status, usage and QR codes",
@@ -797,12 +805,12 @@
         "description": "eSIM and pSIM stock, loads and low-stock levels"
       },
       "partner_api_keys": {
-        "name": "API keys",
-        "description": "Sandbox and live API keys"
+        "name": "B2B API keys",
+        "description": "Development and production keys"
       },
       "partner_api_live": {
-        "name": "Live approval",
-        "description": "Approve live API access for accounts below"
+        "name": "B2B production approval",
+        "description": "Approve B2B production access for accounts below"
       },
       "billing_wallets": {
         "name": "Wallets of accounts below",
@@ -843,6 +851,14 @@
       "mvno_network": {
         "name": "MVNO partners below",
         "description": "Build MVNO rate cards for, and give SIMs to, accounts below"
+      },
+      "b2c_api_keys": {
+        "name": "B2C API keys",
+        "description": "Development and production keys, websites and open catalogues"
+      },
+      "b2c_api_live": {
+        "name": "B2C production approval",
+        "description": "Approve B2C production access for accounts below"
       }
     },
     "sections": {
@@ -856,8 +872,8 @@
       "iam_users": "Users",
       "iam_roles": "Roles",
       "master_data_places": "Countries and regions",
-      "partner_api_keys": "API keys",
-      "partner_api_live": "Live approval",
+      "partner_api_keys": "B2B API keys",
+      "partner_api_live": "B2B production approval",
       "catalogue_catalogues": "Catalogues and bundles",
       "catalogue_promos": "Promotions",
       "storefront_shops": "Shops",
@@ -884,7 +900,9 @@
       "inventory_rates": "Supplier rate cards",
       "inventory_sims": "SIM stock",
       "mvno_market": "Packages, rate cards and plans",
-      "mvno_subscribers": "SIM stock and subscribers"
+      "mvno_subscribers": "SIM stock and subscribers",
+      "b2c_api_keys": "B2C API keys",
+      "b2c_api_live": "B2C production approval"
     }
   },
   "dashboard": {
@@ -1399,70 +1417,150 @@
     "comingLater": "Coming later",
     "notOnAbove": "Not on for the account above",
     "off": "Off",
-    "liveAccess": "Live API access",
     "approvedOn": "Approved {date}. Live keys can place real orders.",
-    "notApproved": "Not approved. This account can only use sandbox keys.",
-    "withdraw": "Withdraw approval",
-    "approve": "Approve live access",
-    "apiFirst": "Switch on the Partner API module first."
+    "approve": "Approve Production"
   },
   "api": {
     "title": "API access",
-    "subtitle": "Keys for partners who integrate from their own backend. Sandbox keys use test data and simulated suppliers; live keys need approval.",
-    "module": "Partner API module",
-    "switchedOn": "Switched on",
-    "switchedOff": "Switched off",
-    "sandbox": "Sandbox",
-    "available": "Available",
-    "unavailable": "Unavailable",
-    "liveAccess": "Live access",
-    "approved": "Approved",
-    "notApprovedYet": "Not approved yet",
-    "moduleOff": "The Partner API is switched off for this account. The account above it can switch it on under Partner network.",
+    "subtitle": "Let your own systems or your own storefront sell through this platform.",
+    "b2b": {
+      "name": "B2B API",
+      "text": "For your own systems. Orders are paid from the prepaid wallet.",
+      "sandbox": "Real plans and prices, made-up eSIMs. Nothing is charged.",
+      "live": "Real orders, paid from the wallet, with eSIMs from stock.",
+      "guide": "B2B API guide for developers"
+    },
+    "b2c": {
+      "name": "B2C API",
+      "text": "For your own storefront. Customers pay on your payment page.",
+      "sandbox": "Real plans and prices, a test payment page and made-up eSIMs.",
+      "live": "Real customers and payments, with eSIMs allotted to this account.",
+      "guide": "B2C API guide for developers"
+    },
+    "env": {
+      "sandbox": "Development",
+      "live": "Production"
+    },
+    "state": {
+      "off": "Not available",
+      "notReady": "Not ready",
+      "ready": "Ready",
+      "inUse": "In use"
+    },
+    "need": {
+      "off": "Switched off for this account",
+      "offAsk": "Switched off. Ask the account above you to switch it on.",
+      "sandbox": "Development isn't running on this server",
+      "approve": "Production needs your approval",
+      "approveAsk": "Waiting for approval by the account above you",
+      "wallet": "Orders need a prepaid wallet: set billing to wallet",
+      "retail": "This account isn't set up to sell to consumers",
+      "catalogue": "Open a catalogue for B2C below",
+      "payments": "Connect a payment gateway first",
+      "paymentsTest": "The payment gateway is still in test mode",
+      "stock": "No eSIMs are allotted to this account"
+    },
+    "switchOn": "Switch on",
+    "withdraw": "Withdraw approval",
+    "address": "Address",
+    "guide": "Developer guide",
+    "guideText": "Send this file to the client's developers. It covers this API only.",
+    "download": "Download",
+    "notSecure": "This server has no https address yet, so keys could be read on the way. Set one up before giving out Production keys.",
+    "sale": {
+      "title": "Open for B2C",
+      "allotted": "{count} eSIMs allotted",
+      "text": "Only these catalogues are sold through the B2C API, from this account's allotted eSIMs. The hosted shop doesn't change.",
+      "none": "This account has no catalogues yet.",
+      "line": "{plans} plans on sale · {countries} countries",
+      "stock": "{count} eSIMs that fit",
+      "noStock": "No allotted eSIMs that fit",
+      "open": "Open {name} for B2C"
+    },
     "keys": "Keys",
     "createKey": "Create key",
     "key": "Key",
     "environment": "Environment",
     "lastUsed": "Last used",
-    "env": {
-      "sandbox": "sandbox",
-      "live": "live"
-    },
     "statuses": {
       "active": "active",
+      "paused": "stopped",
       "revoked": "revoked",
       "expired": "expired"
     },
-    "none": "No keys yet. Start with a sandbox key.",
-    "tryIt": "Try it",
-    "tryItText": "Check a key from your server. The key decides whether the call uses the sandbox or live data.",
-    "createTitle": "Create API key",
-    "liveKey": "Live API key",
-    "sandboxKey": "Sandbox API key",
-    "copyNow": "Copy it now and store it in your server's secret store. It is shown only once; if lost, rotate the key.",
-    "namePlaceholder": "e.g. Booking backend",
-    "sandboxOption": "Sandbox (test data, simulated suppliers)",
-    "liveOption": "Live (real orders and money)",
-    "liveLater": "Live keys appear once live access is approved by the account above.",
-    "scopes": "Scopes",
-    "scopeOff": "{text} (module not switched on)",
-    "ipsOptional": "Allowed IP addresses (optional)",
-    "ipsHint": "Leave empty to allow any address. Separate entries with commas.",
-    "created": "Created",
+    "calls24": "Calls, 24 h",
+    "today": "Orders today",
+    "errors": "{count} refused",
+    "orders": "{used} orders",
+    "ordersOf": "{used} of {limit} orders",
+    "of": "{used} of {limit}",
+    "warn": {
+      "no_ip_list": "Works from any address",
+      "no_daily_limit": "No daily limit",
+      "no_expiry": "Never expires: roll it to give it an end date",
+      "expires_soon": "Expires soon",
+      "unused": "Not used for 90 days",
+      "creator_left": "Made by someone who has left"
+    },
+    "none": "No keys yet. Start with a Development key.",
+    "create": {
+      "b2b_sandbox": "New B2B key for Development",
+      "b2b_live": "New B2B key for Production",
+      "b2c_sandbox": "New B2C key for Development",
+      "b2c_live": "New B2C key for Production"
+    },
+    "copyNow": "Copy it now into your server's secret store. It is shown only once.",
+    "copyNowB2c": "Copy it now. It is shown only once. It may be used in a web page of the websites on its list.",
+    "namePlaceholder": "e.g. Booking system",
+    "namePlaceholderB2c": "e.g. Our website",
+    "expires": "Expires",
+    "never": "Never",
+    "inDays": "In {days} days",
+    "ips": "Allowed IP addresses",
+    "ipsHint": "Separate with commas. Empty: any address, which is less safe.",
+    "anyAddress": "Any address",
+    "websites": "Websites that may use the key",
+    "websitesHint": "Separate with commas. Empty: only from a server or an app.",
+    "websitesHintDev": "Separate with commas. localhost always works.",
+    "dailyOrders": "Max orders a day",
+    "dailySpend": "Max spend a day",
+    "dailySpendIn": "Max spend a day ({currency})",
+    "noLimit": "No limit",
+    "rate": "Calls a minute",
+    "ratePerVisitor": "Calls a minute per visitor",
+    "scopes": "May do",
+    "scopeOff": "Module not switched on",
+    "proofText": "This touches a Production key, so please confirm it's you.",
+    "createdBy": "Created",
+    "rolled": "Last rolled",
     "oldKeyUntil": "Old key works until",
     "newKey": "New API key",
-    "newKeyNote": "Shown only once. Update your server before the old key stops working.",
-    "ips": "Allowed IP addresses",
-    "anyAddress": "Any address",
+    "newKeyNote": "Shown only once. Put it in place before the old key stops working.",
+    "editRules": "Change limits",
+    "rotate": "Roll key",
+    "pause": "Stop",
+    "resume": "Switch on again",
+    "revoke": "Revoke key",
+    "revokeText": "The key stops at once and can't be switched on again.",
     "grace": "Keep the old key working for",
     "graceNone": "No time (stop at once)",
     "grace1h": "1 hour",
     "grace24h": "24 hours",
     "grace7d": "7 days",
-    "rotate": "Rotate key",
-    "revoke": "Revoke key",
     "recentCalls": "Recent calls",
-    "noCalls": "No calls yet."
+    "noCalls": "No calls yet.",
+    "stopAll": "Stop all keys",
+    "stopTitle": "Stop all {api} keys?",
+    "stopText": "All {count} running keys, Development and Production, are refused from now on. You can switch each one on again later.",
+    "history": "Key history",
+    "did": {
+      "created": "was created",
+      "updated": "was changed",
+      "rotated": "was rolled",
+      "paused": "was stopped",
+      "resumed": "was switched on again",
+      "revoked": "was revoked"
+    }
   },
   "db": {
     "title": "Database server",
@@ -1757,8 +1855,8 @@
         "description": "Sent to an account's API managers when live API access is approved."
       },
       "api_key_created": {
-        "name": "Live API key created",
-        "description": "Security notice to an account's API managers when a live API key is created."
+        "name": "Production API key created",
+        "description": "Security notice to an account's API managers when a Production key is created."
       },
       "db_alert": {
         "name": "Database alert",
@@ -1787,6 +1885,18 @@
       "automation_sales_report": {
         "name": "Automation: daily SIM sales",
         "description": "Sent once a day by the Daily SIM sales agent to its addresses: SIMs sold by the account and its partners."
+      },
+      "api_key_changed": {
+        "name": "API key changed",
+        "description": "Security notice to an account's API managers when a Production key is replaced, stopped, switched on again or revoked, or its limits change."
+      },
+      "api_key_blocked": {
+        "name": "API key: calls blocked",
+        "description": "Sent at most once a day per key, when a Production key is used from an address or website that isn't on its list, or reaches its daily limit."
+      },
+      "api_key_expiring": {
+        "name": "API key about to expire",
+        "description": "Sent 14 days and 3 days before a Production key expires."
       }
     }
   },
@@ -3960,7 +4070,6 @@
       "suspendText": "Nobody in this account or any account below it can sign in or use the API until you reactivate it.",
       "reactivate": "Reactivate",
       "liveSince": "Live since {date}",
-      "liveApproved": "Approved. Live API keys can place real orders.",
       "tiles": {
         "users": "Users",
         "below": "Accounts below",
@@ -9073,23 +9182,23 @@
       },
       "apiKeys": {
         "title": "API access",
-        "summary": "Keys for your own systems to call the partner API.",
+        "summary": "Keys for your own systems (B2B) or your own storefront (B2C).",
         "steps": {
           "intro": {
             "title": "API access",
-            "body": "Keys for the partner API, with a sandbox to try it safely."
+            "body": "Two separate APIs. Pick B2B or B2C at the top."
+          },
+          "dev": {
+            "title": "Development",
+            "body": "Build and test here. Real plans and prices, but nothing is charged and no real eSIM is used."
+          },
+          "live": {
+            "title": "Production",
+            "body": "Real orders. It needs approval by the account above, and the card says what is still missing."
           },
           "keys": {
             "title": "Your keys",
-            "body": "Each key with its environment, allowed addresses and last use. Revoke a key at any time."
-          },
-          "create": {
-            "title": "Create a key",
-            "body": "Shown once: copy it straight away. Live keys need live access approved."
-          },
-          "try": {
-            "title": "Try it",
-            "body": "Example calls to test a key."
+            "body": "Use, limits and warnings for each key. Stop all keys at once if one may have leaked."
           }
         }
       },

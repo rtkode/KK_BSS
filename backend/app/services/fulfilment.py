@@ -90,10 +90,13 @@ def fulfil(db: Session, settings: Settings, send: Send, order_id: str, fallback_
     order = db.scalar(select(StoreOrder).where(StoreOrder.id == order_id).with_for_update())
     if order is None or order.status != "paid" or order.fulfilment != "waiting":
         return 0
+    send = quiet(send, order)
     customer = cust.upsert_customer(db, settings, order)
     service = _service_for(db, order, customer)
     eff = cust.settings_for(db, order.tenant_id)
-    needs_check = eff.kyc_for(service.service) and customer.kyc_status != "approved"
+    # A B2B order is refused before it is paid when the plan needs an identity check.
+    needs_check = (order.channel != "b2b" and eff.kyc_for(service.service)
+                   and customer.kyc_status != "approved")  # fmt: skip
     if needs_check and eff.kyc_hold:
         service.status = "pending_kyc"
         service.status_note = "Waiting for the identity check."
@@ -162,6 +165,13 @@ def _refunded(db: Session, *, tenant_id: uuid.UUID | None, order_id: str | None)
     db.flush()
 
 
+def quiet(send: Send, order: StoreOrder | None) -> Send:
+    """No emails for a B2B order whose caller tells its customer itself."""
+    if order is None or order.email_customer:
+        return send
+    return lambda *_: False
+
+
 # ---------------------------------------------------------------- the service
 
 
@@ -206,8 +216,11 @@ def _service_for(db: Session, order: StoreOrder, customer: Customer) -> Customer
 # ---------------------------------------------------------------- taking an eSIM from stock
 
 
-def _owners(db: Session, tenant_id: uuid.UUID) -> list[uuid.UUID | None]:
-    """Whose stock a sale may use, in order: the seller's, each account above, then free."""
+def _owners(db: Session, tenant_id: uuid.UUID, own_only: bool = False) -> list[uuid.UUID | None]:
+    """Whose stock a sale may use, in order: the seller's, each account above, then free.
+    `own_only` (B2C API sales): only what is allotted to the seller."""
+    if own_only:
+        return [tenant_id]
     return [tenant_id, *ancestor_ids(db, tenant_id), None]
 
 
@@ -219,7 +232,8 @@ def supply_type_of(db: Session, catalogue_id: str | None) -> str | None:
 
 
 def find_sim(db: Session, supplier_id: str | None, service: str,
-             tenant_id: uuid.UUID, supply_type: str | None = None) -> SimCard | None:  # fmt: skip
+             tenant_id: uuid.UUID, supply_type: str | None = None,
+             own_only: bool = False) -> SimCard | None:  # fmt: skip
     """The eSIM to give: matching supplier, type (travel, local, iot) and kind (a full-service
     SIM can carry a data plan when no data-only SIM is left), soonest to expire first. Locked
     until the sale commits."""
@@ -227,7 +241,7 @@ def find_sim(db: Session, supplier_id: str | None, service: str,
         return None
     kinds = ("F",) if service == "full" else ("D", "F")
     today = date.today()
-    for owner in _owners(db, tenant_id):
+    for owner in _owners(db, tenant_id, own_only):
         for kind in kinds:
             stmt = select(SimCard).where(
                 SimCard.status == "available", SimCard.form_factor == "esim",
@@ -245,6 +259,22 @@ def find_sim(db: Session, supplier_id: str | None, service: str,
     return None
 
 
+def own_stock(db: Session, tenant_id: uuid.UUID, supplier_id: str | None, service: str,
+              supply_type: str | None = None) -> int:  # fmt: skip
+    """How many eSIMs allotted to the account a B2C sale of such a plan could take now."""
+    if not supplier_id:
+        return 0
+    return int(db.scalar(select(func.count()).select_from(SimCard).where(
+        SimCard.status == "available", SimCard.form_factor == "esim",
+        SimCard.supplier_id == supplier_id, SimCard.partner_id == tenant_id,
+        SimCard.service_type.in_(("F",) if service == "full" else ("D", "F")),
+        SimCard.tenant_id.is_(None),
+        func.json_contains(SimCard.secret_fields, '"activation_code"') == 1,
+        or_(SimCard.expires_on.is_(None), SimCard.expires_on >= date.today()),
+        *([SimCard.supply_type == supply_type] if supply_type else []),
+    )) or 0)  # fmt: skip
+
+
 def issue(db: Session, settings: Settings, service: CustomerService, order: StoreOrder | None,
           customer: Customer) -> SimCard | None:  # fmt: skip
     """Give the service an eSIM from stock. None (and "awaiting_stock") when none is left.
@@ -258,11 +288,15 @@ def issue(db: Session, settings: Settings, service: CustomerService, order: Stor
     db.refresh(service, with_for_update=True)
     if service.sim_id:
         return db.get(SimCard, service.sim_id)
+    if service.status == "cancelled":  # cancelled while this was waiting for the lock
+        return None
+    sold = order or _order_of(db, service)
+    own_only = sold is not None and sold.channel == "b2c"
     now = utcnow()
     sim = None
     for _ in range(5):
         sim = find_sim(db, service.supplier_id, service.service, service.tenant_id,
-                       supply_type_of(db, service.catalogue_id))  # fmt: skip
+                       supply_type_of(db, service.catalogue_id), own_only)  # fmt: skip
         if sim is None:
             break
         claimed = db.execute(
@@ -279,7 +313,10 @@ def issue(db: Session, settings: Settings, service: CustomerService, order: Stor
         db.refresh(sim)
     if sim is None:
         service.status = "awaiting_stock"
-        service.status_note = "No matching eSIM in stock. Load stock, then issue it again."
+        service.status_note = (
+            "No matching eSIM in the account's allotted stock. Allot stock, then issue it again."
+            if own_only else "No matching eSIM in stock. Load stock, then issue it again."
+        )  # fmt: skip
         if order is not None:
             order.fulfilment = "awaiting_stock"
             order.fulfilment_note = service.status_note
@@ -478,7 +515,14 @@ def _send(send: Send, customer: Customer, key: str, values: dict[str, str]) -> b
 
 
 def order_url(db: Session, settings: Settings, order: StoreOrder, fallback_url: str) -> str:
-    """The customer's own page for the order, on the shop's address ("" without a shop)."""
+    """The customer's own page for the order: on the shop's address, or the page of the
+    account's own storefront a B2C API order came from ("" without either)."""
+    if order.channel == "b2b":
+        return ""
+    if order.channel == "b2c":
+        page = str((order.customer_data or {}).get("return_url") or "")
+        sep = "&" if "?" in page else "?"
+        return f"{page}{sep}order={order.id}&key={order.access_key}" if page else ""
     _, shop = _shop(db, order.tenant_id)
     if shop is None:
         return ""
@@ -615,6 +659,7 @@ def retry(db: Session, settings: Settings, send: Send, service: CustomerService)
         raise FulfilmentError("Only a service waiting for stock can be issued again.")
     customer = service.customer
     order = _order_of(db, service)
+    send = quiet(send, order)
     sim = issue(db, settings, service, order, customer)
     if sim is None:
         return False

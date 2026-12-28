@@ -519,14 +519,16 @@ class Cover:
         return self._tables[key]
 
 
-def cover_for(db: Session, tenant_id: uuid.UUID, test_orders: bool = False) -> Cover | None:
+def cover_for(db: Session, tenant_id: uuid.UUID, test_orders: bool = False, *,
+              own_front: bool = False) -> Cover | None:  # fmt: skip
     """What the prepaid wallets behind an open shop can still pay for. None when no wallet is
     involved: also while the shop isn't open to customers yet (its previews show every plan) or
-    takes test payments, which never touch wallets (unless `test_orders`, the setting, says so)."""
+    takes test payments, which never touch wallets (unless `test_orders`, the setting, says so).
+    `own_front`: the account sells on its own storefront (B2C API), with or without a shop here."""
     from app.services import payments
 
     sf, t = db.get(Storefront, tenant_id), db.get(Tenant, tenant_id)
-    if sf is None or t is None or not sf.enabled:
+    if t is None or (not own_front and (sf is None or not sf.enabled)):
         return None
     tg = payments.active_gateway(db, tenant_id)
     if not charged(test_orders, "test" if tg is not None and tg.mode == "test" else "live"):

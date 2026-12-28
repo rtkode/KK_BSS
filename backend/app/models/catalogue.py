@@ -57,6 +57,8 @@ class PartnerCatalogue(TimestampMixin, Base):
     is_popular: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_favorite: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="draft", index=True)
+    # Sold through the account's B2C API (its own storefront). Off until somebody opens it.
+    b2c_open: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     kind: Mapped[str] = mapped_column(String(10), nullable=False, default="regional")
     region_id: Mapped[uuid.UUID | None] = mapped_column(
         UUIDBin, ForeignKey("geo_regions.id", ondelete="SET NULL"), nullable=True

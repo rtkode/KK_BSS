@@ -243,9 +243,9 @@ export const apiKeys = pageTour({
   id: "apiKeys", module: "developers", icon: KeyRound, pages: ["/api-keys"], need: ["api.credentials.view"],
   at: { path: "/api-keys" },
   steps: [
+    { id: "dev", target: ['[data-tour="api-sandbox"]', ...BODY] },
+    { id: "live", target: ['[data-tour="api-live"]', ...BODY] },
     { id: "keys", target: [card("api.keys"), ...BODY] },
-    { id: "create", target: btn("api.createKey"), optional: true },
-    { id: "try", target: card("api.tryIt"), optional: true },
   ],
 });
 

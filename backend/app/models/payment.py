@@ -26,6 +26,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -174,6 +175,23 @@ class StoreOrder(TimestampMixin, Base):
     # The customer chose to add this plan to an eSIM they already have from the plan's supplier
     # (None: a new eSIM from stock). Checked again when the order is fulfilled.
     target_sim_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Where it was sold: shop (the hosted shop), b2c (the account's own storefront, through the
+    # B2C API: eSIMs come from the account's own stock only) or b2b (the account's own system,
+    # through the B2B API, paid from its prepaid wallet: provider "wallet").
+    channel: Mapped[str] = mapped_column(
+        String(5), nullable=False, default="shop", server_default="shop"
+    )
+    # B2B: the caller's own reference (one order per reference), and whether we email its customer.
+    api_credential_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    api_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    email_customer: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
+
+    __table_args__ = (
+        Index("ix_store_orders_api_credential", "api_credential_id", "created_at"),
+        UniqueConstraint("tenant_id", "api_reference", name="uq_store_orders_api_reference"),
+    )
 
     shares: Mapped[list[SaleShare]] = relationship(
         back_populates="order", cascade="all, delete-orphan", lazy="selectin",

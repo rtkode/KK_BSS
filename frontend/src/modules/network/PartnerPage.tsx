@@ -242,13 +242,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
 
 function Details({ p }: { p: Partner }) {
   const t = useT();
-  const qc = useQueryClient();
   const pr = p.profile;
-  const approve = useMutation({
-    mutationFn: (approved: boolean) => call(api.PUT("/api/v1/tenants/{tenant_id}/live-api", { params: { path: { tenant_id: p.id } }, body: { approved } })),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: partnerKeys.one(p.id) }); },
-  });
-  const apiOn = p.modules.find((m) => m.key === "partner_api")?.level !== "off";
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-2">
@@ -286,22 +280,6 @@ function Details({ p }: { p: Partner }) {
           ]} />
         </Card>
       </div>
-      {p.type !== "platform" && (
-        <div id="live-access" className="scroll-mt-24"><Card title={t("network.liveAccess")}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-slate-600">
-              {p.live_api_approved ? t("partners.page.liveApproved") : t("network.notApproved")}
-            </p>
-            {p.rights.manage && p.status === "active" && (
-              p.live_api_approved
-                ? <Button variant="danger" busy={approve.isPending} onClick={() => approve.mutate(false)}>{t("network.withdraw")}</Button>
-                : <Button busy={approve.isPending} disabled={!apiOn} onClick={() => approve.mutate(true)}>{t("network.approve")}</Button>
-            )}
-          </div>
-          {!apiOn && !p.live_api_approved && <p className="mt-2 text-xs text-slate-500">{t("network.apiFirst")}</p>}
-          {approve.error && <div className="mt-3"><Alert>{approve.error.message}</Alert></div>}
-        </Card></div>
-      )}
       {p.type !== "platform" && <PartnerHomeView p={p} />}
       {p.type !== "platform" && <PartnerLoginPage p={p} />}
       <p className="text-xs text-slate-400">{t("partners.page.created", { date: fmtDate(p.created_at) })}</p>

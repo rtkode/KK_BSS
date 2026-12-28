@@ -124,6 +124,21 @@
         "subject": "Inició sesión en {{platform_name}}",
         "body": "# Nuevo inicio de sesión\n\nHola {{name}}, se acaba de iniciar sesión en su cuenta.\n\n- **Dispositivo:** {{device}}\n- **Dónde:** {{place}} ({{ip}})\n- **Cuándo:** {{time}}\n\nSi no fue usted, bloquee su cuenta ahora: se cerrarán todas las sesiones y nadie podrá entrar hasta que un administrador restablezca su contraseña.\n\n{{button}}",
         "button_label": "Bloquear mi cuenta"
+      },
+      "api_key_changed": {
+        "subject": "Clave de API {{key_name}}: {{change}}",
+        "body": "# Se modificó una clave de API de producción\n\nHola {{name}}, {{changed_by}} modificó la clave de la {{api_name}} **{{key_name}}** de {{account_name}}: **{{change}}**.\n\nSi no lo esperaba, detenga la clave ahora y cambie su contraseña.\n\n{{button}}",
+        "button_label": "Revisar claves de API"
+      },
+      "api_key_blocked": {
+        "subject": "Llamadas bloqueadas para la clave de API {{key_name}}",
+        "body": "# Se bloquearon llamadas\n\nHola {{name}}, se bloquearon {{count}} llamadas con la clave de la {{api_name}} **{{key_name}}** de {{account_name}}: **{{reason}}**. La última llegó desde {{ip}}.\n\nSi no es su sistema, otra persona puede tener la clave: renuévela.\n\n{{button}}",
+        "button_label": "Revisar claves de API"
+      },
+      "api_key_expiring": {
+        "subject": "La clave de API {{key_name}} caduca en {{days}} días",
+        "body": "# Renueve pronto esta clave\n\nHola {{name}}, la clave de la {{api_name}} **{{key_name}}** de {{account_name}} caduca el {{date}}. Después se rechazarán sus llamadas.\n\nRenueve la clave para obtener una nueva. La antigua puede seguir funcionando hasta 7 días mientras la cambia.\n\n{{button}}",
+        "button_label": "Renovar la clave"
       }
     }
   },

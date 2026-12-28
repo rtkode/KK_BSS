@@ -226,10 +226,11 @@ PUBLIC = {
     "/api/v1/auth/lock", "/api/v1/branding/public", "/api/v1/health", "/api/v1/media/{name}",
     "/api/v1/license/check", "/api/v1/license/redeem", "/api/v1/system/database/job",
     "/s/{slug}", "/s/{slug}/signed-in", "/s/{slug}/{path:path}", "/_storefront/{path:path}",
+    "/store-api/b2c/v1/test-pay/{order_id}",  # the pretend payment page: needs the order's key
 }  # fmt: skip
 PUBLIC_UNDER = ("/api/v1/c/", "/store-api/v1/")
 SIGNED_IN = {
-    "get_session_context", "get_current", "get_partner", "require.<locals>.checker",
+    "get_session_context", "get_current", "get_partner", "get_b2c", "require.<locals>.checker",
     "require_any.<locals>.checker", "require_scope.<locals>.checker",
 }  # fmt: skip
 

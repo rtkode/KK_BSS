@@ -120,6 +120,10 @@ class Settings(BaseSettings):
     campaign_worker: bool = True
     # Raises alarms for paid orders that got no eSIM and runs their timers (esim_rescue.py).
     esim_rescue_worker: bool = True
+    # API keys: warns about blocked calls and keys about to expire, and clears old call logs
+    # (services/api_guard.py). Days the calls of the B2B and B2C APIs are kept.
+    api_guard_worker: bool = True
+    api_log_days: int = 180
     # Customer Service: the monitoring agent and idle-chat closing run once a minute (off in
     # tests), and the AI key bots use when their account has none of its own (optional).
     service_worker: bool = True

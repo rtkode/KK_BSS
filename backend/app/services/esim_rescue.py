@@ -134,6 +134,7 @@ def _first_name(order: StoreOrder) -> str:
 
 def _mail_customer(db: Session, settings: Settings, send: ful.Send, order: StoreOrder,
                    minutes: int, fallback_url: str) -> bool:  # fmt: skip
+    send = ful.quiet(send, order)
     shop_name, _ = ful._shop(db, order.tenant_id)
     values = {
         "shop_name": shop_name,
@@ -298,7 +299,8 @@ def diagnose(db: Session, alarm: EsimAlarm) -> dict[str, Any]:
     catalogue_id = service.catalogue_id if service else None
     catalogue_id = catalogue_id or (order.catalogue_id if order else None)
     supply_type = ful.supply_type_of(db, catalogue_id)
-    owners = ful._owners(db, alarm.tenant_id)
+    own_only = order is not None and order.channel == "b2c"  # sold from the account's stock only
+    owners = ful._owners(db, alarm.tenant_id, own_only)
     chain_ids = [o for o in owners if o is not None]
     names = {t.id: t.name for t in db.scalars(select(Tenant).where(Tenant.id.in_(chain_ids)))}
     supplier = db.get(Supplier, supplier_id) if supplier_id else None
@@ -360,7 +362,8 @@ def diagnose(db: Session, alarm: EsimAlarm) -> dict[str, Any]:
 
     cut("free", lambda r: not (r[0] == "available" and r[1]),
         lambda r: r[0] if r[0] != "available" else "taken")
-    cut("owner", lambda r: not (r[2] is None or r[2] in in_chain), lambda r: r[2])
+    cut("owner", lambda r: not (r[2] in in_chain or (r[2] is None and not own_only)),
+        lambda r: r[2])
     if supply_type:
         cut("type", lambda r: r[4] != supply_type, lambda r: r[4])
     else:
@@ -380,7 +383,8 @@ def diagnose(db: Session, alarm: EsimAlarm) -> dict[str, Any]:
             d: dict[str, Any] = {"key": str(lbl), "count": n}
             if key == "owner":
                 d = {"key": "account", "count": n, "account_id": str(lbl),
-                     "account_name": other_names.get(lbl, "")}  # fmt: skip
+                     "account_name": other_names.get(lbl, "" if lbl else "Not allotted")
+                     }  # fmt: skip
             details.append(d)
         steps.append(Step(key, kept, prev - kept, details[:8]))
         prev = kept

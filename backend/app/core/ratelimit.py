@@ -20,6 +20,12 @@ class RateLimiter:
         self._swept = time.monotonic()
 
     def allow(self, key: str) -> bool:
+        return self.take(key)[0]
+
+    def take(self, key: str, limit: int | None = None) -> tuple[bool, int]:
+        """Count a call: whether it is allowed, and how many are left in this window. `limit`:
+        this caller's own, instead of the limiter's."""
+        limit = self.limit if limit is None else limit
         now = time.monotonic()
         with self._lock:
             if now - self._swept > self.window:
@@ -27,10 +33,10 @@ class RateLimiter:
             hits = self._hits.setdefault(key, deque())
             while hits and now - hits[0] > self.window:
                 hits.popleft()
-            if len(hits) >= self.limit:
-                return False
+            if len(hits) >= limit:
+                return False, 0
             hits.append(now)
-            return True
+            return True, limit - len(hits)
 
     def _sweep(self, now: float) -> None:
         """Forget callers not seen for a whole window, so many addresses can't fill the memory."""

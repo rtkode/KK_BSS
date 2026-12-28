@@ -6,6 +6,7 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 from sqlalchemy import (
@@ -16,6 +17,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -64,6 +66,9 @@ class Tenant(TimestampMixin, Base):
     # Live partner API keys can be issued only after a parent partner or Super Admin approves.
     live_api_approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     live_api_approved_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    # The same approval for the B2C API (a client's own storefront), given on its own.
+    b2c_live_approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    b2c_live_approved_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
     # The account's own logo, shown next to its name in lists, cards and pages (None: its
     # initials are shown instead). Separate from Branding.logo_file, which starts as a copy of
     # the parent's sign-in logo.
@@ -366,7 +371,9 @@ class ApiCredentialStatus(enum.StrEnum):
 
 
 class ApiCredential(TimestampMixin, Base):
-    """A partner API key. Only hashes of the secret are stored; the full key is shown once."""
+    """An API key of one of the two APIs. Only hashes of the secret are stored; the full key is
+    shown once. `api`: b2b (the account's own systems, /partner-api) or b2c (its own storefront,
+    /store-api/b2c). A key never works on the other API."""
 
     __tablename__ = "api_credentials"
 
@@ -375,6 +382,7 @@ class ApiCredential(TimestampMixin, Base):
         UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    api: Mapped[str] = mapped_column(String(5), nullable=False, default="b2b")
     environment: Mapped[ApiEnvironment] = mapped_column(
         _enum(ApiEnvironment, "api_environment"), nullable=False
     )
@@ -386,6 +394,8 @@ class ApiCredential(TimestampMixin, Base):
     previous_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     scopes: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     ip_allowlist: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    # B2C: the websites whose pages may use the key ("https://shop.example").
+    websites: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     status: Mapped[ApiCredentialStatus] = mapped_column(
         _enum(ApiCredentialStatus, "api_credential_status"),
         nullable=False,
@@ -396,6 +406,39 @@ class ApiCredential(TimestampMixin, Base):
     last_used_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Stopped for now (services/api_keys.pause): refused until someone switches it on again.
+    paused_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    rotated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Calls a minute; empty = the server's own limit.
+    rate_per_minute: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # B2B Production: the most this key may order in a day (UTC); empty = no limit.
+    daily_orders: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    daily_spend: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    # What services/api_guard.py last wrote about: blocked calls, and the days left to expiry.
+    alerted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    expiry_notice: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ApiTestOrder(Base):
+    """An order placed with a Development key. Kept in the sandbox database only: nothing is
+    charged, no eSIM leaves stock and nobody is emailed. `tenant_id` has no foreign key because
+    accounts live in the main database."""
+
+    __tablename__ = "api_test_orders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUIDBin, nullable=False)
+    api: Mapped[str] = mapped_column(String(5), nullable=False)
+    reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    access_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "api", "reference", name="uq_api_test_orders_reference"),
+        Index("ix_api_test_orders_tenant_created", "tenant_id", "api", "created_at"),
+    )
 
 
 class ApiRequestLog(Base):
@@ -413,6 +456,8 @@ class ApiRequestLog(Base):
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     error: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # The X-Request-Id the caller got, to find a call it asks about.
+    request_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
 
     __table_args__ = (

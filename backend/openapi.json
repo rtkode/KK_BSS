@@ -2167,7 +2167,7 @@
           "tenants"
         ],
         "summary": "Set Live Api",
-        "description": "Approve (or withdraw) live API keys for an account below the caller.\n\nWithdrawing does not revoke existing live keys automatically: they stop working because\nthe partner API checks the approval on every call.",
+        "description": "Approve (or withdraw) Production keys of one API (B2B or B2C, each on its own) for an\naccount below the caller.\n\nWithdrawing does not revoke existing live keys automatically: they stop working because\nthe partner API checks the approval on every call.",
         "operationId": "set_live_api_api_v1_tenants__tenant_id__live_api_put",
         "parameters": [
           {
@@ -2812,6 +2812,20 @@
               ],
               "title": "Tenant Id"
             }
+          },
+          {
+            "name": "api",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "b2b",
+                "b2c"
+              ],
+              "type": "string",
+              "default": "b2b",
+              "title": "Api"
+            }
           }
         ],
         "responses": {
@@ -2905,6 +2919,20 @@
               ],
               "title": "Tenant Id"
             }
+          },
+          {
+            "name": "api",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "b2b",
+                "b2c"
+              ],
+              "type": "string",
+              "default": "b2b",
+              "title": "Api"
+            }
           }
         ],
         "responses": {
@@ -2914,6 +2942,157 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiOptions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-credentials/guide": {
+      "get": {
+        "tags": [
+          "partner api keys"
+        ],
+        "summary": "Developer Guide",
+        "description": "The developer guide of one API, as a page to read here or to send to the client's\ndevelopers. Only this API is in it.",
+        "operationId": "developer_guide_api_v1_api_credentials_guide_get",
+        "parameters": [
+          {
+            "name": "api",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "b2b",
+                "b2c"
+              ],
+              "type": "string",
+              "default": "b2b",
+              "title": "Api"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuideOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-credentials/b2c": {
+      "get": {
+        "tags": [
+          "partner api keys"
+        ],
+        "summary": "B2C Setup",
+        "operationId": "b2c_setup_api_v1_api_credentials_b2c_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2cSetup"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-credentials/b2c/catalogues/{catalogue_id}": {
+      "put": {
+        "tags": [
+          "partner api keys"
+        ],
+        "summary": "Open For B2C",
+        "description": "Open a catalogue for the B2C API, or close it. The hosted shop doesn't change.",
+        "operationId": "open_for_b2c_api_v1_api_credentials_b2c_catalogues__catalogue_id__put",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/B2cOpenForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2cSetup"
                 }
               }
             }
@@ -3020,6 +3199,225 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CredentialIssued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-credentials/stop": {
+      "post": {
+        "tags": [
+          "partner api keys"
+        ],
+        "summary": "Stop All",
+        "description": "Emergency stop: every key of this API is refused from now on, until it is switched on\nagain one by one. Needs no password, so nothing slows it down.",
+        "operationId": "stop_all_api_v1_api_credentials_stop_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-credentials/history": {
+      "get": {
+        "tags": [
+          "partner api keys"
+        ],
+        "summary": "Key History",
+        "description": "Who did what with the account's keys, newest first.",
+        "operationId": "key_history_api_v1_api_credentials_history_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "api",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "b2b",
+                "b2c"
+              ],
+              "type": "string",
+              "default": "b2b",
+              "title": "Api"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KeyEvent"
+                  },
+                  "title": "Response Key History Api V1 Api Credentials History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-credentials/{credential_id}/pause": {
+      "post": {
+        "tags": [
+          "partner api keys"
+        ],
+        "summary": "Pause Credential",
+        "operationId": "pause_credential_api_v1_api_credentials__credential_id__pause_post",
+        "parameters": [
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Credential Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-credentials/{credential_id}/resume": {
+      "post": {
+        "tags": [
+          "partner api keys"
+        ],
+        "summary": "Resume Credential",
+        "operationId": "resume_credential_api_v1_api_credentials__credential_id__resume_post",
+        "parameters": [
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Credential Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialOut"
                 }
               }
             }
@@ -34413,6 +34811,665 @@
         }
       }
     },
+    "/partner-api/v1/plans": {
+      "get": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "Plans",
+        "description": "The plans the account has on sale, with what each costs it. Same in both environments.",
+        "operationId": "plans_partner_api_v1_plans_get",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/B2BPlan"
+                  },
+                  "title": "Response Plans Partner Api V1 Plans Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner-api/v1/plans/{plan_id}": {
+      "get": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "B2B Plan",
+        "operationId": "b2b_plan_partner_api_v1_plans__plan_id__get",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2BPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner-api/v1/orders": {
+      "post": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "Create Order",
+        "description": "Buy a plan. Production: the plan's price leaves the prepaid wallet and an eSIM is taken\nfrom stock at once. The same `reference` always gives the same order.",
+        "operationId": "create_order_partner_api_v1_orders_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/B2BOrderIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2BOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "List Orders",
+        "description": "The orders placed through this API, newest first.",
+        "operationId": "list_orders_partner_api_v1_orders_get",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reference"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/B2BOrder"
+                  },
+                  "title": "Response List Orders Partner Api V1 Orders Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner-api/v1/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "Get Order",
+        "operationId": "get_order_partner_api_v1_orders__order_id__get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2BOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner-api/v1/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "Cancel Order",
+        "description": "Cancel an order still waiting for an eSIM. Its price goes back to the wallet. Once the\neSIM is issued an order can't be cancelled here.",
+        "operationId": "cancel_order_partner_api_v1_orders__order_id__cancel_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2BOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner-api/v1/esims/{iccid}": {
+      "get": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "Get Esim",
+        "description": "An eSIM of one of the account's customers: how to install it, its plans and their usage.",
+        "operationId": "get_esim_partner_api_v1_esims__iccid__get",
+        "parameters": [
+          {
+            "name": "iccid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iccid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2BEsim"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/ping": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Ping",
+        "description": "Check the key works from here.",
+        "operationId": "b2c_ping_store_api_b2c_v1_ping_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response B2C Ping Store Api B2C V1 Ping Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/store": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Store",
+        "description": "The name, currency, whether customers can pay, and what to ask them at checkout.",
+        "operationId": "b2c_store_store_api_b2c_v1_store_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response B2C Store Store Api B2C V1 Store Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/destinations": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Destinations",
+        "description": "Countries on sale, how many plans each has and the lowest price.",
+        "operationId": "b2c_destinations_store_api_b2c_v1_destinations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response B2C Destinations Store Api B2C V1 Destinations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/plans": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Plans",
+        "description": "Every plan on sale, or a country's (its own first, then regional and global ones).",
+        "operationId": "b2c_plans_store_api_b2c_v1_plans_get",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response B2C Plans Store Api B2C V1 Plans Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/plans/{plan_id}": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Plan",
+        "description": "One plan and the countries it covers.",
+        "operationId": "b2c_plan_store_api_b2c_v1_plans__plan_id__get",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response B2C Plan Store Api B2C V1 Plans  Plan Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/quote": {
+      "post": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Quote",
+        "description": "What a plan costs with a promo code, or with the best offer running now.",
+        "operationId": "b2c_quote_store_api_b2c_v1_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/B2CQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response B2C Quote Store Api B2C V1 Quote Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/checkout": {
+      "post": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Checkout",
+        "description": "Make an order and its payment page: send the customer's browser to `checkout_url`. Keep\n`order_id` and `key` to look the order up.",
+        "operationId": "b2c_checkout_store_api_b2c_v1_checkout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/B2CCheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/b2c/v1/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "b2c api"
+        ],
+        "summary": "B2C Order",
+        "description": "An order, by its id and its own key: paid or not, and once delivered the eSIM to install\nand how much of the plan is used.",
+        "operationId": "b2c_order_store_api_b2c_v1_orders__order_id__get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/B2COrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/domain-check": {
       "get": {
         "tags": [
@@ -39635,6 +40692,45 @@
           "base_path": {
             "type": "string",
             "title": "Base Path"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "can_switch": {
+            "type": "boolean",
+            "title": "Can Switch"
+          },
+          "can_approve": {
+            "type": "boolean",
+            "title": "Can Approve"
+          },
+          "wallet": {
+            "type": "boolean",
+            "title": "Wallet"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "default_rate": {
+            "type": "integer",
+            "title": "Default Rate"
+          },
+          "max_rate": {
+            "type": "integer",
+            "title": "Max Rate"
+          },
+          "secure": {
+            "type": "boolean",
+            "title": "Secure"
           }
         },
         "type": "object",
@@ -39643,7 +40739,15 @@
           "live_approved",
           "sandbox_available",
           "scopes",
-          "base_path"
+          "base_path",
+          "base_url",
+          "can_switch",
+          "can_approve",
+          "wallet",
+          "currency",
+          "default_rate",
+          "max_rate",
+          "secure"
         ],
         "title": "ApiOptions"
       },
@@ -41711,6 +42815,913 @@
           "voice_mt"
         ],
         "title": "Averages"
+      },
+      "B2BCustomer": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "B2BCustomer"
+      },
+      "B2BEsim": {
+        "properties": {
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "install": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/B2BInstall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/B2BEsimPlan"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccid",
+          "status",
+          "install",
+          "plans"
+        ],
+        "title": "B2BEsim"
+      },
+      "B2BEsimPlan": {
+        "properties": {
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "data_used_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Used Mb"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_number",
+          "plan_name",
+          "status",
+          "data_mb",
+          "data_used_mb",
+          "validity_days",
+          "activated_at",
+          "expires_at",
+          "last_used_at"
+        ],
+        "title": "B2BEsimPlan"
+      },
+      "B2BInstall": {
+        "properties": {
+          "activation_code": {
+            "type": "string",
+            "title": "Activation Code"
+          },
+          "smdp_address": {
+            "type": "string",
+            "title": "Smdp Address"
+          },
+          "matching_id": {
+            "type": "string",
+            "title": "Matching Id"
+          },
+          "ios_install_url": {
+            "type": "string",
+            "title": "Ios Install Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activation_code",
+          "smdp_address",
+          "matching_id",
+          "ios_install_url"
+        ],
+        "title": "B2BInstall"
+      },
+      "B2BOrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/ApiEnvironment"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "plan_id": {
+            "type": "string",
+            "title": "Plan Id"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "install": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/B2BInstall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "reference",
+          "environment",
+          "status",
+          "plan_id",
+          "plan_name",
+          "data",
+          "validity_days",
+          "country",
+          "price",
+          "currency",
+          "customer_email",
+          "created_at",
+          "iccid",
+          "install"
+        ],
+        "title": "B2BOrder"
+      },
+      "B2BOrderIn": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Plan Id"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reference"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/B2BCustomer"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "email_customer": {
+            "type": "boolean",
+            "title": "Email Customer",
+            "default": false
+          },
+          "simulate": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "awaiting_stock",
+              "insufficient_balance"
+            ],
+            "title": "Simulate",
+            "default": "delivered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "reference",
+          "customer"
+        ],
+        "title": "B2BOrderIn"
+      },
+      "B2BPlan": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "catalogue": {
+            "type": "string",
+            "title": "Catalogue"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Mb"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "retail_price": {
+            "type": "number",
+            "title": "Retail Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "catalogue",
+          "region",
+          "service",
+          "data",
+          "data_mb",
+          "voice_minutes",
+          "sms_count",
+          "validity_days",
+          "countries",
+          "currency",
+          "price",
+          "retail_price"
+        ],
+        "title": "B2BPlan"
+      },
+      "B2CCheckoutIn": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Plan Id"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "return_url": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Return Url"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object",
+                "maxProperties": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer"
+          },
+          "kyc": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object",
+                "maxProperties": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kyc"
+          },
+          "accept_terms": {
+            "type": "boolean",
+            "title": "Accept Terms",
+            "default": false
+          },
+          "marketing": {
+            "type": "boolean",
+            "title": "Marketing",
+            "default": false
+          },
+          "customer_ip": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 45
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Ip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "email",
+          "return_url"
+        ],
+        "title": "B2CCheckoutIn"
+      },
+      "B2COrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/ApiEnvironment"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "discount": {
+            "type": "number",
+            "title": "Discount"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "checkout_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Url"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "install": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/B2BInstall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "environment",
+          "status",
+          "delivery",
+          "email",
+          "plan_name",
+          "data",
+          "validity_days",
+          "country",
+          "price",
+          "discount",
+          "total",
+          "currency",
+          "created_at",
+          "checkout_url",
+          "iccid",
+          "install",
+          "usage"
+        ],
+        "title": "B2COrder"
+      },
+      "B2CQuoteIn": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Plan Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id"
+        ],
+        "title": "B2CQuoteIn"
+      },
+      "B2cCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "plans": {
+            "type": "integer",
+            "title": "Plans"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "stock": {
+            "type": "integer",
+            "title": "Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "plans",
+          "countries",
+          "open",
+          "stock"
+        ],
+        "title": "B2cCatalogue"
+      },
+      "B2cOpenForm": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open"
+        ],
+        "title": "B2cOpenForm"
+      },
+      "B2cSetup": {
+        "properties": {
+          "catalogues": {
+            "items": {
+              "$ref": "#/components/schemas/B2cCatalogue"
+            },
+            "type": "array",
+            "title": "Catalogues"
+          },
+          "allotted": {
+            "type": "integer",
+            "title": "Allotted"
+          },
+          "payments_ready": {
+            "type": "boolean",
+            "title": "Payments Ready"
+          },
+          "payments_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments Mode"
+          },
+          "sells_retail": {
+            "type": "boolean",
+            "title": "Sells Retail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalogues",
+          "allotted",
+          "payments_ready",
+          "payments_mode",
+          "sells_retail"
+        ],
+        "title": "B2cSetup",
+        "description": "What a B2C sale needs: catalogues open for it, allotted eSIMs and a payment gateway."
       },
       "BackupBrief": {
         "properties": {
@@ -54431,6 +56442,15 @@
             ],
             "title": "Tenant Id"
           },
+          "api": {
+            "type": "string",
+            "enum": [
+              "b2b",
+              "b2c"
+            ],
+            "title": "Api",
+            "default": "b2b"
+          },
           "name": {
             "type": "string",
             "maxLength": 100,
@@ -54458,6 +56478,15 @@
             "title": "Ip Allowlist",
             "default": []
           },
+          "websites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Websites",
+            "default": []
+          },
           "expires_at": {
             "anyOf": [
               {
@@ -54469,6 +56498,20 @@
               }
             ],
             "title": "Expires At"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits",
+            "default": {}
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confirm"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -54560,6 +56603,14 @@
             "format": "uuid",
             "title": "Tenant Id"
           },
+          "api": {
+            "type": "string",
+            "enum": [
+              "b2b",
+              "b2c"
+            ],
+            "title": "Api"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -54585,8 +56636,19 @@
             "type": "array",
             "title": "Ip Allowlist"
           },
+          "websites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Websites"
+          },
           "status": {
             "$ref": "#/components/schemas/ApiCredentialStatus"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
           },
           "expired": {
             "type": "boolean",
@@ -54643,24 +56705,116 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "rotated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated At"
+          },
+          "rate_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Minute"
+          },
+          "daily_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Orders"
+          },
+          "daily_spend": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Spend"
+          },
+          "orders_today": {
+            "type": "integer",
+            "title": "Orders Today"
+          },
+          "spent_today": {
+            "type": "number",
+            "title": "Spent Today"
+          },
+          "calls_24h": {
+            "type": "integer",
+            "title": "Calls 24H"
+          },
+          "errors_24h": {
+            "type": "integer",
+            "title": "Errors 24H"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
           }
         },
         "type": "object",
         "required": [
           "id",
           "tenant_id",
+          "api",
           "name",
           "environment",
           "key_hint",
           "scopes",
           "ip_allowlist",
+          "websites",
           "status",
+          "paused",
           "expired",
           "expires_at",
           "previous_key_valid_until",
           "last_used_at",
           "last_used_ip",
-          "created_at"
+          "created_at",
+          "created_by",
+          "rotated_at",
+          "rate_per_minute",
+          "daily_orders",
+          "daily_spend",
+          "orders_today",
+          "spent_today",
+          "calls_24h",
+          "errors_24h",
+          "warnings"
         ],
         "title": "CredentialOut"
       },
@@ -54693,6 +56847,41 @@
               }
             ],
             "title": "Ip Allowlist"
+          },
+          "websites": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Websites"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confirm"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -61189,6 +63378,24 @@
         "type": "object",
         "title": "GenerateIn"
       },
+      "GuideOut": {
+        "properties": {
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          }
+        },
+        "type": "object",
+        "required": [
+          "html",
+          "filename"
+        ],
+        "title": "GuideOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -64145,6 +66352,59 @@
         ],
         "title": "KeyCheck"
       },
+      "KeyEvent": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "key_name": {
+            "type": "string",
+            "title": "Key Name"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "action",
+          "key_name",
+          "environment",
+          "by",
+          "ip"
+        ],
+        "title": "KeyEvent"
+      },
       "KeyIn": {
         "properties": {
           "key": {
@@ -65547,6 +67807,54 @@
         ],
         "title": "LicenseUsage"
       },
+      "Limits": {
+        "properties": {
+          "rate_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Minute"
+          },
+          "daily_orders": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Orders"
+          },
+          "daily_spend": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Spend"
+          }
+        },
+        "type": "object",
+        "title": "Limits"
+      },
       "Line": {
         "properties": {
           "kind": {
@@ -65823,6 +68131,15 @@
           "approved": {
             "type": "boolean",
             "title": "Approved"
+          },
+          "api": {
+            "type": "string",
+            "enum": [
+              "b2b",
+              "b2c"
+            ],
+            "title": "Api",
+            "default": "b2b"
           }
         },
         "type": "object",
@@ -83789,6 +86106,17 @@
               }
             ],
             "title": "Error"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
           }
         },
         "type": "object",
@@ -83799,7 +86127,8 @@
           "status_code",
           "duration_ms",
           "ip",
-          "error"
+          "error",
+          "request_id"
         ],
         "title": "RequestLogOut"
       },
@@ -85113,6 +87442,22 @@
         ],
         "title": "RestoreIn"
       },
+      "ResumeForm": {
+        "properties": {
+          "proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confirm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ResumeForm"
+      },
       "ResumeIn": {
         "properties": {
           "key": {
@@ -85934,6 +88279,16 @@
       },
       "RotateForm": {
         "properties": {
+          "proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confirm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "grace_hours": {
             "type": "integer",
             "maximum": 168.0,
@@ -93665,6 +96020,48 @@
           "levels"
         ],
         "title": "StockSummary"
+      },
+      "StopForm": {
+        "properties": {
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          },
+          "api": {
+            "type": "string",
+            "enum": [
+              "b2b",
+              "b2c"
+            ],
+            "title": "Api"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api"
+        ],
+        "title": "StopForm"
+      },
+      "StopOut": {
+        "properties": {
+          "stopped": {
+            "type": "integer",
+            "title": "Stopped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stopped"
+        ],
+        "title": "StopOut"
       },
       "StoreCheckoutIn": {
         "properties": {
