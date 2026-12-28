@@ -1,25 +1,29 @@
 """Test fixtures. Tests run against a real MySQL server (never SQLite), so they behave like prod.
 
 Connection comes from TEST_DB_HOST / TEST_DB_PORT / TEST_DB_USER / TEST_DB_PASSWORD /
-TEST_DB_NAME. The test database is dropped and recreated for each test that needs it.
+TEST_DB_NAME. Every test that needs a database starts from a newly installed one. Building it
+from the migrations takes seconds, so a run does that once and later only puts the tables back.
+
+`pytest -n auto --dist loadfile` runs the files side by side, each worker with its own database.
 """
 
 from __future__ import annotations
 
 import os
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import pyotp
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import Connection, create_engine, text
 
 from app.core.config import Settings
 from app.core.instance import DatabaseConfig
 from app.main import create_app
+from app.services.bootstrap import run_migrations
 
 ADMIN_EMAIL = "admin@example.com"
 ADMIN_PASSWORD = "Initial-Passw0rd!"
@@ -27,16 +31,19 @@ NEW_PASSWORD = "Better-Passw0rd-2026!"
 
 
 def db_config() -> DatabaseConfig:
+    name = os.environ.get("TEST_DB_NAME", "kkbss_test")
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
     return DatabaseConfig(
         host=os.environ.get("TEST_DB_HOST", "127.0.0.1"),
         port=int(os.environ.get("TEST_DB_PORT", "3306")),
         user=os.environ.get("TEST_DB_USER", "kkbss"),
         password=os.environ.get("TEST_DB_PASSWORD", "kkbss_dev_pw"),
-        database=os.environ.get("TEST_DB_NAME", "kkbss_test"),
+        database=f"{name}_{worker}" if worker else name,
     )
 
 
 def reset_database(config: DatabaseConfig) -> None:
+    """An empty database, without tables."""
     engine = create_engine(config.url(with_database=False))
     with engine.begin() as conn:
         conn.execute(text(f"DROP DATABASE IF EXISTS `{config.database}`"))
@@ -47,6 +54,61 @@ def reset_database(config: DatabaseConfig) -> None:
             )
         )
     engine.dispose()
+
+
+# What the migrations leave in each database made by this run: every table with its rows.
+_installed: dict[str, dict[str, list[dict[str, Any]]]] = {}
+
+
+def _tables(conn: Connection) -> set[str]:
+    return set(
+        conn.scalars(
+            text(
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
+            )
+        )
+    )
+
+
+def _put_back(conn: Connection, rows: dict[str, list[dict[str, Any]]]) -> bool:
+    """Empty the tables a test wrote to and restore the migrations' own rows. False when the
+    test changed the tables themselves, so the database has to be built again."""
+    if _tables(conn) != set(rows):
+        return False
+    conn.execute(text("SET foreign_key_checks = 0"))
+    for table, original in rows.items():
+        if conn.execute(text(f"SELECT 1 FROM `{table}` LIMIT 1")).first() is not None:
+            conn.execute(text(f"TRUNCATE TABLE `{table}`"))
+        if original:
+            names = ", ".join(f"`{c}`" for c in original[0])
+            values = ", ".join(["%s"] * len(original[0]))
+            conn.exec_driver_sql(
+                f"INSERT INTO `{table}` ({names}) VALUES ({values})",
+                [tuple(row.values()) for row in original],
+            )
+    conn.execute(text("SET foreign_key_checks = 1"))
+    return True
+
+
+def install_database(config: DatabaseConfig) -> None:
+    """A newly installed database, as the migrations leave it."""
+    rows = _installed.get(config.database)
+    engine = create_engine(config.url())
+    try:
+        if rows is not None:
+            with engine.begin() as conn:
+                if _put_back(conn, rows):
+                    return
+        reset_database(config)
+        run_migrations(engine)
+        with engine.connect() as conn:
+            _installed[config.database] = {
+                table: [dict(r) for r in conn.execute(text(f"SELECT * FROM `{table}`")).mappings()]
+                for table in _tables(conn)
+            }
+    finally:
+        engine.dispose()
 
 
 def make_settings(tmp_path: Path, *, with_db: bool = True, **overrides: Any) -> Settings:
@@ -83,8 +145,17 @@ def make_settings(tmp_path: Path, *, with_db: bool = True, **overrides: Any) -> 
 @pytest.fixture
 def fresh_db() -> DatabaseConfig:
     cfg = db_config()
+    install_database(cfg)
+    install_database(replace(cfg, database=f"{cfg.database}_sandbox"))
+    return cfg
+
+
+@pytest.fixture
+def empty_db() -> DatabaseConfig:
+    """For the tests of the installation itself."""
+    cfg = db_config()
     reset_database(cfg)
-    reset_database(DatabaseConfig(**{**asdict(cfg), "database": f"{cfg.database}_sandbox"}))
+    reset_database(replace(cfg, database=f"{cfg.database}_sandbox"))
     return cfg
 
 

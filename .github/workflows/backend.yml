@@ -4,8 +4,8 @@ name: Backend
 # - runs only when backend files change (frontend-only work skips it);
 # - skips draft PRs, and runs when a PR is marked ready for review;
 # - a newer push to the same PR or branch cancels the older run;
-# - MySQL keeps its data in memory with no disk syncing, which makes the
-#   per-test database rebuilds about a third faster.
+# - MySQL keeps its data in memory with no disk syncing;
+# - four test workers share this one job, so it is faster without costing more minutes.
 # Editing this file alone does not start it; run it by hand from the Actions tab
 # ("Run workflow") to try a change here.
 on:
@@ -62,7 +62,7 @@ jobs:
           done
           docker logs mysql; exit 1
       - name: Tests (against MySQL 8.4)
-        run: uv run pytest
+        run: uv run pytest -n 4 --dist loadfile
       - name: Migrations match the models
         env:
           DB_HOST: 127.0.0.1
