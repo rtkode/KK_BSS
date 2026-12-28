@@ -8,7 +8,7 @@ export function reach(stop: Element) {
 }
 
 /** The logo's level line, upright line and dot for a story that stays in place. There is only one, and it travels: from the full stop of one headline to the full stop of the next. */
-export function Sign({ stage, at, name }: { stage: RefObject<HTMLDivElement | null>; at: number; name: string }) {
+export function Sign({ stage, at, name, line }: { stage: RefObject<HTMLDivElement | null>; at: number; name: string; line?: string }) {
   useEffect(() => {
     const place = () => {
       const s = stage.current, stop = s?.querySelector<HTMLElement>('.on .stop'), dot = stop?.querySelector<HTMLElement>('.d');
@@ -19,6 +19,6 @@ export function Sign({ stage, at, name }: { stage: RefObject<HTMLDivElement | nu
     };
     place(); document.fonts?.ready.then(place); addEventListener('resize', place);
     return () => removeEventListener('resize', place);
-  }, [stage, at, name]);
+  }, [stage, at, name, line]);
   return <div className="sign" aria-hidden="true"><i className="h">{at > 0 && <b key={at} />}</i><i className="v" /><i className="d" /></div>;
 }
