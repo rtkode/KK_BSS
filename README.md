@@ -175,6 +175,7 @@ variable name replaces them.
 ```bash
 cd backend
 # Uses TEST_DB_HOST / TEST_DB_USER / TEST_DB_PASSWORD / TEST_DB_NAME (the database is recreated).
+# Four files at a time, each worker with its own database (TEST_DB_NAME_gw0 ...): add -n 4 --dist loadfile
 uv run pytest
 uv run ruff check . && uv run mypy app
 
