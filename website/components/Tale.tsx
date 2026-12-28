@@ -24,7 +24,7 @@ export function Tale() {
         {s.id === 'name' && <div className="tale-name"><label htmlFor="brand-hero">Try your brand name</label><input id="brand-hero" value={name} maxLength={NAME_MAX} placeholder="Your brand name" autoComplete="organization" onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} /></div>}
         {s.note && <small>{s.note}</small>}
       </article>)}
-      <Sign stage={stage} at={at} name={brand} />
+      <Sign stage={stage} at={at} name={brand} line={strong} />
       <div className="tale-phone"><StoryPhone name={brand} screen={at ? STEPS[at - 1].screen : 'lock'} typing={at === 1} /></div>
     </div>
   </section>;
