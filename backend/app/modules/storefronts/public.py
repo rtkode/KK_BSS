@@ -571,7 +571,8 @@ def sell(
                          email=email, buyer_ip=buyer_ip)  # fmt: skip
     o, sale, answers = ready.offer, ready.sale, ready.answers
     buyer_country = ready.buyer_country
-    if channel == "b2c" and not fulfilment.own_stock(
+    new_esim = not body.esim or body.esim == "new"
+    if channel == "b2c" and new_esim and not fulfilment.own_stock(
         db, tenant.id, o.catalogue.supplier_id, o.bundle.service, o.catalogue.supply_type
     ):  # fmt: skip
         # Said before anybody pays: a B2C sale only takes eSIMs allotted to the account.
@@ -604,7 +605,7 @@ def sell(
     # survives leaving a sandboxed page).
     signed = me or (customer_auth.current(db, tenant.id, _bearer(request))
                     if _bearer(request) else None)  # fmt: skip
-    if signed is not None:
+    if signed is not None and channel != "b2c":  # an account's own storefront keeps its token
         back = with_resume(back, customer_auth.handoff(db, signed, tenant.id))
     charges: list[wallets.Charge] = []
     locked: dict[Any, Any] = {}

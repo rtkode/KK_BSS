@@ -242,6 +242,46 @@ def _b2c(base: str) -> str:
              f'  "iccid": "8944…", "install": {_INSTALL},\n'
              '  "usage": {"data_mb": 5120, "data_used_mb": null, ...}, ...\n}'),
     ]  # fmt: skip
+    esim = (
+        '{\n  "iccid": "8944…", "status": "active", "install": {...},\n  "plans": [{\n'
+        '    "id": "c41e…", "plan_name": "France 5 GB", "status": "active",\n'
+        '    "data_mb": 5120, "data_used_mb": 812.4, "validity_days": 30,\n'
+        '    "activated_at": "2026-12-28T10:00:00Z", "expires_at": "2027-01-27T10:00:00Z", ...\n'
+        '  }],\n  "customer": {"email": "traveller@example.com", "first_name": "Asha", ...}\n}'
+    )
+    mine = [
+        Call("POST", "/customer/code", "Email a sign-in code",
+             "The answer is the same whether or not you know the email. In Development nothing is"
+             " emailed and the code comes back as <code>test_code</code>.",
+             '{"email": "traveller@example.com"}', '{"sent": true}'),
+        Call("POST", "/customer/verify", "Sign in with the code",
+             "Keep <code>token</code> for this customer only. It ends after 30 days, or 7 days"
+             " without use. A new email creates the customer.",
+             '{"email": "traveller@example.com", "code": "482913"}',
+             '{"token": "p0Zr…", "created": false, "customer": {...}}'),
+        Call("GET", "/customer", "Read the customer's details",
+             "Name, phone, email choice and identity check."
+             " <code>PUT /customer</code> changes the name, phone or email choice.",
+             f'curl {base}/customer -H "X-Api-Key: $B2C_KEY" \\\n'
+             '  -H "Authorization: Bearer $CUSTOMER_TOKEN"',
+             '{"email": "traveller@example.com", "first_name": "Asha", "last_name": "Verma",\n'
+             ' "phone": "+44 7700 900123", "marketing_opt_in": false, "identity_check": "none"}'),
+        Call("GET", "/customer/orders", "List the customer's orders",
+             "Newest first. Open one with its <code>id</code> and <code>key</code>."),
+        Call("GET", "/esims", "List the customer's eSIMs",
+             "Every eSIM the customer holds, in the same form as the next call."),
+        Call("GET", "/esims/{iccid}", "Look up an eSIM by ICCID",
+             "Its status, how to install it, each plan's usage and dates, and the customer. Only"
+             " the customer who holds the eSIM can see it. <code>data_used_mb</code> comes from"
+             " the network's usage records, so it can lag, and is null until there are any.",
+             answer=esim),
+        Call("POST", "/esims/{iccid}/plans/{plan_id}/activate", "Activate a plan",
+             "Starts a plan whose status is <code>ready</code>: its days count from now, and this"
+             " can't be undone. Call it when the customer starts using the eSIM, not at purchase."
+             " It answers with the eSIM. Calling it again changes nothing."),
+        Call("POST", "/esims/{iccid}/resend", "Email the QR code again",
+             "Goes to the customer's own address only.", answer='{"sent": true}'),
+    ]  # fmt: skip
     return (
         "<h1>B2C API guide</h1><p>For your own storefront, website or app: show your plans, take"
         " payment on your payment page, and give the customer their eSIM. If you collect the money"
@@ -261,12 +301,19 @@ def _b2c(base: str) -> str:
         ])
         + f"<p>Address:</p>{_pre(base)}"
         "<p>Send the key in the <code>X-Api-Key</code> header. It may be used in a web page,"
-        " because it can only sell, and browsers can only use it from the websites on its list."
+        " because by itself it can only sell, and browsers can only use it from the websites on"
+        " its list."
         "</p><h2>Start in four steps</h2><ol><li>Get a Development key and call"
         " <code>/ping</code> from your page on localhost.</li><li>Show plans, then start a"
         " checkout.</li><li>On the test payment page, try Pay, Decline and Cancel, and show the"
         " order when the customer is back.</li><li>Swap in your Production key. Nothing else"
         " changes.</li></ol><h2>Calls</h2>" + "".join(_call(c) for c in calls) + _INSTALL_NOTE
+        + "<h2>Customers and their eSIMs</h2><p>The key alone never opens a customer's data,"
+        " because anyone can read it in your page. The customer signs in with a code sent to their"
+        " email, and you send the token you get as <code>Authorization: Bearer …</code>, together"
+        " with the key.</p><p><b>To add a plan to an eSIM the customer already has</b>, send its"
+        " <code>iccid</code> in <code>/checkout</code> with the customer's token. The plan must be"
+        " from the same network supplier as the eSIM.</p>" + "".join(_call(c) for c in mine)
         + "<h2>Order statuses</h2>"
         + _table(("Field", "Values"), [
             ("<code>status</code>", "<code>pending</code>, <code>paid</code>, <code>failed</code>,"
@@ -277,6 +324,12 @@ def _b2c(base: str) -> str:
         ])
         + _errors([
             ("403", "<code>website_not_allowed</code>", "Add the website to the key."),
+            ("401", "<code>signed_out</code>", "Sign the customer in again."),
+            ("403", "<code>customers_off</code>", "Ask your account manager to switch on customer"
+             " accounts."),
+            ("409", "<code>cannot_activate</code>", "The plan is not in the <code>ready</code>"
+             " status."),
+            ("422", "<code>wrong_code</code>", "Show the message, or send a new code."),
             ("409", "<code>out_of_stock</code>, <code>plan_unavailable</code>",
              "Offer the customer another plan."),
             ("409", "<code>checkout_closed</code>", "The account's payment gateway isn't ready."),

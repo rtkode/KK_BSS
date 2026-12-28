@@ -24,7 +24,7 @@ from html import escape
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
+from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
@@ -37,7 +37,6 @@ from app.modules.partner_api.router import (
     B2BInstall,
     PartnerApiError,
     PartnerContext,
-    check_key,
     error_response,
     sandbox_session,
 )
@@ -52,7 +51,6 @@ from app.services import (
     api_keys,
     api_sandbox,
     b2b_orders,
-    business_types,
     customers,
     fulfilment,
     payments,
@@ -60,7 +58,15 @@ from app.services import (
 )
 from app.services import storefronts as svc
 
-B2C_API_PREFIX = "/store-api/b2c/v1"
+from .access import (
+    B2C_API_PREFIX,
+    B2CDep,
+    caller,
+    is_test,
+    own_esim,
+    signed_in,
+    test_email,
+)
 
 router = APIRouter(prefix=B2C_API_PREFIX, tags=["b2c api"])
 
@@ -71,30 +77,9 @@ _REFUSED = {
 }
 
 
-def get_b2c(request: Request, db: DbDep) -> PartnerContext:
-    token = (request.headers.get("x-api-key") or "").strip()
-    if not token:
-        raise PartnerApiError("missing_key", "Send your B2C API key in the X-Api-Key header.")
-    who = check_key(request, db, token, "b2c")
-    if not api_keys.website_allowed(who.credential, request.headers.get("origin")):
-        raise PartnerApiError(
-            "website_not_allowed", "This website isn't on the key's list of websites.", 403
-        )
-    if not business_types.storefront_allowed(db, who.tenant.id):
-        raise PartnerApiError("api_not_enabled", "This account doesn't sell to consumers.", 403)
-    return who
-
-
-B2CDep = Annotated[PartnerContext, Depends(get_b2c)]
-
-
-def _test(who: PartnerContext) -> bool:
-    return who.environment is ApiEnvironment.SANDBOX
-
-
 def _shelf(db: Session, settings: Any, who: PartnerContext) -> svc.Shelf:
     return svc.Shelf.load(db, who.tenant.id, settings.wallet_charge_test_orders, b2c=True,
-                          cover=not _test(who))  # fmt: skip
+                          cover=not is_test(who))  # fmt: skip
 
 
 class _Stock:
@@ -105,7 +90,7 @@ class _Stock:
         self.seen: dict[tuple[str | None, str, str], bool] = {}
 
     def __call__(self, o: svc.Offer) -> bool:
-        if _test(self.who):
+        if is_test(self.who):
             return True
         k = (o.catalogue.supplier_id, o.bundle.service, o.catalogue.supply_type)
         if k not in self.seen:
@@ -137,7 +122,7 @@ def b2c_store(who: B2CDep, db: DbDep, settings: SettingsDep) -> dict[str, Any]:
     return {
         "name": (sf.display_name if sf else None) or who.tenant.name,
         "environment": who.environment.value, "currency": shelf.currency,
-        "checkout": bool(shelf.currency) if _test(who) else _can_pay(db, who, shelf),
+        "checkout": bool(shelf.currency) if is_test(who) else _can_pay(db, who, shelf),
         "customer_form": customers.form_out(customers.settings_for(db, who.tenant.id), db),
     }  # fmt: skip
 
@@ -188,7 +173,7 @@ class B2CQuoteIn(BaseModel):
 def b2c_quote(body: B2CQuoteIn, request: Request, who: B2CDep, db: DbDep,
               settings: SettingsDep) -> dict[str, Any]:  # fmt: skip
     """What a plan costs with a promo code, or with the best offer running now."""
-    if not request.app.state.store_quote_limiter.allow(_caller(request, who)):
+    if not request.app.state.store_quote_limiter.allow(caller(request, who)):
         raise PartnerApiError("rate_limited")
     shelf = _shelf(db, settings, who)
     o = shelf.offer(body.plan_id)
@@ -198,13 +183,6 @@ def b2c_quote(body: B2CQuoteIn, request: Request, who: B2CDep, db: DbDep,
     out = _quote_out(q, svc.money(o.price), shelf.currency)
     del out["final_tokens"]
     return out
-
-
-def _caller(request: Request, who: PartnerContext) -> str:
-    """Who to count tries for: a visitor in a browser, else the client's own server."""
-    if request.headers.get("origin"):
-        return f"b2c:{client_ip(request)}"
-    return f"b2c:{who.credential.public_id}:{client_ip(request)}"
 
 
 # ---------------------------------------------------------------- selling
@@ -223,6 +201,9 @@ class B2CCheckoutIn(BaseModel):
     kyc: dict[str, str | None] | None = Field(default=None, max_length=6)
     accept_terms: bool = False
     marketing: bool = False
+    # Add the plan to an eSIM the signed-in customer already has, instead of a new one. Needs
+    # their token; the order is then in their own email's name.
+    iccid: str | None = Field(default=None, max_length=22)
     # Calls from the storefront's server: the customer's own address, for the country check.
     customer_ip: str | None = Field(default=None, max_length=45)
 
@@ -267,31 +248,49 @@ def b2c_checkout(body: B2CCheckoutIn, request: Request, who: B2CDep, db: DbDep,
     `order_id` and `key` to look the order up."""
     # From a server every customer shares its address: only the key's own limit applies there.
     if request.headers.get("origin") and not request.app.state.store_checkout_limiter.allow(
-        _caller(request, who)
+        caller(request, who)
     ):
         raise PartnerApiError("rate_limited")
     back = _back(who, body.return_url)
+    email = str(body.email).strip().lower()
+    target: str | None = None
+    if body.iccid is not None:
+        if is_test(who):
+            email = test_email(request, settings, who)
+        else:
+            me = signed_in(request, db, who)
+            email, target = me.email, own_esim(db, me, body.iccid).id
     ip = _buyer_ip(request, body)
     shelf = _shelf(db, settings, who)
     cart = StoreCheckoutIn(
-        plan_id=body.plan_id, email=body.email, code=body.code, country=body.country,
+        plan_id=body.plan_id, email=email, code=body.code, country=body.country, esim=target,
         customer=body.customer, kyc=body.kyc, accept_terms=body.accept_terms,
         marketing=body.marketing,
     )  # fmt: skip
     try:
-        if _test(who):
+        if is_test(who):
             if not shelf.currency:
                 raise HTTPException(409, "checkout_closed")
             ready = prepare_sale(db, settings, request, tenant=who.tenant, shelf=shelf, body=cart,
-                                 email=str(body.email).strip().lower(), buyer_ip=ip)  # fmt: skip
+                                 email=email, buyer_ip=ip)  # fmt: skip
             s = ready.sale
             with sandbox_session(request) as box:
+                onto = None
+                if body.iccid is not None:
+                    onto = next((x for x in api_sandbox.of_customer(box, who.tenant.id, email)
+                                 if x.data.get("iccid") == body.iccid), None)  # fmt: skip
+                    if onto is None:
+                        raise PartnerApiError("not_found")
+                mb = fulfilment.data_mb(ready.offer.bundle)
                 o = api_sandbox.add(box, who.tenant.id, "b2c", "pending", {
                     "number": api_sandbox.number(), "email": ready.email, "plan_id": body.plan_id,
                     "plan_name": s.plan_name, "data": s.data_label,
                     "validity_days": s.validity_days, "country": s.country_iso2,
                     "price": svc.money(s.price), "discount": svc.money(s.discount),
                     "total": svc.money(s.total), "currency": s.currency, "return_url": back,
+                    "data_mb": float(mb) if mb else None,
+                    "data_unlimited": ready.offer.bundle.data_unlimited,
+                    **({"onto": [onto.data["iccid"], onto.data["install"]]} if onto else {}),
                 })  # fmt: skip
                 base = (settings.public_base_url or str(request.base_url)).rstrip("/")
                 return {"order_id": o.id, "key": o.access_key, "number": o.data["number"],
@@ -343,14 +342,17 @@ def _same_key(ours: str, given: str) -> bool:
 
 
 def _test_out(o: ApiTestOrder) -> B2COrder:
-    d = o.data
+    d, use = o.data, api_sandbox.usage(o)
     return B2COrder(
         id=o.id, number=d["number"], environment=ApiEnvironment.SANDBOX, status=o.status,
         delivery="delivered" if o.status == "paid" else None, email=d["email"],
         plan_name=d["plan_name"], data=d["data"], validity_days=d["validity_days"],
         country=d["country"], price=d["price"], discount=d["discount"], total=d["total"],
         currency=d["currency"], created_at=o.created_at, checkout_url=None,
-        iccid=d.get("iccid"), install=d.get("install"), usage=None,
+        iccid=d.get("iccid"), install=d.get("install"),
+        usage={**{k: use[k] for k in ("status", "data_mb", "data_used_mb", "activated_at",
+                                      "expires_at")}, "last_used_at": None}
+        if o.status == "paid" else None,
     )  # fmt: skip
 
 
@@ -364,7 +366,7 @@ def b2c_order(
 ) -> B2COrder:  # fmt: skip
     """An order, by its id and its own key: paid or not, and once delivered the eSIM to install
     and how much of the plan is used."""
-    if _test(who):
+    if is_test(who):
         with sandbox_session(request) as box:
             t = api_sandbox.get(box, who.tenant.id, "b2c", order_id)
             if t is None or not _same_key(t.access_key, key):
@@ -464,7 +466,7 @@ def test_pay(order_id: str, request: Request, key: Annotated[str, Form(max_lengt
         o = _test_order(box, order_id, key)
         if o.status == "pending":
             if result == "paid":
-                iccid, install = api_sandbox.made_up_esim()
+                iccid, install = o.data.get("onto") or api_sandbox.made_up_esim()
                 o.data = {**o.data, "iccid": iccid, "install": install}
                 o.status = "paid"
             elif result == "failed":
