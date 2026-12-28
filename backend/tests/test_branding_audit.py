@@ -178,7 +178,9 @@ def test_sign_in_page_customization(admin: Session) -> None:
     )
     assert r.status_code == 200, r.text
     public = admin.client.get("/api/v1/branding/public").json()
-    assert public["login_custom"] == custom and public["login_layout"] == "paper"
+    # `made_for`: the layout the changes were made for, unknown when the page does not say.
+    assert public["login_custom"] == custom | {"made_for": None}
+    assert public["login_layout"] == "paper"
 
     r = admin.post(
         "/api/v1/branding/login-background", files={"file": ("bg.png", PNG, "image/png")}

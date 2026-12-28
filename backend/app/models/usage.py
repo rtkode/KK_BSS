@@ -122,6 +122,8 @@ class UsageRecord(Base):
         Index("ix_usage_records_iccid_addon", "iccid", "active_addon_id"),
         Index("ix_usage_records_sim_started", "sim_id", "started_at"),
         Index("ix_usage_records_supplier_started", "supplier_id", "started_at"),
+        # Left by a foreign key that partitioning (0068) had to drop.
+        Index("fk_usage_records_superseded_by_usage_records", "superseded_by"),
     )
 
     id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)

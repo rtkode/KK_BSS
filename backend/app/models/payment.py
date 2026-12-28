@@ -190,6 +190,7 @@ class StoreOrder(TimestampMixin, Base):
     )
 
     __table_args__ = (
+        Index("ix_store_orders_token_hold", "customer_id", "token_hold"),
         Index("ix_store_orders_api_credential", "api_credential_id", "created_at"),
         UniqueConstraint("tenant_id", "api_reference", name="uq_store_orders_api_reference"),
     )
