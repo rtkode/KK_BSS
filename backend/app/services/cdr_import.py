@@ -431,9 +431,11 @@ def import_file(
         # Permanent (MVNO) SIMs: usage goes to their subscription, roaming on its next bill.
         mvno_usage.after_import(db, c.supplier_id)
         # A reseller's voucher SIM seen in use is installed: its plan starts before rating.
-        from app.services import reseller_activation
+        from app.services import b2c_portal, reseller_activation
 
         reseller_activation.after_import(db, f.id)
+        # So is a plan assigned through the B2C API, if its portal didn't say it was started.
+        b2c_portal.after_import(db, f.id)
         rating.after_import(db, f.id)
         sp.commit()
         if run is not None:
@@ -912,7 +914,8 @@ def _match(
     Every line is matched on its own (a file holds many SIMs and plans). The plan is, in order:
     the SIM's plan whose supplier_addon_id is the record's ActiveAddonID (ICCID + that id is
     unique); the SIM's plan whose bundle has that master addon id; else the latest plan begun
-    on the SIM before the record started."""
+    on the SIM before the record started (a plan of the B2C API that nobody started yet leaves
+    it to one that is running: usage starts such a plan, see b2c_portal.after_import)."""
     iccids = {r["iccid"] for r in recs if r["iccid"]}
     imsis = {r["imsi"] for r in recs if r["imsi"]}
     msisdns = {r["msisdn"] for r in recs if r["msisdn"]}
@@ -964,11 +967,22 @@ def _match(
                  and _began(cs) <= r["started_at"]), None,
             )  # fmt: skip
         if plan is None:
+            running = any(_runs(cs, r["started_at"]) for cs in plans)
             for cs in plans:
+                if running and cs.status == "ready" and cs.id == cs.order_id:  # b2c, not started
+                    continue
                 if _began(cs) <= r["started_at"]:
                     plan = cs  # the latest plan begun before the event
         out[r["event_key"]] = (sim, plan)
     return out
+
+
+def _runs(cs: CustomerService, at: datetime) -> bool:
+    """Whether the plan was started and its days weren't over at that moment (naive UTC)."""
+    end = cs.expires_at
+    if end is not None and end.tzinfo:
+        end = end.astimezone(UTC).replace(tzinfo=None)
+    return cs.activated_at is not None and _began(cs) <= at and (end is None or end > at)
 
 
 def _began(cs: CustomerService) -> datetime:

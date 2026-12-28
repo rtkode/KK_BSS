@@ -854,7 +854,7 @@
       },
       "b2c_api_keys": {
         "name": "Claves API B2C",
-        "description": "Claves de desarrollo y producción, sitios web y catálogos abiertos"
+        "description": "Claves de desarrollo y producción y catálogos abiertos"
       },
       "b2c_api_live": {
         "name": "Aprobación B2C de producción",
@@ -1422,7 +1422,7 @@
   },
   "api": {
     "title": "Acceso a la API",
-    "subtitle": "Deje que sus propios sistemas o su propia tienda vendan a través de esta plataforma.",
+    "subtitle": "Deje que sus propios sistemas o su propio portal de clientes trabajen con esta plataforma.",
     "b2b": {
       "name": "API B2B",
       "text": "Para sus propios sistemas. Los pedidos se pagan con el monedero de prepago.",
@@ -1432,9 +1432,9 @@
     },
     "b2c": {
       "name": "API B2C",
-      "text": "Para su propia tienda. Los clientes pagan en su página de pago.",
-      "sandbox": "Planes y precios reales, una página de pago de prueba y eSIM inventadas.",
-      "live": "Clientes y pagos reales, con eSIM asignadas a esta cuenta.",
+      "text": "Para su propio portal. Usted cobra y guarda los accesos de sus clientes.",
+      "sandbox": "Planes y precios reales, eSIM y consumo inventados. No se cobra nada.",
+      "live": "Planes reales para sus clientes, con eSIM asignadas a esta cuenta.",
       "guide": "Guía de la API B2C para desarrolladores"
     },
     "env": {
@@ -1456,8 +1456,6 @@
       "wallet": "Los pedidos necesitan un monedero de prepago: ponga la facturación en monedero",
       "retail": "Esta cuenta no está configurada para vender a consumidores",
       "catalogue": "Abra un catálogo para B2C más abajo",
-      "payments": "Conecte primero una pasarela de pago",
-      "paymentsTest": "La pasarela de pago sigue en modo de prueba",
       "stock": "No hay eSIM asignadas a esta cuenta"
     },
     "switchOn": "Activar",
@@ -1490,6 +1488,9 @@
     },
     "calls24": "Llamadas, 24 h",
     "today": "Pedidos hoy",
+    "todayB2c": "Planes hoy",
+    "paidWallet": "Monedero de prepago",
+    "paidPartner": "Pagado al socio",
     "errors": "{count} rechazadas",
     "orders": "{used} pedidos",
     "ordersOf": "{used} de {limit} pedidos",
@@ -1510,24 +1511,19 @@
       "b2c_live": "Nueva clave B2C de producción"
     },
     "copyNow": "Cópiela ahora en el almacén de secretos de su servidor. Solo se muestra una vez.",
-    "copyNowB2c": "Cópiela ahora. Solo se muestra una vez. Puede usarse en páginas de los sitios de su lista.",
     "namePlaceholder": "p. ej. Sistema de reservas",
-    "namePlaceholderB2c": "p. ej. Nuestro sitio web",
+    "namePlaceholderB2c": "p. ej. Nuestro portal",
     "expires": "Caduca",
     "never": "Nunca",
     "inDays": "En {days} días",
     "ips": "Direcciones IP permitidas",
     "ipsHint": "Separe con comas. Vacío: cualquier dirección, menos seguro.",
     "anyAddress": "Cualquier dirección",
-    "websites": "Sitios web que pueden usar la clave",
-    "websitesHint": "Separe con comas. Vacío: solo desde un servidor o una app.",
-    "websitesHintDev": "Separe con comas. localhost siempre funciona.",
     "dailyOrders": "Pedidos máx. al día",
     "dailySpend": "Gasto máx. al día",
     "dailySpendIn": "Gasto máx. al día ({currency})",
     "noLimit": "Sin límite",
     "rate": "Llamadas por minuto",
-    "ratePerVisitor": "Llamadas por minuto por visitante",
     "scopes": "Puede hacer",
     "scopeOff": "Módulo no activado",
     "proofText": "Esto afecta a una clave de producción: confirme que es usted.",
@@ -9563,7 +9559,7 @@
       },
       "apiKeys": {
         "title": "Acceso API",
-        "summary": "Claves para sus propios sistemas (B2B) o su propia tienda (B2C).",
+        "summary": "Claves para sus propios sistemas (B2B) o su propio portal (B2C).",
         "steps": {
           "intro": {
             "title": "Acceso a la API",

@@ -47,7 +47,6 @@ from app.services import (
     b2b_orders,
     business_types,
     mail,
-    payments,
     wallets,
 )
 from app.services import catalogues as cat
@@ -57,9 +56,7 @@ from app.services.tenants import enabled_modules
 router = APIRouter(prefix="/api-credentials", tags=["partner api keys"])
 
 ViewCtx = Annotated[SessionContext, Depends(require_any("api.credentials.view", "b2c.view"))]
-ManageCtx = Annotated[
-    SessionContext, Depends(require_any("api.credentials.manage", "b2c.manage"))
-]
+ManageCtx = Annotated[SessionContext, Depends(require_any("api.credentials.manage", "b2c.manage"))]
 B2cViewCtx = Annotated[SessionContext, Depends(require("b2c.view"))]
 B2cManageCtx = Annotated[SessionContext, Depends(require("b2c.manage"))]
 Api = Literal["b2b", "b2c"]
@@ -81,7 +78,6 @@ class CredentialOut(BaseModel):
     key_hint: str
     scopes: list[str]
     ip_allowlist: list[str]
-    websites: list[str]
     status: ApiCredentialStatus
     paused: bool
     expired: bool
@@ -95,7 +91,7 @@ class CredentialOut(BaseModel):
     rate_per_minute: int | None
     daily_orders: int | None
     daily_spend: float | None
-    # Used today of the daily limits (B2B Production).
+    # Used today of the daily limits (Production).
     orders_today: int
     spent_today: float
     calls_24h: int
@@ -147,12 +143,10 @@ class B2cCatalogue(BaseModel):
 
 
 class B2cSetup(BaseModel):
-    """What a B2C sale needs: catalogues open for it, allotted eSIMs and a payment gateway."""
+    """What a B2C sale needs: catalogues open for it and allotted eSIMs."""
 
     catalogues: list[B2cCatalogue]
     allotted: int
-    payments_ready: bool
-    payments_mode: str | None
     sells_retail: bool
 
 
@@ -178,7 +172,6 @@ class CredentialCreate(BaseModel):
     environment: ApiEnvironment = ApiEnvironment.SANDBOX
     scopes: list[str] = []
     ip_allowlist: list[str] = Field(default=[], max_length=50)
-    websites: list[str] = Field(default=[], max_length=20)
     expires_at: datetime | None = None
     limits: Limits = Limits()
     # The caller's password (and code), needed for whatever touches a Production key.
@@ -188,7 +181,6 @@ class CredentialCreate(BaseModel):
 class CredentialUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=100)
     ip_allowlist: list[str] | None = Field(default=None, max_length=50)
-    websites: list[str] | None = Field(default=None, max_length=20)
     limits: Limits | None = None
     proof: Confirm | None = None
 
@@ -239,13 +231,13 @@ def _warnings(c: ApiCredential, now: datetime, creator: User | None) -> list[str
     if c.status is not ApiCredentialStatus.ACTIVE or c.environment is not ApiEnvironment.LIVE:
         return []
     out = []
-    if c.api == "b2b":
-        if not c.ip_allowlist:
-            out.append("no_ip_list")
-        if c.daily_orders is None and c.daily_spend is None and "orders.write" in c.scopes:
-            out.append("no_daily_limit")
-        if c.expires_at is None:
-            out.append("no_expiry")
+    if not c.ip_allowlist:
+        out.append("no_ip_list")
+    orders = c.api == "b2c" or "orders.write" in c.scopes
+    if c.daily_orders is None and c.daily_spend is None and orders:
+        out.append("no_daily_limit")
+    if c.expires_at is None:
+        out.append("no_expiry")
     if c.expires_at is not None and now < c.expires_at <= now + timedelta(days=SOON_DAYS):
         out.append("expires_soon")
     if (c.last_used_at or c.created_at) < now - timedelta(days=UNUSED_DAYS):
@@ -310,7 +302,6 @@ def _out(
         key_hint=f"{api_keys.PREFIX[c.api, c.environment]}{c.public_id}_…",
         scopes=list(c.scopes),
         ip_allowlist=list(c.ip_allowlist),
-        websites=list(c.websites or []),
         status=c.status,
         paused=c.paused_at is not None and c.status is ApiCredentialStatus.ACTIVE,
         expired=c.expires_at is not None and c.expires_at <= now,
@@ -435,7 +426,7 @@ def credential_options(
         can_switch=below and "modules.manage" in ctx.permissions,
         can_approve=below and APPROVE[api] in ctx.permissions,
         wallet=wallets.on_wallet(db, tenant.id),
-        currency=shops.Shelf.load(db, tenant.id, cover=False).currency if api == "b2b" else None,
+        currency=shops.Shelf.load(db, tenant.id, cover=False).currency,
         default_rate=settings.partner_api_rate_limit_per_minute,
         max_rate=api_keys.MAX_RATE,
         secure=_base_url(request, settings, api).startswith("https://"),
@@ -482,8 +473,6 @@ def _setup(db: DbDep, tenant: Tenant) -> B2cSetup:
     plans: dict[str, int] = {}
     for o in shelf.offers():
         plans[o.catalogue.id] = plans.get(o.catalogue.id, 0) + 1
-    tg = payments.active_gateway(db, tenant.id)
-    ready = tg is not None and payments.can_charge(tg, shelf.currency)
     return B2cSetup(
         catalogues=[
             B2cCatalogue(
@@ -498,8 +487,6 @@ def _setup(db: DbDep, tenant: Tenant) -> B2cSetup:
             for c in cat.list_catalogues(db, tenant.id)
         ],
         allotted=sum(free.values()),
-        payments_ready=ready,
-        payments_mode=tg.mode if ready and tg is not None else None,
         sells_retail=business_types.storefront_allowed(db, tenant.id),
     )
 
@@ -539,8 +526,13 @@ def open_for_b2c(
 
 @router.post("", response_model=CredentialIssued, status_code=status.HTTP_201_CREATED)
 def create_credential(
-    form: CredentialCreate, request: Request, db: DbDep, meta: MetaDep, ctx: ManageCtx,
-    mailer: MailerDep, settings: SettingsDep,
+    form: CredentialCreate,
+    request: Request,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    mailer: MailerDep,
+    settings: SettingsDep,
 ) -> CredentialIssued:
     tenant = tenant_in_scope(db, ctx, form.tenant_id)
     _need(ctx, form.api, "manage")
@@ -556,7 +548,6 @@ def create_credential(
             expires_at=form.expires_at,
             created_by=ctx.user.id,
             api=form.api,
-            websites=form.websites,
         )
         api_keys.set_limits(issued.credential, **form.limits.model_dump())
     except api_keys.ApiKeyRuleError as exc:
@@ -574,28 +565,31 @@ def create_credential(
 
 @router.patch("/{credential_id}", response_model=CredentialOut)
 def update_credential(
-    credential_id: uuid.UUID, form: CredentialUpdate, request: Request, db: DbDep, meta: MetaDep,
-    ctx: ManageCtx, mailer: MailerDep, settings: SettingsDep,
+    credential_id: uuid.UUID,
+    form: CredentialUpdate,
+    request: Request,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    mailer: MailerDep,
+    settings: SettingsDep,
 ) -> CredentialOut:
     cred = _credential(db, ctx, credential_id, "manage")
-    rules = form.ip_allowlist is not None or form.websites is not None or form.limits is not None
+    rules = form.ip_allowlist is not None or form.limits is not None
     if rules:
         _prove(request, db, settings, ctx, cred.environment, form.proof)
     if form.name is not None:
         cred.name = form.name.strip()
     try:
-        if form.ip_allowlist is not None and cred.api == "b2b":
+        if form.ip_allowlist is not None:
             cred.ip_allowlist = api_keys.normalise_allowlist(form.ip_allowlist)
-        if form.websites is not None and cred.api == "b2c":
-            cred.websites = api_keys.normalise_websites(form.websites, cred.environment)
         if form.limits is not None:
             api_keys.set_limits(cred, **form.limits.model_dump())
     except api_keys.ApiKeyRuleError as exc:
         raise _bad(exc) from None
     db.flush()
     _audit(db, meta, ctx, "api_key.updated", cred, ip_allowlist=cred.ip_allowlist,
-           websites=cred.websites or [], rate_per_minute=cred.rate_per_minute,
-           daily_orders=cred.daily_orders,
+           rate_per_minute=cred.rate_per_minute, daily_orders=cred.daily_orders,
            daily_spend=str(cred.daily_spend) if cred.daily_spend is not None else None)  # fmt: skip
     if rules:
         _notice(db, mailer, ctx, cred, "its limits were changed")
@@ -604,8 +598,14 @@ def update_credential(
 
 @router.post("/{credential_id}/rotate", response_model=CredentialIssued)
 def rotate_credential(
-    credential_id: uuid.UUID, form: RotateForm, request: Request, db: DbDep, meta: MetaDep,
-    ctx: ManageCtx, mailer: MailerDep, settings: SettingsDep,
+    credential_id: uuid.UUID,
+    form: RotateForm,
+    request: Request,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    mailer: MailerDep,
+    settings: SettingsDep,
 ) -> CredentialIssued:
     cred = _credential(db, ctx, credential_id, "manage")
     _prove(request, db, settings, ctx, cred.environment, form.proof)

@@ -37,7 +37,7 @@ EXPIRY_NOTICES = (3, 14)
 BATCH = 5000
 BLOCKED = {
     "ip_not_allowed": "the address isn't on the key's list",
-    "website_not_allowed": "the website isn't on the key's list",
+    "server_only": "a web page tried to use the key",
     "daily_limit_reached": "the key reached its daily limit",
 }
 RIGHT = {"b2b": "api.credentials.manage", "b2c": "b2c.manage"}

@@ -134,8 +134,6 @@ function EnvCard({ which, env, o, setup, tenantId, canManage, count, onCreate }:
   else if (which === "b2c" && setup) {
     if (!setup.sells_retail) need = t("api.need.retail");
     else if (!setup.catalogues.some((c) => c.open)) need = t("api.need.catalogue");
-    else if (live && !setup.payments_ready) need = t("api.need.payments");
-    else if (live && setup.payments_mode === "test") need = t("api.need.paymentsTest");
     else if (live && !setup.allotted) need = t("api.need.stock");
   }
   const usable = o.module_enabled && (live ? o.live_approved : o.sandbox_available);
@@ -255,12 +253,11 @@ function OnSale({ setup, canManage }: { setup: Schemas["B2cSetup"]; canManage: b
 function KeyTable({ which, rows, o, onOpen }: { which: Api; rows: Credential[]; o: Options; onOpen: (c: Credential) => void }) {
   const t = useT();
   const n = (v: number) => v.toLocaleString(getLanguage());
-  const b2b = which === "b2b";
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="text-xs uppercase tracking-wide text-slate-500">
-          <tr>{["roles.name", "api.environment", "users.status", "api.calls24", ...(b2b ? ["api.today"] : []), "api.expires"].map((k) => <th key={k} className="py-2 pr-4">{t(k)}</th>)}<th className="py-2" /></tr>
+          <tr>{["roles.name", "api.environment", "users.status", "api.calls24", which === "b2b" ? "api.today" : "api.todayB2c", "api.expires"].map((k) => <th key={k} className="py-2 pr-4">{t(k)}</th>)}<th className="py-2" /></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((c) => {
@@ -276,20 +273,20 @@ function KeyTable({ which, rows, o, onOpen }: { which: Api; rows: Credential[]; 
                 <td className="py-2 pr-4"><Badge tone={c.environment === "live" ? "blue" : "slate"}>{t(`api.env.${c.environment}`)}</Badge></td>
                 <td className="py-2 pr-4"><Badge tone={on ? "green" : c.paused ? "amber" : "red"}>{t(`api.statuses.${c.status === "revoked" ? "revoked" : c.expired ? "expired" : c.paused ? "paused" : "active"}`)}</Badge></td>
                 <td className="whitespace-nowrap py-2 pr-4 tabular-nums">{n(c.calls_24h)}{c.errors_24h > 0 && <span className="ml-1 text-xs text-red-700">{t("api.errors", { count: n(c.errors_24h) })}</span>}</td>
-                {b2b && <td className="whitespace-nowrap py-2 pr-4 text-xs tabular-nums">
+                <td className="whitespace-nowrap py-2 pr-4 text-xs tabular-nums">
                   {c.environment === "live" && (limited || c.orders_today > 0) ? (
                     <>
                       <span className="block">{c.daily_orders != null ? t("api.ordersOf", { used: n(c.orders_today), limit: n(c.daily_orders) }) : t("api.orders", { used: n(c.orders_today) })}</span>
                       <span className="block text-slate-500">{o.currency} {c.daily_spend != null ? t("api.of", { used: n(c.spent_today), limit: n(c.daily_spend) }) : n(c.spent_today)}</span>
                     </>
                   ) : "—"}
-                </td>}
+                </td>
                 <td className="whitespace-nowrap py-2 pr-4 text-xs">{c.expires_at ? new Date(c.expires_at).toLocaleDateString(getLanguage()) : t("api.never")}</td>
                 <td className="py-2 text-right"><Button variant="secondary" onClick={() => onOpen(c)}>{t("audit.details")}</Button></td>
               </tr>
             );
           })}
-          {rows.length === 0 && <EmptyRow cols={b2b ? 7 : 6}>{t("api.none")}</EmptyRow>}
+          {rows.length === 0 && <EmptyRow cols={7}>{t("api.none")}</EmptyRow>}
         </tbody>
       </table>
     </div>

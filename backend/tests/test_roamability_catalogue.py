@@ -340,8 +340,17 @@ def test_rate_card_lists_and_remakes_a_countrys_zone(admin: Session, fake: _Roam
     want = {"supplier_id": sid, "countries": [{"iso2": "JP", "name": "Japan_KK"}]}
     [r] = admin.post(url, json=want).json()
     assert (r["status"], r["previous_zone_id"], r["zone_id"]) == ("made", "4957", "4987")
-    assert fake.bodies == [("/portal/zones/location-zones", {
-        "name": "Japan_KK", "countries": [{"id": 103}], "key1": "Japan_KK", "resellerId": 173074})]
+    assert fake.bodies == [
+        (
+            "/portal/zones/location-zones",
+            {
+                "name": "Japan_KK",
+                "countries": [{"id": 103}],
+                "key1": "Japan_KK",
+                "resellerId": 173074,
+            },
+        )
+    ]
     jp = {c["iso2"]: c for c in admin.get(url).json()[0]["countries"]}["JP"]
     assert (jp["zone_id"], jp["zone_name"]) == ("4987", "Japan_KK")
 

@@ -47,19 +47,19 @@ export const limitText = (c?: Credential): LimitText => ({
 const num = (s: string) => (s.trim() ? Number(s) : null);
 export const limitsBody = (l: LimitText) => ({ rate_per_minute: num(l.rate), daily_orders: num(l.orders), daily_spend: num(l.spend) });
 
-export function LimitFields({ api, env, options, value, onChange }: { api: Api; env: Env; options: Options; value: LimitText; onChange: (v: LimitText) => void }) {
+export function LimitFields({ env, options, value, onChange }: { env: Env; options: Options; value: LimitText; onChange: (v: LimitText) => void }) {
   const t = useT();
   const set = (k: keyof LimitText) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      {api === "b2b" && env === "live" && (
+      {env === "live" && (
         <>
           <Field label={t("api.dailyOrders")} name="daily_orders" type="number" min={1} step={1} placeholder={t("api.noLimit")} value={value.orders} onChange={set("orders")} />
           <Field label={options.currency ? t("api.dailySpendIn", { currency: options.currency }) : t("api.dailySpend")} name="daily_spend" type="number" min={0.01} step="any"
             placeholder={t("api.noLimit")} value={value.spend} onChange={set("spend")} />
         </>
       )}
-      <Field label={t(api === "b2c" ? "api.ratePerVisitor" : "api.rate")} name="rate" type="number" min={1} max={options.max_rate} step={1}
+      <Field label={t("api.rate")} name="rate" type="number" min={1} max={options.max_rate} step={1}
         placeholder={String(options.default_rate)} value={value.rate} onChange={set("rate")} />
     </div>
   );

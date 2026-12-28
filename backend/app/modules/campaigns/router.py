@@ -998,9 +998,8 @@ def bulk(body: BulkIn, db: DbDep, meta: MetaDep, ctx: ContactsCtx) -> BulkOut:
     cols = select(C.id, C.tenant_id, C.email, C.customer_id, C.subscribed, C.tags, C.source)
     if body.match is not None:
         m = body.match
-        scope = _scope(db, ctx, m.tenant_id)
         stmt = _contact_filter(
-            cols.where(C.tenant_id.in_(_in(scope))),
+            cols.where(C.tenant_id.in_(_in(_scope(db, ctx, m.tenant_id)))),
             m.q,
             m.subscribed,
             m.state,

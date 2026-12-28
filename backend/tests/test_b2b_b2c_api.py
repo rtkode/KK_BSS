@@ -1,10 +1,9 @@
-"""The B2B API (an account's own systems) and the B2C API (its own storefront): separate keys,
-Development and Production, orders paid from the wallet, B2C limited to open catalogues and
-allotted eSIMs."""
+"""The B2B API (an account's own systems) and the B2C API (its own portal for
+subscribers): separate keys, Development and Production, orders paid from the wallet, B2C limited
+to open catalogues and allotted eSIMs, and to the account's own subscribers."""
 
 from __future__ import annotations
 
-import json
 import re
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -14,26 +13,33 @@ from typing import Any
 
 import pyotp
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.core.config import Settings
 from app.core.deps import Mailer
 from app.core.instance import DatabaseConfig
-from app.models import ApiTestOrder, SimCard, StoreOrder, User
-from app.services import api_guard
+from app.models import (
+    ApiTestOrder,
+    CatalogueBundle,
+    CustomerService,
+    RatedCharge,
+    SimCard,
+    StoreOrder,
+    User,
+)
+from app.services import api_guard, rating
 from tests.conftest import Session, make_settings
-from tests.test_customers import CATS, _pay, _shop, _sim
+from tests.test_customers import CATS, _shop, _sim
 from tests.test_network import partner_with_admin
 from tests.test_partner_api import PROOF, setup_partner
 from tests.test_payments import FakeStripe, stripe  # noqa: F401
-from tests.test_storefronts import PARTNERS, STORE
+from tests.test_storefronts import PARTNERS
 
 API = "/api/v1"
 KEYS = f"{API}/api-credentials"
 B2B = "/partner-api/v1"
 B2C = "/store-api/b2c/v1"
 W = f"{API}/wallets"
-SITE = "https://www.nova-shop.example"
 
 
 @pytest.fixture
@@ -79,8 +85,6 @@ def _key(s: Session, pid: str, api: str, env: str, **extra: Any) -> str:
     if api == "b2b":
         opts = s.get(f"{KEYS}/options", params={"tenant_id": pid, "api": api}).json()
         extra.setdefault("scopes", [x["key"] for x in opts["scopes"] if x["available"]])
-    else:
-        extra.setdefault("websites", [SITE])
     r = s.post(KEYS, json={"tenant_id": pid, "api": api, "environment": env, "name": "Key",
                            "proof": _proof(s), **extra})  # fmt: skip
     assert r.status_code == 201, r.text
@@ -122,8 +126,8 @@ def _b2b(admin: Session, key: str) -> Caller:
     return Caller(admin.client, B2B, {"authorization": f"Bearer {key}"})
 
 
-def _b2c(admin: Session, key: str, origin: str | None = SITE) -> Caller:
-    return Caller(admin.client, B2C, {"x-api-key": key, **({"origin": origin} if origin else {})})
+def _b2c(admin: Session, key: str) -> Caller:
+    return Caller(admin.client, B2C, {"x-api-key": key})
 
 
 def _code(r: Any) -> str:
@@ -133,11 +137,6 @@ def _code(r: Any) -> str:
 def _order(plan: dict[str, Any], ref: str, **extra: Any) -> dict[str, Any]:
     return {"plan_id": plan["id"], "reference": ref, "customer": {
         "email": "Asha@Example.com", "first_name": "Asha"}, **extra}  # fmt: skip
-
-
-def _cart(plan: dict[str, Any], **extra: Any) -> dict[str, Any]:
-    return {"plan_id": plan["id"], "email": "asha@example.com",
-            "return_url": f"{SITE}/thanks?lang=en", **extra}  # fmt: skip
 
 
 # ---------------------------------------------------------------- access
@@ -181,30 +180,6 @@ def test_the_two_apis_are_given_apart(admin: Session) -> None:
     admin.put(f"{API}/tenants/{pid}/modules/b2c_api", json={"enabled": False})
     assert _code(_b2c(admin, b2c).get("/ping")) == "api_not_enabled"
     assert _b2b(admin, b2b).get("/ping").status_code == 200
-
-
-def test_b2c_keys_work_only_from_their_websites(admin: Session) -> None:
-    pid, acme = setup_partner(admin)
-    _access(admin, pid, "b2c")
-    for bad in ("http://shop.example", "nonsense", "https://a.b/x@y z"):
-        r = acme.post(KEYS, json={"name": "Site", "api": "b2c", "websites": [bad]})
-        assert r.status_code == 422 or r.json()["credential"]["websites"] == ["https://a.b"], bad
-    r = acme.post(KEYS, json={"name": "Site", "api": "b2c", "environment": "live",
-                              "proof": PROOF, "websites": ["http://localhost:3000"]})  # fmt: skip
-    assert r.status_code == 422
-    test, live = _key(acme, pid, "b2c", "sandbox"), _key(acme, pid, "b2c", "live")
-    for key in (test, live):
-        r = _b2c(admin, key).get("/ping")
-        assert r.status_code == 200 and r.headers["access-control-allow-origin"] == "*"
-        assert _b2c(admin, key, None).get("/ping").status_code == 200  # a server or an app
-        for o in ("https://evil.example", f"{SITE}.evil.example", "null"):
-            assert _code(_b2c(admin, key, o).get("/ping")) == "website_not_allowed"
-    local = "http://localhost:3000"
-    assert _b2c(admin, test, local).get("/ping").status_code == 200
-    assert _code(_b2c(admin, live, local).get("/ping")) == "website_not_allowed"
-    # The browser asks first, without the key.
-    r = admin.client.options(f"{B2C}/checkout", headers={"origin": SITE})
-    assert r.status_code == 204 and "x-api-key" in r.headers["access-control-allow-headers"]
 
 
 # ---------------------------------------------------------------- B2B
@@ -318,244 +293,339 @@ def test_orders_stay_inside_their_account(admin: Session, stripe: FakeStripe) ->
 
 
 def _b2c_shop(admin: Session, env: str) -> tuple[dict[str, Any], Caller, str]:
+    """An account with one catalogue opened for B2C, and its portal."""
     shop = _shop(admin)
     _access(admin, shop["pid"], "b2c")
     cid = admin.get(f"{KEYS}/b2c", params={"tenant_id": shop["pid"]}).json()["catalogues"][0]["id"]
+    r = admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
+    assert r.status_code == 200, r.text
     return shop, _b2c(admin, _key(admin, shop["pid"], "b2c", env)), cid
 
 
+def _india(api: Caller, data: str = "500 MB") -> dict[str, Any]:
+    rows = api.get("/plans", params={"country": "in"}).json()
+    return dict(next(p for p in rows if p["data"] == data))
+
+
+def _db(admin: Session) -> Any:
+    return admin.client.app.state.database.session()  # type: ignore[attr-defined]
+
+
+def _file(admin: Session, sid: str, folder: Path, name: str, lines: list[str]) -> None:
+    """A usage file from the supplier, read in."""
+    folder.mkdir(exist_ok=True)
+    conn = {"name": "CDR", "purpose": "usage", "environment": "production", "protocol": "sftp",
+            "base_url": "sftp://127.0.0.1:22/out", "auth_type": "basic", "username": "cdr",
+            "secret": "sftp-Passw0rd-1", "adapter": "sftp",
+            "settings": {"file_pattern": "CDR", "local_folder": str(folder)}}  # fmt: skip
+    url = f"{API}/suppliers/{sid}/connections"
+    have = admin.get(f"{API}/suppliers/{sid}").json()["connections"]
+    if not have:
+        r = admin.put(url, json={"connections": [conn]})
+        assert r.status_code == 200, r.text
+        have = r.json()["connections"]
+    head = "Record ID;ICCID;Start Time;Bytes Down;MCCMNC;Usage Type;Active Addon ID\n"
+    (folder / f"CDR_{name}.csv").write_text(head + "".join(x + "\n" for x in lines))
+    r = admin.post(f"{API}/supplier-cdr/suppliers/{sid}/connections/{have[0]['id']}/sync",
+                   json={"download": False})  # fmt: skip
+    assert r.status_code == 200 and r.json()["last_run"]["rows_bad"] == 0, r.text
+    assert r.json()["last_run"]["rows_imported"] == len(lines), r.text
+
+
+def test_b2c_is_called_from_a_server_only(admin: Session) -> None:
+    pid, acme = setup_partner(admin)
+    _access(admin, pid, "b2c")
+    key = _key(acme, pid, "b2c", "sandbox")
+    assert _b2c(admin, key).get("/ping").json()["environment"] == "sandbox"
+    page = Caller(admin.client, B2C, {"x-api-key": key, "origin": "https://www.nova.example"})
+    r = page.get("/ping")
+    assert r.status_code == 403 and _code(r) == "server_only"
+    # Browsers get no permission to send the key either.
+    asks = admin.client.options(B2C + "/plans", headers={
+        "origin": "https://www.nova.example", "access-control-request-method": "GET",
+        "access-control-request-headers": "x-api-key"})  # fmt: skip
+    assert "access-control-allow-origin" not in asks.headers
+    assert "no-store" in _b2c(admin, key).get("/ping").headers["cache-control"]
+    assert _code(admin.client.get(B2C + "/ping")) == "missing_key"
+    # Looked after like a B2B key: an address list, limits, an end date, no scopes.
+    r = acme.post(KEYS, json={"name": "x", "api": "b2c", "scopes": ["orders.read"]})
+    assert r.status_code == 422
+    live = _key(acme, pid, "b2c", "live", ip_allowlist=["203.0.113.0/24"],
+                limits={"daily_orders": 5})  # fmt: skip
+    assert _code(_b2c(admin, live).get("/ping")) == "ip_not_allowed"
+    row = next(k for k in acme.get(KEYS, params={"api": "b2c"}).json()
+               if k["environment"] == "live")  # fmt: skip
+    assert row["daily_orders"] == 5 and row["expires_at"] and row["warnings"] == []
+
+
 def test_b2c_sells_open_catalogues_from_allotted_stock(
-    admin: Session, stripe: FakeStripe, mails: list[str]  # noqa: F811
+    admin: Session,
+    stripe: FakeStripe,  # noqa: F811
+    mails: list[str],
 ) -> None:
     shop, api, cid = _b2c_shop(admin, "live")
     pid = shop["pid"]
-    # Nothing is on sale until a catalogue is opened; the hosted shop isn't affected.
-    assert api.get("/destinations").json() == [] and api.get("/plans").json() == []
-    hosted = admin.client.get(f"{STORE}/stores/{shop['slug']}/destinations").json()
-    assert hosted
-    r = admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
-    assert r.status_code == 200, r.text
-    setup = r.json()
-    assert setup["catalogues"][0]["open"] and setup["allotted"] == 0 and setup["payments_ready"]
-    assert [d["code"] for d in api.get("/destinations").json()] == [d["code"] for d in hosted]
+    [cat] = api.get("/catalogues").json()
+    assert cat["id"] == cid and cat["plans"] and "IN" in cat["countries"]
+    assert api.get("/plans", params={"catalogue_id": "nope"}).json() == []
+    free = _sim(admin, shop["sid"], 1)  # the platform's stock is not the account's
+    plan = _india(api)
+    assert (plan["cost"], plan["catalogue_id"]) == (75, cid) and plan["price"] > 0
+    assert (plan["available"], plan["unavailable_reason"]) == (False, "out_of_stock")
+    _allot(admin, _sim(admin, shop["sid"], 2), pid)
+    assert api.get(f"/plans/{plan['id']}").json()["available"] is True
+    assert api.get("/plans/nope").status_code == 404
 
-    # The platform's free stock is not the account's: sold out, and nobody is asked to pay.
-    free = _sim(admin, shop["sid"], 1)
-    plan = api.get("/plans", params={"country": "IN"}).json()[0]
-    assert plan["in_stock"] is False
-    r = api.post("/checkout", _cart(plan))
-    assert r.status_code == 409 and _code(r) == "out_of_stock"
+    # Paid on the portal, so assigned here: nothing is asked from the subscriber.
+    mails.clear()
+    r = api.post("/assigned-plans", _order(plan, "P-1"))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert a["plan"]["status"] == "ready" and a["plan"]["plan_id"] == plan["id"]
+    assert a["plan"]["cost"] == 75 and a["plan"]["reference"] == "P-1"
+    assert a["esim"]["install"]["matching_id"] == "MATCH-0002"  # the allotted one
+    assert a["customer"]["email"] == "asha@example.com" and mails == []
+    # The same reference: the same plan, never a second and never for somebody else.
+    assert api.post("/assigned-plans", _order(plan, "P-1")).json() == a
+    other = {**_order(plan, "P-1"), "customer": {"email": "ravi@example.com"}}
+    assert _code(api.post("/assigned-plans", other)) == "reference_used"
 
-    mine = _sim(admin, shop["sid"], 2)
-    _allot(admin, mine, pid)
-    assert api.get(f"/plans/{plan['id']}").json()["in_stock"] is True
-    assert _code(api.post("/checkout", _cart(plan, return_url="https://evil.example/x"))
-                 ) == "return_url_not_allowed"  # fmt: skip
-    assert _code(api.post("/checkout", _cart(plan, code="NOPE"))) == "checkout_refused"
-    first = api.post("/checkout", _cart(plan))
-    second = api.post("/checkout", _cart(plan, email="ravi@example.com"))
-    assert first.status_code == second.status_code == 201, first.text
-    paid_to = stripe.last("/v1/checkout/sessions")["success_url"][0]
-    assert paid_to.startswith(f"{SITE}/thanks?lang=en&order=")
-    o = first.json()
-    path = f"/orders/{o['order_id']}"
-    assert api.get(path, params={"key": "wrong"}).status_code == 404
-    d = api.get(path, params={"key": o["key"]}).json()
-    assert d["status"] == "pending" and d["install"] is None and d["checkout_url"]
-
-    _pay(admin, shop, o["order_id"])
-    d = api.get(path, params={"key": o["key"]}).json()
-    assert (d["status"], d["delivery"]) == ("paid", "delivered"), d
-    assert d["install"]["matching_id"] == "MATCH-0002"  # the allotted eSIM, not the free one
-    assert d["usage"]["data_mb"] and "customer_esim" in mails
-
-    # Both paid but one eSIM was allotted: the second waits, though the platform has a free one.
-    _pay(admin, shop, second.json()["order_id"])
-    s = second.json()
-    path = f"/orders/{s['order_id']}"
-    assert api.get(path, params={"key": s["key"]}).json()["delivery"] == "awaiting_stock"
-
-    [row] = admin.get(f"{API}/esim-alarms").json()["open"]
-    why = admin.get(f"{API}/esim-alarms/{row['id']}/diagnosis").json()
-    assert why["blocked_at"] == "owner", why
-    admin.post(f"{API}/esim-alarms/{row['id']}/issue", json={})
-    assert api.get(path, params={"key": s["key"]}).json()["delivery"] == "awaiting_stock"
-    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+    # No allotted eSIM left: it waits, though the platform has a free one.
+    w = api.post("/assigned-plans", _order(plan, "P-2", email_customer=True)).json()
+    assert w["plan"]["status"] == "awaiting_stock" and w["esim"] is None
+    d = api.get("/details", params={"email": "ASHA@example.com"}).json()
+    assert [x["id"] for x in d["waiting"]] == [w["plan"]["id"]] and len(d["esims"]) == 1
+    assert _code(api.post(f"/assigned-plans/{a['plan']['id']}/cancel")) == "already_issued"
+    assert _code(api.post(f"/assigned-plans/{w['plan']['id']}/activate")) == "cannot_activate"
+    for _ in range(2):
+        r = api.post(f"/assigned-plans/{w['plan']['id']}/cancel")
+        assert r.json()["status"] == "cancelled", r.text
+    assert [x["reference"] for x in api.get("/assigned-plans").json()] == ["P-2", "P-1"]
+    [one] = api.get("/assigned-plans", params={"reference": "P-1"}).json()
+    assert one == a["plan"]
+    with _db(admin) as db:
         assert db.get(SimCard, free).status == "available"
-        assert {x.channel for x in db.scalars(select(StoreOrder))} == {"b2c"}
+        assert {(o.channel, o.provider) for o in db.scalars(select(StoreOrder))} == {
+            ("b2c", "partner")}  # fmt: skip
 
     admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": False})
-    assert api.get("/plans").json() == []
+    assert api.get("/plans").json() == api.get("/catalogues").json() == []
+    assert _code(api.post("/assigned-plans", _order(plan, "P-3"))) == "plan_not_found"
+    assert api.get(f"/assigned-plans/{a['plan']['id']}").json() == a["plan"]  # sold ones stay
 
 
-def test_b2c_development_pays_on_a_test_page(admin: Session, stripe: FakeStripe,  # noqa: F811
-                                             mails: list[str]) -> None:  # fmt: skip
-    _, api, cid = _b2c_shop(admin, "sandbox")
-    admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
-    calls = len(stripe.calls)
-    mails.clear()
-    plan = api.get("/plans").json()[0]
-    assert plan["in_stock"] is True  # no stock needed to build against it
-    assert api.get("/store").json()["checkout"] is True
-    assert api.post("/quote", {"plan_id": plan["id"]}).json()["final"] == plan["price"]
-    assert _code(api.post("/checkout", _cart(plan, code="NOPE"))) == "checkout_refused"
-    for result, status, back in (("paid", "paid", ""), ("failed", "failed", ""),
-                                 ("cancelled", "pending", "&cancelled=1")):  # fmt: skip
-        o = api.post("/checkout", _cart(plan)).json()
-        url = o["checkout_url"].split("example.com", 1)[1]
-        page = admin.client.get(url)
-        assert page.status_code == 200 and "No money moves" in page.text
-        assert SITE in page.headers["content-security-policy"]
-        path = url.split("?")[0]
-        assert admin.client.post(path, data={"key": "x", "result": "paid"}).status_code == 404
-        r = admin.client.post(path, data={"key": o["key"], "result": result},
-                              follow_redirects=False)  # fmt: skip
-        assert r.status_code == 303
-        assert r.headers["location"] == (
-            f"{SITE}/thanks?lang=en&order={o['order_id']}&key={o['key']}{back}")  # fmt: skip
-        d = api.get(f"/orders/{o['order_id']}", params={"key": o["key"]}).json()
-        assert d["status"] == status and bool(d["install"]) is (status == "paid")
-    assert len(stripe.calls) == calls and mails == []
-    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
-        assert db.scalar(select(StoreOrder)) is None
-
-
-def _signed(admin: Session, api: Caller, email: str, code: str) -> Caller:
-    r = api.post("/customer/verify", {"email": email, "code": code})
-    assert r.status_code == 200, r.text
-    return Caller(admin.client, B2C, {**api.h, "authorization": f"Bearer {r.json()['token']}"})
-
-
-def test_b2c_customers_see_only_their_own(
-    admin: Session, stripe: FakeStripe, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+def test_b2c_details_and_cdrs_tell_plans_apart(
+    admin: Session,
+    stripe: FakeStripe,  # noqa: F811
+    tmp_path: Path,
 ) -> None:
-    codes: dict[str, str] = {}
-
-    def send(self: Any, tenant_id: Any, key: str, to: Any, values: Any = None, *a: Any,
-             **kw: Any) -> bool:  # fmt: skip
-        if key == "customer_login_code":
-            codes[to[0][0]] = values["code"]
-        return True
-
-    monkeypatch.setattr(Mailer, "send", send)
-    shop, api, cid = _b2c_shop(admin, "live")
-    admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
-    _allot(admin, _sim(admin, shop["sid"], 1), shop["pid"])
-    plan = api.get("/plans", params={"country": "IN"}).json()[0]
-    o = api.post("/checkout", _cart(plan)).json()
-    _pay(admin, shop, o["order_id"])
-
-    for path in ("/customer", "/customer/orders", "/esims", "/esims/123"):
-        assert _code(api.get(path)) == "signed_out", path
-    for email in ("asha@example.com", "ravi@example.com"):
-        r = api.post("/customer/code", {"email": email})
-        assert r.json() == {"sent": True}  # never the code, never whether the email is known
-    bad = api.post("/customer/verify", {"email": "asha@example.com", "code": "0000"})
-    assert bad.status_code == 422 and _code(bad) == "wrong_code"
-    asha = _signed(admin, api, "asha@example.com", codes["asha@example.com"])
-    ravi = _signed(admin, api, "ravi@example.com", codes["ravi@example.com"])
-
-    [row] = asha.get("/customer/orders").json()
-    assert (row["id"], row["key"], row["status"]) == (o["order_id"], o["key"], "paid")
-    [sim] = asha.get("/esims").json()
-    path = f"/esims/{sim['iccid']}"
-    assert asha.get(path).json() == sim and sim["install"]["matching_id"] == "MATCH-0001"
-    assert sim["customer"]["email"] == "asha@example.com"
-    p = sim["plans"][0]
-    assert p["status"] == "ready" and p["data_mb"] and p["expires_at"] is None
-    start = f"{path}/plans/{p['id']}/activate"
-    # Knowing the ICCID opens nothing for anyone else.
-    assert ravi.get("/esims").json() == ravi.get("/customer/orders").json() == []
-    for r in (ravi.get(path), ravi.post(start), ravi.post(f"{path}/resend"),
-              ravi.post("/checkout", _cart(plan, iccid=sim["iccid"]))):  # fmt: skip
-        assert r.status_code == 404, r.text
-
-    now = asha.post(start).json()["plans"][0]
-    assert now["status"] == "active" and now["activated_at"] and now["expires_at"]
-    assert asha.post(start).json()["plans"][0] == now  # again changes nothing
-    assert asha.post(f"{path}/resend").json() == {"sent": True}
-
-    put = asha.c.put(B2C + "/customer", headers=asha.h, json={"phone": "+44 7700 900123"})
-    assert put.json()["phone"] == "+44 7700 900123"
-    put = asha.c.put(B2C + "/customer", headers=asha.h, json={"phone": "call me"})
-    assert _code(put) == "invalid_phone"
-
-    # A second plan on the same eSIM: no stock is needed, and nobody can do it signed out.
-    assert _code(api.post("/checkout", _cart(plan))) == "out_of_stock"
-    assert _code(api.post("/checkout", _cart(plan, iccid=sim["iccid"]))) == "signed_out"
-    top = asha.post("/checkout", _cart(plan, iccid=sim["iccid"], email="ravi@example.com"))
-    assert top.status_code == 201, top.text
-    back = stripe.last("/v1/checkout/sessions")["success_url"][0]
-    assert "resume=" not in back
-    _pay(admin, shop, top.json()["order_id"])
-    after = asha.get(path).json()
-    assert [x["status"] for x in after["plans"]] == ["active", "ready"]
-
-    # What the account paid for a B2B order is never shown to its customer.
-    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
-        db.execute(update(StoreOrder).where(StoreOrder.id == o["order_id"]).values(channel="b2b"))
+    shop, api, _ = _b2c_shop(admin, "live")
+    pid, sid = shop["pid"], shop["sid"]
+    for n in (1, 2, 3):
+        _allot(admin, _sim(admin, sid, n), pid)
+    small, big = _india(api), _india(api, "1 GB")
+    with _db(admin) as db:
+        for p, addon in ((small, "ADD-S"), (big, "ADD-B")):
+            db.get(CatalogueBundle, p["id"].split(".")[0]).supplier_addon_id = addon
         db.commit()
-    assert len(asha.get("/customer/orders").json()) == 1
-    hosted = admin.client.get(f"{STORE}/stores/{shop['slug']}/account",
-                              headers={"authorization": asha.h["authorization"]})  # fmt: skip
-    assert [x["id"] for x in hosted.json()["orders"]] == [top.json()["order_id"]]
+    first = api.post("/assigned-plans", _order(small, "D-1")).json()
+    iccid = first["esim"]["iccid"]
+    second = api.post("/assigned-plans", _order(big, "D-2", iccid=iccid)).json()
+    assert second["esim"]["iccid"] == iccid
+    one, two = first["plan"]["id"], second["plan"]["id"]
+    wrong = {**_order(big, "D-3", iccid=iccid), "customer": {"email": "ravi@example.com"}}
+    assert _code(api.post("/assigned-plans", wrong)) == "esim_not_found"
 
-    assert asha.post("/customer/sign-out").json() == {"ok": True}
-    assert _code(asha.get("/customer")) == "signed_out"
+    # By email, by ICCID, and by the id of one plan.
+    by_mail = api.get("/details", params={"email": "asha@example.com"}).json()
+    by_sim = api.get("/details", params={"iccid": iccid}).json()
+    by_id = api.get("/details", params={"id": two}).json()
+    assert by_mail == by_sim and [p["id"] for p in by_sim["esims"][0]["plans"]] == [one, two]
+    assert [p["id"] for p in by_id["esims"][0]["plans"]] == [two]
+    assert by_id["esims"][0]["install"] == first["esim"]["install"]
+    for bad in ({}, {"email": "a@example.com", "iccid": iccid}):
+        assert _code(api.get("/details", params=bad)) == "one_search_needed"
+
+    at = (datetime.now(UTC) + timedelta(minutes=1)).replace(microsecond=0)
+    when = [f"{at + timedelta(minutes=i):%Y-%m-%d %H:%M:%S}" for i in range(4)]
+    mb = 1024 * 1024
+    folder = tmp_path / "cdr"
+    # The file names the add-on. The portal never said the plan was started: its usage does.
+    _file(admin, sid, folder, "1", [
+        f"R1;{iccid};{when[0]};{3 * mb};40410;DATA;ADD-S",
+        f"R2;{iccid};{when[1]};{2 * mb};40410;DATA;ADD-S",
+    ])  # fmt: skip
+    p = api.get(f"/assigned-plans/{one}").json()
+    assert (p["status"], p["data_used_mb"], p["data_left_mb"]) == ("active", 5, 495)
+    assert datetime.fromisoformat(p["activated_at"]) == at
+    assert datetime.fromisoformat(p["expires_at"]) == at + timedelta(days=p["validity_days"])
+    assert api.get(f"/assigned-plans/{two}").json()["status"] == "ready"
+    # A file that names no add-on: the plan that is running, not the one still waiting.
+    _file(admin, sid, folder, "2", [f"R3;{iccid};{when[2]};{mb};40410;DATA;"])
+    assert api.get(f"/assigned-plans/{two}").json()["status"] == "ready"
+    _file(admin, sid, folder, "3", [f"R4;{iccid};{when[3]};{7 * mb};40410;DATA;ADD-B"])
+    cdrs = {i: api.get(f"/assigned-plans/{i}/cdrs").json() for i in (one, two)}
+    assert [c["data_mb"] for c in cdrs[one]] == [1, 2, 3]
+    assert [c["data_mb"] for c in cdrs[two]] == [7]
+    assert len(api.get(f"/assigned-plans/{one}/cdrs", params={"limit": 1, "offset": 2}).json()
+               ) == 1  # fmt: skip
+    use = api.get(f"/assigned-plans/{one}/usage").json()
+    assert (use["records"], use["data_used_mb"], use["countries"][0]["country"]) == (3, 6, "IN")
+    gone = {"to": f"{at - timedelta(days=2):%Y-%m-%d}"}
+    assert api.get(f"/assigned-plans/{one}/cdrs", params=gone).json() == []
+    assert api.get(f"/assigned-plans/{one}/usage", params=gone).json()["records"] == 0
+    # The accounts above are owed for the activation, though nobody pressed anything.
+    with _db(admin) as db:
+        rating.rate_usage(db)
+        assert db.scalar(select(func.count()).select_from(RatedCharge).where(
+            RatedCharge.customer_service_id == one))  # fmt: skip
+
+    # Earlier eSIMs: ended ones stay visible as not active.
+    third = {**_order(small, "D-4"), "customer": {"email": "ravi@example.com"}}
+    old = api.post("/assigned-plans", third).json()
+    act = f"/assigned-plans/{old['plan']['id']}/activate"
+    assert api.post(act).json()["status"] == api.post(act).json()["status"] == "active"
+    with _db(admin) as db:
+        db.get(CustomerService, old["plan"]["id"]).expires_at = datetime.now(UTC) - timedelta(1)
+        db.commit()
+    assert api.get(f"/assigned-plans/{old['plan']['id']}").json()["status"] == "expired"
+    rows = api.get("/esims", params={"active": False}).json()
+    assert [(r["iccid"], r["customer_email"]) for r in rows] == [
+        (old["esim"]["iccid"], "ravi@example.com")]  # fmt: skip
+    assert [r["iccid"] for r in api.get("/esims", params={"active": True}).json()] == [iccid]
+    seen = api.get("/details", params={"email": "ravi@example.com"}).json()["esims"][0]
+    assert seen["active"] is False and seen["plans"][0]["status"] == "expired"
+
+    stock = api.get("/inventory").json()
+    assert (stock["total"], stock["available"], stock["active"]) == (3, 1, 1)
+    assert stock["catalogues"][0]["available"] == 1
+    page = api.get("/esims", params={"limit": 2}).json()
+    rest = api.get("/esims", params={"limit": 2, "after": page[-1]["iccid"]}).json()
+    assert len(page) == 2 and len(rest) == 1
+    # One still in stock: its state, never its code.
+    [spare] = api.get("/esims", params={"status": "available"}).json()
+    e = api.get(f"/esims/{spare['iccid']}").json()
+    assert e["install"] is None and e["customer"] is None and e["plans"] == []
+    assert api.get("/details", params={"iccid": spare["iccid"]}).status_code == 404
 
 
-def test_b2c_development_customers(admin: Session, stripe: FakeStripe,  # noqa: F811
-                                   mails: list[str]) -> None:  # fmt: skip
-    shop, api, cid = _b2c_shop(admin, "sandbox")
-    admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
+def test_b2c_never_shows_another_partner(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
+    shop, mine, _ = _b2c_shop(admin, "live")
+    for n in (1, 2):
+        _allot(admin, _sim(admin, shop["sid"], n), shop["pid"])
+    a = mine.post("/assigned-plans", _order(_india(mine), "A-1")).json()
+    iccid, plan = a["esim"]["iccid"], a["plan"]["id"]
+    other, _ = setup_partner(admin)
+    admin.put(f"{API}/tenants/{other}/modules/catalogue", json={"enabled": True})
+    _access(admin, other, "b2c")
+    theirs = _b2c(admin, _key(admin, other, "b2c", "live"))
+    test_key = _b2c(admin, _key(admin, shop["pid"], "b2c", "sandbox"))
+    for api in (theirs, test_key):
+        for path in (f"/assigned-plans/{plan}", f"/assigned-plans/{plan}/usage",
+                     f"/assigned-plans/{plan}/cdrs", f"/esims/{iccid}", f"/details?id={plan}",
+                     f"/details?iccid={iccid}", "/details?email=asha@example.com"):  # fmt: skip
+            r = api.get(path)
+            assert r.status_code == 404 and _code(r) == "not_found", path
+        for do in ("activate", "cancel"):
+            assert api.post(f"/assigned-plans/{plan}/{do}").status_code == 404
+        assert api.get("/assigned-plans").json() == []
+    assert theirs.get("/plans").json() == theirs.get("/esims").json() == []
+    assert theirs.get("/inventory").json()["total"] == 0
+    assert theirs.get("/wallet/transactions").json() == []
+    assert _code(theirs.post("/assigned-plans", _order(_india(mine), "A-1"))) == "plan_not_found"
+    assert mine.get(f"/assigned-plans/{plan}").json()["status"] == "ready"  # untouched
+    # A B2B order of the same account is not this portal's.
+    _access(admin, shop["pid"], "b2b")
+    _wallet(admin, shop["pid"], 200)
+    b2b = _b2b(admin, _key(admin, shop["pid"], "b2b", "live"))
+    o = b2b.post("/orders", _order(_india(mine), "B-1"))
+    assert o.status_code == 201, o.text
+    assert [x["id"] for x in mine.get("/assigned-plans").json()] == [plan]
+    assert b2b.get(f"/orders/{plan}").status_code == 404
+
+
+def test_b2c_wallet_and_transactions(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
+    shop, api, _ = _b2c_shop(admin, "live")
+    pid = shop["pid"]
+    for n in (1, 2):
+        _allot(admin, _sim(admin, shop["sid"], n), pid)
+    _wallet(admin, pid)
+    plan = _india(api)
+    assert plan["unavailable_reason"] == "insufficient_balance"
+    r = api.post("/assigned-plans", _order(plan, "W-1"))
+    assert r.status_code == 402 and _code(r) == "insufficient_balance"
+    admin.post(f"{W}/{pid}/top-ups", json={"amount": 200})
+    a = api.post("/assigned-plans", _order(plan, "W-1")).json()
+    assert a["plan"]["cost"] == 75 and api.get("/wallet").json()["balance"] == 125
+    rows = api.get("/wallet/transactions").json()
+    assert [(x["type"], x["amount"], x["assigned_id"]) for x in rows] == [
+        ("sale", -75, a["plan"]["id"]), ("top_up", 200, None)]  # fmt: skip
+    today = datetime.now(UTC).date()
+    day = timedelta(days=1)
+    ask = "/wallet/transactions"
+    for params, n in (
+        ({"date": today}, 2), ({"date": today - day}, 0), ({"from": today, "to": today}, 2),
+        ({"from": today + day}, 0), ({"to": today - day}, 0), ({"type": "sale"}, 1),
+        ({"before": rows[0]["id"]}, 1),
+    ):  # fmt: skip
+        assert len(api.get(ask, params=params).json()) == n, params
+    for params in ({"from": today, "to": today - day}, {"date": today, "from": today}):
+        r = api.get(ask, params=params)
+        assert r.status_code == 422 and _code(r) == "invalid_dates"
+    # Limits hold here too.
+    one = _b2c(admin, _key(admin, pid, "b2c", "live", limits={"daily_spend": 50}))
+    assert _code(one.post("/assigned-plans", _order(plan, "W-2"))) == "daily_limit_reached"
+    assert _balance(admin, pid) == 125
+
+
+def test_b2c_development_touches_nothing_real(admin: Session, stripe: FakeStripe,  # noqa: F811
+                                              mails: list[str]) -> None:  # fmt: skip
+    shop, api, _ = _b2c_shop(admin, "sandbox")
+    pid = shop["pid"]
+    _wallet(admin, pid, 10)
     mails.clear()
-    plan = api.get("/plans").json()[0]
+    plan = _india(api)  # no stock and too little money: a test doesn't care
+    assert plan["available"] is True
+    r = api.post("/assigned-plans", _order(plan, "T-1", email_customer=True))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    one, iccid = a["plan"]["id"], a["esim"]["iccid"]
+    assert a["environment"] == "sandbox" and ".invalid" in a["esim"]["install"]["smdp_address"]
+    assert api.post("/assigned-plans", _order(plan, "T-1")).json() == a
+    ravi = {"customer": {"email": "ravi@example.com"}}
+    assert _code(api.post("/assigned-plans", {**_order(plan, "T-1"), **ravi})) == "reference_used"
+    assert _code(api.post("/assigned-plans", {**_order(plan, "T-9", iccid=iccid), **ravi})
+                 ) == "esim_not_found"  # fmt: skip
+    two = api.post("/assigned-plans", _order(plan, "T-2", iccid=iccid)).json()["plan"]["id"]
+    assert api.get(f"/assigned-plans/{one}/cdrs").json() == []
+    assert api.post(f"/assigned-plans/{one}/activate").json()["status"] == "active"
+    assert api.post(f"/assigned-plans/{one}/activate").status_code == 200
+    d = api.get("/details", params={"iccid": iccid}).json()
+    assert [p["status"] for p in d["esims"][0]["plans"]] == ["active", "ready"]
+    assert d == api.get("/details", params={"email": "asha@example.com"}).json()
+    assert [p["id"] for p in api.get("/details", params={"id": two}).json()["esims"][0]["plans"]
+            ] == [two]  # fmt: skip
+    cdrs = api.get(f"/assigned-plans/{one}/cdrs").json()
+    use = api.get(f"/assigned-plans/{one}/usage").json()
+    assert len(cdrs) == use["records"] == 3
+    assert use["data_used_mb"] == sum(c["data_mb"] for c in cdrs)
+    assert api.get(f"/assigned-plans/{two}/cdrs").json() == []
+    assert _code(api.post("/assigned-plans", _order(plan, "T-3", simulate="insufficient_balance"))
+                 ) == "insufficient_balance"  # fmt: skip
+    w = api.post("/assigned-plans", _order(plan, "T-4", simulate="awaiting_stock")).json()
+    assert w["esim"] is None and w["plan"]["status"] == "awaiting_stock"
+    assert api.post(f"/assigned-plans/{w['plan']['id']}/cancel").json()["status"] == "cancelled"
+    assert _code(api.post(f"/assigned-plans/{one}/cancel")) == "already_issued"
+    stock = api.get("/inventory").json()
+    assert stock["active"] == 1 and stock["available"] == 5
+    assert stock["total"] == len(api.get("/esims").json()) == 6
+    assert [e["iccid"] for e in api.get("/esims", params={"active": True}).json()] == [iccid]
+    assert api.get(f"/esims/{iccid}").json()["customer"]["email"] == "asha@example.com"
+    assert len(api.get("/assigned-plans", params={"date": datetime.now(UTC).date()}).json()) == 3
 
-    def buy(who: Caller, **extra: Any) -> dict[str, Any]:
-        r = who.post("/checkout", _cart(plan, **extra))
-        assert r.status_code == 201, r.text
-        o: dict[str, Any] = r.json()
-        path = o["checkout_url"].split("example.com", 1)[1].split("?")[0]
-        admin.client.post(path, data={"key": o["key"], "result": "paid"}, follow_redirects=False)
-        return o
-
-    buy(api)
-    sent = api.post("/customer/code", {"email": "Asha@example.com"}).json()
-    assert _code(api.post("/customer/verify", {"email": "a@example.com", "code": "999999"})
-                 ) == "wrong_code"  # fmt: skip
-    asha = _signed(admin, api, "Asha@example.com", sent["test_code"])
-    ravi = _signed(admin, api, "ravi@example.com", sent["test_code"])
-    [sim] = asha.get("/esims").json()
-    path = f"/esims/{sim['iccid']}"
-    start = f"{path}/plans/{sim['plans'][0]['id']}/activate"
-    assert ravi.get(path).status_code == ravi.post(start).status_code == 404
-    assert asha.post(start).json()["status"] == "active"
-    assert asha.post(f"{path}/resend").json() == {"sent": True}
-    buy(asha, iccid=sim["iccid"])
-    assert [p["status"] for p in asha.get(path).json()["plans"]] == ["active", "ready"]
-    assert len(asha.get("/customer/orders").json()) == 2
-    put = asha.c.put(B2C + "/customer", headers=asha.h, json={"first_name": "Asha"})
-    assert put.json()["first_name"] == asha.get(path).json()["customer"]["first_name"] == "Asha"
-    # A made-up token, or one from Development used in Production, opens nothing.
-    forged = {**asha.h, "authorization": asha.h["authorization"][:-4] + "0000"}
-    assert _code(Caller(admin.client, B2C, forged).get("/customer")) == "signed_out"
-    assert mails == []
-    live = _key(admin, shop["pid"], "b2c", "live")
-    assert _code(Caller(admin.client, B2C, {**asha.h, "x-api-key": live}).get("/esims")
-                 ) == "signed_out"  # fmt: skip
-
-
-def test_b2c_needs_retail_and_respects_the_wallet(admin: Session, stripe: FakeStripe  # noqa: F811
-                                                  ) -> None:  # fmt: skip
-    shop, api, cid = _b2c_shop(admin, "live")
-    admin.put(f"{KEYS}/b2c/catalogues/{cid}", json={"open": True})
-    _allot(admin, _sim(admin, shop["sid"], 1), shop["pid"])
-    plan = api.get("/plans").json()[0]
-    _wallet(admin, shop["pid"])  # empty: nothing on sale, and an open page is turned away
-    assert api.get("/plans").json() == []
-    r = api.post("/checkout", _cart(plan))
-    assert r.status_code == 409 and _code(r) == "plan_unavailable"
-    assert "wallet" not in json.dumps(r.json()).lower()
+    assert api.get("/wallet").json()["balance"] == _balance(admin, pid) == 10 and mails == []
+    with _db(admin) as db:
+        assert db.scalar(select(StoreOrder)) is None and db.scalar(select(ApiTestOrder)) is None
 
 
 def test_other_accounts_cannot_open_catalogues(admin: Session, stripe: FakeStripe  # noqa: F811
@@ -677,13 +747,9 @@ def test_daily_limits_protect_the_wallet(admin: Session, stripe: FakeStripe  # n
             admin.get(KEYS, params={"tenant_id": pid}).json()}  # fmt: skip
     assert (rows[None]["orders_today"], rows[None]["spent_today"]) == (2, 150)
     assert rows[1]["orders_today"] == 1 and rows[1]["errors_24h"] == 1
-    r = admin.post(KEYS, json={"tenant_id": pid, "api": "b2c", "name": "x",
-                               "limits": {"daily_orders": 1}})  # fmt: skip
-    assert r.status_code == 422
 
 
-def test_orders_sent_together_stay_within_the_limit(admin: Session,
-                                                    stripe: FakeStripe) -> None:  # noqa: F811
+def test_orders_sent_together_stay_within_the_limit(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
     shop = _shop(admin)
     pid = shop["pid"]
     _access(admin, pid, "b2b")
@@ -691,8 +757,9 @@ def test_orders_sent_together_stay_within_the_limit(admin: Session,
     api = _b2b(admin, _key(admin, pid, "b2b", "live", limits={"daily_orders": 2}))
     plan = next(p for p in api.get("/plans").json() if p["price"] == 75)
     with ThreadPoolExecutor(6) as pool:
-        codes = list(pool.map(
-            lambda i: api.post("/orders", _order(plan, f"P-{i}")).status_code, range(6)))
+        codes = list(
+            pool.map(lambda i: api.post("/orders", _order(plan, f"P-{i}")).status_code, range(6))
+        )
     assert sorted(codes) == [201, 201, 429, 429, 429, 429]
     # One reference sent several times at once buys once.
     twin = _b2b(admin, _key(admin, pid, "b2b", "live"))

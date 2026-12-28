@@ -66,7 +66,7 @@ class Tenant(TimestampMixin, Base):
     # Live partner API keys can be issued only after a parent partner or Super Admin approves.
     live_api_approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     live_api_approved_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
-    # The same approval for the B2C API (a client's own storefront), given on its own.
+    # The same approval for the B2C API (a client's own portal), given on its own.
     b2c_live_approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     b2c_live_approved_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
     # The account's own logo, shown next to its name in lists, cards and pages (None: its
@@ -372,7 +372,7 @@ class ApiCredentialStatus(enum.StrEnum):
 
 class ApiCredential(TimestampMixin, Base):
     """An API key of one of the two APIs. Only hashes of the secret are stored; the full key is
-    shown once. `api`: b2b (the account's own systems, /partner-api) or b2c (its own storefront,
+    shown once. `api`: b2b (the account's own systems, /partner-api) or b2c (its own portal,
     /store-api/b2c). A key never works on the other API."""
 
     __tablename__ = "api_credentials"
@@ -394,7 +394,7 @@ class ApiCredential(TimestampMixin, Base):
     previous_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     scopes: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     ip_allowlist: Mapped[list[str]] = mapped_column(JSON, nullable=False)
-    # B2C: the websites whose pages may use the key ("https://shop.example").
+    # No longer used: B2C keys once worked in web pages, from the websites listed here.
     websites: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     status: Mapped[ApiCredentialStatus] = mapped_column(
         _enum(ApiCredentialStatus, "api_credential_status"),

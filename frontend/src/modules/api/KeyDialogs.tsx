@@ -8,7 +8,7 @@ import { useCatalog } from "@/i18n/catalog";
 import { Alert, Badge, Button, Check, EmptyRow, Field, Modal, SecretOnce, Select, Spinner, fmtDate } from "@/ui";
 import { LimitFields, ProofFields, limitText, limitsBody, parseList, useProof, useRefresh, type Api, type Env, type Options } from "./shared";
 
-/** Production limits a new B2B key starts with: enough to begin, small enough to matter if it leaks. */
+/** Production limits a new key starts with: enough to begin, small enough to matter if it leaks. */
 const START_ORDERS = "100";
 const LIFE_DAYS = ["30", "90", "180", "365"];
 
@@ -17,18 +17,18 @@ export function CreateKey({ tenantId, which, env, options, onClose }: { tenantId
   const cat = useCatalog();
   const refresh = useRefresh();
   const live = env === "live";
-  const secret = which === "b2b";
+  const scoped = which === "b2b";
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState(options.scopes.filter((s) => s.available).map((s) => s.key));
   const [list, setList] = useState("");
-  const [days, setDays] = useState(secret && live ? "365" : "");
-  const [limits, setLimits] = useState({ ...limitText(), orders: secret && live ? START_ORDERS : "" });
+  const [days, setDays] = useState(live ? "365" : "");
+  const [limits, setLimits] = useState({ ...limitText(), orders: live ? START_ORDERS : "" });
   const proof = useProof();
   const create = useMutation({
     mutationFn: () => call(api.POST("/api/v1/api-credentials", {
       body: {
-        tenant_id: tenantId, api: which, name, environment: env, scopes: secret ? scopes : [],
-        ip_allowlist: secret ? parseList(list) : [], websites: secret ? [] : parseList(list),
+        tenant_id: tenantId, api: which, name, environment: env, scopes: scoped ? scopes : [],
+        ip_allowlist: parseList(list),
         expires_at: days ? new Date(Date.now() + Number(days) * 86_400_000).toISOString() : undefined,
         limits: limitsBody(limits), proof: live ? proof.proof : undefined,
       },
@@ -40,20 +40,20 @@ export function CreateKey({ tenantId, which, env, options, onClose }: { tenantId
     <Modal wide title={t(`api.create.${which}_${env}`)} onClose={onClose}>
       {create.data ? (
         <div className="space-y-4">
-          <SecretOnce label={create.data.credential.name} value={create.data.api_key} note={t(secret ? "api.copyNow" : "api.copyNowB2c")} />
+          <SecretOnce label={create.data.credential.name} value={create.data.api_key} note={t("api.copyNow")} />
           <div className="flex justify-end"><Button onClick={onClose}>{t("common.done")}</Button></div>
         </div>
       ) : (
         <form className="space-y-4" onSubmit={submit}>
           <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
-            <Field label={t("roles.name")} name="name" required minLength={2} maxLength={100} placeholder={t(secret ? "api.namePlaceholder" : "api.namePlaceholderB2c")} value={name} onChange={(e) => setName(e.target.value)} />
+            <Field label={t("roles.name")} name="name" required minLength={2} maxLength={100} placeholder={t(scoped ? "api.namePlaceholder" : "api.namePlaceholderB2c")} value={name} onChange={(e) => setName(e.target.value)} />
             <Select label={t("api.expires")} name="expires" value={days} onChange={(e) => setDays(e.target.value)}
-              options={[...(secret && live ? [] : [{ value: "", label: t("api.never") }]), ...LIFE_DAYS.map((d) => ({ value: d, label: t("api.inDays", { days: d }) }))]} />
+              options={[...(live ? [] : [{ value: "", label: t("api.never") }]), ...LIFE_DAYS.map((d) => ({ value: d, label: t("api.inDays", { days: d }) }))]} />
           </div>
-          <Field label={t(secret ? "api.ips" : "api.websites")} name="list" placeholder={secret ? "203.0.113.10, 198.51.100.0/24" : "https://www.your-shop.com"}
-            value={list} onChange={(e) => setList(e.target.value)} hint={t(secret ? "api.ipsHint" : live ? "api.websitesHint" : "api.websitesHintDev")} />
-          <LimitFields api={which} env={env} options={options} value={limits} onChange={setLimits} />
-          {secret && (
+          <Field label={t("api.ips")} name="list" placeholder="203.0.113.10, 198.51.100.0/24"
+            value={list} onChange={(e) => setList(e.target.value)} hint={t("api.ipsHint")} />
+          <LimitFields env={env} options={options} value={limits} onChange={setLimits} />
+          {scoped && (
             <fieldset>
               <legend className="mb-2 text-sm font-medium text-slate-700">{t("api.scopes")}</legend>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -68,7 +68,7 @@ export function CreateKey({ tenantId, which, env, options, onClose }: { tenantId
           {create.error && <Alert>{create.error.message}</Alert>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-            <Button type="submit" busy={create.isPending} disabled={secret && !scopes.length}>{t("api.createKey")}</Button>
+            <Button type="submit" busy={create.isPending} disabled={scoped && !scopes.length}>{t("api.createKey")}</Button>
           </div>
         </form>
       )}
@@ -82,11 +82,10 @@ export function KeyDetails({ cred, options, canManage, onClose }: { cred: Creden
   const t = useT();
   const cat = useCatalog();
   const refresh = useRefresh();
-  const secret = cred.api === "b2b";
   const live = cred.environment === "live";
   const [step, setStep] = useState<Step | null>(null);
   const [grace, setGrace] = useState("24");
-  const [list, setList] = useState((secret ? cred.ip_allowlist : cred.websites).join(", "));
+  const [list, setList] = useState(cred.ip_allowlist.join(", "));
   const [limits, setLimits] = useState(limitText(cred));
   const [current, setCurrent] = useState(cred);
   const proof = useProof();
@@ -104,7 +103,7 @@ export function KeyDetails({ cred, options, canManage, onClose }: { cred: Creden
   const act = useMutation({
     mutationFn: (what: "rules" | "pause" | "resume" | "revoke") =>
       what === "rules"
-        ? call(api.PATCH("/api/v1/api-credentials/{credential_id}", { ...path, body: { ...(secret ? { ip_allowlist: parseList(list) } : { websites: parseList(list) }), limits: limitsBody(limits), proof: given } }))
+        ? call(api.PATCH("/api/v1/api-credentials/{credential_id}", { ...path, body: { ip_allowlist: parseList(list), limits: limitsBody(limits), proof: given } }))
         : what === "pause" ? call(api.POST("/api/v1/api-credentials/{credential_id}/pause", path))
         : what === "resume" ? call(api.POST("/api/v1/api-credentials/{credential_id}/resume", { ...path, body: { proof: given } }))
         : call(api.POST("/api/v1/api-credentials/{credential_id}/revoke", path)),
@@ -120,7 +119,7 @@ export function KeyDetails({ cred, options, canManage, onClose }: { cred: Creden
     [t("api.lastUsed"), `${fmtDate(current.last_used_at)}${current.last_used_ip ? ` · ${current.last_used_ip}` : ""}`],
     ...(current.rotated_at ? [[t("api.rolled"), fmtDate(current.rotated_at)] as [string, string]] : []),
     ...(current.previous_key_valid_until ? [[t("api.oldKeyUntil"), fmtDate(current.previous_key_valid_until)] as [string, string]] : []),
-    ...(secret ? [[t("api.scopes"), current.scopes.map((s) => cat.scope(s, s)).join(" · ")] as [string, string]] : []),
+    ...(cred.api === "b2b" ? [[t("api.scopes"), current.scopes.map((s) => cat.scope(s, s)).join(" · ")] as [string, string]] : []),
   ];
 
   return (
@@ -144,9 +143,9 @@ export function KeyDetails({ cred, options, canManage, onClose }: { cred: Creden
               <form className="space-y-3 rounded-xl border border-slate-200 p-4" onSubmit={(e) => { e.preventDefault(); if (step === "roll") roll.mutate(); else act.mutate(step); }}>
                 {step === "rules" && (
                   <>
-                    <Field label={t(secret ? "api.ips" : "api.websites")} name="list" value={list} onChange={(e) => setList(e.target.value)}
-                      placeholder={secret ? t("api.anyAddress") : "https://www.your-shop.com"} hint={t(secret ? "api.ipsHint" : live ? "api.websitesHint" : "api.websitesHintDev")} />
-                    <LimitFields api={cred.api} env={cred.environment} options={options} value={limits} onChange={setLimits} />
+                    <Field label={t("api.ips")} name="list" value={list} onChange={(e) => setList(e.target.value)}
+                      placeholder={t("api.anyAddress")} hint={t("api.ipsHint")} />
+                    <LimitFields env={cred.environment} options={options} value={limits} onChange={setLimits} />
                   </>
                 )}
                 {step === "roll" && (

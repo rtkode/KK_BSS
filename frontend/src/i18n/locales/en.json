@@ -854,7 +854,7 @@
       },
       "b2c_api_keys": {
         "name": "B2C API keys",
-        "description": "Development and production keys, websites and open catalogues"
+        "description": "Development and production keys and open catalogues"
       },
       "b2c_api_live": {
         "name": "B2C production approval",
@@ -1422,7 +1422,7 @@
   },
   "api": {
     "title": "API access",
-    "subtitle": "Let your own systems or your own storefront sell through this platform.",
+    "subtitle": "Let your own systems or your own customer portal work with this platform.",
     "b2b": {
       "name": "B2B API",
       "text": "For your own systems. Orders are paid from the prepaid wallet.",
@@ -1432,9 +1432,9 @@
     },
     "b2c": {
       "name": "B2C API",
-      "text": "For your own storefront. Customers pay on your payment page.",
-      "sandbox": "Real plans and prices, a test payment page and made-up eSIMs.",
-      "live": "Real customers and payments, with eSIMs allotted to this account.",
+      "text": "For your own portal. You take the payment and keep your customers' logins.",
+      "sandbox": "Real plans and prices, made-up eSIMs and usage. Nothing is charged.",
+      "live": "Real plans for your customers, on eSIMs allotted to this account.",
       "guide": "B2C API guide for developers"
     },
     "env": {
@@ -1456,8 +1456,6 @@
       "wallet": "Orders need a prepaid wallet: set billing to wallet",
       "retail": "This account isn't set up to sell to consumers",
       "catalogue": "Open a catalogue for B2C below",
-      "payments": "Connect a payment gateway first",
-      "paymentsTest": "The payment gateway is still in test mode",
       "stock": "No eSIMs are allotted to this account"
     },
     "switchOn": "Switch on",
@@ -1490,6 +1488,9 @@
     },
     "calls24": "Calls, 24 h",
     "today": "Orders today",
+    "todayB2c": "Plans today",
+    "paidWallet": "Prepaid wallet",
+    "paidPartner": "Paid to the partner",
     "errors": "{count} refused",
     "orders": "{used} orders",
     "ordersOf": "{used} of {limit} orders",
@@ -1510,24 +1511,19 @@
       "b2c_live": "New B2C key for Production"
     },
     "copyNow": "Copy it now into your server's secret store. It is shown only once.",
-    "copyNowB2c": "Copy it now. It is shown only once. It may be used in a web page of the websites on its list.",
     "namePlaceholder": "e.g. Booking system",
-    "namePlaceholderB2c": "e.g. Our website",
+    "namePlaceholderB2c": "e.g. Our portal",
     "expires": "Expires",
     "never": "Never",
     "inDays": "In {days} days",
     "ips": "Allowed IP addresses",
     "ipsHint": "Separate with commas. Empty: any address, which is less safe.",
     "anyAddress": "Any address",
-    "websites": "Websites that may use the key",
-    "websitesHint": "Separate with commas. Empty: only from a server or an app.",
-    "websitesHintDev": "Separate with commas. localhost always works.",
     "dailyOrders": "Max orders a day",
     "dailySpend": "Max spend a day",
     "dailySpendIn": "Max spend a day ({currency})",
     "noLimit": "No limit",
     "rate": "Calls a minute",
-    "ratePerVisitor": "Calls a minute per visitor",
     "scopes": "May do",
     "scopeOff": "Module not switched on",
     "proofText": "This touches a Production key, so please confirm it's you.",
@@ -9182,7 +9178,7 @@
       },
       "apiKeys": {
         "title": "API access",
-        "summary": "Keys for your own systems (B2B) or your own storefront (B2C).",
+        "summary": "Keys for your own systems (B2B) or your own portal (B2C).",
         "steps": {
           "intro": {
             "title": "API access",

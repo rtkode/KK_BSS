@@ -174,7 +174,8 @@ def test_footer_words_are_set_in_mail_settings(admin: Session, smtp: tuple[int, 
 
 
 def test_view_link_can_be_hidden_but_unsubscribe_stays(
-    admin: Session, smtp: tuple[int, Inbox]  # noqa: F811
+    admin: Session,
+    smtp: tuple[int, Inbox],  # noqa: F811
 ) -> None:
     port, inbox = smtp
     setup_platform_mail(admin, port)
@@ -190,7 +191,8 @@ def test_view_link_can_be_hidden_but_unsubscribe_stays(
 
 
 def test_reason_line_can_be_hidden_but_unsubscribe_stays(
-    admin: Session, smtp: tuple[int, Inbox]  # noqa: F811
+    admin: Session,
+    smtp: tuple[int, Inbox],  # noqa: F811
 ) -> None:
     port, inbox = smtp
     setup_platform_mail(admin, port)

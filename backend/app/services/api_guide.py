@@ -148,8 +148,9 @@ def _b2b(base: str) -> str:
     ]  # fmt: skip
     return (
         "<h1>B2B API guide</h1><p>For your own systems: list plans at your price, order eSIMs from"
-        " your prepaid wallet, and follow their usage. If customers should pay on your website"
-        " through our checkout, use the B2C API, which has its own keys and guide.</p>"
+        " your prepaid wallet, and follow their usage. If you run your own portal for subscribers"
+        " and sell the catalogues opened for B2C, use the B2C API, which has its own keys and"
+        " guide.</p>"
         "<h2>Development and Production</h2><p>Both use the same address. The key decides.</p>"
         + _table(("", "Development", "Production"), [
             ("Key starts with", "<code>kk_test_</code>", "<code>kk_live_</code>"),
@@ -197,148 +198,179 @@ def _b2b(base: str) -> str:
 
 
 def _b2c(base: str) -> str:
-    calls = [
-        Call("GET", "/ping", "Check your key", "Also tells you which environment it is for.",
-             f'curl {base}/ping -H "X-Api-Key: $B2C_KEY"',
-             '{"ok": true, "environment": "sandbox", "key_name": "My website", ...}'),
-        Call("GET", "/store", "Read the store",
-             "The currency, whether checkout is open, and <code>customer_form</code>: the fields,"
-             " identity documents and terms your checkout must ask for, per kind of plan."),
-        Call("GET", "/destinations", "List destinations",
-             "Each country on sale, how many plans it has and the lowest price.",
-             answer='[{"code": "FR", "name": "France", "plans": 6, "from_price": 4.5,'
-             ' "currency": "USD", ...}]'),
-        Call("GET", "/plans?country=FR", "List plans",
-             "Leave out <code>country</code> for all plans. <code>GET /plans/{id}</code> gives one"
-             " with the countries it covers. Don't offer a plan whose <code>in_stock</code> is"
-             " false: its checkout is refused.",
-             f'const r = await fetch("{base}/plans?country=FR", {{\n'
-             '  headers: { "X-Api-Key": B2C_KEY },\n});\nconst plans = await r.json();',
-             '[{"id": "5f0c….FR", "name": "France 5 GB", "data": "5 GB", "validity_days": 30,\n'
-             '  "price": 9.9, "currency": "USD", "in_stock": true, ...}]'),
-        Call("POST", "/quote", "Price a plan with a promo code",
-             "Without <code>code</code> you get the best offer running now, the same as checkout"
-             " applies. <code>final</code> is the price to pay.",
-             '{"plan_id": "5f0c….FR", "code": "SUMMER10"}',
-             '{"ok": true, "price": 9.9, "discount": 0.99, "final": 8.91, "currency": "USD", ...}'),
-        Call("POST", "/checkout", "Start a checkout",
-             "Send the customer's browser to <code>checkout_url</code> to pay. Keep"
-             " <code>order_id</code> and <code>key</code>. <code>return_url</code> must be on one"
-             " of the key's websites; the customer comes back to it with"
-             " <code>?order=…&amp;key=…</code> added, and <code>&amp;cancelled=1</code> if they"
-             " gave up. From your own server, add <code>customer_ip</code> so country rules look"
-             " at the customer and not at your server.",
-             '{\n  "plan_id": "5f0c….FR",\n  "email": "traveller@example.com",\n'
-             '  "return_url": "https://www.your-shop.com/thank-you",\n'
-             '  "customer": {"first_name": "Asha", "last_name": "Verma"},\n'
-             '  "accept_terms": true\n}',
-             '{"order_id": "9b1d…", "key": "u3Xk…", "number": "ACME-7K3M9Q",\n'
-             ' "checkout_url": "https://checkout…"}'),
-        Call("GET", "/orders/{order_id}?key={key}", "Show the order and the eSIM",
-             "Call it on your return page. Being sent back doesn't prove the payment: trust only"
-             " <code>status</code>. Keep the key private to the customer, because whoever has it"
-             " can install the eSIM.",
-             answer='{\n  "status": "paid", "delivery": "delivered", "number": "ACME-7K3M9Q",\n'
-             f'  "iccid": "8944…", "install": {_INSTALL},\n'
-             '  "usage": {"data_mb": 5120, "data_used_mb": null, ...}, ...\n}'),
-    ]  # fmt: skip
-    esim = (
-        '{\n  "iccid": "8944…", "status": "active", "install": {...},\n  "plans": [{\n'
-        '    "id": "c41e…", "plan_name": "France 5 GB", "status": "active",\n'
-        '    "data_mb": 5120, "data_used_mb": 812.4, "validity_days": 30,\n'
-        '    "activated_at": "2026-12-28T10:00:00Z", "expires_at": "2027-01-27T10:00:00Z", ...\n'
-        '  }],\n  "customer": {"email": "traveller@example.com", "first_name": "Asha", ...}\n}'
+    plan = (
+        '{\n  "id": "9b1d…", "reference": "ORDER-1042", "status": "active",\n'
+        '  "plan_id": "5f0c….FR", "plan_name": "France 5 GB", "iccid": "8944…",\n'
+        '  "data_mb": 5120, "data_used_mb": 812.4, "data_left_mb": 4307.6,\n'
+        '  "activated_at": "2026-12-28T10:00:00Z", "expires_at": "2027-01-27T10:00:00Z", ...\n}'
     )
-    mine = [
-        Call("POST", "/customer/code", "Email a sign-in code",
-             "The answer is the same whether or not you know the email. In Development nothing is"
-             " emailed and the code comes back as <code>test_code</code>.",
-             '{"email": "traveller@example.com"}', '{"sent": true}'),
-        Call("POST", "/customer/verify", "Sign in with the code",
-             "Keep <code>token</code> for this customer only. It ends after 30 days, or 7 days"
-             " without use. A new email creates the customer.",
-             '{"email": "traveller@example.com", "code": "482913"}',
-             '{"token": "p0Zr…", "created": false, "customer": {...}}'),
-        Call("GET", "/customer", "Read the customer's details",
-             "Name, phone, email choice and identity check."
-             " <code>PUT /customer</code> changes the name, phone or email choice.",
-             f'curl {base}/customer -H "X-Api-Key: $B2C_KEY" \\\n'
-             '  -H "Authorization: Bearer $CUSTOMER_TOKEN"',
-             '{"email": "traveller@example.com", "first_name": "Asha", "last_name": "Verma",\n'
-             ' "phone": "+44 7700 900123", "marketing_opt_in": false, "identity_check": "none"}'),
-        Call("GET", "/customer/orders", "List the customer's orders",
-             "Newest first. Open one with its <code>id</code> and <code>key</code>."),
-        Call("GET", "/esims", "List the customer's eSIMs",
-             "Every eSIM the customer holds, in the same form as the next call."),
-        Call("GET", "/esims/{iccid}", "Look up an eSIM by ICCID",
-             "Its status, how to install it, each plan's usage and dates, and the customer. Only"
-             " the customer who holds the eSIM can see it. <code>data_used_mb</code> comes from"
-             " the network's usage records, so it can lag, and is null until there are any.",
-             answer=esim),
-        Call("POST", "/esims/{iccid}/plans/{plan_id}/activate", "Activate a plan",
-             "Starts a plan whose status is <code>ready</code>: its days count from now, and this"
-             " can't be undone. Call it when the customer starts using the eSIM, not at purchase."
-             " It answers with the eSIM. Calling it again changes nothing."),
-        Call("POST", "/esims/{iccid}/resend", "Email the QR code again",
-             "Goes to the customer's own address only.", answer='{"sent": true}'),
+    sell = [
+        Call("GET", "/ping", "Check your key", "Also tells you which environment it is for."
+             " <code>GET /account</code> gives your account's name and currency.",
+             f'curl {base}/ping \\\n  -H "X-Api-Key: $B2C_KEY"',
+             '{"ok": true, "environment": "sandbox", "key_name": "Our portal", ...}'),
+        Call("GET", "/catalogues", "List your catalogues",
+             "The ones you opened for B2C, with their countries and lowest price.",
+             answer='[{"id": "5f0c…", "name": "Europe", "plans": 24, "countries": ["FR", ...],\n'
+             '  "from_price": 4.5, "currency": "USD", ...}]'),
+        Call("GET", "/plans?country=FR", "List plans",
+             "<code>price</code> is the subscriber's price you set in the catalogue;"
+             " <code>cost</code> is what the plan costs you. Narrow the list with"
+             " <code>country</code> or <code>catalogue_id</code>. <code>GET /plans/{id}</code>"
+             " gives one: ask it just before you take a payment, and don't sell a plan whose"
+             " <code>available</code> is false.",
+             answer='[{\n  "id": "5f0c….FR", "name": "France 5 GB", "catalogue": "Europe",\n'
+             '  "data": "5 GB", "validity_days": 30, "countries": ["FR"],\n'
+             '  "currency": "USD", "price": 9.9, "cost": 6.4,\n'
+             '  "available": true, "unavailable_reason": null, ...\n}]'),
+        Call("POST", "/assigned-plans", "Assign a plan after the payment",
+             "Gives the subscriber the plan on an eSIM from your allotted stock."
+             " <code>reference</code> is your own order number: sending it again returns the same"
+             " plan and never assigns twice, so it is safe to retry after a timeout. Keep"
+             " <code>plan.id</code>: it is the id for every later question. Send"
+             " <code>iccid</code> to add the plan to an eSIM the subscriber already has.",
+             f'curl {base}/assigned-plans \\\n  -H "X-Api-Key: $B2C_KEY" \\\n'
+             '  -H "Content-Type: application/json" \\\n  -d \'{\n    "plan_id": "5f0c….FR",\n'
+             '    "reference": "ORDER-1042",\n'
+             '    "customer": {"email": "traveller@example.com", "first_name": "Asha"}\n  }\'',
+             '{\n  "plan": {"id": "9b1d…", "status": "ready", "plan_name": "France 5 GB", ...},\n'
+             '  "customer": {"email": "traveller@example.com", "first_name": "Asha", ...},\n'
+             f'  "esim": {{"iccid": "8944…", "install": {_INSTALL}, ...}}\n}}'),
+    ]  # fmt: skip
+    follow = [
+        Call("GET", "/details?email=traveller@example.com", "Get the details of a subscriber",
+             "Send one of three. <code>email</code>: all their eSIMs, earlier ones too, with every"
+             " plan. <code>iccid</code>: that eSIM and its plans. <code>id</code>: that one"
+             " assigned plan and its eSIM.",
+             answer='{\n  "customer": {"email": "traveller@example.com", ...},\n  "esims": [{\n'
+             '    "iccid": "8944…", "status": "active", "active": true, "install": {...},\n'
+             '    "plans": [{"id": "9b1d…", "plan_name": "France 5 GB", "status": "active", ...},\n'
+             '              {"id": "c07a…", "plan_name": "Spain 1 GB", "status": "ready", ...}]\n'
+             '  }],\n  "waiting": []\n}'),
+        Call("GET", "/assigned-plans/{id}", "Get the status of a plan",
+             "<code>GET /assigned-plans</code> lists the plans you assigned, newest first, with"
+             " <code>reference</code>, <code>date</code>, or <code>from</code> and"
+             " <code>to</code>.", answer=plan),
+        Call("POST", "/assigned-plans/{id}/activate", "Start a plan",
+             "For a plan that is <code>ready</code>: its days count from now. If you never call"
+             " it, the plan starts by itself with the first usage the network reports."),
+        Call("POST", "/assigned-plans/{id}/cancel", "Cancel a plan",
+             "Only while it is <code>awaiting_stock</code>. What it took from your wallet goes"
+             " back."),
+        Call("GET", "/assigned-plans/{id}/usage", "Get the usage of a plan",
+             "Totals and per country, for all time or for the days you ask for.",
+             answer='{\n  "id": "9b1d…", "iccid": "8944…", "records": 41, "data_used_mb": 812.4,\n'
+             '  "countries": [{"country": "FR", "data_used_mb": 812.4, ...}], ...\n}'),
+        Call("GET", "/assigned-plans/{id}/cdrs", "Get the CDRs of a plan",
+             "The network's usage records of this plan only, newest first. Two plans on one eSIM"
+             " each have their own. <code>limit</code> is up to 500, with <code>offset</code>.",
+             answer='[{"id": "e2f9…", "type": "data", "started_at": "2026-12-28T10:14:00Z",\n'
+             '  "country": "FR", "network": "Orange", "data_mb": 12.5, ...}]'),
+    ]  # fmt: skip
+    stock = [
+        Call(
+            "GET",
+            "/inventory",
+            "Count your eSIMs",
+            "How many are available, assigned, active and so on, and how many fit each open"
+            " catalogue.",
+            answer='{"total": 500, "available": 312, "assigned": 41, "active": 120, ...,\n'
+            ' "catalogues": [{"id": "5f0c…", "name": "Europe", "available": 312}]}',
+        ),
+        Call(
+            "GET",
+            "/esims?active=false",
+            "List your eSIMs",
+            "<code>active</code> true or false gives the eSIMs subscribers were given that are"
+            " in use now, or not. Also takes <code>status</code> and <code>email</code>. Page"
+            " with <code>after</code> = the last ICCID you got.",
+        ),
+        Call(
+            "GET",
+            "/esims/{iccid}",
+            "Get the status of an eSIM",
+            "Its status, who has it, how to install it, and its plans.",
+            answer='{"iccid": "8944…", "status": "active", "active": true,\n'
+            ' "customer": {...}, "install": {...}, "plans": [...]}',
+        ),
+    ]
+    money = [
+        Call("GET", "/wallet", "Get your wallet balance",
+             "What you have and what is free for new plans. Both environments show the real"
+             " wallet; Development never changes it."),
+        Call("GET", "/wallet/transactions?from=2026-12-01&to=2026-12-31", "List transactions",
+             "One day with <code>date</code>, or a range with <code>from</code> and"
+             " <code>to</code>, both days included. Page with <code>before</code> = the last id"
+             " you got. <code>assigned_id</code> is the plan a movement paid for.",
+             answer='[{"id": 8123, "created_at": "2026-12-28T10:00:00Z", "type": "sale",\n'
+             '  "amount": -6.4, "balance_after": 193.6, "currency": "USD",\n'
+             '  "assigned_id": "9b1d…", ...}]'),
     ]  # fmt: skip
     return (
-        "<h1>B2C API guide</h1><p>For your own storefront, website or app: show your plans, take"
-        " payment on your payment page, and give the customer their eSIM. If you collect the money"
-        " yourself and only need eSIMs, use the B2B API, which has its own keys and guide.</p>"
-        "<h2>What is on sale</h2><p>Only the catalogues opened for B2C, and only eSIMs allotted to"
-        " your account. When your allotted stock runs out, plans show <code>in_stock</code> false"
-        " and checkout is refused until more is allotted.</p>"
+        "<h1>B2C API guide</h1><p>For your own portal, website or app for subscribers. You take"
+        " your subscriber's payment and keep their login. After a payment you ask us for the plan,"
+        " and get an eSIM from your stock. Later you read everything about it by email, by ICCID"
+        " or by id.</p>"
+        "<h2>What is on sale</h2><p>Only the catalogues you opened for B2C, and only eSIMs"
+        " allotted to your account.</p>"
         "<h2>Development and Production</h2><p>Both use the same address. The key decides.</p>"
         + _table(("", "Development", "Production"), [
             ("Key starts with", "<code>kk_b2c_test_</code>", "<code>kk_b2c_live_</code>"),
             ("Plans and prices", "Your real ones", "Your real ones"),
-            ("Payment", "A test page with Pay, Decline and Cancel", "Your own payment page"),
+            ("Money", "Nothing is charged", "If your account uses a prepaid wallet, the plan's"
+             " <code>cost</code> is taken from it. Otherwise you are billed for activation and"
+             " usage"),
             ("eSIMs", "Made up: they can't be installed", "Real, from your allotted stock"),
-            ("Emails", "None", "Order and QR code emails in your branding"),
-            ("Websites", "The key's websites, and <code>localhost</code>",
-             "The key's websites only"),
+            ("Usage", "Three made-up records once a plan is started", "From the network's files"),
+            ("Emails", "None", "Only with <code>email_customer</code>"),
         ])
         + f"<p>Address:</p>{_pre(base)}"
-        "<p>Send the key in the <code>X-Api-Key</code> header. It may be used in a web page,"
-        " because by itself it can only sell, and browsers can only use it from the websites on"
-        " its list."
-        "</p><h2>Start in four steps</h2><ol><li>Get a Development key and call"
-        " <code>/ping</code> from your page on localhost.</li><li>Show plans, then start a"
-        " checkout.</li><li>On the test payment page, try Pay, Decline and Cancel, and show the"
-        " order when the customer is back.</li><li>Swap in your Production key. Nothing else"
-        " changes.</li></ol><h2>Calls</h2>" + "".join(_call(c) for c in calls) + _INSTALL_NOTE
-        + "<h2>Customers and their eSIMs</h2><p>The key alone never opens a customer's data,"
-        " because anyone can read it in your page. The customer signs in with a code sent to their"
-        " email, and you send the token you get as <code>Authorization: Bearer …</code>, together"
-        " with the key.</p><p><b>To add a plan to an eSIM the customer already has</b>, send its"
-        " <code>iccid</code> in <code>/checkout</code> with the customer's token. The plan must be"
-        " from the same network supplier as the eSIM.</p>" + "".join(_call(c) for c in mine)
-        + "<h2>Order statuses</h2>"
-        + _table(("Field", "Values"), [
-            ("<code>status</code>", "<code>pending</code>, <code>paid</code>, <code>failed</code>,"
-             " <code>expired</code> (not paid in time), <code>refunded</code>"),
-            ("<code>delivery</code>", "Once paid: <code>processing</code>,"
-             " <code>identity_check</code> (waiting for approval), <code>awaiting_stock</code>,"
-             " <code>delivered</code>, <code>cancelled</code>"),
+        "<p>Send the key in the <code>X-Api-Key</code> header. Dates are days in UTC.</p>"
+        "<h2>Keep the key safe</h2><ul><li>Call from your server only. The key opens every"
+        " subscriber of your account, so a call from a web page is refused.</li><li>Check on your"
+        " side who is signed in before you show details: we don't know your logins.</li><li>Have"
+        " your servers' addresses put on the key's list, and a daily limit set, before you go"
+        " live.</li><li>Production keys last at most a year. When a key is rolled, the old one can"
+        " keep working for up to 7 days.</li><li>If a key may have leaked, stop it at once under"
+        " API access.</li></ul>"
+        "<h2>Start in four steps</h2><ol><li>Get a Development key and call <code>/ping</code>."
+        "</li><li>List plans, assign one, start it, and read its details, usage and CDRs.</li>"
+        '<li>Play the cases you must handle: add <code>"simulate": "awaiting_stock"</code> or'
+        ' <code>"insufficient_balance"</code> when you assign a plan.</li><li>Swap in your'
+        " Production key. Nothing else changes.</li></ol>"
+        "<h2>Sell a plan</h2>" + "".join(_call(c) for c in sell) + _INSTALL_NOTE
+        + "<h2>Follow a subscriber</h2>" + "".join(_call(c) for c in follow)
+        + "<h2>Your eSIMs</h2>" + "".join(_call(c) for c in stock)
+        + "<h2>Your wallet</h2>" + "".join(_call(c) for c in money)
+        + "<h2>Plan statuses</h2>"
+        + _table(("Status", "Meaning"), [
+            ("<code>processing</code>", "Being handled. Ask again in a few seconds."),
+            ("<code>awaiting_stock</code>", "No eSIM of yours fits. It is assigned by itself once"
+             " stock is allotted."),
+            ("<code>ready</code>", "On an eSIM, not started yet."),
+            ("<code>active</code>", "In use: its days are counting."),
+            ("<code>expired</code>", "Its days are over."),
+            ("<code>suspended</code>, <code>cancelled</code>", "Paused, or ended early."),
+            ("<code>identity_check</code>", "Sold in the hosted shop and waiting for approval."),
         ])
         + _errors([
-            ("403", "<code>website_not_allowed</code>", "Add the website to the key."),
-            ("401", "<code>signed_out</code>", "Sign the customer in again."),
-            ("403", "<code>customers_off</code>", "Ask your account manager to switch on customer"
-             " accounts."),
-            ("409", "<code>cannot_activate</code>", "The plan is not in the <code>ready</code>"
-             " status."),
-            ("422", "<code>wrong_code</code>", "Show the message, or send a new code."),
-            ("409", "<code>out_of_stock</code>, <code>plan_unavailable</code>",
-             "Offer the customer another plan."),
-            ("409", "<code>checkout_closed</code>", "The account's payment gateway isn't ready."),
-            ("422", "<code>checkout_refused</code>", "Show the message to the customer: a field, a"
-             " promo code or an identity detail needs fixing."),
-            ("422", "<code>return_url_not_allowed</code>, <code>invalid_customer_ip</code>",
-             "Fix the field."),
-            ("502", "<code>checkout_refused</code>", "The payment page couldn't be opened. Try"
-             " again shortly."),
+            ("402", "<code>insufficient_balance</code>", "Top up the wallet, then send the same"
+             " request again."),
+            ("403", "<code>server_only</code>", "The call came from a web page. Make it from your"
+             " server."),
+            ("403", "<code>ip_not_allowed</code>", "Change the key's allowed addresses."),
+            ("404", "<code>esim_not_found</code>", "This subscriber has no eSIM with that ICCID."),
+            ("409", "<code>reference_used</code>", "This reference assigned another plan, or to"
+             " another subscriber."),
+            ("409", "<code>plan_unavailable</code>, <code>identity_check_needed</code>,"
+             " <code>esim_cannot_take_plan</code>, <code>customer_blocked</code>",
+             "The plan can't be given. The message says why."),
+            ("409", "<code>cannot_activate</code>, <code>already_issued</code>,"
+             " <code>cannot_cancel</code>", "The plan's status doesn't allow it."),
+            ("422", "<code>invalid_dates</code>, <code>one_search_needed</code>,"
+             " <code>invalid_phone</code>", "Fix the field."),
+            ("429", "<code>daily_limit_reached</code>", "The key's plans or spending for today"
+             " (UTC) are used up. Whoever manages the key can raise the limit."),
         ])
     )  # fmt: skip
 

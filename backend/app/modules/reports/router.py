@@ -612,7 +612,8 @@ SALES_CSV = ["Paid at (UTC)", "Order", "Status", "Mode", "Sold to", "Plan", "Dat
              "Catalogue", "Country", "Supplier", "Promo code", "List price", "Discount",
              "Your sale", "Your cost", "Your profit", "Margin %", "Estimated",
              "Note", "Paid with", "Tokens used", "Paid from wallet"]  # fmt: skip
-PAID_WITH = {"card": "Card", "tokens": "Wallet", "split": "Wallet + card"}
+PAID_WITH = {"card": "Card", "tokens": "Wallet", "split": "Wallet + card",
+             "wallet": "Prepaid wallet", "partner": "Paid to the partner"}  # fmt: skip
 
 
 def _paid_with(o: Any, own: bool) -> dict[str, Any]:

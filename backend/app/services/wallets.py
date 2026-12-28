@@ -131,8 +131,12 @@ def ensure(db: Session, tenant_id: uuid.UUID, by: str | None = None) -> Wallet:
         # Opened with the billing details, before the partner had a rate card: sales are priced
         # in the card's currency, so a wallet nobody has used yet moves to it.
         card = pr.active_card(db, tenant_id)
-        if card is not None and card.currency != w.currency and db.scalar(
-                select(WalletEntry.id).where(WalletEntry.tenant_id == tenant_id).limit(1)) is None:
+        if (
+            card is not None
+            and card.currency != w.currency
+            and db.scalar(select(WalletEntry.id).where(WalletEntry.tenant_id == tenant_id).limit(1))
+            is None
+        ):
             w.currency = card.currency
             db.flush()
     return w
@@ -519,16 +523,14 @@ class Cover:
         return self._tables[key]
 
 
-def cover_for(db: Session, tenant_id: uuid.UUID, test_orders: bool = False, *,
-              own_front: bool = False) -> Cover | None:  # fmt: skip
+def cover_for(db: Session, tenant_id: uuid.UUID, test_orders: bool = False) -> Cover | None:
     """What the prepaid wallets behind an open shop can still pay for. None when no wallet is
     involved: also while the shop isn't open to customers yet (its previews show every plan) or
-    takes test payments, which never touch wallets (unless `test_orders`, the setting, says so).
-    `own_front`: the account sells on its own storefront (B2C API), with or without a shop here."""
+    takes test payments, which never touch wallets (unless `test_orders`, the setting, says so)."""
     from app.services import payments
 
     sf, t = db.get(Storefront, tenant_id), db.get(Tenant, tenant_id)
-    if t is None or (not own_front and (sf is None or not sf.enabled)):
+    if t is None or sf is None or not sf.enabled:
         return None
     tg = payments.active_gateway(db, tenant_id)
     if not charged(test_orders, "test" if tg is not None and tg.mode == "test" else "live"):

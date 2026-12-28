@@ -403,9 +403,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "mvno",
         "Set up suppliers' MVNO packages and roaming costs (platform only)",
     ),
-    PermissionDef(
-        "mvno.rates", "mvno", "Build the MVNO rate cards partners below you buy at"
-    ),
+    PermissionDef("mvno.rates", "mvno", "Build the MVNO rate cards partners below you buy at"),
     PermissionDef(
         "mvno.stock", "mvno", "Load MVNO SIMs and phone numbers and give them to partners"
     ),
@@ -619,7 +617,7 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         "b2c_api.keys",
         "b2c_api",
         "B2C API keys",
-        "Development and production keys, websites and open catalogues",
+        "Development and production keys and open catalogues",
         ("b2c.view", "b2c.manage"),
     ),
     SubModuleDef(

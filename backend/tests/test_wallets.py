@@ -36,8 +36,11 @@ def settings(tmp_path: Path, fresh_db: DatabaseConfig) -> Settings:
 def _on_wallet(admin: Session, pid: str) -> None:
     r = admin.put(
         f"{PARTNERS}/{pid}/commercial",
-        json={"billing_model": "wallet", "wallet_threshold": 5,
-              "billing_email": "ap@nova.example.com"},
+        json={
+            "billing_model": "wallet",
+            "wallet_threshold": 5,
+            "billing_email": "ap@nova.example.com",
+        },
     )
     assert r.status_code == 200, r.text
 

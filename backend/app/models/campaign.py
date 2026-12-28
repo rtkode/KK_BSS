@@ -365,7 +365,9 @@ class CampaignSegment(TimestampMixin, Base):
     """
 
     __tablename__ = "campaign_segments"
-    __table_args__ = (UniqueConstraint("tenant_id", "tag"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "tag", name="uq_campaign_segments_tenant_id_tag"),
+    )
 
     id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -402,7 +404,7 @@ class ExternalContact(TimestampMixin, Base):
 
     __tablename__ = "external_contacts"
     __table_args__ = (
-        UniqueConstraint("tenant_id", "email"),
+        UniqueConstraint("tenant_id", "email", name="uq_external_contacts_tenant_id_email"),
         Index("ix_external_contacts_tenant_category", "tenant_id", "category"),
     )
 

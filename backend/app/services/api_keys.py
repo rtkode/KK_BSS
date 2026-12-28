@@ -4,8 +4,9 @@ There are two APIs, and a key belongs to one of them:
 
 - b2b: the account's own systems (/partner-api/v1). Keys kk_test_... and kk_live_..., secret,
   with scopes and an optional list of IP addresses.
-- b2c: the account's own storefront (/store-api/b2c/v1). Keys kk_b2c_test_... and
-  kk_b2c_live_..., which may sit in a web page: they only sell, and only from the websites listed.
+- b2c: the account's own portal for its subscribers (/store-api/b2c/v1). Keys kk_b2c_test_... and
+  kk_b2c_live_..., secret too: they open every subscriber of the account, so they are used from
+  the portal's server only, never from a web page. No scopes; an optional list of IP addresses.
 
 Each has a Development (sandbox) and a Production (live) environment, told by the key.
 
@@ -23,7 +24,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
-from urllib.parse import urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -43,7 +43,6 @@ PREFIX: dict[tuple[str, ApiEnvironment], str] = {
 }
 MODULE = {"b2b": "partner_api", "b2c": "b2c_api"}
 NAME = {"b2b": "B2B API", "b2c": "B2C API"}
-_LOCAL = {"localhost", "127.0.0.1"}
 MAX_GRACE_HOURS = 7 * 24
 # A secret Production key must be renewed at least once a year.
 MAX_LIFE = timedelta(days=366)
@@ -71,40 +70,6 @@ def live_approved(tenant: Tenant, api: str) -> bool:
     return at is not None
 
 
-def normalise_websites(entries: list[str], env: ApiEnvironment) -> list[str]:
-    """Website addresses as a browser's Origin header writes them. http only for localhost, and
-    only with a Development key."""
-    out: list[str] = []
-    for raw in entries:
-        text = raw.strip().lower()
-        parts = urlsplit(text if "://" in text else f"https://{text}")
-        host = parts.hostname or ""
-        try:
-            port = f":{parts.port}" if parts.port else ""
-        except ValueError:
-            host = ""
-            port = ""
-        local = host in _LOCAL
-        ok = parts.scheme == "https" or (parts.scheme == "http" and local)
-        if (not ok or not host or (not local and "." not in host) or parts.username
-                or not all(c.isalnum() or c in ".-" for c in host)):  # fmt: skip
-            raise ApiKeyRuleError(f"Not a website address (https://...): {raw}")
-        if local and env is ApiEnvironment.LIVE:
-            raise ApiKeyRuleError("localhost is for Development keys only.")
-        out.append(f"{parts.scheme}://{host}{port}")
-    return list(dict.fromkeys(out))
-
-
-def website_allowed(cred: ApiCredential, origin: str | None) -> bool:
-    """Whether a page of this website may use the key. No Origin: a server or an app."""
-    if not origin:
-        return True
-    origin = origin.strip().lower()
-    if cred.environment is ApiEnvironment.SANDBOX and urlsplit(origin).hostname in _LOCAL:
-        return True
-    return origin in (cred.websites or [])
-
-
 def allowed_scopes(db: Session, tenant: Tenant) -> list[str]:
     on = enabled_modules(db, tenant.id)
     return [s.key for s in catalog.API_SCOPES if s.module_key in on]
@@ -127,15 +92,9 @@ def set_limits(
     daily_orders: int | None,
     daily_spend: Decimal | None,
 ) -> None:
-    if (daily_orders is not None or daily_spend is not None) and cred.api != "b2b":
-        raise ApiKeyRuleError("Daily order limits are for B2B keys: B2C customers pay themselves.")
     cred.rate_per_minute = rate_per_minute
     cred.daily_orders = daily_orders
     cred.daily_spend = daily_spend
-
-
-def _is_secret_live(api: str, env: ApiEnvironment) -> bool:
-    return api == "b2b" and env is ApiEnvironment.LIVE
 
 
 def issue(
@@ -149,7 +108,6 @@ def issue(
     expires_at: datetime | None,
     created_by: uuid.UUID | None,
     api: str = "b2b",
-    websites: list[str] | None = None,
 ) -> IssuedKey:
     if MODULE[api] not in enabled_modules(db, tenant.id):
         raise ApiKeyRuleError(f"The {NAME[api]} is not switched on for this account.")
@@ -157,24 +115,21 @@ def issue(
         raise ApiKeyRuleError(
             "Production keys need approval first. Use Development keys until then."
         )
-    if api == "b2c" and (scopes or ip_allowlist):
-        raise ApiKeyRuleError("A B2C key is limited by its websites, not by scopes or IPs.")
-    if api == "b2b" and websites:
-        raise ApiKeyRuleError("A B2B key is secret and can't be used from a website.")
+    if api == "b2c" and scopes:
+        raise ApiKeyRuleError("A B2C key has no scopes: it opens every call of the B2C API.")
     allowed = set(allowed_scopes(db, tenant)) if api == "b2b" else set()
     wanted = (list(dict.fromkeys(scopes)) or ["account.read"]) if api == "b2b" else []
     if bad := [s for s in wanted if s not in allowed]:
         raise ApiKeyRuleError(f"Scopes not available to this account: {', '.join(bad)}")
     if expires_at is not None and expires_at <= utcnow():
         raise ApiKeyRuleError("The expiry date must be in the future.")
-    if _is_secret_live(api, environment):
+    if environment is ApiEnvironment.LIVE:
         expires_at = expires_at or utcnow() + LIFE
         if expires_at > utcnow() + MAX_LIFE:
-            raise ApiKeyRuleError("A B2B Production key can be valid for at most one year.")
+            raise ApiKeyRuleError("A Production key can be valid for at most one year.")
     public_id, token = _new_token(api, environment)
     cred = ApiCredential(
         api=api,
-        websites=normalise_websites(websites or [], environment) if api == "b2c" else None,
         tenant_id=tenant.id,
         name=name,
         environment=environment,
@@ -208,7 +163,7 @@ def rotate(db: Session, cred: ApiCredential, grace_hours: int) -> IssuedKey:
     now = utcnow()
     if cred.expires_at is not None:
         cred.expires_at = now + (cred.expires_at - (cred.rotated_at or cred.created_at))
-    elif _is_secret_live(cred.api, cred.environment):
+    elif cred.environment is ApiEnvironment.LIVE:
         cred.expires_at = now + LIFE
     cred.rotated_at = now
     cred.expiry_notice = None
