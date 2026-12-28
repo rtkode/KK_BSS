@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-const PACE = .9; // screen heights of scrolling for each step
+export const PACE = .9; // screen heights of scrolling for each step
 const ease = (v: number) => { const x = Math.min(1, Math.max(0, v)); return (x * x * (3 - 2 * x)).toFixed(4); };
 /** For a story that is told while the page scrolls: a tall section with a stage that stays in place.
     `at` is the step in front, 0 to count. The stage also gets --z (0 to 1 during the first step) and --k (the same for the second). */

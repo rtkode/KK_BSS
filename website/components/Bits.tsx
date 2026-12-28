@@ -67,9 +67,9 @@ export function Shell({ name, caret, label, className = '', children }: { name: 
 const Pass = ({ name }: { name: string }) => <div className="pass"><header><b>{name}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5a10 10 0 0 1 0 14M12 2.5a14 14 0 0 1 0 19M2.5 8a5.5 5.5 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg></header><footer><em>{TRAVEL[0]}</em><span>5 GB</span></footer></div>;
 
 /** The way onward from a first screen: the logo's two styles of letter, and its red dot, which shows the way down. */
-export function Onward({ soft, strong, href, onClick }: { soft: string; strong: string; href?: string; onClick?: () => void }) {
+export function Onward({ soft, strong, href, onClick, auto }: { soft: string; strong: string; href?: string; onClick?: () => void; auto?: boolean }) {
   const inside = <><span><em>{soft}</em> <strong>{strong}</strong></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v15M5.5 12.8 12 19.3l6.5-6.5" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" /></svg></i></>;
-  return href ? <a className="onward" href={href}>{inside}</a> : <button className="onward" onClick={onClick}>{inside}</button>;
+  return href ? <a className="onward" href={href}>{inside}</a> : <button className="onward" onClick={onClick} data-auto={auto || undefined}>{inside}</button>;
 }
 
 /** A phone with the brand's travel eSIM on it. The silk behind it takes the brand's colour. */

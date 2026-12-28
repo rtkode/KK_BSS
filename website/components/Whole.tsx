@@ -3,7 +3,8 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Dotted, Onward } from './Bits';
 import { Sign } from './Sign';
 import { useSite } from './Site';
-import { useSteps } from './steps';
+import { useAuto } from './auto';
+import { PACE, useSteps } from './steps';
 import { GROUPS, MODULES } from '@/content/modules';
 import { WHOLE } from '@/content/platform';
 
@@ -13,14 +14,15 @@ const LOOSE = [[7, 24, .9], [16, 15, .4], [27, 21, .6], [41, 14, .35], [55, 18, 
 const BARS = [3, 4, 5, 6].flatMap((n, c) => Array.from({ length: n }, (_, r) => [c, r]));
 const COST = 9.6, usd = (n: number) => `$${n.toFixed(2)}`;
 
-/** The platform page, told like the homepage: five moments, one card that changes shape, and a signal that gets stronger with each. The price the visitor sets stays on the card. */
+/** The platform page, told like the homepage: five moments, one card that changes shape, and a signal that gets stronger with each. The price the visitor sets stays on the card.
+    It tells itself, moment by moment, while the visitor does nothing (auto.tsx). */
 export function Whole() {
   const { name } = useSite(), brand = name.trim() || 'Your Brand', last = WHOLE.length + 1, { at, go, box, stage, height } = useSteps(last);
-  const [price, setPrice] = useState(15), first = brand.charAt(0).toUpperCase();
+  const [price, setPrice] = useState(15), auto = useAuto({ box, stage, at, count: last, pace: PACE }), first = brand.charAt(0).toUpperCase();
   const lit = at === last ? MODULES.length : GROUPS.slice(0, at).reduce((n, g) => n + g.modules.length, 0);
   // Links such as /platform#mvno open the moment that part belongs to.
   useEffect(() => {
-    const open = () => { const h = location.hash.slice(1), i = GROUPS.findIndex(g => h === `g-${g.id}` || g.modules.some(m => m.id === h)); if (i >= 0) go(i + 1); };
+    const open = () => { const h = location.hash.slice(1), i = GROUPS.findIndex(g => h === `g-${g.id}` || g.modules.some(m => m.id === h)); if (i >= 0) { auto.hold(); go(i + 1); } };
     const t = setTimeout(open, 60); addEventListener('hashchange', open);
     return () => { clearTimeout(t); removeEventListener('hashchange', open); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -31,7 +33,7 @@ export function Whole() {
       <div className={`idea${at === 0 ? ' on' : ''}`} inert={at !== 0}>
         <h1><em>Nobody buys a network.</em> <strong><Dotted>They buy a name.</Dotted></strong></h1>
         <p>The rest is our part.</p>
-        <Onward soft="See" strong="the rest" onClick={() => go(1)} />
+        <Onward soft="See" strong="the rest" onClick={() => auto.play(1)} auto />
       </div>
       {WHOLE.map((s, i) => <article key={s.id} className={at === i + 1 ? 'on' : ''} inert={at !== i + 1}><h2><em>{s.soft}</em> <strong><Dotted>{s.strong}</Dotted></strong></h2><p>{s.line}</p></article>)}
       <Sign stage={stage} at={at} name={brand} />
@@ -48,6 +50,7 @@ export function Whole() {
         <div {...scene(5)}><header><b>03:12</b><span>All quiet</span></header><svg viewBox="0 0 400 90" aria-hidden="true"><path pathLength="100" d="M0 50h110l12-14 12 14h26l10 8 14-52 16 72 12-28h28l14-16 14 16h132" /><circle cx="394" cy="50" r="6" /></svg><footer><span>Stock</span><span>Payments</span><span>Support</span></footer></div>
       </div>
       <div className={`idea last${at === last ? ' on' : ''}`} inert={at !== last}><h2><em>Connected, they are</em> <strong><Dotted>one signal. Yours.</Dotted></strong></h2><Onward soft="Talk" strong="to us" href="#start" /></div>
+      {auto.control}
     </div>
   </section>;
 }
