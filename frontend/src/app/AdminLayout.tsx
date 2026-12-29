@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PartnerHeaderCrumb } from "@/modules/network/PartnerHeaderCrumb";
 import { partnerScopeOf } from "@/modules/network/scope";
@@ -327,7 +328,7 @@ function SideGroup({ group, dark, active, open, onToggle }: { group: NavGroup; d
                   )}>
                   {({ isActive }) => (
                     <>
-                      {isActive && <span aria-hidden className={cx("absolute -left-[9.5px] top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
+                      {isActive && <span aria-hidden className={cx("nav-sub-indicator absolute -left-[9.5px] top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
                       <span className="truncate">{i.label}</span>
                     </>
                   )}
@@ -957,8 +958,8 @@ export function PageHeader({ title, subtitle, subtitleIsData, actions, icon, ref
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{eyebrow ?? here?.group?.label ?? t("layout.overview")}</p>
-          <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
+          <p className="page-eyebrow text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{eyebrow ?? here?.group?.label ?? t("layout.overview")}</p>
+          <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]"><Signature>{title}</Signature></h1>
           {subtitle && (
             <p title={subtitle} className={cx("mt-1 truncate leading-normal", subtitleIsData ? "text-[0.92rem] text-slate-500" : "text-[0.6875rem] text-slate-600")}>{subtitle}</p>
           )}

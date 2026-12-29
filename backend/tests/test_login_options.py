@@ -273,31 +273,35 @@ def test_menu_colour_and_weight(admin: Session) -> None:
     admin.put(url, json={})
 
 
-def test_tele_themes_and_sign_in_page(admin: Session) -> None:
+@pytest.mark.parametrize(
+    ("brand", "body", "heading"),
+    [("tele", "funnel-sans", "tele-display"), ("telko", "inter", "inter-display")],
+)
+def test_brand_themes_and_sign_in_page(admin: Session, brand: str, body: str, heading: str) -> None:
     mine = f"{API}/auth/me/appearance"
-    # Tele has a light and a dark side for a person; an account's own look is the light one.
-    for theme, ink in (("tele", "jet"), ("tele_dark", "snow")):
+    # Each has a light and a dark side for a person; an account's own look is the light one.
+    for theme, ink in ((brand, "jet"), (f"{brand}_dark", "snow")):
         r = admin.put(mine, json={"theme": theme, "font_color": ink, "menu_color": ink})
         assert r.status_code == 200, r.text
         assert r.json()["appearance"]["theme"] == theme
     look = {
-        "theme": "tele",
-        "login_layout": "tele",
-        "font_body": "funnel-sans",
-        "font_heading": "tele-display",
+        "theme": brand,
+        "login_layout": brand,
+        "font_body": body,
+        "font_heading": heading,
     }
     r = admin.put(f"{API}/branding/appearance", json=look)
     assert r.status_code == 200, r.text
     public = admin.client.get(f"{API}/branding/public").json()
     assert {k: public[k] for k in look} == look
-    # Changes picked for Tele login say so; the mark alone is not a change.
+    # Changes picked for its sign-in page say so; the mark alone is not a change.
     for custom, kept in (
-        ({"position": "right", "made_for": "tele"}, True),
-        ({"made_for": "tele"}, False),
+        ({"position": "right", "made_for": brand}, True),
+        ({"made_for": brand}, False),
     ):
         r = admin.put(f"{API}/branding/appearance", json={**look, "login_custom": custom})
         assert r.status_code == 200, r.text
         saved = admin.client.get(f"{API}/branding/public").json()["login_custom"]
-        assert (saved or {}).get("made_for") == ("tele" if kept else None)
-    r = admin.put(f"{API}/branding/appearance", json={"theme": "tele_dark"})
+        assert (saved or {}).get("made_for") == (brand if kept else None)
+    r = admin.put(f"{API}/branding/appearance", json={"theme": f"{brand}_dark"})
     assert r.status_code == 422

@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useAccountLinks, usePartnerScope } from "@/modules/network/scope";
 import {
@@ -448,7 +449,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
           <CatalogueAvatar icon={form.icon} image={form.image_url} />
           <div className="min-w-0">
             <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{t("catalogues.title")}</p>
-            <h1 className="font-display truncate text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
+            <h1 className="font-display truncate text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]"><Signature>{title}</Signature></h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
               {detail && <CatalogueStatus status={detail.status} />}
               <span>{ctx.account.name}</span>

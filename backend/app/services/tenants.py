@@ -74,7 +74,7 @@ def create_child(
             primary_color=parent_branding.primary_color if parent_branding else "#2563EB",
             accent_color=parent_branding.accent_color if parent_branding else "#0F172A",
             support_email=parent_branding.support_email if parent_branding else None,
-            theme=parent_branding.theme if parent_branding else "standard",
+            theme=parent_branding.theme if parent_branding else "telko",
             login_layout=parent_branding.login_layout if parent_branding else None,
             font_body=parent_branding.font_body if parent_branding else None,
             font_heading=parent_branding.font_heading if parent_branding else None,

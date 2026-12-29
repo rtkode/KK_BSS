@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { CountText } from "@/app/CountUp";
 import { RefreshCw, type LucideIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
@@ -24,9 +25,9 @@ const JEWEL: Record<Tone, string> = { ok: "var(--s-ok)", warn: "var(--s-warn)", 
 export const BANNER_STYLES = ["ivory", "pearl", "sage", "rose", "midnight", "mono"] as const;
 export type BannerStyle = (typeof BANNER_STYLES)[number];
 /** The banner a person gets until they pick one: ivory, midnight on a dark theme,
- * pearl on the Tele theme (index.css paints pearl and midnight in Tele's colours there). */
+ * pearl on the Tele and telko.lab themes (index.css paints pearl and midnight in their colours). */
 export const defaultBanner = (theme: string | null | undefined): BannerStyle =>
-  themeMode(themeDef(theme)) === "dark" ? "midnight" : theme === "tele" ? "pearl" : "ivory";
+  themeMode(themeDef(theme)) === "dark" ? "midnight" : theme === "tele" || theme === "telko" ? "pearl" : "ivory";
 /** The look and size this person picked; the default look follows the theme they see (their own,
  * else the account's), as My appearance shows it. */
 export const bannerOf = (me: Me, accountTheme: string | null | undefined): { look: BannerStyle; size: BannerSize } => ({
@@ -249,7 +250,7 @@ function Compact(p: Props) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="font-display text-[1.4rem] font-normal leading-tight text-[var(--s-text)]">{t(hello, { name: p.name })}</h1>
+          <h1 className="font-display text-[1.4rem] font-normal leading-tight text-[var(--s-text)]"><Signature>{t(hello, { name: p.name })}</Signature></h1>
           <span className="inline-flex items-center gap-2 text-sm text-[var(--s-muted)]">
             {p.overall ? <>
               <span className="relative flex h-3.5 w-3.5 items-center justify-center self-center">
@@ -342,7 +343,7 @@ function Intro({ name, overall, eyebrow, status, large, center }: Props & { larg
         {eyebrow ?? t("dashboard.ops.title")}
         {center && <span className="h-px w-8 bg-gradient-to-l from-transparent to-[var(--s-accent)]" />}
       </p>
-      <h1 className={cx("font-display mt-3 font-normal leading-[1.08] tracking-[-0.01em] text-[var(--s-text)]", large ? "text-[2.6rem]" : "text-[2.2rem]")}>{t(hello, { name })}</h1>
+      <h1 className={cx("font-display mt-3 font-normal leading-[1.08] tracking-[-0.01em] text-[var(--s-text)]", large ? "text-[2.6rem]" : "text-[2.2rem]")}><Signature>{t(hello, { name })}</Signature></h1>
       <p className={cx("mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--s-muted)]", center && "justify-center")}>
         {new Date().toLocaleDateString(getLanguage(), { weekday: "long", day: "numeric", month: "long" })}
         {(overall || status) && <span className="h-1 w-1 rounded-full bg-[var(--s-accent)]" />}

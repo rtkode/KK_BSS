@@ -8,8 +8,7 @@ import { keys, useMe } from "@/app/queries";
 import { LOGIN_LAYOUTS, THEMES, loginLayoutFor, themeDef, useThemePreview, type LoginLayout, type LightThemeId, type ThemeDef } from "@/app/themes";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
-import { DotGlobe } from "@/modules/auth/TeleAuth";
-import { customFor } from "@/modules/auth/TeleAuth";
+import { DotGlobe, SignalDots, composed, customFor } from "@/modules/auth/TeleAuth";
 import { LoginCustomizer, NO_CUSTOM, type LoginCustom } from "./LoginCustomizer";
 
 /** Settings > Appearance: pick a theme, fonts and how the sign-in page is laid out. */
@@ -143,7 +142,7 @@ export function AppearancePage() {
 
       <div className="mt-6">
         <LoginCustomizer branding={saved} layout={effective} custom={fitted}
-          onChange={(c) => setCustom({ ...c, made_for: effective === "tele" ? "tele" : null })} onBranding={updateBranding} canEdit={canEdit} />
+          onChange={(c) => setCustom({ ...c, made_for: composed(effective) })} onBranding={updateBranding} canEdit={canEdit} />
       </div>
     </>
   );
@@ -236,6 +235,13 @@ function LayoutOption({ selected, disabled, onClick, name, description, children
   );
 }
 
+/** Black or white, whichever shows on this tile colour. */
+const tileInk = (hex: string, alpha: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const light = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 128;
+  return light ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`;
+};
+
 /** A tiny drawing of the admin screen in a theme's own colours. */
 export function ThemeThumb({ t }: { t: ThemeDef }) {
   const tr = useT();
@@ -244,12 +250,14 @@ export function ThemeThumb({ t }: { t: ThemeDef }) {
   const bar = (w: string, c: string, h = 4) => <div style={{ width: w, height: h, background: c, borderRadius: 2 }} />;
   const content = (
     <div className="flex flex-1 flex-col gap-2 p-3">
-      <div style={{ fontFamily: fontDef(t.fonts.heading)?.stack ?? p.font, color: p.ink, fontSize: 14, fontWeight: fontDef(t.fonts.heading)?.category === "serif" ? 500 : 650, lineHeight: 1 }}>{tr("layout.dashboard")}</div>
+      <div style={{ fontFamily: fontDef(t.fonts.heading)?.stack ?? p.font, color: p.ink, fontSize: 14, fontWeight: fontDef(t.fonts.heading)?.category === "serif" ? 500 : 650, lineHeight: 1 }}>
+        {tr("layout.dashboard")}{t.signature && <span className="ml-px inline-block h-[4px] w-[4px] rounded-full bg-[#ef3938]" />}
+      </div>
       <div className="grid grid-cols-3 gap-1.5">
         {[0, 1, 2].map((i) => (
           <div key={i} style={{ background: p.tiles?.[i] ?? p.surface, border: `1px solid ${p.tiles?.[i] ?? p.line}`, borderRadius: r, padding: 6 }} className="space-y-1">
-            {bar("60%", p.tiles ? "rgba(0,0,0,.45)" : p.muted, 3)}
-            {bar("40%", p.tiles ? "#000" : p.ink, 5)}
+            {bar("60%", p.tiles ? tileInk(p.tiles[i]!, 0.5) : p.muted, 3)}
+            {bar("40%", p.tiles ? tileInk(p.tiles[i]!, 1) : p.ink, 5)}
           </div>
         ))}
       </div>
@@ -338,6 +346,18 @@ function LayoutThumb({ layout }: { layout: LoginLayout }) {
             <div className="h-2.5 w-full rounded-full bg-black" />
           </div>
           <div className="m-1 flex flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#febfff]"><DotGlobe className="h-12 w-12" /></div>
+        </div>
+      );
+    case "telko":
+      return (
+        <div aria-hidden className={cx(base, "bg-white")}>
+          <div className="flex flex-1 flex-col justify-center gap-1 px-2">
+            <div className="h-1.5 w-8 rounded-sm bg-[#06100f]" />
+            <div className="h-2.5 w-full rounded-sm border border-[#dde5e2] bg-[#f3f7f5]" />
+            <div className="h-2.5 w-full rounded-sm border border-[#dde5e2] bg-[#f3f7f5]" />
+            <div className="flex h-2.5 w-full items-center justify-end rounded-full bg-[#06100f] px-0.5"><span className="h-1.5 w-1.5 rounded-full bg-[#ef3938]" /></div>
+          </div>
+          <div className="m-1 flex flex-1 items-end justify-end overflow-hidden rounded-lg bg-[linear-gradient(150deg,#00786f,#06100f_75%)] p-2"><SignalDots className="h-8 w-11" /></div>
         </div>
       );
     case "horizon":

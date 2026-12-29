@@ -44,13 +44,23 @@ IMAGE_KINDS = {
     "login-background": "login_bg_file",
 }
 
-Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern", "tele"]
+Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern", "tele", "telko"]
 LoginLayout = Literal[
-    "split", "split_reverse", "centered", "glass", "paper", "studio", "aurora", "horizon", "tele"
+    "split",
+    "split_reverse",
+    "centered",
+    "glass",
+    "paper",
+    "studio",
+    "aurora",
+    "horizon",
+    "tele",
+    "telko",
 ]
 # Web fonts the app ships with (frontend/src/app/fonts.ts keeps the same list).
 Font = Literal[
     "inter",
+    "inter-display",
     "poppins",
     "raleway",
     "nunito",
@@ -101,9 +111,9 @@ class LoginCustom(BaseModel):
     # Leave the heading or the line under it off the sign-in form altogether.
     heading_hidden: bool = False
     message_hidden: bool = False
-    # "tele" when the arrangement was picked for Tele login. That page brings its own, so choices
-    # made earlier for another style don't carry over to it (the wording does).
-    made_for: Literal["tele"] | None = None
+    # Set when the arrangement was picked for Tele login or telko.lab login. Those pages bring their
+    # own, so choices made earlier for another style don't carry over to them (the wording does).
+    made_for: Literal["tele", "telko"] | None = None
 
     @field_validator("heading", "message", "button", mode="before")
     @classmethod
@@ -215,7 +225,7 @@ def _out(
         login_subtitle=b.login_subtitle,
         support_email=b.support_email,
         custom_domain=b.custom_domain,
-        theme=cast(Theme, b.theme) if b.theme in get_args(Theme) else "standard",
+        theme=cast(Theme, b.theme) if b.theme in get_args(Theme) else "telko",
         login_layout=cast(LoginLayout, b.login_layout)
         if b.login_layout in get_args(LoginLayout)
         else None,

@@ -41655,7 +41655,8 @@
               "elegant",
               "classy",
               "modern",
-              "tele"
+              "tele",
+              "telko"
             ],
             "title": "Theme"
           },
@@ -41672,7 +41673,8 @@
                   "studio",
                   "aurora",
                   "horizon",
-                  "tele"
+                  "tele",
+                  "telko"
                 ]
               },
               {
@@ -41687,6 +41689,7 @@
                 "type": "string",
                 "enum": [
                   "inter",
+                  "inter-display",
                   "poppins",
                   "raleway",
                   "nunito",
@@ -41732,6 +41735,7 @@
                 "type": "string",
                 "enum": [
                   "inter",
+                  "inter-display",
                   "poppins",
                   "raleway",
                   "nunito",
@@ -46685,7 +46689,8 @@
               "elegant",
               "classy",
               "modern",
-              "tele"
+              "tele",
+              "telko"
             ],
             "title": "Theme"
           },
@@ -46702,7 +46707,8 @@
                   "studio",
                   "aurora",
                   "horizon",
-                  "tele"
+                  "tele",
+                  "telko"
                 ]
               },
               {
@@ -46717,6 +46723,7 @@
                 "type": "string",
                 "enum": [
                   "inter",
+                  "inter-display",
                   "poppins",
                   "raleway",
                   "nunito",
@@ -46762,6 +46769,7 @@
                 "type": "string",
                 "enum": [
                   "inter",
+                  "inter-display",
                   "poppins",
                   "raleway",
                   "nunito",
@@ -70121,7 +70129,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "tele"
+                "enum": [
+                  "tele",
+                  "telko"
+                ]
               },
               {
                 "type": "null"
@@ -76194,7 +76205,8 @@
                   "elegant",
                   "classy",
                   "modern",
-                  "tele"
+                  "tele",
+                  "telko"
                 ]
               },
               {
@@ -76209,7 +76221,8 @@
                   "plum",
                   "wine",
                   "aurora",
-                  "tele_dark"
+                  "tele_dark",
+                  "telko_dark"
                 ]
               },
               {
@@ -76224,6 +76237,7 @@
                 "type": "string",
                 "enum": [
                   "inter",
+                  "inter-display",
                   "poppins",
                   "raleway",
                   "nunito",
@@ -76269,6 +76283,7 @@
                 "type": "string",
                 "enum": [
                   "inter",
+                  "inter-display",
                   "poppins",
                   "raleway",
                   "nunito",
