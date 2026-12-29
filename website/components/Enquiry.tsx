@@ -5,6 +5,7 @@ import { COLOURS, NAME_MAX, useSite } from './Site';
 import { MARKETS } from '@/content/markets';
 import { rememberVisit } from '@/lib/campaign';
 import { looksLikeEmail } from '@/lib/enquiry';
+import { did, trail } from '@/lib/watch';
 import { MAIL, PREVIEW, to } from '@/lib/links';
 
 type Step = 'brand' | 'market' | 'size' | 'person' | 'email';
@@ -38,13 +39,13 @@ export function Enquiry({ market: preset = '' }: { market?: string }) {
   useEffect(() => { const b = thread.current; if (b && typeof st === 'object') b.scrollTop = b.scrollHeight; }, [st]);
   useEffect(() => { if (st === 'sent' || st === 'preview') done.current?.focus({ preventScroll: true }); }, [st]);
 
-  const next = (from: Step, market = a.market) => { touched.current = true; setSt('idle'); setAt(from === 'brand' && !preset ? 'market' : (from === 'brand' || from === 'market') && COUNTED(market) ? 'size' : from === 'person' ? 'email' : 'person'); };
+  const next = (from: Step, market = a.market) => { did('chat'); touched.current = true; setSt('idle'); setAt(from === 'brand' && !preset ? 'market' : (from === 'brand' || from === 'market') && COUNTED(market) ? 'size' : from === 'person' ? 'email' : 'person'); };
   const back = (s: Step) => { touched.current = true; setSt('idle'); setAt(s); };
   const send = async () => {
     if (!looksLikeEmail(a.email.trim())) return setSt({ error: 'That email address does not look right. Please check it.' });
     if (PREVIEW) return setSt('preview');
     setSt('sending');
-    const body = { name: a.person, email: a.email, market: a.market, size: COUNTED(a.market) ? a.size : '', message: note, brand, website: trap.current?.value, page: location.pathname, ...rememberVisit(), took: Date.now() - start.current };
+    const body = { name: a.person, email: a.email, market: a.market, size: COUNTED(a.market) ? a.size : '', message: note, brand, website: trap.current?.value, page: location.pathname, ...rememberVisit(), seen: trail(), took: Date.now() - start.current };
     try {
       const r = await fetch('/api/enquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json();
       if (d.ok) { setRef(d.ref); setSt('sent'); }
@@ -65,7 +66,7 @@ export function Enquiry({ market: preset = '' }: { market?: string }) {
   const line = (label: string, props: React.InputHTMLAttributes<HTMLInputElement>, ready: boolean) => <div className="say"><input ref={field} aria-label={label} enterKeyHint={at === 'email' ? 'send' : 'next'} {...props} /><button aria-label={at === 'email' ? 'Send' : 'Next'} disabled={!ready || st === 'sending'}><Arrow /></button></div>;
   const over = st === 'sent' || st === 'preview';
 
-  return <section id="start" className="start">
+  return <section data-part="start" id="start" className="start">
     <div className="start-words"><h2><em>What would you</em> <strong><Dotted>call yours?</Dotted></strong></h2><p className="lead">Answer like you text. It takes half a minute, and a person writes back by email.</p><p>Or write to <a href={`mailto:${MAIL}`}>{MAIL}</a>. Pricing on request.</p></div>
     <Shell name={shown} caret={at === 'brand' && !over} className="chat">
       {over ? <div className="lit" ref={done} tabIndex={-1} role="status">

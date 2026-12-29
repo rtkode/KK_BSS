@@ -31,7 +31,7 @@ export function Markets() {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
     e.preventDefault(); const i = (on + d + list.length) % list.length; pick(i); (rail.current!.children[i] as HTMLElement).focus({ preventScroll: true });
   };
-  return <section id="markets" className="markets">
+  return <section data-part="markets" id="markets" className="markets">
     <div className="mood" aria-hidden="true">{list.map((x, i) => <i key={x.slug} className={i === on ? 'on' : ''} style={Math.abs(i - on) < 2 ? { backgroundImage: `url(${file(`media/${x.slug}-s.webp`)})` } : undefined} />)}</div>
     <h2 className="wide"><em>Who follows</em> <strong><Dotted>you?</Dotted></strong></h2>
     <div className="who" ref={rail} onKeyDown={keys}>{list.map((x, i) => <button key={x.slug} aria-pressed={i === on} aria-label={`${x.who}: ${x.name}`} onClick={() => pick(i)}>{x.who}</button>)}</div>

@@ -14,7 +14,7 @@ export default function Platform() {
     <Whole />
     <MobileApp />
     <ControlRoom />
-    <details className="full"><summary>For the ones who read everything</summary>
+    <details data-part="modules" className="full"><summary>For the ones who read everything</summary>
       <div>{GROUPS.map(g => <dl key={g.id}><dt>{g.name}</dt>{g.modules.map(m => <dd key={m.id}><b>{m.name}</b>{m.line}</dd>)}</dl>)}</div>
     </details>
     <Enquiry />

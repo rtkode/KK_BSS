@@ -37,14 +37,14 @@ const Switch = ({ on }: { on?: string }) => <nav className="which" aria-label="W
 export function ApiGuide({ g }: { g: Guide }) {
   const other = GUIDES.find(x => x !== g)!, first = callOf(g, 'ping')!;
   return <Page>
-    <section className="api-open paper-top">
+    <section data-part="top" className="api-open paper-top">
       <Switch on={g.id} />
       <h1><em>{g.soft}</em> <strong><Dotted>{g.strong}</Dotted></strong></h1>
       <p className="lead">{g.lead}</p>
       <Chains chains={g.chains} />
     </section>
 
-    <section className="api-start" id="first-call">
+    <section data-part="main" className="api-start" id="first-call">
       <div><h2><em>Your first answer</em> <strong><Dotted>in four steps.</Dotted></strong></h2>
         <ol>{g.start.map(s => <li key={s}>{s}</li>)}</ol></div>
       <div className="call-code"><Code label="First call" tabs={LANGS.map(l => [l, snippet(g, first, l)])} /><Code label="Answer" status="200" tabs={[['Answer', JSON.stringify(first.answer, null, 2)]]} /></div>
@@ -57,12 +57,12 @@ export function ApiGuide({ g }: { g: Guide }) {
       <Rows title="Headers" rows={g.auth.filter(a => !a[0].startsWith('kk_'))} />
     </section>
 
-    <div className="api-calls" id="calls">
+    <div data-part="calls" className="api-calls" id="calls">
       <Rail groups={g.groups.map(x => ({ name: x.name, calls: x.calls.map(c => ({ id: c.id, name: c.name })) }))} />
       <div className="api-body">{g.groups.map(x => <section key={x.name} className="api-group"><h2><strong><Dotted>{`${x.name}.`}</Dotted></strong></h2><p className="lead">{x.line}</p>{x.calls.map(c => <Definition key={c.id} g={g} c={c} />)}</section>)}</div>
     </div>
 
-    <section className="api-errors" id="errors">
+    <section data-part="errors" className="api-errors" id="errors">
       <div><h2><em>Something went wrong?</em> <strong><Dotted>Look it up.</Dotted></strong></h2>
         <p className="lead">Every error has the same shape. Build on the code, not on the message.</p>
         <Code label="Error" status="402" tabs={[['Error', JSON.stringify({ error: { code: 'insufficient_balance', message: 'The wallet doesn\'t have enough balance for this plan.' } }, null, 2)]]} />
@@ -70,13 +70,13 @@ export function ApiGuide({ g }: { g: Guide }) {
       <Finder problems={g.problems} first={['invalid_key', 'insufficient_balance', 'detail', 'rate_limited']} />
     </section>
 
-    <section className="api-tests wide" id="tests">
+    <section data-part="tests" className="api-tests wide" id="tests">
       <div className="tests-top"><div><h2><em>Run the whole chain</em> <strong><Dotted>before you build.</Dotted></strong></h2><p className="lead">{g.tests.line} Open the file in Postman, set your address and a Development key, and press Run.</p></div>
         <a className="onward" href={file(g.tests.file)} download><span><em>Get the</em> <strong>Postman tests</strong></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v15M5.5 12.8 12 19.3l6.5-6.5" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" /></svg></i></a></div>
       <dl className="cases">{g.tests.cases.map(([t, r]) => <div key={t}><dt>{t}</dt><dd><code>{r}</code></dd></div>)}</dl>
     </section>
 
-    <section className="api-ready"><h2><em>Ready to sell</em> <strong><Dotted>for real?</Dotted></strong></h2>
+    <section data-part="ready" className="api-ready"><h2><em>Ready to sell</em> <strong><Dotted>for real?</Dotted></strong></h2>
       <div className="ready-cols"><ul className="ticks">{g.ready.map(r => <li key={r}><label><input type="checkbox" /><span><Says>{r}</Says></span></label></li>)}</ul>
         <div className="api-good"><h3>Good to know</h3><ul>{g.limits.map(l => <li key={l}><Says>{l}</Says></li>)}</ul></div></div>
     </section>
@@ -87,7 +87,7 @@ export function ApiGuide({ g }: { g: Guide }) {
 
 export function ApiHome() {
   return <Page>
-    <section className="api-open home-open paper-top">
+    <section data-part="top" className="api-open home-open paper-top">
       <h1><em>Mobile plans,</em> <strong><Dotted>in your code.</Dotted></strong></h1>
       <p className="lead">Two APIs. Pick the one that matches who takes the payment.</p>
       <div className="two-doors">{GUIDES.map(g => <a key={g.id} href={to(g.path)} className={g.id.toLowerCase()}>

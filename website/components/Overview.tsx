@@ -1,11 +1,12 @@
 'use client';
 import { useRef, useState } from 'react';
+import { did } from '@/lib/watch';
 import { file } from '@/lib/links';
 
 /** The product in one film, on a screen of its own. Nothing of it is loaded before somebody asks for it. Afterwards the visitor can talk to us or see it again. */
 export function Overview() {
   const box = useRef<HTMLDialogElement>(null), film = useRef<HTMLVideoElement>(null), [on, setOn] = useState(false), [over, setOver] = useState(false);
-  const play = () => { setOn(true); setOver(false); box.current?.showModal(); requestAnimationFrame(() => { const v = film.current; if (v) { v.currentTime = 0; v.play().catch(() => {}); } }); };
+  const play = () => { did('film'); setOn(true); setOver(false); box.current?.showModal(); requestAnimationFrame(() => { const v = film.current; if (v) { v.currentTime = 0; v.play().catch(() => {}); } }); };
   const close = () => { film.current?.pause(); setOn(false); };
   return <>
     <button className="watch" aria-label="Take a walkthrough" onClick={play} aria-haspopup="dialog"><i aria-hidden="true" /><span><em>Take a</em> <strong>walkthrough</strong></span></button>

@@ -7,7 +7,7 @@ import { MINDS, PROOF, WHAT, WHO } from '@/content/story';
 import { to } from '@/lib/links';
 
 export function Proof() {
-  return <section className="proof wide">
+  return <section data-part="proof" className="proof wide">
     <h2><em>It has</em> <strong><Dotted>already begun.</Dotted></strong></h2>
     <ul>{PROOF.map(p => <li key={p.name}><h3>{p.name}</h3><p>{p.what}</p><a href={p.url} rel="noopener">{p.when}, {p.source}</a></li>)}</ul>
     <p className="fine">Public news about other companies. They are not telko.lab customers.</p>
@@ -21,7 +21,7 @@ export function Calculator({ people = 'fans', audience = 100000 }: { people?: st
   const [a, setA] = useState(near(audience)), [j, setJ] = useState(2), [p, setP] = useState(15), [c, setC] = useState(9.6);
   const joined = steps[a] * j / 100, month = joined * (p - c);
   const row = (id: string, label: string, value: string, el: React.ReactNode) => <div className="slide"><label htmlFor={id}>{label}</label><output htmlFor={id}>{value}</output>{el}</div>;
-  return <section className="calc">
+  return <section data-part="calculator" className="calc">
     <div className="calc-in">
       <div><h2><em>What are your {people}</em> <strong><Dotted>worth each month?</Dotted></strong></h2>
         {row('c-a', `Your ${people}`, num(steps[a]), <input id="c-a" type="range" min={0} max={steps.length - 1} value={a} aria-valuetext={num(steps[a])} onChange={e => setA(+e.target.value)} />)}
@@ -36,7 +36,7 @@ export function Calculator({ people = 'fans', audience = 100000 }: { people?: st
 
 export function Minds() {
   const { name } = useSite(), r = useRef<HTMLOListElement>(null), go = (d: number) => r.current?.scrollBy({ left: d * r.current.clientWidth * .7, behavior: 'smooth' });
-  return <section className="minds">
+  return <section data-part="minds" className="minds">
     <div className="wide minds-top"><h2><em>Every network started</em> <strong><Dotted>with one person.</Dotted></strong></h2><div><button aria-label="Earlier" onClick={() => go(-1)}>←</button><button aria-label="Later" onClick={() => go(1)}>→</button></div></div>
     <ol ref={r} tabIndex={0} aria-label="People who connected the world">{MINDS.map(m => <li key={m.year}><b>{m.year}</b>{m.quote ? <blockquote>“{m.quote}”</blockquote> : null}<h3>{m.who}</h3><p>{m.note} <a href={m.url} rel="noopener">Source</a></p></li>)}
       <li className="you"><b>2027</b><blockquote>{name || 'Your name'}</blockquote><p>What will your first message say?</p><a className="btn" href="#start">Write it</a></li></ol>
@@ -74,7 +74,7 @@ export function OwnScreen() {
   </div>;
 }
 export function ControlRoom() {
-  return <section className="room">
+  return <section data-part="room" className="room">
     <div><h2><em>Your whole network,</em> <strong><Dotted>on one screen.</Dotted></strong></h2>
       <p className="lead">See what came in, who joined and who needs help. In a private showing we open the real one for you, with your name already on it.</p>
       <AskToSee /><p className="fine">The picture is an example with example numbers.</p></div>
@@ -93,7 +93,7 @@ export function Ideas() {
     t.current = window.setInterval(() => { setI(pick()); if (++k > 11) { clearInterval(t.current); setSpin(false); } }, 70);
   };
   const take = () => { dispatchEvent(new CustomEvent('tl-idea', { detail: `A mobile brand for ${WHO[i[0]]} that ${WHAT[i[1]]}.` })); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); };
-  return <section className="ideas">
+  return <section data-part="ideas" className="ideas">
     <p>Has anyone launched this yet?</p>
     <h2 className={spin ? 'spin' : ''} aria-live={spin ? 'off' : 'polite'}><em>A mobile brand for</em> <strong>{WHO[i[0]]}</strong> <em>that</em> <strong><Dotted>{WHAT[i[1]]}.</Dotted></strong></h2>
     <div><button className="btn" onClick={roll}>Surprise me</button><button className="btn line" onClick={take}>I want to talk about this one</button></div>
