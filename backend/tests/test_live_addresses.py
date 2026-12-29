@@ -14,8 +14,8 @@ def _servers(tmp_path: Path, extra: str) -> dict[str, str]:
         f"LIVE_HOST=192.0.2.1\nLIVE_KEY={tmp_path}/key\n"
         f"LIVE_DOMAIN=app.new.test\nDEV_DOMAIN=dev.new.test\n{extra}"
     )
-    out = subprocess.run(
-        ["bash", str(ROOT / "deploy/live/https.sh"), "--dry-run"],
+    out = subprocess.run(  # noqa: S603
+        ["/bin/bash", str(ROOT / "deploy/live/https.sh"), "--dry-run"],
         env={**os.environ, "KK_LIVE_CONF": str(conf)},
         capture_output=True, text=True, check=True,
     ).stdout  # fmt: skip
