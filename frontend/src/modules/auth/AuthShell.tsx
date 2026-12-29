@@ -115,9 +115,9 @@ export function AuthLayout({ branding, layout, custom, title, subtitle, children
     </footer>
   );
 
-  // Tele login has its own light and dark sides, and takes the account's changes itself.
-  if (layout === "tele") {
-    return <TeleAuth {...{ branding, custom, name, H, form, trust, footer, contained }} dark={!!dark} />;
+  // Tele login and telko.lab login have their own light and dark sides, and take the account's changes themselves.
+  if (layout === "tele" || layout === "telko") {
+    return <TeleAuth look={layout} {...{ branding, custom, name, H, form, trust, footer, contained }} dark={!!dark} />;
   }
 
   if (dark) {
@@ -303,7 +303,7 @@ const AURORA_DECOR = (
 const BRAND_GRADIENT = "linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 80%, white), var(--brand-primary) 55%, color-mix(in srgb, var(--brand-primary) 65%, black))";
 const WHITE_CARD = "rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)]";
 
-const SKINS: Record<Exclude<LoginLayout, "tele">, Skin> = {
+const SKINS: Record<Exclude<LoginLayout, "tele" | "telko">, Skin> = {
   split: { logo: "top_left", logoSize: "large", page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "left", headline: true },
   split_reverse: { logo: "top_left", logoSize: "large", page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "right", headline: true },
   centered: { logo: "above_form", logoSize: "large", page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false },
@@ -316,7 +316,7 @@ const SKINS: Record<Exclude<LoginLayout, "tele">, Skin> = {
 };
 
 function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }: {
-  branding?: Branding; layout: Exclude<LoginLayout, "tele">; custom: Custom; name: string; H: string; form: ReactNode; trust: ReactNode; footer: ReactNode;
+  branding?: Branding; layout: Exclude<LoginLayout, "tele" | "telko">; custom: Custom; name: string; H: string; form: ReactNode; trust: ReactNode; footer: ReactNode;
 }) {
   const t = useT();
   const skin = SKINS[layout];

@@ -446,6 +446,7 @@
     "lora": "Balanced contemporary serif",
     "merriweather": "Sturdy, readable serif",
     "funnel-sans": "Tele.com text font",
+    "inter-display": "telko.lab headline font",
     "tele-display": "Tele.com headline font"
   },
   "themes": {
@@ -509,6 +510,14 @@
       "name": "Aurora",
       "description": "Indigo, teal and magenta light blended across the night."
     },
+    "telko": {
+      "name": "telko.lab",
+      "description": "The signature look, as on telkolab.com: ink on white, deep teal, and headlines that end in the red dot."
+    },
+    "telko_dark": {
+      "name": "telko.lab (dark)",
+      "description": "The signature look at night: telkolab.com's ink and mint, with the same red dot."
+    },
     "tele": {
       "name": "Tele theme (light)",
       "description": "The Tele.com look: black on white and beach grey, Tele Display headings and the five brand colours."
@@ -550,6 +559,10 @@
     "horizon": {
       "name": "Horizon",
       "description": "A band in your brand colour with the card rising over it."
+    },
+    "telko": {
+      "name": "telko.lab login",
+      "description": "The signature look: the form beside a night-teal panel with your headline and the red dot. Has a light and a dark side."
     },
     "tele": {
       "name": "Tele login",

@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { PartnerWallet } from "@/modules/wallets/WalletBand";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, Handshake, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
@@ -192,7 +193,7 @@ function PartnerHead({ p, tier, back, actions, className }: { p: Partner; classN
         <PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-11 rounded-xl text-sm" />
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2.5">
-            <h1 className="font-display truncate text-[1.45rem] leading-tight text-slate-900">{p.name}</h1>
+            <h1 className="font-display truncate text-[1.45rem] leading-tight text-slate-900"><Signature>{p.name}</Signature></h1>
             <PartnerStatus status={p.status} />
           </div>
           <p className="mt-0.5 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-slate-500">

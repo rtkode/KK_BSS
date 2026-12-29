@@ -446,6 +446,7 @@
     "lora": "Serif contemporánea y equilibrada",
     "merriweather": "Serif robusta y legible",
     "funnel-sans": "Fuente de texto de Tele.com",
+    "inter-display": "Fuente de títulos de telko.lab",
     "tele-display": "Fuente de títulos de Tele.com"
   },
   "themes": {
@@ -509,6 +510,14 @@
       "name": "Aurora",
       "description": "Luz índigo, turquesa y magenta mezclada en la noche."
     },
+    "telko": {
+      "name": "telko.lab",
+      "description": "El estilo propio, como en telkolab.com: tinta sobre blanco, verde azulado profundo y títulos que terminan en el punto rojo."
+    },
+    "telko_dark": {
+      "name": "telko.lab (oscuro)",
+      "description": "El estilo propio de noche: la tinta y el menta de telkolab.com, con el mismo punto rojo."
+    },
     "tele": {
       "name": "Tema Tele (claro)",
       "description": "El estilo de Tele.com: negro sobre blanco y gris playa, títulos en Tele Display y los cinco colores de la marca."
@@ -550,6 +559,10 @@
     "horizon": {
       "name": "Horizonte",
       "description": "Una franja con tu color de marca y la tarjeta elevándose sobre ella."
+    },
+    "telko": {
+      "name": "telko.lab login",
+      "description": "El estilo propio: el formulario junto a un panel verde noche con tu titular y el punto rojo. Con versión clara y oscura."
     },
     "tele": {
       "name": "Tele login",

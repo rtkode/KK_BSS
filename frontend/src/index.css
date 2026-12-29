@@ -1478,11 +1478,11 @@ fieldset:disabled input[role="switch"] + * { opacity: 0.55; }
 [data-theme="tele"] :is(.simple-go, .cockpit-more, .cockpit-open) { color: #000000; }
 [data-theme="tele"] :is(.cockpit-rail-icon, .cockpit-fly-icon) { color: #000000; background: color-mix(in oklab, var(--hue, var(--hue-slate)) 45%, white); }
 
-/* Tele pink is a light colour, so what sits on it is black. */
+/* Tele pink and telko.lab mint are light colours, so what sits on them is black. */
 @layer utilities {
-  :where([data-theme="tele_dark"]) :is(.bg-brand, .btn-primary, .brand-tile, [class~="bg-[var(--brand-primary)]"], [style*="--brand-primary"]).text-white,
-  :where([data-theme="tele_dark"]) :is(.simple-size-on, .simple-home-btn, .cockpit-home-dot),
-  :where([data-theme="tele_dark"]) :is(.bg-brand, .btn-primary, .brand-tile) .text-white:not([class*="bg-"]) { color: #000000; }
+  :where([data-theme="tele_dark"], [data-theme="telko_dark"]) :is(.bg-brand, .btn-primary, .brand-tile, [class~="bg-[var(--brand-primary)]"], [style*="--brand-primary"]).text-white,
+  :where([data-theme="tele_dark"], [data-theme="telko_dark"]) :is(.simple-size-on, .simple-home-btn, .cockpit-home-dot),
+  :where([data-theme="tele_dark"], [data-theme="telko_dark"]) :is(.bg-brand, .btn-primary, .brand-tile) .text-white:not([class*="bg-"]) { color: #000000; }
 }
 
 /* The dashboard banner looks these themes start with, in Tele's colours. */
@@ -1526,6 +1526,139 @@ fieldset:disabled input[role="switch"] + * { opacity: 0.55; }
 .auth-tele-dot { animation: auth-tele-blink 6.8s ease-in-out infinite; }
 @keyframes auth-tele-blink { 0%, 70%, 100% { opacity: 1; } 82%, 88% { opacity: 0.18; } }
 @media (prefers-reduced-motion: reduce) { .auth-tele-dot { animation: none; } }
+
+/* ───────────── telko.lab theme and sign-in ─────────────
+ * The application's own identity, as on telkolab.com (website/app/globals.css has the same
+ * colours): ink, white and mist, deep teal, mint at night. The logo's two lines and its red dot
+ * are the signature: a headline ends in the dot, and the dot marks the open page in the menu.
+ * Red is kept for the dot and for real warnings.
+ */
+.sig-dot { display: none; }
+[data-theme="telko"], [data-theme="telko_dark"] {
+  --tl-red: #ef3938; --tl-line: #00968f; --tl-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.375rem;
+  /* Module colours: one family of teals, with warm tones for what needs attention. */
+  --hue-indigo: #1f6f8b; --hue-violet: #00786f; --hue-pink: #d9596a; --hue-rose: #ef3938; --hue-orange: #f07a2b; --hue-amber: #c58a1c;
+  --hue-emerald: #00968f; --hue-teal: #00786f; --hue-sky: #38b2a6; --hue-blue: #1f6f8b; --hue-slate: #5f6f6b;
+}
+[data-theme="telko"] {
+  --color-slate-50: #f4f8f6; --color-slate-100: #ebf0ee; --color-slate-200: #dde5e2; --color-slate-300: #c3cfcb; --color-slate-400: #82918d; --color-slate-500: #5a6a66; --color-slate-600: #4c5b58; --color-slate-700: #2f3d3a; --color-slate-800: #16211f; --color-slate-900: #06100f; --color-slate-950: #06100f;
+  --color-paper: #f3f7f5; --color-ink: #06100f; --tl-soft: #d9f0eb;
+  /* The decorative indigo of shared cards and charts, in the theme's teal. */
+  --color-indigo-50: #ecf7f5; --color-indigo-100: #d9f0eb; --color-indigo-200: #b5e2da; --color-indigo-300: #84cec3; --color-indigo-400: #38b2a6; --color-indigo-500: #00968f; --color-indigo-600: #00786f; --color-indigo-700: #00615a; --color-indigo-800: #004d48; --color-indigo-900: #063a36; --color-indigo-950: #06100f;
+}
+[data-theme="telko_dark"] {
+  --color-slate-50: #142321; --color-slate-100: #192a27; --color-slate-200: #233633; --color-slate-300: #3a504c; --color-slate-400: #748a85; --color-slate-500: #9aada8; --color-slate-600: #b3c2be; --color-slate-700: #cbd7d3; --color-slate-800: #e2ebe8; --color-slate-900: #ffffff; --color-slate-950: #ffffff;
+  --color-paper: #06100f; --color-ink: #ffffff; --color-surface: #0f1c1a; --color-raise: #162624; --tl-soft: #12332f;
+  --dark-gradient: none; --dark-accent: #8ce9dc; --dark-glow: transparent;
+}
+
+/* Headlines: soft words, strong words, the dot; the level line under them, the upright through the dot. */
+:is([data-theme="telko"], [data-theme="telko_dark"]) {
+  .font-display { font-weight: 800; letter-spacing: -0.045em; }
+  .sig { position: relative; isolation: isolate; display: inline-block; max-width: 100%; }
+  .truncate > .sig { display: inline; }
+  .sig-soft { font-family: var(--tl-serif); font-style: italic; font-weight: 400; font-size: 1.12em; line-height: 0.9; letter-spacing: -0.015em; }
+  .sig-strong { font-weight: 800; }
+  .sig-period { display: none; }
+  .sig-dot { position: relative; display: inline-block; width: 0.21em; height: 0.21em; margin-left: 0.05em; border-radius: 50%; background: var(--tl-red); }
+  :not(.truncate) > .sig::after, :not(.truncate) > .sig > .sig-dot::before { content: ""; position: absolute; pointer-events: none; }
+  :not(.truncate) > .sig::after { left: -0.5em; right: -1.3em; bottom: -0.09em; height: 1px; background: linear-gradient(90deg, transparent, var(--tl-line) 1.1em, var(--tl-line) calc(100% - 1.1em), transparent); }
+  :not(.truncate) > .sig > .sig-dot::before { z-index: -1; left: 50%; top: -0.82em; bottom: -0.36em; width: 1px; margin-left: -0.5px; background: linear-gradient(transparent, var(--tl-line) 30%, var(--tl-line) 78%, transparent); }
+  .page-eyebrow { font-size: 0.8rem; font-weight: 500; letter-spacing: -0.005em; text-transform: none; }
+}
+
+/* Quiet, flat surfaces. */
+:is([data-theme="telko"], [data-theme="telko_dark"]) .app-canvas { background: var(--color-paper); }
+[data-theme="telko"] .sidebar-light { background: #ffffff; }
+[data-theme="telko_dark"] .sidebar-light { background: var(--color-paper); backdrop-filter: none; }
+:is([data-theme="telko"], [data-theme="telko_dark"]) .shadow-card { box-shadow: none; }
+:is([data-theme="telko"], [data-theme="telko_dark"]) .brand-tile { background: linear-gradient(150deg, #00786f, #06100f 78%); box-shadow: none; }
+[data-theme="telko_dark"] :is(.brand-tile, .brand-tile .text-white) { color: #ffffff; }
+:is([data-theme="telko"], [data-theme="telko_dark"]) .brand-tile-soft { background: var(--tl-soft); color: var(--color-slate-900); box-shadow: none; }
+:is([data-theme="telko"], [data-theme="telko_dark"]) .brand-avatar { background: #00786f; color: #ffffff; box-shadow: none; }
+[data-theme="telko"] .hero { background: #06100f; box-shadow: none; }
+[data-theme="telko_dark"] .hero { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200); }
+[data-theme="telko"] ::selection { background: #8ce9dc; color: #06100f; }
+
+/* The site's black pill (white at night). */
+:is([data-theme="telko"], [data-theme="telko_dark"]) .btn-primary { border-radius: 9999px; font-weight: 650; box-shadow: none; transition: background-color 200ms, transform 200ms; }
+[data-theme="telko"] .btn-primary { background: #06100f; }
+[data-theme="telko"] .btn-primary:hover { background: #00786f; }
+[data-theme="telko_dark"] .btn-primary { background: #ffffff; }
+[data-theme="telko_dark"] .btn-primary:hover { background: #8ce9dc; }
+
+/* The menu: the open page stands on the upright line, marked by the dot. */
+:is([data-theme="telko"], [data-theme="telko_dark"]) {
+  .sidebar-light :is(.menu-sub-on, .menu-row[aria-current="page"]) { background: transparent; color: var(--color-slate-900); font-weight: 650; }
+  .sidebar-light :is(.menu-sub-on, .menu-row[aria-current="page"]):hover { background: color-mix(in srgb, var(--color-slate-900) 5%, transparent); }
+  .nav-indicator, .nav-sub-indicator { width: 9px; height: 9px; border-radius: 50%; background: var(--tl-red); }
+  .nav-indicator { left: -6px; }
+  .nav-sub-indicator { left: -13px; }
+  .sidebar-light ul > .border-l { border-color: color-mix(in srgb, var(--tl-line) 45%, transparent); }
+}
+
+/* Key figures: heavy, tight numbers on flat chips. */
+:is([data-theme="telko"], [data-theme="telko_dark"]) {
+  .kpi-indigo { --kpi: var(--hue-indigo); } .kpi-violet { --kpi: var(--hue-violet); } .kpi-rose { --kpi: var(--hue-rose); }
+  .kpi-orange { --kpi: var(--hue-orange); } .kpi-amber { --kpi: var(--hue-amber); } .kpi-emerald { --kpi: var(--hue-emerald); }
+  .kpi-teal { --kpi: var(--hue-teal); } .kpi-sky { --kpi: var(--hue-sky); } .kpi-blue { --kpi: var(--hue-blue); }
+  .kpi-chip, .simple-badge, .cockpit-badge { box-shadow: none; }
+  .kpi-value { line-height: 1.08; }
+  .kpi-hero .kpi-value { color: var(--color-slate-900); }
+}
+
+/* The dashboard banner looks these themes start with: mint by day, the silk at night. */
+[data-theme="telko"] .salon[data-look="pearl"] {
+  --s-bg: #d9f0eb; --s-shadow: none;
+  --s-text: #06100f; --s-muted: #34504b; --s-faint: #4c6a64; --s-accent: #00786f; --s-icon: #00786f;
+  --s-frame: transparent; --s-rule: rgba(6, 16, 15, 0.12); --s-run: #00786f;
+  --s-medal: #ffffff; --s-medal-ring: transparent; --s-medal-glow: transparent;
+  --s-btn: #06100f; --s-btn-text: #ffffff; --s-btn-shadow: none;
+  --s-ok: #00968f; --s-warn: #c58a1c; --s-bad: #ef3938; --s-off: #82918d;
+}
+[data-theme="telko_dark"] .salon[data-look="midnight"] {
+  --s-bg: linear-gradient(100deg, #06100f 25%, rgba(6, 16, 15, 0.55)), url("./assets/telko-silk.webp") center / cover, #00857e; --s-shadow: inset 0 0 0 1px #233633;
+  --s-text: #ffffff; --s-muted: #cbd7d3; --s-faint: #9aada8; --s-accent: #8ce9dc; --s-icon: #8ce9dc;
+  --s-frame: transparent; --s-rule: #233633; --s-run: #8ce9dc;
+  --s-medal: #06100f; --s-medal-ring: #3a504c; --s-medal-glow: transparent;
+  --s-btn: #ffffff; --s-btn-text: #06100f; --s-btn-shadow: none;
+  --s-ok: #38d0c1; --s-warn: #f0b04a; --s-bad: #ff6b69; --s-off: #748a85; --s-grain: 0;
+}
+
+[data-theme="telko_dark"] .salon[data-look="midnight"] { background-blend-mode: normal, hard-light; }
+
+/* telko.lab login: Tele login's arrangement (modules/auth/TeleAuth.tsx) in telko.lab's own look. */
+.auth-telko {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display-weight: 800;
+}
+.auth-telko[data-theme="telko_dark"], .auth-telko[data-theme="telko_dark"] .auth-tele-page { background: #06100f; }
+.auth-telko .auth-tele-panel, .auth-telko[data-theme="telko_dark"] .auth-tele-panel {
+  color: #ffffff; --tl-line: #8ce9dc;
+  background: linear-gradient(180deg, rgba(6, 16, 15, 0.86), rgba(6, 16, 15, 0.3) 55%, rgba(6, 16, 15, 0.55)), url("./assets/telko-silk.webp") center / cover, #00857e;
+  background-blend-mode: normal, hard-light;
+}
+.auth-telko .auth-tele-panel.is-plain { background: #06100f; }
+.auth-telko .auth-tele-title .sig-soft { display: block; line-height: 1; }
+.auth-telko .auth-tele-title { line-height: 1.04; letter-spacing: -0.05em; }
+.auth-telko form input:not([type="checkbox"]):not([type="radio"]) { border-radius: 0.9rem; }
+/* The site's way onward: the pill with the red circle and its arrow. */
+.auth-telko form button[type="submit"].btn-primary { position: relative; height: 3.4rem; font-size: 1.02rem; }
+.auth-telko form button[type="submit"].btn-primary::after {
+  content: ""; position: absolute; right: 0.4rem; top: 0.4rem; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  background: var(--tl-red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 5.8 19.3 12 13 18.2'/%3E%3C/svg%3E") center / 1.25rem no-repeat;
+  transition: transform 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.auth-telko form button[type="submit"].btn-primary:hover::after { transform: scale(1.08); }
+.auth-telko form button[type="submit"].btn-primary > span[aria-hidden] { display: none; }
+/* On arrival the dot lands and the lines run out from it. */
+.auth-telko .sig-dot { animation: tl-land 700ms 250ms cubic-bezier(0.5, 0, 0.7, 1) backwards; }
+.auth-telko .sig::after { animation: tl-run 900ms 900ms cubic-bezier(0.3, 0.7, 0.15, 1) backwards; transform-origin: 85% 50%; }
+@keyframes tl-land { from { transform: translateY(-7em); opacity: 0; } }
+@keyframes tl-run { from { transform: scaleX(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .auth-telko :is(.sig-dot, .sig::after), .auth-telko .sig::after { animation: none; } }
 
 /*
  * "How the system works" (modules/help/flows): animated workflows. Every part appears at --at, set

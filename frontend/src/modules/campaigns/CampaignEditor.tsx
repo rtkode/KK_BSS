@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowLeft, BarChart3, CalendarClock, Check as CheckIcon, CheckCircle2, Clock, Copy, Eye, Link2, MailCheck, MailOpen, MailX, MousePointerClick,
@@ -118,7 +119,7 @@ function Editor({ c }: { c: CampaignOut | null }) {
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/campaigns" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><ArrowLeft className="size-5" /></Link>
         <div className="min-w-0 flex-1" data-tour="page-title">
-          <h1 className="font-display truncate text-2xl text-slate-900">{f.name || t("campaigns.new")}</h1>
+          <h1 className="font-display truncate text-2xl text-slate-900"><Signature>{f.name || t("campaigns.new")}</Signature></h1>
           {c && <p className="text-sm text-slate-500">{c.tenant_name} · {t("campaigns.createdBy", { by: c.created_by ?? "", at: fmtDate(c.created_at) })}</p>}
         </div>
         {c && <Badge tone={statusTone(c.status)}>{t(`campaigns.status.${c.status}`)}</Badge>}
@@ -603,7 +604,7 @@ function ReportView({ c }: { c: CampaignOut }) {
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/campaigns" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><ArrowLeft className="size-5" /></Link>
         <div className="min-w-0 flex-1" data-tour="page-title">
-          <h1 className="font-display truncate text-2xl text-slate-900">{c.name}</h1>
+          <h1 className="font-display truncate text-2xl text-slate-900"><Signature>{c.name}</Signature></h1>
           <p className="truncate text-sm text-slate-500">{c.subject} · {c.tenant_name}{c.template_name ? ` · ${c.template_name}` : ""}</p>
         </div>
         <Badge tone={statusTone(s.status)}>{t(`campaigns.status.${s.status}`)}</Badge>

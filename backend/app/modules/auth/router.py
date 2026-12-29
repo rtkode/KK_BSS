@@ -167,6 +167,7 @@ DarkTheme = Literal[
     "wine",
     "aurora",
     "tele_dark",
+    "telko_dark",
 ]
 # Text colours: dark inks for light themes, light inks for dark themes. The app only uses one
 # that suits the theme in effect, so text always stays readable.

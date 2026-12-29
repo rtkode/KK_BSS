@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { OwnWallet } from "@/modules/wallets/WalletBand";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { EsimAlarms } from "@/modules/dashboard/EsimAlarms";
@@ -79,7 +80,7 @@ export function SimpleHome() {
           <div className="mt-6 flex items-center gap-4 sm:gap-5">
             <span className="simple-badge h-16 w-16 rounded-[1.4rem] sm:h-20 sm:w-20 sm:rounded-[1.7rem]"><open.icon className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={1.8} /></span>
             <div className="min-w-0">
-              <h1 className="font-display text-3xl leading-tight text-slate-900 sm:text-4xl">{open.label}</h1>
+              <h1 className="font-display text-3xl leading-tight text-slate-900 sm:text-4xl"><Signature>{open.label}</Signature></h1>
               <p className="mt-1 text-base text-slate-500 sm:text-lg">{t("simple.pickOne")}</p>
             </div>
           </div>
@@ -88,7 +89,7 @@ export function SimpleHome() {
         <section className="simple-hero">
           <p className="simple-date">{date}</p>
           <h1 className="font-display mt-3 text-[2rem] leading-[1.1] text-slate-900 sm:text-5xl">
-            {t(greetingKey(now.getHours()), { name: first })}
+            <Signature>{t(greetingKey(now.getHours()), { name: first })}</Signature>
           </h1>
           <p className="mt-3 max-w-xl text-lg text-slate-500 sm:text-xl">{t("simple.intro")}</p>
           <label className="simple-search mt-7">

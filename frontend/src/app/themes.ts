@@ -5,12 +5,12 @@ import { createContext, useContext } from "react";
  * palette, fonts and corner radius (see the [data-theme] blocks in index.css), picks how the
  * menu is laid out, and suggests a sign-in page layout that the account can override.
  */
-export type LightThemeId = "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele";
+export type LightThemeId = "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele" | "telko";
 /** Dark themes are a personal choice only (Profile > My appearance), never an account's look. */
-export type DarkThemeId = "navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora" | "tele_dark";
+export type DarkThemeId = "navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora" | "tele_dark" | "telko_dark";
 export type ThemeId = LightThemeId | DarkThemeId;
 export type ThemeMode = "light" | "dark";
-export type LoginLayout = "split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon" | "tele";
+export type LoginLayout = "split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon" | "tele" | "telko";
 export type NavStyle = "sidebar" | "sidebar-dark" | "sidebar-floating" | "topbar";
 
 export type ThemeDef<I extends ThemeId = ThemeId> = {
@@ -18,7 +18,9 @@ export type ThemeDef<I extends ThemeId = ThemeId> = {
   mode?: ThemeMode;
   /** Dark themes: the colour used for buttons and highlights when the brand colour is too dark to see. */
   accent?: string;
-  /** Themes that are a brand's own look (Tele): used instead of the account's brand colours. */
+  /** telko.lab: headlines are written like its logo (Signature.tsx), with the red dot. */
+  signature?: boolean;
+  /** Themes that are a brand's own look (Tele, telko.lab): used instead of the account's brand colours. */
   brand?: { primary: string; accent: string };
   name: string;
   description: string;
@@ -31,6 +33,17 @@ export type ThemeDef<I extends ThemeId = ThemeId> = {
 };
 
 export const THEMES: ThemeDef<LightThemeId>[] = [
+  {
+    // The application's own identity, as on telkolab.com.
+    id: "telko", signature: true,
+    brand: { primary: "#00786f", accent: "#8ce9dc" },
+    name: "telko.lab",
+    description: "The signature look, as on telkolab.com: ink on white, deep teal, and headlines that end in the red dot.",
+    nav: "sidebar",
+    login: "telko",
+    fonts: { body: "inter", heading: "inter-display" },
+    preview: { paper: "#f3f7f5", surface: "#ffffff", line: "#dde5e2", ink: "#06100f", muted: "#8a9995", nav: "#ffffff", navInk: "#4c5b58", font: "system-ui, sans-serif", radius: 16, tiles: ["#06100f", "#bfe8e1", "#00786f"] },
+  },
   {
     id: "standard",
     name: "Standard",
@@ -99,6 +112,15 @@ export const THEMES: ThemeDef<LightThemeId>[] = [
 
 /** Ultra-modern dark looks, each on its own gradient. Palettes are in index.css ([data-theme] blocks under "Dark themes"). */
 export const DARK_THEMES: ThemeDef<DarkThemeId>[] = [
+  {
+    id: "telko_dark", mode: "dark", accent: "#8ce9dc", signature: true,
+    brand: { primary: "#8ce9dc", accent: "#00968f" },
+    name: "telko.lab (dark)",
+    description: "The signature look at night: telkolab.com's ink and mint, with the same red dot.",
+    nav: "sidebar", login: "telko",
+    fonts: { body: "inter", heading: "inter-display" },
+    preview: { paper: "#06100f", surface: "#0f1c1a", line: "#233633", ink: "#ffffff", muted: "#6f8580", nav: "#06100f", navInk: "#b3c2be", font: "system-ui, sans-serif", radius: 16, tiles: ["#bfe8e1", "#00786f", "#8ce9dc"] },
+  },
   {
     id: "navy", mode: "dark", accent: "#3b82f6",
     name: "Navy",
@@ -230,10 +252,11 @@ export const LOGIN_LAYOUTS: { id: LoginLayout; name: string; description: string
   { id: "aurora", name: "Aurora", description: "Slowly drifting colour on a night sky behind a white card." },
   { id: "horizon", name: "Horizon", description: "A band in your brand colour with the card rising over it." },
   { id: "tele", name: "Tele login", description: "The Tele.com look: big headline and the dot globe. Has a light and a dark side." },
+  { id: "telko", name: "telko.lab login", description: "The signature look: the form beside a night-teal panel with your headline and the red dot. Has a light and a dark side." },
 ];
 
 export function themeDef(id: string | null | undefined): ThemeDef {
-  return THEMES.find((t) => t.id === id) ?? DARK_THEMES.find((t) => t.id === id) ?? THEMES[0]!;
+  return THEMES.find((t) => t.id === id) ?? DARK_THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === "standard")!;
 }
 
 /** The sign-in layout in effect: the account's choice, else the theme's own default. */

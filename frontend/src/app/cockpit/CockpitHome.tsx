@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { OwnWallet } from "@/modules/wallets/WalletBand";
 import { CountText } from "@/app/CountUp";
 import { EsimAlarms } from "@/modules/dashboard/EsimAlarms";
@@ -71,7 +72,7 @@ export function CockpitHome() {
       <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="cockpit-date">{now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="font-display mt-1.5 truncate text-[1.6rem] leading-tight text-slate-900 xl:text-[1.85rem]">{t(greetingKey(now.getHours()), { name: first })}</h1>
+          <h1 className="font-display mt-1.5 truncate text-[1.6rem] leading-tight text-slate-900 xl:text-[1.85rem]"><Signature>{t(greetingKey(now.getHours()), { name: first })}</Signature></h1>
         </div>
         <label className="cockpit-find order-last w-full sm:order-none sm:ml-auto sm:w-auto sm:min-w-[18rem] sm:flex-1 lg:max-w-md">
           <Search className="h-[18px] w-[18px] shrink-0 text-slate-400" />

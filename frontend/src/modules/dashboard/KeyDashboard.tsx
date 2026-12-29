@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, CardSim, Check, CircleCheck, CreditCard, Database, History,
@@ -68,7 +69,7 @@ export function KeyDashboard({ me }: { me: Me }) {
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">
             {now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}
           </p>
-          <h1 className="font-display truncate text-[1.45rem] leading-tight text-slate-900">{t("dashboard.key.title")}</h1>
+          <h1 className="font-display truncate text-[1.45rem] leading-tight text-slate-900"><Signature>{t("dashboard.key.title")}</Signature></h1>
         </div>
         <Health d={d} />
         <div className="ml-auto flex items-center gap-2">
