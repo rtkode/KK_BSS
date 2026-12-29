@@ -1,5 +1,6 @@
 import { Dotted } from './Bits';
 import { Chains, Code, Finder, Rail } from './ApiParts';
+import { DevMap } from './Developers';
 import { Enquiry } from './Enquiry';
 import { Page } from './Frame';
 import { GUIDES, callOf, type Call, type Field, type Guide } from '@/content/api';
@@ -94,6 +95,7 @@ export function ApiHome() {
         <ol aria-hidden="true">{g.chains[0].steps.map(([s], i) => <li key={i}><span>{s}</span></li>)}<i /></ol>
         <span className="go">Open the {g.id} guide<i aria-hidden="true" /></span></a>)}</div>
     </section>
+    <DevMap here="/APIs/Documentation" />
     <Enquiry />
   </Page>;
 }

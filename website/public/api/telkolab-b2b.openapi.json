@@ -1,0 +1,1533 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "telko.lab B2B API",
+    "version": "1",
+    "description": "You charge your customers yourself. Your system buys each plan from your prepaid wallet.\n\nGuide: https://telkolab.com/APIs/Documentation/B2B"
+  },
+  "servers": [
+    {
+      "url": "https://{address}/partner-api/v1",
+      "description": "Development and Production. The key decides which.",
+      "variables": {
+        "address": {
+          "default": "your-address.example",
+          "description": "From the page where you create the key"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "key": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Connect",
+      "description": "Is the key right, and what may it spend?"
+    },
+    {
+      "name": "Choose",
+      "description": "What can you sell, and what does it cost you?"
+    },
+    {
+      "name": "Order",
+      "description": "One call buys the plan and brings the eSIM."
+    },
+    {
+      "name": "Look after",
+      "description": "Usage for your customers, entries for your books."
+    }
+  ],
+  "paths": {
+    "/ping": {
+      "get": {
+        "operationId": "ping",
+        "summary": "Check the key",
+        "description": "Says whether the key works and which environment it belongs to.",
+        "tags": [
+          "Connect"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ping"
+                },
+                "example": {
+                  "ok": true,
+                  "environment": "sandbox",
+                  "key_name": "My system",
+                  "time": "2026-12-28T12:53:37Z"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account": {
+      "get": {
+        "operationId": "account",
+        "summary": "Read the account",
+        "description": "The account behind the key, and what the key may do.",
+        "tags": [
+          "Connect"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                },
+                "example": {
+                  "id": "8528d5fc-0177-43d4-953b-cec4df0ec607",
+                  "name": "Nova Mobile",
+                  "type": "partner",
+                  "environment": "sandbox",
+                  "scopes": [
+                    "account.read",
+                    "catalogue.read",
+                    "orders.read",
+                    "orders.write",
+                    "esim.read",
+                    "wallet.read"
+                  ],
+                  "rate_limit_per_minute": 120
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/wallet": {
+      "get": {
+        "operationId": "wallet",
+        "summary": "Read the wallet",
+        "description": "What is left for new orders. Read it on a timer to warn yourself in time.\n\nA Development key also shows your real wallet. It can only read it.",
+        "tags": [
+          "Connect"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletState"
+                },
+                "example": {
+                  "billing": "wallet",
+                  "currency": "USD",
+                  "balance": 200,
+                  "held": 0,
+                  "available": 200,
+                  "low_balance_threshold": 5,
+                  "state": "ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans": {
+      "get": {
+        "operationId": "plans",
+        "summary": "List plans",
+        "description": "Every plan you can buy, cheapest first.",
+        "tags": [
+          "Choose"
+        ],
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "Two-letter country code, in the address.",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Plan"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "2723b52d-30fb-4493-a80f-96e07d57d87b",
+                    "name": "500 MB",
+                    "catalogue": "Asia Explorer",
+                    "region": null,
+                    "service": "data",
+                    "data": "500 MB",
+                    "data_mb": 500,
+                    "voice_minutes": null,
+                    "sms_count": null,
+                    "validity_days": 3,
+                    "countries": [
+                      "IN",
+                      "CN"
+                    ],
+                    "currency": "USD",
+                    "price": 4.5,
+                    "retail_price": 6
+                  }
+                ]
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plans/{plan_id}": {
+      "get": {
+        "operationId": "plan",
+        "summary": "Read one plan",
+        "description": "One plan and its price now. A last check before you buy.",
+        "tags": [
+          "Choose"
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "description": "The id from the list of plans, in the address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                },
+                "example": {
+                  "id": "2723b52d-30fb-4493-a80f-96e07d57d87b",
+                  "name": "500 MB",
+                  "catalogue": "Asia Explorer",
+                  "region": null,
+                  "service": "data",
+                  "data": "500 MB",
+                  "data_mb": 500,
+                  "voice_minutes": null,
+                  "sms_count": null,
+                  "validity_days": 3,
+                  "countries": [
+                    "IN",
+                    "CN"
+                  ],
+                  "currency": "USD",
+                  "price": 4.5,
+                  "retail_price": 6
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "plan_not_found: The plan is not on sale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "post": {
+        "operationId": "placeOrder",
+        "summary": "Place an order",
+        "description": "Buys one plan for one customer and takes the price from your wallet.\n\nLost the connection? Send the same body again. The same reference gives back the same order and is charged once.\n\nTurn activation_code into a QR code. For typing by hand, show smdp_address and matching_id. ios_install_url opens the install screen on an iPhone with iOS 17.4 or later.",
+        "tags": [
+          "Order"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderIn"
+              },
+              "example": {
+                "plan_id": "2723b52d-30fb-4493-a80f-96e07d57d87b",
+                "reference": "INV-1001",
+                "customer": {
+                  "email": "traveller@example.com",
+                  "first_name": "Asha",
+                  "last_name": "Verma"
+                },
+                "email_customer": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "a29b422c-94e9-4822-b8d6-9740b81ac402",
+                  "number": "TEST-L3VRLDM",
+                  "reference": "INV-1001",
+                  "environment": "sandbox",
+                  "status": "delivered",
+                  "plan_id": "2723b52d-30fb-4493-a80f-96e07d57d87b",
+                  "plan_name": "500 MB",
+                  "data": "500 MB",
+                  "validity_days": 3,
+                  "country": null,
+                  "price": 4.5,
+                  "currency": "USD",
+                  "customer_email": "traveller@example.com",
+                  "created_at": "2026-12-28T12:53:37Z",
+                  "iccid": "8999632771530714909",
+                  "install": {
+                    "activation_code": "LPA:1$smdp.test.invalid$TEST-DA023FB6DD92",
+                    "smdp_address": "smdp.test.invalid",
+                    "matching_id": "TEST-DA023FB6DD92",
+                    "ios_install_url": "https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=LPA%3A1%24smdp.test.invalid%24TEST-DA023FB6DD92"
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "insufficient_balance: The wallet has too little for this plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "plan_not_found: The plan is not on sale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "plan_unavailable: The plan cannot be sold right now.\nreference_used: The reference belongs to an order for another plan.\nwallet_needed: The account does not pay from a wallet.\nidentity_check_needed: The plan needs an identity check, which this API does not do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "daily_limit_reached: The key has used its limit for the day.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "orders",
+        "summary": "Find orders",
+        "description": "Your orders, newest first, or the one with your own reference.\n\nAn empty list means nothing was found.",
+        "tags": [
+          "Order"
+        ],
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "description": "Your own order number.",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1 to 100, normally 50.",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many orders to skip.",
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "a29b422c-94e9-4822-b8d6-9740b81ac402",
+                    "number": "TEST-L3VRLDM",
+                    "reference": "INV-1001",
+                    "environment": "sandbox",
+                    "status": "delivered",
+                    "plan_id": "2723b52d-30fb-4493-a80f-96e07d57d87b",
+                    "plan_name": "500 MB",
+                    "data": "500 MB",
+                    "validity_days": 3,
+                    "country": null,
+                    "price": 4.5,
+                    "currency": "USD",
+                    "customer_email": "traveller@example.com",
+                    "created_at": "2026-12-28T12:53:37Z",
+                    "iccid": "8999632771530714909",
+                    "install": {
+                      "activation_code": "LPA:1$smdp.test.invalid$TEST-DA023FB6DD92",
+                      "smdp_address": "smdp.test.invalid",
+                      "matching_id": "TEST-DA023FB6DD92",
+                      "ios_install_url": "https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=LPA%3A1%24smdp.test.invalid%24TEST-DA023FB6DD92"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{order_id}": {
+      "get": {
+        "operationId": "order",
+        "summary": "Read an order",
+        "description": "The order as it is now. Read it until it is delivered or cancelled.\n\nWe suggest every 5 seconds for the first minute, then every few minutes.",
+        "tags": [
+          "Order"
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "description": "The id from the order, in the address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "a29b422c-94e9-4822-b8d6-9740b81ac402",
+                  "number": "TEST-L3VRLDM",
+                  "reference": "INV-1001",
+                  "environment": "sandbox",
+                  "status": "delivered",
+                  "plan_id": "2723b52d-30fb-4493-a80f-96e07d57d87b",
+                  "plan_name": "500 MB",
+                  "data": "500 MB",
+                  "validity_days": 3,
+                  "country": null,
+                  "price": 4.5,
+                  "currency": "USD",
+                  "customer_email": "traveller@example.com",
+                  "created_at": "2026-12-28T12:53:37Z",
+                  "iccid": "8999632771530714909",
+                  "install": {
+                    "activation_code": "LPA:1$smdp.test.invalid$TEST-DA023FB6DD92",
+                    "smdp_address": "smdp.test.invalid",
+                    "matching_id": "TEST-DA023FB6DD92",
+                    "ios_install_url": "https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=LPA%3A1%24smdp.test.invalid%24TEST-DA023FB6DD92"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: It does not exist, or it is not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{order_id}/cancel": {
+      "post": {
+        "operationId": "cancel",
+        "summary": "Cancel an order",
+        "description": "Stops an order that still waits for stock. The money goes back to the wallet.\n\nSending it twice does no harm.",
+        "tags": [
+          "Order"
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "description": "The order to cancel, in the address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "a29b422c-94e9-4822-b8d6-9740b81ac402",
+                  "number": "TEST-L3VRLDM",
+                  "reference": "INV-1001",
+                  "environment": "sandbox",
+                  "status": "cancelled",
+                  "plan_id": "2723b52d-30fb-4493-a80f-96e07d57d87b",
+                  "plan_name": "500 MB",
+                  "data": "500 MB",
+                  "validity_days": 3,
+                  "country": null,
+                  "price": 4.5,
+                  "currency": "USD",
+                  "customer_email": "traveller@example.com",
+                  "created_at": "2026-12-28T12:53:37Z",
+                  "iccid": null,
+                  "install": null
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: It does not exist, or it is not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "already_issued: The eSIM is out, so the order cannot be cancelled.\ncannot_cancel: The order cannot be cancelled at this moment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/esims/{iccid}": {
+      "get": {
+        "operationId": "esim",
+        "summary": "Read an eSIM",
+        "description": "The state of an eSIM, its plans and what was used.\n\nUsage comes from the network supplier in batches, so it can be a little behind the phone.\n\neSIMs made in Development have no usage.",
+        "tags": [
+          "Look after"
+        ],
+        "parameters": [
+          {
+            "name": "iccid",
+            "in": "path",
+            "required": true,
+            "description": "The number of an eSIM you bought, in the address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Esim"
+                },
+                "example": {
+                  "iccid": "8999632771530714909",
+                  "status": "active",
+                  "install": {
+                    "activation_code": "LPA:1$smdp.test.invalid$TEST-DA023FB6DD92",
+                    "smdp_address": "smdp.test.invalid",
+                    "matching_id": "TEST-DA023FB6DD92",
+                    "ios_install_url": "https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=LPA%3A1%24smdp.test.invalid%24TEST-DA023FB6DD92"
+                  },
+                  "plans": [
+                    {
+                      "order_number": "TEST-L3VRLDM",
+                      "plan_name": "500 MB",
+                      "status": "active",
+                      "data_mb": 500,
+                      "data_used_mb": 120,
+                      "validity_days": 3,
+                      "activated_at": "2026-12-28T13:00:00Z",
+                      "expires_at": "2026-12-31T13:00:00Z",
+                      "last_used_at": "2026-12-29T08:10:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: It does not exist, or it is not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/wallet/transactions": {
+      "get": {
+        "operationId": "transactions",
+        "summary": "List wallet entries",
+        "description": "Every movement of the wallet, newest first, to match with your books.\n\nDevelopment orders never appear here, because they take no money.",
+        "tags": [
+          "Look after"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1 to 200, normally 50.",
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Entries older than this id. Use the last id you got for the next page.",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WalletTransaction"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "created_at": "2026-12-28T12:53:33Z",
+                    "type": "top_up",
+                    "amount": 200,
+                    "balance_after": 200,
+                    "currency": "USD",
+                    "order_number": null,
+                    "description": "Top-up",
+                    "reference": null
+                  }
+                ]
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "key": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Account": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/ApiEnvironment"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rate_limit_per_minute": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "environment",
+          "scopes",
+          "rate_limit_per_minute"
+        ]
+      },
+      "ApiEnvironment": {
+        "type": "string",
+        "enum": [
+          "sandbox",
+          "live"
+        ]
+      },
+      "Customer": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ]
+      },
+      "Esim": {
+        "properties": {
+          "iccid": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "install": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Install"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/EsimPlan"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccid",
+          "status",
+          "install",
+          "plans"
+        ]
+      },
+      "EsimPlan": {
+        "properties": {
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_used_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_number",
+          "plan_name",
+          "status",
+          "data_mb",
+          "data_used_mb",
+          "validity_days",
+          "activated_at",
+          "expires_at",
+          "last_used_at"
+        ]
+      },
+      "Install": {
+        "properties": {
+          "activation_code": {
+            "type": "string"
+          },
+          "smdp_address": {
+            "type": "string"
+          },
+          "matching_id": {
+            "type": "string"
+          },
+          "ios_install_url": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activation_code",
+          "smdp_address",
+          "matching_id",
+          "ios_install_url"
+        ]
+      },
+      "Order": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "environment": {
+            "$ref": "#/components/schemas/ApiEnvironment"
+          },
+          "status": {
+            "type": "string"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "customer_email": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "install": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Install"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "reference",
+          "environment",
+          "status",
+          "plan_id",
+          "plan_name",
+          "data",
+          "validity_days",
+          "country",
+          "price",
+          "currency",
+          "customer_email",
+          "created_at",
+          "iccid",
+          "install"
+        ]
+      },
+      "OrderIn": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email_customer": {
+            "type": "boolean",
+            "default": false
+          },
+          "simulate": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "awaiting_stock",
+              "insufficient_balance"
+            ],
+            "default": "delivered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "reference",
+          "customer"
+        ]
+      },
+      "Ping": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/ApiEnvironment"
+          },
+          "key_name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "environment",
+          "key_name",
+          "time"
+        ]
+      },
+      "Plan": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "catalogue": {
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "data_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "retail_price": {
+            "type": "number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "catalogue",
+          "region",
+          "service",
+          "data",
+          "data_mb",
+          "voice_minutes",
+          "sms_count",
+          "validity_days",
+          "countries",
+          "currency",
+          "price",
+          "retail_price"
+        ]
+      },
+      "WalletState": {
+        "properties": {
+          "billing": {
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "low_balance_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "billing"
+        ]
+      },
+      "WalletTransaction": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "type": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "balance_after": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "amount",
+          "balance_after",
+          "currency",
+          "order_number",
+          "description",
+          "reference"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "detail": {
+            "type": "array",
+            "description": "Only when a field is missing or badly formed (422).",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // What search engines and shared links show for each page. The covers speak to feelings; these lines use the words people search for.
 // Titles stay under 60 characters and descriptions under 160 (tests check this).
 export type Seo = { title: string; description: string };
-export const UPDATED = '2026-12-28'; // change it when the words of the site really change; the sitemap shows it
+export const UPDATED = '2026-12-29'; // change it when the words of the site really change; the sitemap shows it
 
 export const PAGES: Record<string, Seo> = {
   '/': { title: 'telko.lab: white-label MVNO and eSIM platform', description: 'Launch your own mobile brand. One platform for phone plans, travel eSIMs, shop, billing, support and a white-label mobile app.' },
@@ -13,6 +13,13 @@ export const PAGES: Record<string, Seo> = {
   '/APIs/Documentation': { title: 'eSIM and mobile plan API documentation', description: 'Sell travel eSIMs and mobile plans from your own system or your own customer portal. Guides, code samples and tests for the telko.lab APIs.' },
   '/APIs/Documentation/B2B': { title: 'B2B eSIM API: order plans from your system', description: 'Read plans, order eSIMs from a prepaid wallet, deliver the QR code and follow usage. Every call with fields, code, answers and errors.' },
   '/APIs/Documentation/B2C': { title: 'B2C eSIM API for your own customer portal', description: 'Catalogue, eSIM and plan assignment, subscriber details, inventory, usage records and wallet for your own portal. Every call with code, answers and errors.' },
+  '/APIs/Reference': { title: 'eSIM API reference: every call and rule', description: 'Find any call of the telko.lab B2B and B2C eSIM APIs by name or path, with the rules for keys, limits, dates and errors, and OpenAPI files.' },
+  '/APIs/Libraries': { title: 'eSIM API libraries and OpenAPI files', description: 'One-file libraries for JavaScript and Python, OpenAPI files for every other language and Postman tests for the telko.lab eSIM APIs.' },
+  '/APIs/Apps': { title: 'telko.lab Apps: ready-made or built by you', description: 'Shop, customer page, mobile app, help desk and back office: take each part ready-made from telko.lab or build it on the eSIM API.' },
+  '/APIs/Integrations': { title: 'Integrations: Stripe, WhatsApp, email and more', description: 'What telko.lab works with today: Stripe payments, WhatsApp support, your own mailbox, chat on any website, network usage files and spreadsheets.' },
+  '/APIs/Samples': { title: 'eSIM API code samples in JavaScript and Python', description: 'Complete samples to copy: sell a plan after your own payment, show a subscriber their plans, export usage, order eSIMs and watch the wallet.' },
+  '/APIs/Blog': { title: 'Developer blog', description: 'What changed in the telko.lab APIs, why it was built that way, and what it means for the system or portal you connect to them.' },
+  '/APIs/Status': { title: 'API status', description: 'See whether the telko.lab website, the B2B API and the B2C API answer right now. Checked with a real call when you open the page.' },
   '/clubs': { title: 'Launch a mobile network for your sports club', description: 'Give fans a mobile plan and a travel eSIM in club colours. telko.lab runs the plans, shop, payments and support behind your sports club.' },
   '/media': { title: 'Start a mobile brand for your media house', description: 'Channels, newspapers and radio can sell phone plans and eSIMs to the audience they already reach. White-label platform by telko.lab.' },
   '/creators': { title: 'Launch your own phone company as a creator', description: 'Podcasters, streamers and artists can sell mobile plans and eSIMs under their own name. telko.lab is the white-label system behind it.' },
