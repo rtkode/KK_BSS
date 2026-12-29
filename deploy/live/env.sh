@@ -5,8 +5,10 @@
 #   LIVE_HOST=32.236.117.243        LIVE_USER=ec2-user        LIVE_KEY=aws/kk_saas_new.pem
 #   LIVE_BACKEND_DIR=kkbss/backend  LIVE_WEB_DIR=/usr/share/nginx/kkbss
 #   LIVE_SERVICE=kkbss-api          LIVE_API=127.0.0.1:8000
-#   LIVE_DOMAIN=telkolab.orexplay.com
-#   DEV_DOMAIN=dev.telkolab.orexplay.com
+#   LIVE_DOMAIN=app.telkolab.com
+#   LIVE_OLD_DOMAINS="telkolab.orexplay.com"   addresses live had before; they send people on (https.sh)
+#   DEV_DOMAIN=dev.telkolab.com
+#   DEV_OLD_DOMAINS="dev.telkolab.orexplay.com"   the same for development
 #   DEV_BACKEND_DIR=kkbss-dev/backend  DEV_WEB_DIR=/usr/share/nginx/kkbss-dev
 #   DEV_SERVICE=kkbss-dev-api       DEV_API=127.0.0.1:8001
 #   LIVE_NEXT_DIR, LIVE_NEXT_SERVICE, LIVE_NEXT and DEV_NEXT_...: the Next.js shop server of each
