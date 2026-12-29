@@ -45,7 +45,7 @@ export function Studio({ plans, sample = 'Your Brand', start = 0, home }: { plan
     try { await navigator.clipboard.writeText(url); setCopied('Link copied. It opens this site with your name in it.'); } catch { setCopied(url); }
   };
   const paint = (v: string) => { setMine(true); setHeld(true); setColour(v); };
-  return <section id="studio" className="studio" data-look={d.id} data-red={isRed(c) || undefined} style={{ '--brand': c, '--brand-ink': inkOn(c), '--c': c, '--on': inkOn(c), '--dark': deepOf(c), '--lit': litOf(c), '--len': Math.max(8, n.length) } as CSSProperties}>
+  return <section data-part="studio" id="studio" className="studio" data-look={d.id} data-red={isRed(c) || undefined} style={{ '--brand': c, '--brand-ink': inkOn(c), '--c': c, '--on': inkOn(c), '--dark': deepOf(c), '--lit': litOf(c), '--len': Math.max(8, n.length) } as CSSProperties}>
     <div className="studio-top">
       {home ? <div><h2><em>We white label</em> <strong><Dotted>our partners.</Dotted></strong></h2><p className="lead">Your name, your colours and your design on the SIM, the shop and every email.</p></div>
         : <h2><em>This is</em> <strong key={d.id} className="lk-type lk-name"><Dotted>{n}.</Dotted></strong></h2>}

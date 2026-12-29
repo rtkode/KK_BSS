@@ -22,7 +22,7 @@ export function WhyPay() {
     io.observe(el); return () => { io.disconnect(); cancelAnimationFrame(frame); };
   }, []);
   const [who, brand] = SCENES[at >> 1], you = at % 2 === 1;
-  return <section className="why-open paper-top">
+  return <section data-part="top" className="why-open paper-top">
     <h1><em>Why brands</em> <strong><Dotted>become networks.</Dotted></strong></h1>
     <p className="lead">Because their people already pay for mobile every month. Just not to them.</p>
     <div className="why-film" ref={film} role="img" aria-label="A film: fans, followers and travellers with their phones. Every month they pay a phone company. With a network of its own, they pay the brand they love.">

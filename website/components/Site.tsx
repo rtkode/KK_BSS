@@ -2,6 +2,7 @@
 // What every page shares: the visitor's own brand name and colour, and the look of this week's edition.
 import { createContext, useContext, useEffect, useState, type ReactNode, type CSSProperties } from 'react';
 import { rememberVisit } from '@/lib/campaign';
+import { did, watch } from '@/lib/watch';
 import { editionOf, look, nextTurn } from '@/lib/edition';
 
 type Site = { name: string; colour: string; setName: (s: string) => void; setColour: (s: string) => void; edition: number; turn: number; shuffle: () => void; ready: boolean };
@@ -33,13 +34,14 @@ export function SiteProvider({ built, children }: { built: number; children: Rea
     const v = nextTurn(read('tl-visit'), now); write('tl-visit', JSON.stringify(v));
     setEdition(editionOf(now)); setTurn(v.turn); setReady(true);
   }, []);
+  useEffect(() => watch(), []);
   useEffect(() => { if (ready) write('tl-brand', JSON.stringify({ name, colour })); }, [name, colour, ready]);
   useEffect(() => { // Tells the next page that it was opened from here, so the logo opening stays with loading the site.
     const note = (e: MouseEvent) => { const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null; if (a && !a.target && a.origin === location.origin && !e.metaKey && !e.ctrlKey && !e.shiftKey) try { sessionStorage.setItem('tl-link', String(Date.now())); } catch { /* private window */ } };
     addEventListener('click', note, true); return () => removeEventListener('click', note, true);
   }, []);
   const l = look(edition, turn);
-  return <Ctx.Provider value={{ name, colour, setName: s => nameSet(clean(s)), setColour: colourSet, edition, turn, shuffle: () => setTurn(t => t + 1), ready }}>
+  return <Ctx.Provider value={{ name, colour, setName: s => { did('brand'); nameSet(clean(s)); }, setColour: colourSet, edition, turn, shuffle: () => setTurn(t => t + 1), ready }}>
     <div className="site" style={{ '--field': l.field, '--field-ink': l.ink, '--brand': colour, '--brand-ink': inkOn(colour) } as CSSProperties}>{children}</div>
   </Ctx.Provider>;
 }

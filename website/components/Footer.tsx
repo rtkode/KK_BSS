@@ -92,7 +92,7 @@ export function Footer() {
     const io = new IntersectionObserver(([e]) => { document.documentElement.toggleAttribute('data-end', e.isIntersecting); }, { rootMargin: '0px 0px -55% 0px' });
     io.observe(foot.current!); return () => { io.disconnect(); document.documentElement.removeAttribute('data-end'); };
   }, []);
-  return <footer className="foot" ref={foot}>
+  return <footer data-part="end" className="foot" ref={foot}>
     <People />
     <BigSign />
     <div className="foot-row">

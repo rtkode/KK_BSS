@@ -43,11 +43,21 @@ App screens are left out on purpose. `OwnScreen` in `components/Sections.tsx` is
 
 Any page takes `?utm_source=&utm_medium=&utm_campaign=&utm_content=&utm_term=`. The first page of a visit is remembered in the open tab and sent only with an enquiry, so the email, `/desk` and the CSV show where it came from. Without such a link the sending site is used (Google, Instagram, ChatGPT and so on).
 
-`content/campaigns.ts` holds short links: `/go/instagram`, `/go/qr?c=trade-fair`. There are no cookies and no visitor statistics.
+`content/campaigns.ts` holds short links: `/go/instagram`, `/go/qr?c=trade-fair`. There are no cookies.
 
 ## Enquiries
 
 The form saves to `DATA_DIR/enquiries.jsonl`, then sends an email if `SMTP_URL` is set. `/desk` lists them and downloads CSV (user `desk`, password `DESK_PASSWORD`; off while empty). See `.env.example`.
+
+## Visitors
+
+`/desk/visitors` (same sign-in as `/desk`) shows what people look at: interests, sections, pages, where they come from, countries, and the latest visits.
+
+- `lib/watch.ts` runs in the browser and counts seconds for the part in the middle of the screen, while somebody is there. It sends one short note to `/api/seen` when the page is left. `did('film')` counts something a visitor does.
+- A new section needs `data-part="<id>"` and a name in `content/parts.ts`; a test fails when one is missing. A new page needs a name there too if its interest should show.
+- Notes are in `DATA_DIR/visits`, one file a day, deleted after 400 days. No cookie, no address: `lib/visitfile.ts` makes a code from address and browser with a secret that changes daily. Keep it so, `/privacy` promises it.
+- `lib/visits.ts` lets only known pages and parts through and makes the report. An enquiry also carries the pages read before it.
+- `/?count=off` leaves out the visits of that browser, for the team.
 
 ## Putting it online
 

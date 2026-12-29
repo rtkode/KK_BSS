@@ -28,7 +28,7 @@ export function Whole() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const scene = (i: number) => ({ className: `sc sc-${i}${at === i ? ' on' : ''}`, inert: at !== i });
-  return <section className="tale" ref={box} style={{ height }}>
+  return <section className="tale" ref={box} style={{ height }} data-part={`whole-${at === 0 ? 'open' : at === last ? 'last' : WHOLE[at - 1].id}`}>
     <div className={`tale-stage whole in at-${at}${at >= last - 1 ? ' night' : ''}`} data-at={at === 0 ? 'open' : at === last ? 'last' : WHOLE[at - 1].id} ref={stage} style={{ '--len': Math.max(6, brand.length) } as CSSProperties}>
       <div className={`idea${at === 0 ? ' on' : ''}`} inert={at !== 0}>
         <h1><em>Nobody buys a network.</em> <strong><Dotted>They buy a name.</Dotted></strong></h1>

@@ -11,7 +11,7 @@ const ROW = [...DESIGNS, ...DESIGNS]; // twice, so the row can go on without an 
 
 /** The first screen of /investors: SIM cards that carry nobody's name. The logo's line passes, and each one belongs to a brand. */
 export function NextNetworks() {
-  return <section className="next-open paper-top">
+  return <section data-part="top" className="next-open paper-top">
     <div><h1><em>The next mobile networks</em> <strong><Dotted>will be brands.</Dotted></strong></h1></div>
     <div className="cards" role="img" aria-label="A row of plain SIM cards turns into the SIM cards of a sports club, a hotel, a community, a game, a channel, a company, an airline and a festival.">
       <ul className="blank" aria-hidden="true">{ROW.map((d, i) => <li key={i} className="lk"><div className="sim"><p><b>Phone company</b></p><Chip /></div></li>)}</ul>

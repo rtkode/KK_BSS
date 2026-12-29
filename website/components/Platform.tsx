@@ -18,7 +18,7 @@ export function OnePlatform() {
     return () => { seen.disconnect(); clearInterval(t.current); };
   }, []);
   const step = JOURNEY[at], col = ROLES.findIndex(x => x.id === step.at);
-  return <section className="one" id="how">
+  return <section data-part="how" className="one" id="how">
     <div className="one-top"><h2><strong>One platform</strong> <em><Dotted>between your brand and the network.</Dotted></em></h2>
       <p className="lead">You bring the brand and the people who trust it. Suppliers bring the mobile network. telko.lab connects the two, and runs the service day after day.</p></div>
     <div className="roles" ref={r} style={{ '--at': col } as React.CSSProperties}>
@@ -35,7 +35,7 @@ export function OnePlatform() {
 
 export function MobileApp() {
   const { name } = useSite();
-  return <section className="own-app" id="app">
+  return <section data-part="app" className="own-app" id="app">
     <div className="own-app-phone"><AppPhone name={name || 'Your Brand'} /></div>
     <div><h2><em>The app in their hand</em> <strong><Dotted>has your name on it.</Dotted></strong></h2>
       <p className="lead">Our mobile app team develops it for you, white label. For most of your subscribers, that app is your company.</p>
@@ -44,7 +44,7 @@ export function MobileApp() {
   </section>;
 }
 
-export const Trust = () => <section className="trust wide">
+export const Trust = () => <section data-part="trust" className="trust wide">
   <h2><em>It is your name on the line.</em> <strong><Dotted>We treat it that way.</Dotted></strong></h2>
   <ul>{TRUST.map(x => <li key={x.promise}><h3>{x.promise}</h3><p>{x.proof}</p></li>)}</ul>
 </section>;

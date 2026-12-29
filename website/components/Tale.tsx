@@ -14,7 +14,7 @@ export function Tale() {
   const { name, setName, edition, turn } = useSite(), brand = name.trim() || 'Your Brand';
   const { at, box, stage, height } = useSteps(STEPS.length), [soft, strong] = OPENINGS[(edition - 1 + turn) % OPENINGS.length];
   const auto = useAuto({ box, stage, at, count: STEPS.length, pace: PACE, calm: true });
-  return <section className="tale" ref={box} style={{ height }}>
+  return <section className="tale" ref={box} style={{ height }} data-part={`tale-${at ? STEPS[at - 1].id : 'open'}`}>
     <div className={`tale-stage in${at && STEPS[at - 1].id === 'network' ? ' night' : ''}`} data-at={at ? STEPS[at - 1].id : 'open'} ref={stage}>
       <div className={`tale-open${at ? '' : ' on'}`} inert={at > 0}>
         <h1><em>{soft}</em> <strong><Dotted>{strong}</Dotted></strong></h1>

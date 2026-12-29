@@ -14,7 +14,7 @@ export default function Why() {
     <WhyPay />
     <Proof />
     <Calculator />
-    <section className="look">
+    <section data-part="corner" className="look">
       <div><h2><em>You see it every day.</em> <strong><Dotted>You never look at it.</Dotted></strong></h2><p className="lead">The network name in the corner of your phone. You pay it every month. In a B2B brand partnership, that name can be yours. We made a short film about that corner.</p></div>
       <Film />
     </section>

@@ -1,8 +1,11 @@
 // Shared by the form's server route and the tests.
 import { VISIT_KEYS, tidy, type Visit } from './campaign.ts';
 type Asked = { name: string; email: string; company: string; country: string; market: string; size: string; message: string; brand: string; page: string };
-export type Enquiry = Asked & Visit;
+export type Enquiry = Asked & Visit & { seen: string }; // seen: the pages read before writing
 const LIMITS: Record<keyof Asked, number> = { name: 100, email: 200, company: 150, country: 80, market: 60, size: 40, message: 3000, brand: 40, page: 120 };
+
+/** The pages read before writing: "/fintech:130 /:40", with everything else thrown out. */
+export const readTrail = (v: unknown) => (typeof v === 'string' ? v.slice(0, 600).split(' ').filter(x => /^\/[A-Za-z0-9/-]{0,60}:\d{1,6}$/.test(x)).slice(0, 12).join(' ') : '');
 
 export const looksLikeEmail = (s: string) => /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]{2,}$/.test(s);
 
@@ -21,6 +24,7 @@ export function readEnquiry(body: unknown): { ok: true; value: Enquiry } | { ok:
   if (!looksLikeEmail(v.email)) return { ok: false, field: 'email' };
   // Where the visitor came from is only shortened: a strange link must never cost us an enquiry.
   for (const k of VISIT_KEYS) v[k] = tidy((body as Record<string, unknown>)[k]);
+  v.seen = readTrail((body as Record<string, unknown>).seen);
   return { ok: true, value: v };
 }
 

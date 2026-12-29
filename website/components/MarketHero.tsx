@@ -70,7 +70,7 @@ export function MarketHero({ slug }: { slug: string }) {
   const m = market(slug)!, { name, colour } = useSite(), alone = slug === 'founders', { form, phone } = useTry(m.sample, HINT[slug], !alone);
   const brand = name.trim() || m.sample, c = colour !== COLOURS[0] ? colour : OWN[slug] || COLOURS[0], words = brand.split(/\s+/);
   const tilt = (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'touch') return; const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', String((e.clientX - r.left) / r.width - .5)); e.currentTarget.style.setProperty('--my', String((e.clientY - r.top) / r.height - .5)); };
-  return <section className={`hero mh${LIGHT.includes(slug) ? ' paper-top' : ''}`} data-m={slug} onPointerMove={slug === 'fintech' ? tilt : undefined}
+  return <section data-part="top" className={`hero mh${LIGHT.includes(slug) ? ' paper-top' : ''}`} data-m={slug} onPointerMove={slug === 'fintech' ? tilt : undefined}
     style={{ '--c': c, '--on': inkOn(c), '--dark': deepOf(c), '--lit': litOf(c), '--len': Math.max(8, room(brand)), '--word': Math.max(4, ...words.map(room)), '--rows': words.length } as CSSProperties}>
     {WORLDS[slug]({ m, brand, words, form, typed: Array.from(name.trim()).length, first: (Array.from(brand)[0] || 'Y').toUpperCase(), colour: c, on: inkOn(c), film: <Clip name={slug} eager />,
       title: <h1><em>{m.soft}</em> <strong><Dotted>{m.strong}</Dotted></strong></h1>, lead: <p className="lead">{m.pitch}</p> })}
