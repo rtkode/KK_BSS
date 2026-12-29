@@ -76,3 +76,11 @@ The section "We white label our partners" on the homepage and "This is {brand}" 
 - The Postman files are in `public/api/`. They hold no real key and no real address.
 - `proxy.server.ts` leads other spellings (`/apis`, `/apis/documentation`) to the right address. Never add a folder `app/apis`: a Mac cannot keep it apart from `app/APIs`.
 - The static preview (`npm run preview`) leaves these pages out.
+
+## Developers menu
+
+`MENU` in `content/developers.ts` drives the menu in the header (`Developers` in `components/Frame.tsx`), the map at the end of each page and the redirects. The pages are in `components/Developers.tsx`, their words in `content/developers.ts`.
+
+- API reference and libraries follow `content/api.ts`. After changing it, or `content/samples.ts`, or the app's API, run `node --experimental-strip-types scripts/developers.mjs`: it writes the JavaScript and Python libraries, the samples and the OpenAPI files to `public/api`. `tests/developers.test.ts` fails when they are out of date.
+- App integrations: only what the app does today. Blog: a new entry at the top of `POSTS`, with its real day.
+- API status asks `API_URL` (set by `website.sh`) with a call that has no key. A working API answers `missing_key`; anything else is "Not open yet". It shows the moment, no history.

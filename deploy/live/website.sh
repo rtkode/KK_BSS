@@ -110,7 +110,7 @@ rsync -rlptz --delete --exclude .DS_Store --rsync-path="sudo rsync" -e "$RSYNC_S
 
 echo "==> Starting it"
 {
-  printf 'DIR=%q SVC=%q PORT=%q SMTP=%q FROM=%q TO=%q\n' "$DIR" "$SVC" "$PORT" "${SITE_SMTP_URL:-}" "${SITE_MAIL_FROM:-}" "${SITE_ENQUIRY_TO:-}"
+  printf 'DIR=%q SVC=%q PORT=%q API=%q SMTP=%q FROM=%q TO=%q\n' "$DIR" "$SVC" "$PORT" "$LIVE_URL" "${SITE_SMTP_URL:-}" "${SITE_MAIL_FROM:-}" "${SITE_ENQUIRY_TO:-}"
   cat <<'REMOTE'
 set -euo pipefail
 NODE=""
@@ -149,6 +149,7 @@ StateDirectory=$SVC
 StateDirectoryMode=0700
 WorkingDirectory=$DIR
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT=$PORT
+Environment=API_URL=$API
 Environment=DATA_DIR=/var/lib/$SVC NODE_OPTIONS=--max-old-space-size=256
 EnvironmentFile=$ENVF
 ExecStart=$NODE server.js
