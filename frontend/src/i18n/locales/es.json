@@ -452,7 +452,7 @@
   "themes": {
     "standard": {
       "name": "Estándar",
-      "description": "Tonos cálidos de papel y titular con serifa. El aspecto predeterminado."
+      "description": "Tonos cálidos de papel y titular con serifa.."
     },
     "minimal": {
       "name": "Minimalista",
@@ -512,7 +512,7 @@
     },
     "telko": {
       "name": "telko.lab",
-      "description": "El estilo propio, como en telkolab.com: tinta sobre blanco, verde azulado profundo y títulos que terminan en el punto rojo."
+      "description": "El aspecto predeterminado, como en telkolab.com: tinta sobre blanco, verde azulado profundo y títulos que terminan en el punto rojo."
     },
     "telko_dark": {
       "name": "telko.lab (oscuro)",

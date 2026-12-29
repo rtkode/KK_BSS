@@ -225,7 +225,7 @@ def _out(
         login_subtitle=b.login_subtitle,
         support_email=b.support_email,
         custom_domain=b.custom_domain,
-        theme=cast(Theme, b.theme) if b.theme in get_args(Theme) else "standard",
+        theme=cast(Theme, b.theme) if b.theme in get_args(Theme) else "telko",
         login_layout=cast(LoginLayout, b.login_layout)
         if b.login_layout in get_args(LoginLayout)
         else None,

@@ -38,7 +38,7 @@ export const THEMES: ThemeDef<LightThemeId>[] = [
     id: "telko", signature: true,
     brand: { primary: "#00786f", accent: "#8ce9dc" },
     name: "telko.lab",
-    description: "The signature look, as on telkolab.com: ink on white, deep teal, and headlines that end in the red dot.",
+    description: "The default look, as on telkolab.com: ink on white, deep teal, and headlines that end in the red dot.",
     nav: "sidebar",
     login: "telko",
     fonts: { body: "inter", heading: "inter-display" },
@@ -47,7 +47,7 @@ export const THEMES: ThemeDef<LightThemeId>[] = [
   {
     id: "standard",
     name: "Standard",
-    description: "Warm paper tones with a serif headline. The default look.",
+    description: "Warm paper tones with a serif headline.",
     nav: "sidebar",
     login: "split",
     fonts: { body: "plus-jakarta-sans", heading: "fraunces" },
@@ -256,7 +256,7 @@ export const LOGIN_LAYOUTS: { id: LoginLayout; name: string; description: string
 ];
 
 export function themeDef(id: string | null | undefined): ThemeDef {
-  return THEMES.find((t) => t.id === id) ?? DARK_THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === "standard")!;
+  return THEMES.find((t) => t.id === id) ?? DARK_THEMES.find((t) => t.id === id) ?? THEMES[0]!;
 }
 
 /** The sign-in layout in effect: the account's choice, else the theme's own default. */

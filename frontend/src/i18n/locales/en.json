@@ -452,7 +452,7 @@
   "themes": {
     "standard": {
       "name": "Standard",
-      "description": "Warm paper tones with a serif headline. The default look."
+      "description": "Warm paper tones with a serif headline.."
     },
     "minimal": {
       "name": "Minimal",
@@ -512,7 +512,7 @@
     },
     "telko": {
       "name": "telko.lab",
-      "description": "The signature look, as on telkolab.com: ink on white, deep teal, and headlines that end in the red dot."
+      "description": "The default look, as on telkolab.com: ink on white, deep teal, and headlines that end in the red dot."
     },
     "telko_dark": {
       "name": "telko.lab (dark)",
