@@ -1388,6 +1388,10 @@ class CampaignTemplateOut(TemplateRow):
         default_factory=dict,
         description="The account's App Store / Google Play links, for badges without their own.",
     )
+    social_urls: dict[str, str] = Field(
+        default_factory=dict,
+        description="The account's own social pages, for social buttons without their own link.",
+    )
 
 
 class TemplateList(BaseModel):
@@ -1539,6 +1543,7 @@ def _tpl_out(db: Session, ctx: SessionContext, t: CampaignTemplate) -> CampaignT
         logo_url=logos[0],
         logo_dark_url=logos[1],
         store_urls=svc.store_urls(db, t.tenant_id),
+        social_urls=svc.social_urls(db, t.tenant_id),
     )
 
 

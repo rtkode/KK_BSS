@@ -27,7 +27,7 @@ from app.core.deps import (
 )
 from app.models import Branding, Tenant, TenantType
 from app.models.partner import TenantProfile
-from app.services import audit, branding_images, login_portal
+from app.services import audit, branding_images, login_portal, social_links
 from app.services.media import MediaError, save_image
 from app.services.tenancy import platform_tenant
 
@@ -268,6 +268,7 @@ def _snapshot(b: Branding) -> dict[str, Any]:
         "font_heading": b.font_heading,
         "default_language": b.default_language,
         "own_login_page": b.own_login_page,
+        "social_links": b.social_links,
     }
 
 
@@ -318,6 +319,53 @@ def public_branding(
     if page is None:
         return _out(_platform_branding(db), db)
     return _out(page.branding, db, public_portal=page)
+
+
+class SocialLinks(BaseModel):
+    """The account's own pages on social networks (None: not opened yet)."""
+
+    facebook: str | None = Field(default=None, max_length=300)
+    instagram: str | None = Field(default=None, max_length=300)
+    linkedin: str | None = Field(default=None, max_length=300)
+    youtube: str | None = Field(default=None, max_length=300)
+
+
+@router.get("/public/social", response_model=SocialLinks)
+def public_social_links(db: DbDep) -> SocialLinks:
+    """Unauthenticated: the platform's own pages, for the telko.lab website."""
+    return SocialLinks(**social_links.of(db, _platform_branding(db).tenant_id))
+
+
+@router.get("/social", response_model=SocialLinks)
+def get_social_links(
+    db: DbDep, ctx: Annotated[SessionContext, Depends(require("branding.view"))]
+) -> SocialLinks:
+    return SocialLinks(**social_links.of(db, _branding(db, ctx, None).tenant_id))
+
+
+@router.put("/social", response_model=SocialLinks)
+def update_social_links(
+    form: SocialLinks,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
+) -> SocialLinks:
+    """Settings > Social accounts. Takes a page's address or only its account name."""
+    b = _branding(db, ctx, None)
+    before = _snapshot(b)
+    links, problems = {}, []
+    for network, value in form.model_dump().items():
+        try:
+            if url := social_links.clean(network, value or ""):
+                links[network] = url
+        except social_links.SocialLinkError as e:
+            problems.append(str(e))
+    if problems:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problems)
+    b.social_links = links or None
+    b.updated_by = ctx.user.id
+    _audit(db, meta, ctx, b, before)
+    return SocialLinks(**links)
 
 
 @router.get("/current", response_model=BrandingOut)

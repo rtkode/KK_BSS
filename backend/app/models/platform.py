@@ -275,6 +275,8 @@ class Branding(Base):
     own_login_page: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("1")
     )
+    # The account's own pages on social networks, network -> address (services/social_links).
+    social_links: Mapped[dict[str, str] | None] = mapped_column(JSON, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )

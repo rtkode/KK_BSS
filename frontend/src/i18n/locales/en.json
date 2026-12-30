@@ -10514,6 +10514,20 @@
             "body": "Use Next step when the network answers. Completing a port out ends the subscription."
           }
         }
+      },
+      "social": {
+        "title": "Social accounts",
+        "summary": "Your Facebook, Instagram, LinkedIn and YouTube pages in one place.",
+        "steps": {
+          "intro": {
+            "title": "Social accounts",
+            "body": "Save the addresses of your pages once. Campaign emails then use them for social buttons."
+          },
+          "cards": {
+            "title": "One card per site",
+            "body": "Paste the page's address or type its account name, then save. A card without a page has a link to create one."
+          }
+        }
       }
     }
   },
@@ -11750,7 +11764,10 @@
       "mode_light": "Light",
       "mode_dark": "Dark",
       "statsHint": "One per line: number | words, like 200+ | destinations. Up to 4.",
-      "tagsHint": "One per line or separated by commas."
+      "tagsHint": "One per line or separated by commas.",
+      "socialFromSettings": "Buttons without a link use your saved page.",
+      "socialUnset": "Some buttons have no link and no saved page, so they are left out.",
+      "socialOpen": "Social accounts"
     },
     "block": {
       "header": "Logo",
@@ -16654,5 +16671,16 @@
       "until": "Starts again on {date}.",
       "unpriced": "Used in {countries} without a roaming cost from the supplier. It goes on the next bill once you add one."
     }
+  },
+  "social": {
+    "title": "Social accounts",
+    "subtitle": "Your own pages, used in campaign emails.",
+    "subtitlePlatform": "Your own pages, shown on telkolab.com and in campaign emails.",
+    "linked": "Linked",
+    "notLinked": "Not linked",
+    "address": "Page address or account name",
+    "view": "Open the page",
+    "create": "Open a new {network} page",
+    "saved": "Saved."
   }
 }

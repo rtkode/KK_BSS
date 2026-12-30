@@ -44,6 +44,7 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/settings", label: "All settings" },
   { path: "/settings/appearance", label: "Appearance" },
   { path: "/settings/branding", label: "Branding" },
+  { path: "/settings/social", label: "Social accounts" },
   { path: "/settings/mail", label: "Email" },
   { path: "/settings/security", label: "Security" },
   { path: "/settings/database", label: "Database server" },

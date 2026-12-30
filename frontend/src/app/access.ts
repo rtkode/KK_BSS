@@ -40,6 +40,7 @@ const WRITE_RIGHTS: [prefix: string, any: string[]][] = [
   ["/roles", ["roles.manage"]],
   ["/api-keys", ["api.credentials.manage"]],
   ["/settings/branding", ["branding.manage"]],
+  ["/settings/social", ["branding.manage"]],
   ["/settings/appearance", ["branding.manage"]],
   ["/master-data/countries", ["masters.manage"]],
   ["/master-data/regions", ["masters.manage"]],

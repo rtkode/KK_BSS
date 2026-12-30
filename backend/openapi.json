@@ -978,6 +978,89 @@
         }
       }
     },
+    "/api/v1/branding/public/social": {
+      "get": {
+        "tags": [
+          "branding"
+        ],
+        "summary": "Public Social Links",
+        "description": "Unauthenticated: the platform's own pages, for the telko.lab website.",
+        "operationId": "public_social_links_api_v1_branding_public_social_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialLinks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/branding/social": {
+      "get": {
+        "tags": [
+          "branding"
+        ],
+        "summary": "Get Social Links",
+        "operationId": "get_social_links_api_v1_branding_social_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialLinks"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "branding"
+        ],
+        "summary": "Update Social Links",
+        "description": "Settings > Social accounts. Takes a page's address or only its account name.",
+        "operationId": "update_social_links_api_v1_branding_social_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialLinks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialLinks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/branding/current": {
       "get": {
         "tags": [
@@ -50029,6 +50112,14 @@
             "type": "object",
             "title": "Store Urls",
             "description": "The account's App Store / Google Play links, for badges without their own."
+          },
+          "social_urls": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Social Urls",
+            "description": "The account's own social pages, for social buttons without their own link."
           }
         },
         "type": "object",
@@ -97105,6 +97196,61 @@
           "rating"
         ],
         "title": "SimilarOut"
+      },
+      "SocialLinks": {
+        "properties": {
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "linkedin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin"
+          },
+          "youtube": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube"
+          }
+        },
+        "type": "object",
+        "title": "SocialLinks",
+        "description": "The account's own pages on social networks (None: not opened yet)."
       },
       "SourceSupplier": {
         "properties": {

@@ -142,7 +142,7 @@ export const BLOCK_DEFAULTS: Record<BlockType, () => Props> = {
   divider: () => ({ color: "#E2E8F0", thickness: 1, width: 100, style: "solid" }),
   spacer: () => ({ height: 24 }),
   social: () => ({ align: "center", links: [
-    { network: "facebook", url: "https://facebook.com/" }, { network: "instagram", url: "https://instagram.com/" }, { network: "x", url: "https://x.com/" },
+    { network: "facebook", url: "" }, { network: "instagram", url: "" }, { network: "linkedin", url: "" },
   ] }),
   video: () => ({ image_url: "", url: "https://youtube.com/", caption: "", radius: 12 }),
   html: () => ({ html: "<p style=\"text-align:center\">Your own HTML</p>" }),

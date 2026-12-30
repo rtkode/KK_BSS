@@ -174,7 +174,7 @@ function lum(c: string) {
 const muted = (bg: string) => (lum(bg) > 140 ? "#64748B" : "#CBD5E1");
 export const onColor = (bg: string) => (lum(bg) > 160 ? "#0F172A" : "#FFFFFF");
 
-type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; logoDarkUrl: string | null; assetBase: string; storeUrls: Record<string, string> };
+type Ctx = { st: DesignSettings; font: string; headingFont: string; brandName: string; logoUrl: string | null; logoDarkUrl: string | null; assetBase: string; storeUrls: Record<string, string>; socialUrls: Record<string, string> };
 
 export const LOGO_THEMES = ["auto", "light", "dark"] as const;
 
@@ -509,7 +509,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const links = ((p.links ?? []) as Props[]).filter((x) => x && typeof x === "object").slice(0, 9);
     const chips = links.map((x) => {
       const net = (SOCIAL_NETWORKS as readonly string[]).includes(x.network) ? x.network : "website";
-      const h = href(str(x, "url"));
+      const h = href(str(x, "url")) ?? href(ctx.socialUrls[net] ?? "");
       if (!h) return "";
       const bg = p.style === "mono" ? ctx.st.heading_color : SOCIAL_COLORS[net];
       return `<a href="${h}" style="display:inline-block;margin:3px;padding:7px 14px;border-radius:99px;background:${bg};color:#FFFFFF;font-family:${ctx.font};font-size:12px;font-weight:700;text-decoration:none">${SOCIAL_LABELS[net]}</a>`;
@@ -645,15 +645,16 @@ function placeholder(kind: string) {
   return `<div style="height:110px;border:2px dashed #CBD5E1;border-radius:12px;background:#F8FAFC;display:flex;align-items:center;justify-content:center;font-size:28px;color:#94A3B8">${label}</div>`;
 }
 
-/** storeUrls: the account's App Store / Google Play links (Marketing > Mail settings), for badges without their own. */
-export type RenderOpts = { brandName?: string; logoUrl?: string | null; logoDarkUrl?: string | null; values?: Record<string, string>; assetBase?: string; still?: boolean; storeUrls?: Record<string, string> };
+/** storeUrls: the account's App Store / Google Play links (Marketing > Mail settings), for badges without their own.
+ *  socialUrls: its social pages (Settings > Social accounts), for buttons without their own link. */
+export type RenderOpts = { brandName?: string; logoUrl?: string | null; logoDarkUrl?: string | null; values?: Record<string, string>; assetBase?: string; still?: boolean; storeUrls?: Record<string, string>; socialUrls?: Record<string, string> };
 
 const SYSTEM_FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 function ctxFor(st: DesignSettings, o: RenderOpts): Ctx {
   const font = fontStack(st.font) ?? SYSTEM_FONT;
   const assetBase = o.assetBase ?? (typeof window !== "undefined" ? window.location.origin : "");
-  return { st, font, headingFont: fontStack(st.heading_font ?? st.font) ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, logoDarkUrl: o.logoDarkUrl ?? null, assetBase, storeUrls: o.storeUrls ?? {} };
+  return { st, font, headingFont: fontStack(st.heading_font ?? st.font) ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, logoDarkUrl: o.logoDarkUrl ?? null, assetBase, storeUrls: o.storeUrls ?? {}, socialUrls: o.socialUrls ?? {} };
 }
 
 /** One block as table rows (for the designer canvas). */

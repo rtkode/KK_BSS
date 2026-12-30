@@ -2053,7 +2053,9 @@
     "What each partner pays, with your margin": "Lo que paga cada socio, con tu margen",
     "Permanent SIMs with their number, PIN and PUK": "SIM permanentes con su número, PIN y PUK",
     "Customers, their plan, bills and number": "Clientes, su plan, facturas y número",
-    "Monthly plans with a permanent number, sold as subscriptions": "Planes mensuales con número permanente, vendidos como suscripción"
+    "Monthly plans with a permanent number, sold as subscriptions": "Planes mensuales con número permanente, vendidos como suscripción",
+    "Social accounts": "Redes sociales",
+    "Your Facebook, Instagram, LinkedIn and YouTube pages": "Tus páginas de Facebook, Instagram, LinkedIn y YouTube"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -10895,6 +10897,20 @@
             "body": "Usa Siguiente paso cuando responda la red. Completar una salida termina la suscripción."
           }
         }
+      },
+      "social": {
+        "title": "Redes sociales",
+        "summary": "Tus páginas de Facebook, Instagram, LinkedIn y YouTube en un solo lugar.",
+        "steps": {
+          "intro": {
+            "title": "Redes sociales",
+            "body": "Guarda una vez las direcciones de tus páginas. Los correos de campaña las usan en los botones sociales."
+          },
+          "cards": {
+            "title": "Una tarjeta por red",
+            "body": "Pega la dirección de la página o escribe el nombre de la cuenta y guarda. Una tarjeta sin página tiene un enlace para crearla."
+          }
+        }
       }
     }
   },
@@ -12131,7 +12147,10 @@
       "mode_light": "Claro",
       "mode_dark": "Oscuro",
       "statsHint": "Uno por línea: número | texto, como 200+ | destinos. Hasta 4.",
-      "tagsHint": "Uno por línea o separados por comas."
+      "tagsHint": "Uno por línea o separados por comas.",
+      "socialFromSettings": "Los botones sin enlace usan tu página guardada.",
+      "socialUnset": "Algunos botones no tienen enlace ni página guardada, así que no se muestran.",
+      "socialOpen": "Redes sociales"
     },
     "block": {
       "header": "Logo",
@@ -17336,5 +17355,16 @@
       "until": "Vuelve a empezar el {date}.",
       "unpriced": "Usado en {countries} sin coste de roaming del proveedor. Irá en la próxima factura cuando añada uno."
     }
+  },
+  "social": {
+    "title": "Redes sociales",
+    "subtitle": "Tus propias páginas, usadas en los correos de campaña.",
+    "subtitlePlatform": "Tus propias páginas, en telkolab.com y en los correos de campaña.",
+    "linked": "Vinculada",
+    "notLinked": "Sin vincular",
+    "address": "Dirección de la página o nombre de la cuenta",
+    "view": "Abrir la página",
+    "create": "Crear una página en {network}",
+    "saved": "Guardado."
   }
 }

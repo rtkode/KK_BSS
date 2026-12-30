@@ -3,6 +3,7 @@
 export type Short = { to: string; source: string; medium: string; campaign: string };
 export const SHORT: Record<string, Short> = {
   instagram: { to: '/', source: 'instagram', medium: 'social', campaign: 'launch' },
+  facebook: { to: '/', source: 'facebook', medium: 'social', campaign: 'launch' },
   linkedin: { to: '/', source: 'linkedin', medium: 'social', campaign: 'launch' },
   youtube: { to: '/', source: 'youtube', medium: 'social', campaign: 'launch' },
   whatsapp: { to: '/', source: 'whatsapp', medium: 'message', campaign: 'launch' },

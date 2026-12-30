@@ -15,9 +15,9 @@ export function meta(path: string): Metadata {
 }
 
 const ORG = `${SITE}/#organization`;
-export const organization = () => ({
+export const organization = (pages: string[] = []) => ({
   '@context': 'https://schema.org', '@graph': [
-    { '@type': 'Organization', '@id': ORG, name: 'telko.lab', url: `${SITE}/`, email: MAIL, logo: `${SITE}/media/logo.png`, description: PAGES['/'].description },
+    { '@type': 'Organization', '@id': ORG, name: 'telko.lab', url: `${SITE}/`, email: MAIL, logo: `${SITE}/media/logo.png`, description: PAGES['/'].description, ...(pages.length ? { sameAs: pages } : {}) },
     { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'telko.lab', url: `${SITE}/`, inLanguage: 'en', publisher: { '@id': ORG } },
   ],
 });

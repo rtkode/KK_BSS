@@ -7,6 +7,7 @@ import { AgentsPage } from "@/modules/automation/AgentsPage";
 import { IssuesPage } from "@/modules/automation/IssuesPage";
 import { AppearancePage } from "@/modules/branding/AppearancePage";
 import { BrandingPage } from "@/modules/branding/BrandingPage";
+import { SocialPage } from "@/modules/branding/SocialPage";
 import { CatalogueEditor } from "@/modules/catalogues/CatalogueEditor";
 import { AllPlansPage } from "@/modules/catalogues/AllPlansPage";
 import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
@@ -96,6 +97,7 @@ export const adminRoutes = (
     <Route path="settings" element={<SettingsHomePage />} />
     <Route path="settings/appearance" element={<Need any={["branding.view"]}><AppearancePage /></Need>} />
     <Route path="settings/branding" element={<Need any={["branding.view"]}><BrandingPage /></Need>} />
+    <Route path="settings/social" element={<Need any={["branding.view"]}><SocialPage /></Need>} />
     <Route path="me/appearance" element={<MyAppearancePage />} />
     <Route path="me/devices" element={<MyDevicesPage />} />
     <Route path="view-as" element={<Need any={["tenants.view_as"]}><ViewAsPage /></Need>} />
