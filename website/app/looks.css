@@ -117,4 +117,4 @@
 .cards .named{position:absolute;inset:0;animation:cards-named var(--sweep) 1.1s cubic-bezier(.6,0,.25,1) both}@keyframes cards-named{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% 0 -20% 0)}}
 .cards .blank{animation:cards-by 80s linear infinite,cards-off .4s calc(1.1s + var(--sweep)) forwards}@keyframes cards-off{to{opacity:0}}.cards .blank .sim{--sim:#E3E8E6;--sim-ink:#505C59;box-shadow:none;--len:16}.cards .blank .chip{filter:grayscale(1)}
 .cards>i{position:absolute;top:-8%;bottom:-8%;left:0;width:3px;background:var(--teal);animation:cards-line var(--sweep) 1.1s cubic-bezier(.6,0,.25,1) both}.cards>i::after{content:"";position:absolute;left:50%;bottom:0;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--red)}@keyframes cards-line{0%{left:0;opacity:0}4%,96%{opacity:1}100%{left:100%;opacity:0}}
-@media(prefers-reduced-motion:reduce){.cards ul{translate:calc(var(--w)*-.5)}.cards>i,.cards .blank{display:none}}
+@media(prefers-reduced-motion:reduce){.cards ul{translate:calc(var(--w)*-.5)}.cards>i{display:none}.cards .blank{visibility:hidden}}
