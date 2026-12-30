@@ -12560,6 +12560,8 @@
       "failed_other": "{count} could not be sent.",
       "keepWorking": "You can work on anything else or close this window. Sending goes on.",
       "away": "Put away",
+      "setSpeed": "Set speed",
+      "speedHint": "The campaign keeps running and changes speed within half a minute. The mail server can be slower than this: Amazon SES shows its own maximum per second under Account dashboard.",
       "tryNow": "Try now",
       "retry": "Send again",
       "retryText_one": "{count} email could not be sent, but the address looks fine.",

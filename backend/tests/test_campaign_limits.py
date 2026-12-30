@@ -4,10 +4,13 @@ twice, and the progress says what is going on."""
 from __future__ import annotations
 
 import smtplib
+import threading
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from sqlalchemy import select, text
 
 from app.models import Campaign, CampaignContact
@@ -311,3 +314,118 @@ def test_another_database_on_the_server_does_not_block(admin: Session) -> None:
             assert mine
             with svc._only_one(app.state.database) as second:
                 assert not second
+
+
+class Slow(Server):
+    """Takes a while per email and a few connections at once, like a real server."""
+
+    def __init__(self, room: int) -> None:
+        super().__init__()
+        self.room, self.open, self.busy, self.most = room, 0, 0, 0
+        self.lock = threading.Lock()
+
+    def __call__(self, conn: Any) -> Any:
+        with self.lock:
+            if self.open >= self.room:
+                raise smtplib.SMTPConnectError(421, b"4.7.0 Too many concurrent connections")
+            self.open += 1
+        return super().__call__(conn)
+
+    def send_message(self, msg: Any) -> None:
+        with self.lock:
+            self.busy += 1
+            self.most = max(self.most, self.busy)
+        time.sleep(0.05)
+        with self.lock:
+            self.busy -= 1
+            super().send_message(msg)
+
+
+@pytest.mark.parametrize(("room", "most"), [(50, 10), (4, 4)])
+def test_emails_go_out_side_by_side(admin: Session, monkeypatch: Any, room: int, most: int) -> None:
+    _gmail(admin)
+    _people(admin, 60)
+    cid = _started(admin, monkeypatch, rate=2000)
+    server = Slow(room)
+    app = admin.client.app  # type: ignore[attr-defined]
+    with app.state.database.session() as db:
+        c = db.get_one(Campaign, cid)
+        assert svc.send_batch(db, app.state.settings, c, 60, server, lanes=10) == 60
+    assert server.most == most  # as many as the server allows, nobody lost or written to twice
+    assert len(set(server.sent)) == len(server.sent) == 60
+    p = _running(admin)
+    assert (p["sent"], p["failed"], p["waiting"]) == (60, 0, None)
+
+
+def test_side_by_side_keeps_to_the_daily_limit(admin: Session, monkeypatch: Any) -> None:
+    _gmail(admin)
+    _people(admin, 40)
+    admin.put(f"{API}/mail-settings/daily-limit", json={"daily_limit": 23})
+    cid = _started(admin, monkeypatch, rate=2000)
+    server = Slow(50)
+    app = admin.client.app  # type: ignore[attr-defined]
+    with app.state.database.session() as db:
+        c = db.get_one(Campaign, cid)
+        assert svc.send_batch(db, app.state.settings, c, 40, server, lanes=10) == 23
+    # The server says "enough" while several are on their way: those out count, the rest wait.
+    admin.put(f"{API}/mail-settings/daily-limit", json={"daily_limit": 1000})
+    server.refuse = lambda to: smtplib.SMTPDataError(550, QUOTA) if len(server.sent) > 29 else None
+    with app.state.database.session() as db:
+        c = db.get_one(Campaign, cid)
+        assert svc.send_batch(db, app.state.settings, c, 17, server, lanes=10) == 7
+    p = _running(admin)
+    assert (p["sent"], p["failed"], p["queued"], p["waiting"]) == (30, 0, 10, "limit")
+
+
+def test_speed_can_change_while_sending(admin: Session, monkeypatch: Any) -> None:
+    _gmail(admin)
+    _people(admin, 3)
+    cid = _started(admin, monkeypatch)
+    r = admin.post(f"{API}/{cid}/speed", json={"rate_per_minute": 900})
+    assert r.status_code == 200 and r.json()["rate_per_minute"] == 900
+    assert _round(admin, Server()) == 3
+    assert admin.post(f"{API}/{cid}/speed", json={"rate_per_minute": 100}).status_code == 422
+
+
+def test_too_many_per_second_only_slows_down(admin: Session, monkeypatch: Any) -> None:
+    """Amazon SES answers like this above its rate: nobody is lost and the campaign goes on."""
+    _gmail(admin)
+    _people(admin, 30)
+    cid = _started(admin, monkeypatch, rate=2000)
+    server = Slow(50)
+    times: list[float] = []
+
+    def rate(to: str) -> Exception | None:
+        now = time.monotonic()
+        if len([x for x in times if now - x < 1]) >= 14:
+            return smtplib.SMTPDataError(454, b"Throttling failure: Maximum sending rate exceeded.")
+        times.append(now)
+        return None
+
+    server.refuse = rate
+    app = admin.client.app  # type: ignore[attr-defined]
+    with app.state.database.session() as db:
+        c = db.get_one(Campaign, cid)
+        assert svc.send_batch(db, app.state.settings, c, 30, server, lanes=10) == 30
+    p = _running(admin)
+    assert (p["sent"], p["failed"], p["waiting"]) == (30, 0, None)
+    assert len(set(server.sent)) == len(server.sent) == 30
+
+
+def test_a_restart_in_the_middle_loses_nobody(admin: Session, monkeypatch: Any) -> None:
+    """The app is updated while a campaign goes out: emails on their way are saved, the rest go
+    out afterwards, and nobody gets it twice."""
+    _gmail(admin)
+    _people(admin, 50)
+    cid = _started(admin, monkeypatch, rate=2000)
+    server, stop = Slow(50), threading.Event()
+    server.refuse = lambda to: stop.set() if len(server.sent) == 20 else None
+    app = admin.client.app  # type: ignore[attr-defined]
+    with app.state.database.session() as db:
+        c = db.get_one(Campaign, cid)
+        n = svc.send_batch(db, app.state.settings, c, 50, server, lanes=10, stop=stop)
+    assert 20 < n == len(server.sent) < 50 and _running(admin)["sent"] == n
+    server.refuse = None
+    assert _round(admin, server) == 50 - n
+    assert len(set(server.sent)) == len(server.sent) == 50
+    assert admin.get(f"{API}/{cid}").json()["status"] == "sent"

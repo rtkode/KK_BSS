@@ -2258,6 +2258,28 @@ def update_campaign(
     return _campaign_out(db, ctx, c)
 
 
+class SpeedIn(BaseModel):
+    rate_per_minute: int = Field(ge=10, le=2000)
+
+
+@router.post("/{campaign_id}/speed", response_model=CampaignOut)
+def set_speed(
+    campaign_id: str, body: SpeedIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> CampaignOut:
+    """How many emails a minute at most, also while it is being sent (from the next round on)."""
+    c = _campaign(db, ctx, campaign_id)
+    if c.status in ("sent", "cancelled"):
+        raise _bad("This campaign has ended.")
+    before = c.rate_per_minute
+    c.rate_per_minute = body.rate_per_minute
+    c.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, "campaigns.campaign.speed", "campaign", c.id,
+            before={"rate_per_minute": before},
+            after={"rate_per_minute": body.rate_per_minute})  # fmt: skip
+    return _campaign_out(db, ctx, c)
+
+
 def _send_soon(app: Any, settings: Any, campaign_id: str) -> None:
     """Start sending right after the response instead of at the scheduler's next round."""
     worker = getattr(app.state, "campaign_worker", None)

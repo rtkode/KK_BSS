@@ -27480,6 +27480,59 @@
         }
       }
     },
+    "/api/v1/campaigns/{campaign_id}/speed": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Set Speed",
+        "description": "How many emails a minute at most, also while it is being sent (from the next round on).",
+        "operationId": "set_speed_api_v1_campaigns__campaign_id__speed_post",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/campaigns/{campaign_id}/schedule": {
       "post": {
         "tags": [
@@ -96527,6 +96580,21 @@
           "countries"
         ],
         "title": "SourceSupplier"
+      },
+      "SpeedIn": {
+        "properties": {
+          "rate_per_minute": {
+            "type": "integer",
+            "maximum": 2000.0,
+            "minimum": 10.0,
+            "title": "Rate Per Minute"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate_per_minute"
+        ],
+        "title": "SpeedIn"
       },
       "SpikeOut": {
         "properties": {

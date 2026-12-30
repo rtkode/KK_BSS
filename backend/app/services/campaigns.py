@@ -19,8 +19,9 @@ import smtplib
 import threading
 import time
 import uuid
+from collections import deque
 from collections.abc import Iterable, Iterator
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from email.message import EmailMessage
@@ -63,6 +64,8 @@ TRIES = 4
 REFUSED_IN_A_ROW = 25
 LOCK = "kkbss_campaigns"
 BATCH_MAX = 1000
+# "Too many per second" answers taken in one round before the mailbox rests.
+SLOW_DOWNS = 60
 TEXTS = {
     "unsubscribe": "Unsubscribe",
     "view": "View in your browser",
@@ -697,6 +700,7 @@ def send_batch(
     now: datetime | None = None,
     seconds: float | None = None,
     stop: threading.Event | None = None,
+    lanes: int = 1,
 ) -> int:
     """Send up to `limit` queued mails of a running campaign. Returns how many were handled.
 
@@ -704,6 +708,9 @@ def send_batch(
     sends one twice. When the mail server says no more (daily limit, too fast, down, sign-in
     refused) the mailbox rests and everyone left stays queued. With `seconds`, the mails are
     spread evenly over that time and it stops when the time is up or `stop` is set.
+
+    A mail server takes a second or so per email. `lanes` emails are handed over side by side,
+    each on its own connection; fewer when the server doesn't allow that many.
     """
     now = now or utcnow()
     sender = marketing_mail.sender(db, c.tenant_id)
@@ -761,49 +768,26 @@ def send_batch(
     db.commit()
     began = time.monotonic()
     gap = seconds / limit if seconds else 0.0
-    smtp: Any = None
-    handled = sent = 0
-    try:
-        for n, r in enumerate(queued):
-            if seconds:
-                wait = began + n * gap - time.monotonic()
-                if wait > 0 and stop is not None and stop.wait(wait):
-                    break
-                if time.monotonic() - began > seconds:
-                    break
-            if stop is not None and stop.is_set():
-                break
-            # Paused or cancelled by someone meanwhile: stop at once.
-            if db.scalar(select(Campaign.status).where(Campaign.id == c.id)) != "sending":
-                break
-            # The daily limit was lowered meanwhile: it counts from this email on.
-            if (typed := limits.typed_limits(db, sender, c.tenant_id)) != limits_typed:
-                limits_typed, cap = typed, limits.daily_cap(db, sender, c.tenant_id)
-            if cap is not None and room.used + sent >= cap:
-                break
-            if r.email in gone:
-                r.status, r.error = "skipped", "Unsubscribed"
-                handled += 1
-                db.commit()
-                continue
-            why: str | None = None
-            failure: Exception | None = None
-            try:
-                msg = _message(
-                    c, r, sender, settings, pages, contacts.get(r.contact_id or "")
-                )  # fmt: skip
-                if smtp is None:
-                    smtp = connect(conn)
-                try:
-                    smtp.send_message(msg)
-                except smtplib.SMTPServerDisconnected:
-                    # Servers end long connections by themselves: sign in again, once.
-                    smtp = None
-                    smtp = connect(conn)
-                    smtp.send_message(msg)
-            except Exception as exc:
-                failure, why = exc, limits.meaning(exc)
-            if failure is None:
+    stop = stop or threading.Event()
+    todo = deque(queued)
+    # Emails on their way, each over a connection of its own; free connections wait in `idle`.
+    # Everything saved is saved here: the threads only talk to the mail server.
+    flying: dict[Future[Delivery], CampaignRecipient] = {}
+    idle: list[Any] = []
+    # The first email goes alone: it shows whether the server lets us in at all.
+    proven = halt = False
+    handled = sent = taken = 0
+    # Told "too many per second" (Amazon SES): a short breath and a little slower, not a rest.
+    held_until, slower, told = 0.0, 0.0, 0
+
+    def settle(timeout: float | None = None) -> None:
+        """Save how the emails that have finished went, waiting for at least one."""
+        nonlocal proven, halt, handled, sent, lanes, held_until, slower, told
+        for f in wait(flying, timeout, FIRST_COMPLETED).done:
+            r, d = flying.pop(f), f.result()
+            if d.smtp is not None:
+                idle.append(d.smtp)
+            if d.failure is None:
                 at = utcnow()
                 r.status, r.sent_at, r.error, r.next_try_at = "sent", at, None, None
                 r.mailbox = key
@@ -814,31 +798,39 @@ def send_batch(
                         .values(last_sent_at=at, emails_sent=CampaignContact.emails_sent + 1)
                         .execution_options(synchronize_session=False)
                     )
-                if not handled:
+                if not proven and not halt:
                     limits.clear(db, key)
+                proven = True
                 handled += 1
                 sent += 1
                 db.commit()
                 continue
-            assert why is not None
-            said = limits.server_words(failure)
+            why = limits.meaning(d.failure)
+            said = limits.server_words(d.failure)
             if conn.password:
                 said = said.replace(conn.password, "***")
+            if d.connecting and proven and (idle or flying):
+                # The server takes no more connections at once: go on with the ones there are.
+                lanes = len(idle) + len(flying)
+                todo.appendleft(r)
+                continue
+            if proven and not halt and told < SLOW_DOWNS and limits.too_fast(d.failure):
+                told += 1
+                if time.monotonic() >= held_until:  # those in flight together count once
+                    slower = max(slower * 1.5, 0.05)
+                held_until = time.monotonic() + 1
+                todo.appendleft(r)
+                continue
             if why in limits.RESTS:
-                if why == "down" and smtp is not None:
+                if why == "down" and not d.connecting:
                     # Broken off during this email: don't let one email block the rest for ever.
                     _try_later(r, now, said)
-                limits.refused(db, key, why, now, said)
+                if not halt:
+                    limits.refused(db, key, why, now, said)
+                    log.warning("Campaign %s waits (%s): %s", c.id, why, said)
+                halt = True
                 db.commit()
-                log.warning("Campaign %s waits (%s): %s", c.id, why, said)
-                if why == "down" and smtp is not None:
-                    with contextlib.suppress(Exception):
-                        smtp.close()
-                    smtp = None
-                break
-            with contextlib.suppress(Exception):
-                if smtp is not None:
-                    smtp.rset()
+                continue
             if why == "later":
                 _try_later(r, now, said)
             else:
@@ -846,18 +838,106 @@ def send_batch(
                 r.error = ADDRESS_REFUSED if why == "address" else said
             handled += 1
             db.commit()
-            if why == "message" and _refused_in_a_row(db, c):
+            if why == "message" and not halt and _refused_in_a_row(db, c):
                 c.status = "paused"
                 c.status_note = (
                     f"Paused: {REFUSED_IN_A_ROW} emails in a row could not be sent. {said}"[:300]
                 )
+                halt = True
                 db.commit()
-                break
-    finally:
-        if smtp is not None:
-            with contextlib.suppress(Exception):
-                smtp.quit()
+
+    with ThreadPoolExecutor(max(1, lanes), "campaign-lane") as pool:
+        try:
+            while (todo or flying) and not halt and not stop.is_set():
+                if not todo:
+                    settle()
+                    continue
+                due = began + taken * gap if seconds else 0.0
+                early = max(due, held_until) - time.monotonic()
+                if early > 0:
+                    if flying:
+                        settle(early)
+                    else:
+                        stop.wait(early)
+                    continue
+                if seconds and time.monotonic() - began > seconds:
+                    break
+                if len(flying) >= (lanes if proven else 1):
+                    settle()
+                    continue
+                # Paused or cancelled by someone meanwhile: stop at once.
+                if db.scalar(select(Campaign.status).where(Campaign.id == c.id)) != "sending":
+                    break
+                # The daily limit was lowered meanwhile: it counts from this email on.
+                if (typed := limits.typed_limits(db, sender, c.tenant_id)) != limits_typed:
+                    limits_typed, cap = typed, limits.daily_cap(db, sender, c.tenant_id)
+                db.commit()  # the next look sees what others saved meanwhile
+                if cap is not None and room.used + sent + len(flying) >= cap:
+                    if not flying:
+                        break
+                    settle()
+                    continue
+                r = todo.popleft()
+                taken += 1
+                held_until = time.monotonic() + slower
+                contact = contacts.get(r.contact_id or "")
+                if r.email in gone:
+                    r.status, r.error = "skipped", "Unsubscribed"
+                    handled += 1
+                    db.commit()
+                    continue
+                try:
+                    msg = _message(c, r, sender, settings, pages, contact)
+                except Exception as exc:
+                    done: Future[Delivery] = Future()
+                    done.set_result(Delivery(None, exc))
+                    flying[done] = r
+                    continue
+                smtp = idle.pop() if idle else None
+                flying[pool.submit(_deliver, connect, conn, smtp, msg)] = r
+        finally:
+            while flying:  # those already on their way are saved whatever happened
+                settle()
+            for smtp in idle:
+                with contextlib.suppress(Exception):
+                    smtp.quit()
     return handled
+
+
+@dataclass
+class Delivery:
+    """How handing one email to the mail server went."""
+
+    smtp: Any  # the connection, to use again; None when it is gone
+    failure: Exception | None = None
+    connecting: bool = False  # it failed before the email was offered
+
+
+def _deliver(connect: Any, conn: mail.Connection, smtp: Any, msg: EmailMessage) -> Delivery:
+    """Runs beside others in its own thread, on its own connection; never touches the database."""
+    try:
+        smtp = smtp or connect(conn)
+    except Exception as exc:
+        return Delivery(None, exc, connecting=True)
+    try:
+        try:
+            smtp.send_message(msg)
+        except smtplib.SMTPServerDisconnected:
+            # Servers end long connections by themselves: sign in again, once.
+            smtp = None
+            smtp = connect(conn)
+            smtp.send_message(msg)
+        return Delivery(smtp)
+    except Exception as exc:
+        if smtp is None:
+            return Delivery(None, exc, connecting=True)
+        with contextlib.suppress(Exception):
+            if limits.meaning(exc) == "down":
+                smtp.close()
+                smtp = None
+            else:
+                smtp.rset()
+        return Delivery(smtp, exc)
 
 
 ADDRESS_REFUSED = "The server refused the recipient address."
@@ -1040,8 +1120,15 @@ class Worker:
                     c = db.get(Campaign, cid)
                     if c is None or c.status != "sending":
                         continue
+                    s = marketing_mail.sender(db, c.tenant_id)
                     handled += send_batch(
-                        db, self.settings, c, per_round(c, share), seconds=share, stop=self.stop
+                        db,
+                        self.settings,
+                        c,
+                        per_round(c, share),
+                        seconds=share,
+                        stop=self.stop,
+                        lanes=limits.lanes_of(s) if s else 1,
                     )
                     finish_if_done(db, c)
                     db.commit()

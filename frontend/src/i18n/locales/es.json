@@ -12941,6 +12941,8 @@
       "failed_other": "{count} no se pudieron enviar.",
       "keepWorking": "Puedes trabajar en otra cosa o cerrar esta ventana. El envío continúa.",
       "away": "Quitar",
+      "setSpeed": "Cambiar velocidad",
+      "speedHint": "La campaña sigue enviándose y cambia de velocidad en medio minuto. El servidor de correo puede ir más despacio: Amazon SES muestra su máximo por segundo en el panel de la cuenta.",
       "tryNow": "Probar ahora",
       "retry": "Enviar de nuevo",
       "retryText_one": "{count} correo no se pudo enviar, pero la dirección parece correcta.",
