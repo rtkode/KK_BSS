@@ -84,3 +84,14 @@ test('the studio shows eight designs and never the same one twice in a row', () 
   assert.equal(deepOf('#0b6b8c'), '#0b6b8c'); assert.notEqual(deepOf('#ffe600'), '#ffe600');
   assert.equal(litOf('#19e0b5'), '#19e0b5'); assert.notEqual(litOf('#101615'), '#101615');
 });
+
+test('every logo opening can be read in time and has its place in the styles', async () => {
+  const { ACTS } = await import('../content/opening.ts');
+  const css = (await import('node:fs')).readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.equal(ACTS[0].lines[0], 'Your name on their phone.');
+  ACTS.forEach((a, i) => {
+    assert.equal(a.lines.length, 4);
+    a.lines.forEach(l => assert.ok(l.length <= 32, l));
+    if (i) assert.ok(a.scene && css.includes(`[data-act="${i}"] .intro:not(.go) p[data-a="${i}"]`));
+  });
+});
