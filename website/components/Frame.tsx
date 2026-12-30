@@ -6,7 +6,7 @@ import { Arrive } from './Arrive';
 import { PREVIEW, to } from '@/lib/links';
 import { ITEMS, MENU } from '@/content/developers';
 
-const LINKS = [['/platform', 'Platform'], ['/#markets', 'Markets'], ['/why', 'Why now']];
+const LINKS = [['/platform', 'Platform'], ['/#markets', 'Markets'], ['/why', 'Why now'], ['/investors', 'Investors']];
 /** Documentation and Resources, side by side. On computers a sheet under the header, opened by pointing or pressing; on phones it unfolds inside the menu. The dot goes to the line you point at. */
 function Developers({ open, set }: { open: boolean; set: (on: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), pressed = useRef(false), wait = useRef(0), [at, setAt] = useState(0);

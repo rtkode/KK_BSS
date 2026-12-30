@@ -30,7 +30,7 @@ h3{font-size:clamp(21px,1.7vw,27px);line-height:1.2;font-weight:700;letter-spaci
 .logo{width:128px;overflow:visible}.logo-line{stroke:#00968F;stroke-width:2;fill:none;transform-origin:353.7px 188.75px}
 .nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad);color:#fff;transition:background .3s}
 .nav.solid{background:rgb(6 16 15/.94)}.nav.solid .logo{width:104px}.logo{transition:width .3s}
-.nav nav{display:flex;align-items:center;gap:34px}.nav nav a:not(.btn){text-decoration:none;font-weight:550;padding:10px 0}.nav nav a:not(.btn):hover{text-decoration:underline}
+.nav nav{display:flex;align-items:center;gap:34px}.nav nav a:not(.btn){text-decoration:none;font-weight:550;padding:10px 0}.nav nav a:not(.btn):hover{text-decoration:underline}.nav nav>*{white-space:nowrap}@media(min-width:901px) and (max-width:1060px){.nav nav{gap:20px}}
 .burger{display:none;min-height:44px;font-weight:650}
 /* Developers: a white sheet under the header. The upright line and the dot are the logo's. */
 .dev>button{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-weight:550}.dev>button i{width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .3s}.dev.on>button i{transform:translateY(2px) rotate(225deg)}
