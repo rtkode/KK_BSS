@@ -319,8 +319,10 @@ def test_another_database_on_the_server_does_not_block(admin: Session) -> None:
 class Slow(Server):
     """Takes a while per email and a few connections at once, like a real server."""
 
-    def __init__(self, room: int) -> None:
+    def __init__(self, room: int, together: int = 0) -> None:
         super().__init__()
+        # Emails wait for each other until this many are on their way, however slow the computer.
+        self.together, self.all_here = together, threading.Event()
         self.room, self.open, self.busy, self.most = room, 0, 0, 0
         self.lock = threading.Lock()
 
@@ -335,6 +337,11 @@ class Slow(Server):
         with self.lock:
             self.busy += 1
             self.most = max(self.most, self.busy)
+            if self.busy >= self.together:
+                self.all_here.set()
+        # The first email goes alone, to see that the server takes any.
+        if self.together and self.sent:
+            self.all_here.wait(20)
         time.sleep(0.05)
         with self.lock:
             self.busy -= 1
@@ -346,7 +353,7 @@ def test_emails_go_out_side_by_side(admin: Session, monkeypatch: Any, room: int,
     _gmail(admin)
     _people(admin, 60)
     cid = _started(admin, monkeypatch, rate=2000)
-    server = Slow(room)
+    server = Slow(room, together=most)
     app = admin.client.app  # type: ignore[attr-defined]
     with app.state.database.session() as db:
         c = db.get_one(Campaign, cid)
