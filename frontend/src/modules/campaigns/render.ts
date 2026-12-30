@@ -30,6 +30,8 @@ export type DesignSettings = {
   heading_weight?: number;
   heading_spacing?: number;
   button_caps?: boolean;
+  /** Keep the designed colours in Gmail's dark mode; not set = on for designs with colour boxes. */
+  keep_colors?: boolean | null;
 };
 
 export type Design = { settings: DesignSettings; blocks: Block[] };
@@ -326,6 +328,22 @@ function copyIcon(code: string, color: string, ctx: Ctx): string {
   return `<span style="display:inline-block;padding:4px 0 4px 10px;vertical-align:middle;line-height:0;letter-spacing:0"><img src="${ctx.assetBase.replace(/\/$/, "")}/api/v1/c/k.png?c=${color.slice(1)}" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0"></span>`;
 }
 
+/** Class and side padding of column i of n: the gap only between columns (campaign_render._gutter). */
+function gutter(i: number, n: number, gap: number): string {
+  const share = Math.round((gap * (n - 1)) / n), left = n > 1 ? Math.round((share * i) / (n - 1)) : 0;
+  return `class="kk-col${i === n - 1 ? " kk-end" : ""}" style="padding:0 ${share - left}px 0 ${left}px`;
+}
+
+/** What changes on phones (campaign_render's media query), under the given selector. */
+export const phoneCss = (at = "") =>
+  `${at}.kk-col{display:block!important;width:100%!important;padding:0 0 16px 0!important}${at}.kk-col.kk-end{padding-bottom:0!important}`
+  + `${at}.kk-pad{padding-left:18px!important;padding-right:18px!important}${at}.kk-box{padding-left:16px!important;padding-right:16px!important}`
+  + `${at}.kk-code{letter-spacing:1px!important}`;
+
+/** On when the design keeps its colours in Gmail's dark mode (campaign_render.keeps_colors). */
+export const keepsColors = (d: Design): boolean =>
+  d.settings.keep_colors ?? d.blocks.some((b) => /^#[0-9a-f]{6}$/i.test(String(b.props?.box_color ?? "")));
+
 const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
   header(p, ctx) {
     const a = align(p, "center");
@@ -425,7 +443,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const btnC = col(p, "button_color") ?? ctx.st.button_color, btnInk = col(p, "button_text_color") ?? (col(p, "button_color") ? onColor(btnC) : ctx.st.button_text_color);
     const textSize = num(p, "text_size", 14, 11, 22), imgPad = num(p, "image_pad", 0, 0, 40);
     const valign = ["top", "middle", "bottom"].includes(p.valign) ? p.valign : "top";
-    const cells = items.map((it) => {
+    const cells = items.map((it, i) => {
       const parts: string[] = [];
       const src = safeUrl(str(it, "image_url") || assetUrl(it, ctx));
       const itemBg = col(it, "background") ?? cardBg;
@@ -445,9 +463,9 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
       const side = imgPad || 14;
       if (inner) parts.push(`<div style="padding:${itemBg || border ? `${imgPad ? 4 : 14}px ${side}px ${imgPad ? side : 16}px ${side}px` : "12px 0 0 0"}">${inner}</div>`);
       const bg = (itemBg ? `background:${itemBg};border-radius:${radius}px;` : "") + (border ? `border:1px solid ${border};border-radius:${radius}px;` : "");
-      return `<td class="kk-col" width="${width}%" valign="${valign}" style="padding:0 7px;vertical-align:${valign}"><div style="${bg}overflow:hidden">${parts.join("")}</div></td>`;
+      return `<td ${gutter(i, items.length, 14)};vertical-align:${valign}" width="${width}%" valign="${valign}"><div style="${bg}overflow:hidden">${parts.join("")}</div></td>`;
     });
-    return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -7px;width:calc(100% + 14px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [10, 10]);
+    return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%"><tr>${cells.join("")}</tr></table>`, p, ctx, [10, 10]);
   },
   offer(p, ctx) {
     // copy_icon off: the code alone; it is selected whole by a long-press or double-click either way.
@@ -555,13 +573,13 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const size = num(p, "size", 44, 20, 80), box = col(p, "box_background"), radius = num(p, "radius", 20, 0, 40);
     const number = col(p, "number_color") ?? ctx.st.heading_color, label = col(p, "label_color") ?? ctx.st.text_color;
     const al = align(p, "left");
-    const cells = rows.map(([value, words]) => {
+    const cells = rows.map(([value, words], i) => {
       let inner = `<div style="font-family:${ctx.headingFont};font-size:${size}px;line-height:1.05;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${number}">${esc(value)}</div>`;
       if (words) inner += `<div style="font-family:${ctx.font};font-size:14px;line-height:1.4;color:${label};margin-top:6px">${esc(words)}</div>`;
       const style = box ? `background:${box};border-radius:${radius}px;padding:18px 16px;` : "";
-      return `<td class="kk-col" width="${width}%" valign="top" style="padding:0 6px"><div style="${style}text-align:${al}">${inner}</div></td>`;
+      return `<td ${gutter(i, rows.length, 12)}" width="${width}%" valign="top"><div style="${style}text-align:${al}">${inner}</div></td>`;
     });
-    return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -6px;width:calc(100% + 12px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [12, 12]);
+    return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%"><tr>${cells.join("")}</tr></table>`, p, ctx, [12, 12]);
   },
   tags(p, ctx) {
     const tags = tagList(p.tags);

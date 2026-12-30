@@ -1,7 +1,8 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { Branding, Schemas } from "@/api/client";
 import { BrandMark, brandColors } from "@/app/BrandingProvider";
-import { loadFont } from "@/app/fonts";
+import { Signature } from "@/app/Signature";
+import { loadFont, loadSignatureSerif } from "@/app/fonts";
 import { themeDef, type LoginLayout } from "@/app/themes";
 import { useT } from "@/i18n";
 import { cx } from "@/ui";
@@ -10,30 +11,48 @@ type Custom = Schemas["LoginCustom"];
 const OWN_ARRANGEMENT = { frame: "style", position: "style", background: "style", headline: "style", logo_position: "style", logo_size: "style" } as const;
 
 /**
- * The account's changes that fit the sign-in style in use. Tele login is a composed page, so an
- * arrangement picked for another style (say centered on plain white) would wipe its look: it takes
- * only the arrangement picked for it, and the others don't take Tele's. The wording always stays.
+ * The account's changes that fit the sign-in style in use. Tele login and telko.lab login are
+ * composed pages, so an arrangement picked for another style (say centered on plain white) would
+ * wipe their look: each takes only the arrangement picked for it, and the others don't take theirs.
+ * The wording always stays.
  */
 export function customFor<C extends Custom | null>(custom: C, layout: LoginLayout): C {
-  if (!custom || (custom.made_for === "tele") === (layout === "tele")) return custom;
-  return { ...custom, ...OWN_ARRANGEMENT, made_for: layout === "tele" ? "tele" : null };
+  const own = composed(layout);
+  if (!custom || (custom.made_for ?? null) === own) return custom;
+  return { ...custom, ...OWN_ARRANGEMENT, made_for: own };
 }
 
+/** The sign-in styles that are a brand's own composed page (null: any other style). */
+export const composed = (layout: LoginLayout) => (layout === "tele" || layout === "telko" ? layout : null);
+
 /**
- * "Tele login": the Tele.com look of the campaign templates as a sign-in page. The form sits on
+ * "Tele login" and "telko.lab login", two brands on one arrangement.
+ *
+ * Tele login: the Tele.com look of the campaign templates as a sign-in page. The form sits on
  * plain white (or black), next to a round-cornered colour panel with a big Tele Display headline
  * and the brand's dot globe. The logo, name and wording stay the account's own.
  *
- * The page wears the Tele theme whatever theme the account uses, and takes the account's changes
+ * telko.lab login: the look of telkolab.com. The panel is the site's night-teal silk, the headline
+ * is written like the logo and ends in the red dot, over signal bars made of dots.
+ *
+ * The page wears its own theme whatever theme the account uses, and takes the account's changes
  * from Settings > Appearance on both its light and dark side.
  */
-export function TeleAuth({ branding, custom, name, H, form, trust, footer, contained, dark }: {
+export function TeleAuth({ branding, custom, name, H, form, trust, footer, contained, dark, look }: {
+  look: "tele" | "telko";
   branding?: Branding; custom: Custom | null; name: string; H: string;
   form: ReactNode; trust: ReactNode; footer: ReactNode; contained?: boolean; dark: boolean;
 }) {
   const t = useT();
-  const theme = themeDef(dark ? "tele_dark" : "tele");
-  useEffect(() => { void loadFont("tele-display"); void loadFont("funnel-sans"); }, []);
+  const theme = themeDef(dark ? `${look}_dark` : look);
+  const telko = look === "telko";
+  const Art = telko ? SignalDots : DotGlobe;
+  useEffect(() => {
+    void loadFont(theme.fonts.heading); void loadFont(theme.fonts.body);
+    if (theme.signature) void loadSignatureSerif();
+  }, [theme]);
+  const title = branding?.login_title ?? name;
+  const headlineText = telko ? <Signature>{title}</Signature> : title;
 
   const pick = <V extends string>(v: V | "style" | undefined, own: V): V => (!v || v === "style" ? own : (v as V));
   const position = pick(custom?.position, "left");
@@ -52,7 +71,7 @@ export function TeleAuth({ branding, custom, name, H, form, trust, footer, conta
     : background === "brand" ? { background: branding?.primary_color ?? "#000000" } : undefined;
   const words = headline && (
     <div className={cx("relative", centered ? "mb-10 max-w-xl text-center" : "max-w-xl")}>
-      <h2 className={cx("auth-tele-title font-display", centered && "auth-tele-title-sm")}>{branding?.login_title ?? name}</h2>
+      <h2 className={cx("auth-tele-title font-display", centered && "auth-tele-title-sm")}>{headlineText}</h2>
       <p className="mt-4 text-[1.06rem] leading-relaxed opacity-75">{branding?.login_subtitle ?? t("auth.tagline")}</p>
     </div>
   );
@@ -66,11 +85,11 @@ export function TeleAuth({ branding, custom, name, H, form, trust, footer, conta
 
   return (
     <div data-theme={theme.id} data-mode={theme.mode ?? "light"} style={brandColors(theme, branding) as CSSProperties}
-      className={cx("auth-tele text-slate-900", H, !centered && "lg:grid lg:grid-cols-2 lg:p-3", !centered && (contained ? "lg:h-full" : "lg:h-screen"),
+      className={cx("auth-tele text-slate-900", telko && "auth-telko", H, !centered && "lg:grid lg:grid-cols-2 lg:p-3", !centered && (contained ? "lg:h-full" : "lg:h-screen"),
         centered && "relative overflow-hidden")}>
       {centered && (
         <div aria-hidden className={cx("auth-tele-page absolute inset-0", panel && "has-own")} style={panel}>
-          {background === "tele" && <DotGlobe live className="absolute -right-[22vmin] -top-[16vmin] hidden h-[74vmin] w-[74vmin] lg:block" />}
+          {background === "tele" && <Art live className="absolute -right-[22vmin] -top-[16vmin] hidden h-[74vmin] w-[74vmin] lg:block" />}
         </div>
       )}
       <div className={cx("relative flex flex-col px-6 py-8 sm:px-10", H, !centered && "lg:min-h-0 lg:overflow-y-auto lg:px-14", position === "right" && "lg:order-2")}>
@@ -81,17 +100,17 @@ export function TeleAuth({ branding, custom, name, H, form, trust, footer, conta
         {!centered && (
           <div className={cx("auth-tele-panel relative -mx-3 mt-6 flex min-h-52 shrink-0 flex-col justify-center overflow-hidden rounded-[28px] p-6 sm:min-h-64 sm:p-10 lg:hidden",
             panel && "has-own", background === "plain" && "is-plain")} style={panel}>
-            {!photo && <DotGlobe live white={background === "brand"} className="absolute -bottom-6 -right-14 h-48 w-48 sm:-bottom-12 sm:-right-6 sm:h-72 sm:w-72" />}
+            {!photo && <Art live white={background === "brand"} className="absolute -bottom-6 -right-14 h-48 w-48 sm:-bottom-12 sm:-right-6 sm:h-72 sm:w-72" />}
             {headline && (
-              <div className={cx("relative", !photo && "max-w-[56%]")}>
-                <h2 className="auth-tele-title auth-tele-title-phone font-display">{branding?.login_title ?? name}</h2>
+              <div className={cx("relative", !photo && (telko ? "max-w-[78%]" : "max-w-[56%]"))}>
+                <h2 className="auth-tele-title auth-tele-title-phone font-display">{headlineText}</h2>
                 <p className="mt-3 text-[0.94rem] leading-snug opacity-75">{branding?.login_subtitle ?? t("auth.tagline")}</p>
               </div>
             )}
           </div>
         )}
         <main className={cx("flex flex-1 flex-col items-center justify-center", centered ? "py-12" : "py-8 lg:py-12")}>
-          {centered && background === "tele" && <DotGlobe live className="mb-6 h-28 w-28 shrink-0 lg:hidden" />}
+          {centered && background === "tele" && <Art live className="mb-6 h-28 w-28 shrink-0 lg:hidden" />}
           {centered && (panel ? <div className="text-white">{words}</div> : words)}
           {box}
         </main>
@@ -103,7 +122,7 @@ export function TeleAuth({ branding, custom, name, H, form, trust, footer, conta
           {words}
           {!photo && (
             <div aria-hidden className="relative mt-10 min-h-0 flex-1">
-              <DotGlobe live white={background === "brand"} className="absolute bottom-0 right-0 h-full max-h-[34rem] w-full" />
+              <Art live white={background === "brand"} className={cx("absolute bottom-0 right-0 h-full w-full", telko ? "max-h-52" : "max-h-[34rem]")} />
             </div>
           )}
         </aside>
@@ -143,6 +162,19 @@ export function DotGlobe({ className, live, white }: { className?: string; live?
         return cell[1] === "*"
           ? <rect key={`${x}.${y}`} x={x * 10} y={y * 10} width="10" height="10" fill={fill} {...blink} />
           : <circle key={`${x}.${y}`} cx={x * 10 + 5} cy={y * 10 + 5} r="5" fill={fill} {...blink} />;
+      }))}
+    </svg>
+  );
+}
+
+/** telkolab.com's signal bars, drawn in dots. No red among them: a page has one red dot, the headline's. */
+export function SignalDots({ className, live, white }: { className?: string; live?: boolean; white?: boolean }) {
+  return (
+    <svg viewBox="0 0 110 80" className={className} aria-hidden preserveAspectRatio="xMaxYMax meet">
+      {[2, 4, 6, 8].flatMap((height, bar) => Array.from({ length: height * 2 }, (_, i) => {
+        const blink = live && (bar * 7 + i * 5) % 11 < 3 ? { className: "auth-tele-dot", style: { animationDelay: `${-((bar * 5 + i * 3) % 17) * 0.4}s` } } : {};
+        return <circle key={`${bar}.${i}`} cx={bar * 30 + (i % 2) * 10 + 5} cy={75 - Math.floor(i / 2) * 10} r={3}
+          fill={white ? "#ffffff" : "#8ce9dc"} fillOpacity={0.35 + bar * 0.2} {...blink} />;
       }))}
     </svg>
   );

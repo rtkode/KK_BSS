@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccountLinks, usePartnerScope } from "@/modules/network/scope";
 import {
@@ -243,7 +244,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: PromoDet
           </span>
           <div className="min-w-0">
             <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{t("promos.title")}</p>
-            <h1 className="font-display truncate text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{form.name || (detail ? detail.name : t("promos.editor.newTitle"))}</h1>
+            <h1 className="font-display truncate text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]"><Signature>{form.name || (detail ? detail.name : t("promos.editor.newTitle"))}</Signature></h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
               {detail && <PromoStateBadge state={detail.state} />}
               <span>{ctx.account.name}</span>

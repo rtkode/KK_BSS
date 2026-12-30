@@ -258,7 +258,7 @@ class Branding(Base):
     # Look and feel: one of the named themes, and how the sign-in page is laid out
     # (None = the theme's own default layout).
     theme: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="standard", server_default="standard"
+        String(20), nullable=False, default="telko", server_default="telko"
     )
     login_layout: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # Web fonts for body text and headings (None = the theme's own fonts).

@@ -119,7 +119,7 @@ def test_system_status(admin: Session) -> None:
 
 def test_appearance_theme_and_login_layout(admin: Session) -> None:
     public = admin.client.get("/api/v1/branding/public").json()
-    assert public["theme"] == "standard"
+    assert public["theme"] == "telko"
     assert public["login_layout"] is None
 
     r = admin.put(

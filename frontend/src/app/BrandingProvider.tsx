@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import type { Branding } from "@/api/client";
-import { fontDef, loadFont } from "./fonts";
+import { fontDef, loadFont, loadSignatureSerif } from "./fonts";
 import { usePublicBranding, useSetupStatus } from "./queries";
 import { MENU_WEIGHTS, fontColorFor, menuMode, themeDef, themeMode, type AppearancePreview, type ThemeDef } from "./themes";
 
@@ -51,11 +51,12 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
     const root = document.documentElement.style;
     void loadFont(body?.id);
     void loadFont(heading?.id);
+    if (theme.signature) void loadSignatureSerif();
     if (body) root.setProperty("--font-sans", body.stack); else root.removeProperty("--font-sans");
     if (heading) root.setProperty("--font-display", heading.stack); else root.removeProperty("--font-display");
     // Serif headlines read best at a medium weight; sans-serif ones a little bolder.
     root.setProperty("--font-display-weight", heading?.category === "serif" ? "500" : "650");
-  }, [body, heading]);
+  }, [body, heading, theme.signature]);
   useEffect(() => {
     const root = document.documentElement;
     for (const [k, v] of Object.entries(brandColors(theme, b))) root.style.setProperty(k, v);
@@ -65,7 +66,7 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
   }, [b, theme]);
 }
 
-/** The brand colours to paint with. A theme that is a brand's own look (Tele) brings its colours;
+/** The brand colours to paint with. A theme that is a brand's own look (Tele, telko.lab) brings its colours;
  * otherwise they are the account's, except that a colour too dark to see on a dark theme gives way
  * to that theme's accent. */
 export function brandColors(theme: ThemeDef, b: Branding | undefined): { "--brand-primary": string; "--brand-accent": string } {

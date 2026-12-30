@@ -167,6 +167,7 @@ DarkTheme = Literal[
     "wine",
     "aurora",
     "tele_dark",
+    "telko_dark",
 ]
 # Text colours: dark inks for light themes, light inks for dark themes. The app only uses one
 # that suits the theme in effect, so text always stays readable.
@@ -760,7 +761,7 @@ def set_appearance(
         theme: str | None = form.theme
         if theme is None:  # following the account: its theme decides how the menu looks
             branding = db.get(Branding, ctx.user.tenant_id)
-            theme = branding.theme if branding else "standard"
+            theme = branding.theme if branding else "telko"
         dark = _menu_dark(theme)
         if form.menu_color not in get_args(DarkThemeFontColor if dark else LightThemeFontColor):
             raise HTTPException(

@@ -1,3 +1,4 @@
+import { Signature } from "@/app/Signature";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { BackButton } from "@/app/BackButton";
 import {
@@ -64,7 +65,7 @@ function Header({ d, actions }: { d?: Overview; actions?: ReactNode }) {
       <div data-tour="page-title" className="flex min-w-0 items-center gap-2.5" title={t("automation.agents.subtitle")}>
         <BackButton />
         <span className="brand-tile flex size-9 shrink-0 items-center justify-center rounded-xl text-white"><Workflow className="size-[18px]" /></span>
-        <h1 className="font-display text-xl leading-tight text-slate-900">{t("automation.agents.title")}</h1>
+        <h1 className="font-display text-xl leading-tight text-slate-900"><Signature>{t("automation.agents.title")}</Signature></h1>
       </div>
       {d && <Summary d={d} />}
       <div className="ml-auto flex flex-wrap items-center gap-2">

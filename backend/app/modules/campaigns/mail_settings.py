@@ -19,9 +19,10 @@ from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
 from app.core.i18n import account_language
 from app.models import Branding, MailSettings, Tenant
 from app.models.base import utcnow
-from app.models.campaign import MarketingMailSettings
+from app.models.campaign import CampaignBounceBox, MarketingMailSettings
 from app.modules.mail.router import SettingsForm, TestResult, _normalise
 from app.services import audit, mail, marketing_mail
+from app.services import campaign_bounces as bounces
 from app.services import campaign_limits as limits
 from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
@@ -348,6 +349,164 @@ def save_daily_limit(
     db.flush()
     _audit(db, meta, ctx, "marketing_mail.daily_limit_saved", daily_limit=form.daily_limit)
     return _out(db, ctx)
+
+
+# ---------------------------------------------------------------- bounced emails
+
+
+class BounceBoxOut(BaseModel):
+    """The mailbox bounced campaign emails come back to (services/campaign_bounces)."""
+
+    reading: bool
+    # Who sends, so whose mailbox it is. own: this account; above: the account above, which can
+    # switch it on; none: no mail server yet.
+    mailbox: Literal["own", "above", "none"]
+    from_email: str | None  # bounces come back to this address
+    owner: str | None  # the account above, for "above"
+    # The reading server that takes the sending user name and password, empty: it needs its own.
+    same_login_host: str | None
+    same_login: bool
+    host: str | None
+    port: int | None
+    username: str | None
+    password_set: bool
+    last_check_at: datetime | None
+    last_ok: bool | None
+    last_error: str | None
+    found: int  # bounced emails found so far
+
+
+class BounceBoxForm(BaseModel):
+    reading: bool = True
+    same_login: bool = True
+    host: str | None = Field(default=None, max_length=253)
+    port: int | None = Field(default=None, ge=1, le=65535)
+    username: str | None = Field(default=None, max_length=254)
+    password: str | None = Field(default=None, max_length=500)
+
+
+class BounceCheckOut(BaseModel):
+    ok: bool
+    error: str | None = None
+    new: int = 0
+
+
+def _bounce_out(db: DbDep, ctx: SessionContext) -> BounceBoxOut:
+    tid = ctx.user.tenant_id
+    sender = marketing_mail.sender(db, tid)
+    own = sender is not None and sender.tenant_id == tid
+    row = db.get(CampaignBounceBox, tid)
+    above = db.get(Tenant, sender.tenant_id) if sender is not None and not own else None
+    return BounceBoxOut(
+        reading=bounces.is_reading(db, tid),
+        mailbox="own" if own else ("above" if sender is not None else "none"),
+        from_email=sender.from_email if sender else None,
+        owner=above.name if above else None,
+        same_login_host=bounces.same_login_host(sender) if own else None,
+        same_login=row.same_login if row else True,
+        host=row.host if row else None,
+        port=row.port if row else None,
+        username=row.username if row else None,
+        password_set=bool(row and row.password_enc),
+        last_check_at=row.last_check_at if row and own else None,
+        last_ok=row.last_ok if row and own else None,
+        last_error=row.last_error if row and own else None,
+        found=row.found if row else 0,
+    )
+
+
+def _bounce_row(
+    form: BounceBoxForm, db: DbDep, settings: SettingsDep, ctx: SessionContext
+) -> CampaignBounceBox:
+    """What the form asks for, on a row that isn't saved."""
+    tid = ctx.user.tenant_id
+    sender = bounces.own_sender(db, tid)
+    if sender is None:
+        raise _bad("Bounced emails go to the account whose mail server sends the campaigns.")
+    if form.same_login:
+        if bounces.same_login_host(sender) is None:
+            raise _bad("The sending login can't be used here. Enter the mailbox's own login.")
+        return CampaignBounceBox(tenant_id=tid, same_login=True)
+    host, user = (form.host or "").strip().lower(), (form.username or "").strip()
+    if not host or not user:
+        raise _bad("Enter the mailbox's server and user name.")
+    saved = db.get(CampaignBounceBox, tid)
+    if form.password:
+        # Google shows app passwords in groups of four.
+        password = form.password.replace(" ", "") if "gmail" in host else form.password
+        password_enc = mail.crypto(settings).encrypt(password)
+    elif saved is not None and saved.password_enc:
+        # The saved password goes only to the server it was saved for.
+        if (saved.host, saved.username) != (host, user):
+            raise _bad("Enter the password again: the server or the user name has changed.")
+        password_enc = saved.password_enc
+    else:
+        raise _bad("Enter the mailbox's password.")
+    return CampaignBounceBox(
+        tenant_id=tid, same_login=False, host=host, port=form.port or 993, username=user,
+        password_enc=password_enc,
+    )  # fmt: skip
+
+
+@router.get("/bounces", response_model=BounceBoxOut)
+def get_bounces(db: DbDep, ctx: ViewCtx) -> BounceBoxOut:
+    return _bounce_out(db, ctx)
+
+
+@router.put("/bounces", response_model=BounceBoxOut)
+def save_bounces(
+    form: BounceBoxForm, db: DbDep, settings: SettingsDep, meta: MetaDep, ctx: ManageCtx
+) -> BounceBoxOut:
+    """Read bounced emails from the mailbox campaigns are sent from, or stop reading it."""
+    row = db.get(CampaignBounceBox, ctx.user.tenant_id)
+    if form.reading:
+        new = _bounce_row(form, db, settings, ctx)
+        try:
+            bounces.guard(db, settings, ctx.user.tenant_id, bounces.box_of(db, settings, new))
+        except bounces.BoxError as exc:
+            raise _bad(str(exc)) from None
+        if row is None:
+            row = CampaignBounceBox(tenant_id=ctx.user.tenant_id)
+            db.add(row)
+        row.same_login = new.same_login
+        if not new.same_login:
+            row.host, row.port, row.username, row.password_enc = (
+                new.host, new.port, new.username, new.password_enc,
+            )  # fmt: skip
+        row.last_check_at = row.last_ok = row.last_error = None
+    if row is not None:
+        row.reading = form.reading
+        row.updated_by = ctx.user.id
+        db.flush()
+        _audit(
+            db, meta, ctx, "marketing_mail.bounces_saved",
+            on=row.reading, same_login=row.same_login, host=row.host,
+        )  # fmt: skip
+    return _bounce_out(db, ctx)
+
+
+@router.post("/bounces/test", response_model=BounceCheckOut)
+def test_bounces(
+    form: BounceBoxForm, db: DbDep, settings: SettingsDep, ctx: ManageCtx
+) -> BounceCheckOut:
+    """Sign in to the mailbox and open its inbox, without saving or reading anything."""
+    try:
+        box = bounces.box_of(db, settings, _bounce_row(form, db, settings, ctx))
+        bounces.guard(db, settings, ctx.user.tenant_id, box)
+        bounces.test_box(box)
+    except bounces.BoxError as exc:
+        return BounceCheckOut(ok=False, error=str(exc))
+    return BounceCheckOut(ok=True)
+
+
+@router.post("/bounces/check", response_model=BounceCheckOut)
+def check_bounces(db: DbDep, settings: SettingsDep, ctx: ManageCtx) -> BounceCheckOut:
+    """Look for bounced emails now instead of at the next round."""
+    new = bounces.check(db, settings, ctx.user.tenant_id)
+    row = db.get(CampaignBounceBox, ctx.user.tenant_id)
+    if row is None or not row.reading:
+        return BounceCheckOut(ok=False, error="Reading bounced emails is off.")
+    return BounceCheckOut(ok=bool(row.last_ok), error=row.last_error, new=new)
 
 
 # ---------------------------------------------------------------- sender and brand

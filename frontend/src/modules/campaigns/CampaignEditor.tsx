@@ -1,9 +1,10 @@
+import { Signature } from "@/app/Signature";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowLeft, BarChart3, CalendarClock, Check as CheckIcon, CheckCircle2, Clock, Copy, Eye, Link2, MailCheck, MailOpen, MailX, MousePointerClick,
-  Pause, Play, Rocket, RotateCw, Save, Search, Send, Settings2, Target, UserMinus, Users, XCircle, type LucideIcon,
+  Pause, Play, Rocket, RotateCw, Save, Search, Send, Settings2, Target, Undo2, UserMinus, Users, XCircle, type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useMe } from "@/app/queries";
@@ -118,7 +119,7 @@ function Editor({ c }: { c: CampaignOut | null }) {
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/campaigns" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><ArrowLeft className="size-5" /></Link>
         <div className="min-w-0 flex-1" data-tour="page-title">
-          <h1 className="font-display truncate text-2xl text-slate-900">{f.name || t("campaigns.new")}</h1>
+          <h1 className="font-display truncate text-2xl text-slate-900"><Signature>{f.name || t("campaigns.new")}</Signature></h1>
           {c && <p className="text-sm text-slate-500">{c.tenant_name} · {t("campaigns.createdBy", { by: c.created_by ?? "", at: fmtDate(c.created_at) })}</p>}
         </div>
         {c && <Badge tone={statusTone(c.status)}>{t(`campaigns.status.${c.status}`)}</Badge>}
@@ -390,6 +391,7 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
             <div className="mt-4 space-y-1.5 text-sm">
               <Line label={t("campaigns.aud.notSubscribed")} v={e.not_subscribed} />
               <Line label={t("campaigns.aud.onUnsubList")} v={e.unsubscribed} />
+              {e.bounced > 0 && <Line label={t("campaigns.aud.bounced")} v={e.bounced} />}
             </div>
           )}
           {est.isFetching && <div className="mt-3 h-0.5 animate-pulse rounded bg-white/40" />}
@@ -539,7 +541,7 @@ function SendStep({ f, set, c, busy, onSchedule }: { f: Form; set: (p: Partial<F
         <Box title={t("campaigns.send.options")}>
           <div className="space-y-4">
             <L label={t("campaigns.send.rate", { n: f.rate_per_minute })} hint={!reach ? undefined : days > 1 ? t("campaigns.send.rateHintDays") : t("campaigns.send.rateHint", { minutes })}>
-              <input type="range" min={10} max={1000} step={10} value={f.rate_per_minute} onChange={(e) => set({ rate_per_minute: Number(e.target.value) })} className="w-full accent-[var(--brand-primary)]" />
+              <input type="range" min={10} max={2000} step={10} value={f.rate_per_minute} onChange={(e) => set({ rate_per_minute: Number(e.target.value) })} className="w-full accent-[var(--brand-primary)]" />
             </L>
             <Check label={t("campaigns.send.trackOpens")} hint={t("campaigns.send.trackOpensHint")} checked={f.track_opens} onChange={(v) => set({ track_opens: v })} />
             <Check label={t("campaigns.send.trackClicks")} hint={t("campaigns.send.trackClicksHint")} checked={f.track_clicks} onChange={(v) => set({ track_clicks: v })} />
@@ -592,18 +594,25 @@ function ReportView({ c }: { c: CampaignOut }) {
   const r = useReport(c.id, live);
   const run = useRunning().data?.find((x) => x.id === c.id);
   const [preview, setPreview] = useState(false);
+  const [status, setStatus] = useState("");
+  const list = useRef<HTMLDivElement>(null);
+  /** A tile lists its people below; pressed again it shows everyone. */
+  const tile = (v: string) => ({
+    on: !!v && status === v,
+    onClick: () => { setStatus(v === status ? "" : v); list.current?.scrollIntoView({ behavior: "smooth", block: "start" }); },
+  });
   const act = useMutation({
     mutationFn: (a: "pause" | "resume" | "cancel" | "duplicate" | "retry-failed") => call(api.POST(`/api/v1/campaigns/{campaign_id}/${a}` as "/api/v1/campaigns/{campaign_id}/pause", { params: { path: { campaign_id: c.id } } })),
     onSuccess: (d, a) => { changed(); if (a === "duplicate") nav(`/campaigns/${d.id}`); },
   });
   const s = r.data?.campaign ?? c;
-  const done = s.sent + s.failed + s.skipped;
+  const done = s.sent + s.failed + s.bounced + s.skipped;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/campaigns" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><ArrowLeft className="size-5" /></Link>
         <div className="min-w-0 flex-1" data-tour="page-title">
-          <h1 className="font-display truncate text-2xl text-slate-900">{c.name}</h1>
+          <h1 className="font-display truncate text-2xl text-slate-900"><Signature>{c.name}</Signature></h1>
           <p className="truncate text-sm text-slate-500">{c.subject} · {c.tenant_name}{c.template_name ? ` · ${c.template_name}` : ""}</p>
         </div>
         <Badge tone={statusTone(s.status)}>{t(`campaigns.status.${s.status}`)}</Badge>
@@ -635,19 +644,26 @@ function ReportView({ c }: { c: CampaignOut }) {
             <div>{run ? <RunNote c={run} /> : s.status === "paused" ? t("campaigns.r.paused") : t("campaigns.r.live")}</div>
             {run && c.can_manage && <RunActions c={run} only="try" />}
           </div>
+          {c.can_manage && <SpeedBar c={c} />}
         </div>
       )}
 
       {!r.data ? <div className="flex justify-center py-16"><Spinner /></div> : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" data-tour="report-kpis">
-            <Big icon={Users} label={t("campaigns.r.recipients")} value={fmt.num(s.total)} sub={t("campaigns.r.skipped", { count: s.skipped })} tone="from-slate-700 to-slate-900" />
-            <Big icon={MailCheck} label={t("campaigns.r.delivered")} value={fmt.num(s.sent)} sub={pct(r.data.delivery_rate)} tone="from-emerald-500 to-teal-600" />
-            <Big icon={MailOpen} label={t("campaigns.r.opened")} value={pct(r.data.open_rate)} sub={t("campaigns.r.openedSub", { people: s.opened, opens: r.data.opens })} tone="from-sky-500 to-blue-600" />
-            <Big icon={MousePointerClick} label={t("campaigns.r.clicked")} value={pct(r.data.click_rate)} sub={t("campaigns.r.ctor", { rate: pct(r.data.click_to_open) })} tone="from-violet-500 to-fuchsia-600" />
-            <Big icon={MailX} label={t("campaigns.r.failed")} value={fmt.num(s.failed)} sub={t("campaigns.r.unsubs", { count: s.unsubscribed, rate: pct(r.data.unsubscribe_rate) })} tone="from-rose-500 to-orange-500" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" data-tour="report-kpis">
+            <Big {...tile("")} icon={Users} label={t("campaigns.r.recipients")} value={fmt.num(s.total)} sub={t("campaigns.r.skipped", { count: s.skipped })} tone="from-slate-700 to-slate-900" />
+            <Big {...tile("sent")} icon={MailCheck} label={t("campaigns.r.delivered")} value={fmt.num(s.sent)} sub={pct(r.data.delivery_rate)} tone="from-emerald-500 to-teal-600" />
+            <Big {...tile("opened")} icon={MailOpen} label={t("campaigns.r.opened")} value={pct(r.data.open_rate)} sub={t("campaigns.r.openedSub", { people: s.opened, opens: r.data.opens })} tone="from-sky-500 to-blue-600" />
+            <Big {...tile("clicked")} icon={MousePointerClick} label={t("campaigns.r.clicked")} value={pct(r.data.click_rate)} sub={t("campaigns.r.ctor", { rate: pct(r.data.click_to_open) })} tone="from-violet-500 to-fuchsia-600" />
+            <Big {...tile("bounced")} icon={Undo2} label={t("campaigns.r.bounced")} value={r.data.bounce_reading || s.bounced > 0 ? fmt.num(s.bounced) : "–"} sub={r.data.bounce_reading || s.bounced > 0 ? t("campaigns.r.bouncedSub", { rate: pct((100 * s.bounced) / Math.max(1, s.sent + s.bounced)) }) : t("campaigns.r.bouncedOff")} tone="from-amber-500 to-orange-600" />
+            <Big {...tile("failed")} icon={MailX} label={t("campaigns.r.failed")} value={fmt.num(s.failed)} sub={t("campaigns.r.unsubs", { count: s.unsubscribed, rate: pct(r.data.unsubscribe_rate) })} tone="from-rose-500 to-orange-500" />
           </div>
-          {s.sent > 0 && <p className="text-sm text-slate-500">{t("campaigns.r.sentNote")}</p>}
+          {s.sent + s.bounced > 0 && (
+            <p className="text-sm text-slate-500">
+              {t(r.data.bounce_reading ? "campaigns.r.sentNoteReading" : "campaigns.r.sentNote")}
+              {!r.data.bounce_reading && c.can_manage && <>{" "}<Link className="text-brand underline" to="/campaigns/mail-settings#server">{t("campaigns.r.turnOnBounces")}</Link></>}
+            </p>
+          )}
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Panel title={t("campaigns.r.funnel")} icon={BarChart3}>
@@ -660,6 +676,7 @@ function ReportView({ c }: { c: CampaignOut }) {
               <div className="mt-5">
                 <Split total={s.total} parts={[
                   { label: t("campaigns.rstatus.sent"), value: s.sent, color: "#10b981" },
+                  { label: t("campaigns.rstatus.bounced"), value: s.bounced, color: "#f97316" },
                   { label: t("campaigns.rstatus.failed"), value: s.failed, color: "#ef4444" },
                   { label: t("campaigns.rstatus.skipped"), value: s.skipped, color: "#f59e0b" },
                   { label: t("campaigns.rstatus.queued"), value: s.queued, color: "#cbd5e1" },
@@ -693,13 +710,24 @@ function ReportView({ c }: { c: CampaignOut }) {
             </Panel>
             <Panel title={t("campaigns.r.byAccount")} icon={Users}>
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-1">{t("campaigns.account")}</th><th className="py-1 text-right">{t("campaigns.r.delivered")}</th><th className="py-1 text-right">{t("campaigns.r.opened")}</th><th className="py-1 text-right">{t("campaigns.r.clicked")}</th><th className="py-1 text-right">{t("campaigns.r.failed")}</th></tr></thead>
+                <thead className="text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-1">{t("campaigns.account")}</th><th className="py-1 text-right">{t("campaigns.r.delivered")}</th><th className="py-1 text-right">{t("campaigns.r.opened")}</th><th className="py-1 text-right">{t("campaigns.r.clicked")}</th><th className="py-1 text-right">{t("campaigns.r.bounced")}</th><th className="py-1 text-right">{t("campaigns.r.failed")}</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {r.data.accounts.map((a) => (
-                    <tr key={a.tenant_id}><td className="py-1.5">{a.tenant_name}</td><td className="py-1.5 text-right tabular-nums">{a.sent}</td><td className="py-1.5 text-right tabular-nums">{a.opened}</td><td className="py-1.5 text-right tabular-nums">{a.clicked}</td><td className="py-1.5 text-right tabular-nums">{a.failed}</td></tr>
+                    <tr key={a.tenant_id}><td className="py-1.5">{a.tenant_name}</td><td className="py-1.5 text-right tabular-nums">{a.sent}</td><td className="py-1.5 text-right tabular-nums">{a.opened}</td><td className="py-1.5 text-right tabular-nums">{a.clicked}</td><td className="py-1.5 text-right tabular-nums">{a.bounced}</td><td className="py-1.5 text-right tabular-nums">{a.failed}</td></tr>
                   ))}
                 </tbody>
               </table>
+              {s.bounced > 0 && (
+                <div className="mt-4">
+                  <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-orange-600"><Undo2 className="size-3.5" />{t("campaigns.r.bounceReasons")}</div>
+                  <ul className="space-y-1 text-sm">
+                    {Object.entries(r.data.bounces).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+                      <li key={k} className="flex justify-between gap-3"><span className="text-slate-700">{t(`campaigns.bounce.kind.${k}`)}</span><b className="tabular-nums">{fmt.num(n)}</b></li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs text-slate-500">{t("campaigns.r.bounceNote")}</p>
+                </div>
+              )}
               {r.data.errors.length > 0 && (
                 <div className="mt-4">
                   <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-red-500"><AlertTriangle className="size-3.5" />{t("campaigns.r.errors")}</div>
@@ -708,7 +736,7 @@ function ReportView({ c }: { c: CampaignOut }) {
               )}
             </Panel>
           </div>
-          <Recipients id={c.id} />
+          <div ref={list} className="scroll-mt-4"><Recipients id={c.id} status={status} onStatus={setStatus} /></div>
         </>
       )}
       {preview && <PreviewModal campaignId={c.id} subject={c.subject} onClose={() => setPreview(false)} />}
@@ -716,14 +744,37 @@ function ReportView({ c }: { c: CampaignOut }) {
   );
 }
 
-function Big({ icon: Icon, label, value, sub, tone }: { icon: LucideIcon; label: string; value: string; sub: string; tone: string }) {
+/** How fast a started campaign goes: applies from the next half minute on, without stopping it. */
+function SpeedBar({ c }: { c: CampaignOut }) {
+  const t = useT();
+  const changed = useCampaignsChanged();
+  const [rate, setRate] = useState(c.rate_per_minute);
+  const save = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/campaigns/{campaign_id}/speed", { params: { path: { campaign_id: c.id } }, body: { rate_per_minute: rate } })),
+    onSuccess: changed,
+  });
   return (
-    <div className={cx("relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-white shadow-md", tone)}>
+    <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-sm">
+      <label className="flex min-w-64 flex-1 items-center gap-3">
+        <span className="shrink-0 text-slate-600">{t("campaigns.send.rate", { n: rate })}</span>
+        <input type="range" min={10} max={2000} step={10} value={rate} onChange={(e) => { setRate(Number(e.target.value)); save.reset(); }} className="w-full accent-[var(--brand-primary)]" />
+      </label>
+      <Button variant="secondary" className="!py-1.5" disabled={rate === c.rate_per_minute} busy={save.isPending} onClick={() => save.mutate()}>{t("campaigns.run.setSpeed")}</Button>
+      <p className="w-full text-xs text-slate-500">{t("campaigns.run.speedHint")}</p>
+      {save.error && <Alert>{save.error.message}</Alert>}
+    </div>
+  );
+}
+
+function Big({ icon: Icon, label, value, sub, tone, on, onClick }: { icon: LucideIcon; label: string; value: string; sub: string; tone: string; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={cx("relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-left text-white shadow-md transition hover:-translate-y-0.5", on && "ring-2 ring-slate-900 ring-offset-2", tone)}>
       <Icon className="absolute -right-3 -top-3 size-20 opacity-15" />
       <div className="text-xs font-semibold uppercase tracking-wider text-white/75">{label}</div>
       <div className="font-display mt-1 text-3xl tabular-nums">{value}</div>
       <div className="mt-1 truncate text-xs text-white/80">{sub}</div>
-    </div>
+    </button>
   );
 }
 
@@ -745,11 +796,11 @@ function Funnel({ steps }: { steps: { label: string; v: number; c: string }[] })
   );
 }
 
-function Recipients({ id }: { id: string }) {
+function Recipients({ id, status, onStatus }: { id: string; status: string; onStatus: (v: string) => void }) {
   const t = useT();
-  const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [status]);
   const r = useQuery({
     queryKey: ckeys.recipients(id, status, q, page),
     placeholderData: (p) => p,
@@ -762,8 +813,8 @@ function Recipients({ id }: { id: string }) {
     <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80" data-tour="report-recipients">
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
         <h2 className="mr-2 font-semibold">{t("campaigns.r.recipientsTitle")}</h2>
-        {["", "sent", "opened", "clicked", "failed", "skipped", "unsubscribed", "queued"].map((s) => (
-          <button key={s} onClick={() => { setStatus(s); setPage(1); }}
+        {["", "sent", "opened", "clicked", "bounced", "failed", "skipped", "unsubscribed", "queued"].map((s) => (
+          <button key={s} onClick={() => onStatus(s)}
             className={cx("rounded-full px-2.5 py-1 text-xs font-medium", status === s ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}>
             {s ? t(`campaigns.rstatus.${s}`) : t("campaigns.all")}
           </button>
@@ -790,6 +841,7 @@ function Recipients({ id }: { id: string }) {
                     {x.clicked_at && <Badge tone="green">{t("campaigns.rstatus.clicked")}</Badge>}
                     {x.unsubscribed_at && <Badge tone="red"><UserMinus className="mr-0.5 inline size-3" />{t("campaigns.rstatus.unsubscribed")}</Badge>}
                   </div>
+                  {x.bounce_kind && <div className="mt-0.5 text-xs text-slate-600">{t(`campaigns.bounce.kind.${x.bounce_kind}`)}{x.bounced_at ? ` · ${fmtDate(x.bounced_at)}` : ""}</div>}
                   {x.error && <div className="mt-0.5 max-w-sm truncate text-xs text-red-600" title={x.error}>{x.error}</div>}
                 </td>
                 <td className="px-3 py-2 text-xs text-slate-500">{fmtDate(x.sent_at)}</td>

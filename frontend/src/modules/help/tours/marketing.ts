@@ -66,6 +66,7 @@ export const marketingMail = pageTour({
     { id: "details", target: at("mm-details"), optional: true },
     { id: "tabs", target: at("mm-tabs") },
     { id: "limit", target: at("mm-limit"), optional: true },
+    { id: "bounces", target: at("mm-bounces"), optional: true },
     { id: "test", target: at("mm-test"), optional: true },
   ],
 });

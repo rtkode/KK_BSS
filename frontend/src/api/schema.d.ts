@@ -7864,6 +7864,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/mail-settings/bounces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bounces */
+        get: operations["get_bounces_api_v1_campaigns_mail_settings_bounces_get"];
+        /**
+         * Save Bounces
+         * @description Read bounced emails from the mailbox campaigns are sent from, or stop reading it.
+         */
+        put: operations["save_bounces_api_v1_campaigns_mail_settings_bounces_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/mail-settings/bounces/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Bounces
+         * @description Sign in to the mailbox and open its inbox, without saving or reading anything.
+         */
+        post: operations["test_bounces_api_v1_campaigns_mail_settings_bounces_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/mail-settings/bounces/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Bounces
+         * @description Look for bounced emails now instead of at the next round.
+         */
+        post: operations["check_bounces_api_v1_campaigns_mail_settings_bounces_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/mail-settings/details": {
         parameters: {
             query?: never;
@@ -8413,6 +8474,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/contacts/{contact_id}/clear-bounce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Bounce
+         * @description The address works again (or never was wrong): campaigns may email it once more.
+         */
+        post: operations["clear_bounce_api_v1_campaigns_contacts__contact_id__clear_bounce_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/assets": {
         parameters: {
             query?: never;
@@ -8682,6 +8763,26 @@ export interface paths {
         post?: never;
         /** Delete Campaign */
         delete: operations["delete_campaign_api_v1_campaigns__campaign_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}/speed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Speed
+         * @description How many emails a minute at most, also while it is being sent (from the next round on).
+         */
+        post: operations["set_speed_api_v1_campaigns__campaign_id__speed_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12995,13 +13096,13 @@ export interface components {
              * Theme
              * @enum {string}
              */
-            theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele";
+            theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele" | "telko";
             /** Login Layout */
-            login_layout?: ("split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon" | "tele") | null;
+            login_layout?: ("split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon" | "tele" | "telko") | null;
             /** Font Body */
-            font_body?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            font_body?: ("inter" | "inter-display" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Heading */
-            font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            font_heading?: ("inter" | "inter-display" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             login_custom?: components["schemas"]["LoginCustom"] | null;
         };
         /** ApproveIn */
@@ -13282,6 +13383,8 @@ export interface components {
             not_subscribed: number;
             /** Unsubscribed */
             unsubscribed: number;
+            /** Bounced */
+            bounced: number;
             /** By Account */
             by_account: {
                 [key: string]: unknown;
@@ -14545,6 +14648,76 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** BounceBoxForm */
+        BounceBoxForm: {
+            /**
+             * Reading
+             * @default true
+             */
+            reading: boolean;
+            /**
+             * Same Login
+             * @default true
+             */
+            same_login: boolean;
+            /** Host */
+            host?: string | null;
+            /** Port */
+            port?: number | null;
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+        };
+        /**
+         * BounceBoxOut
+         * @description The mailbox bounced campaign emails come back to (services/campaign_bounces).
+         */
+        BounceBoxOut: {
+            /** Reading */
+            reading: boolean;
+            /**
+             * Mailbox
+             * @enum {string}
+             */
+            mailbox: "own" | "above" | "none";
+            /** From Email */
+            from_email: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Same Login Host */
+            same_login_host: string | null;
+            /** Same Login */
+            same_login: boolean;
+            /** Host */
+            host: string | null;
+            /** Port */
+            port: number | null;
+            /** Username */
+            username: string | null;
+            /** Password Set */
+            password_set: boolean;
+            /** Last Check At */
+            last_check_at: string | null;
+            /** Last Ok */
+            last_ok: boolean | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Found */
+            found: number;
+        };
+        /** BounceCheckOut */
+        BounceCheckOut: {
+            /** Ok */
+            ok: boolean;
+            /** Error */
+            error?: string | null;
+            /**
+             * New
+             * @default 0
+             */
+            new: number;
+        };
         /** BrandingOut */
         BrandingOut: {
             /** Platform Name */
@@ -14571,13 +14744,13 @@ export interface components {
              * Theme
              * @enum {string}
              */
-            theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele";
+            theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele" | "telko";
             /** Login Layout */
-            login_layout: ("split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon" | "tele") | null;
+            login_layout: ("split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon" | "tele" | "telko") | null;
             /** Font Body */
-            font_body: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            font_body: ("inter" | "inter-display" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Heading */
-            font_heading: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            font_heading: ("inter" | "inter-display" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             login_custom: components["schemas"]["LoginCustom"] | null;
             /** Login Bg Url */
             login_bg_url: string | null;
@@ -14767,7 +14940,7 @@ export interface components {
             /** Q */
             q?: string | null;
             /** Subscribed */
-            subscribed?: ("yes" | "no") | null;
+            subscribed?: ("yes" | "no" | "bounced") | null;
             /** State */
             state?: ("none" | "active" | "expired" | "customer" | "inactive") | null;
             /** Source */
@@ -15054,6 +15227,8 @@ export interface components {
             clicked: number;
             /** Failed */
             failed: number;
+            /** Bounced */
+            bounced: number;
         };
         /** CampaignDayPoint */
         CampaignDayPoint: {
@@ -15158,6 +15333,8 @@ export interface components {
             sent: number;
             /** Failed */
             failed: number;
+            /** Bounced */
+            bounced: number;
             /** Skipped */
             skipped: number;
             /** Queued */
@@ -15288,6 +15465,12 @@ export interface components {
             errors: {
                 [key: string]: unknown;
             }[];
+            /** Bounces */
+            bounces: {
+                [key: string]: number;
+            };
+            /** Bounce Reading */
+            bounce_reading: boolean;
             /** Retryable */
             retryable: number;
         };
@@ -15328,6 +15511,8 @@ export interface components {
             sent: number;
             /** Failed */
             failed: number;
+            /** Bounced */
+            bounced: number;
             /** Skipped */
             skipped: number;
             /** Queued */
@@ -15497,6 +15682,8 @@ export interface components {
             mails_sent: number;
             /** Mails Failed */
             mails_failed: number;
+            /** Mails Bounced */
+            mails_bounced: number;
             /** Opened */
             opened: number;
             /** Clicked */
@@ -17141,6 +17328,10 @@ export interface components {
             subscribed: boolean;
             /** Unsubscribed At */
             unsubscribed_at: string | null;
+            /** Bounced At */
+            bounced_at: string | null;
+            /** Bounce Kind */
+            bounce_kind: string | null;
             /** Is Active */
             is_active: boolean;
             /** Customer State */
@@ -17255,6 +17446,8 @@ export interface components {
             clicked_at: string | null;
             /** Error */
             error: string | null;
+            /** Bounce Kind */
+            bounce_kind: string | null;
         };
         /** ContactOut */
         ContactOut: {
@@ -17323,6 +17516,10 @@ export interface components {
             subscribed: boolean;
             /** Unsubscribed At */
             unsubscribed_at: string | null;
+            /** Bounced At */
+            bounced_at: string | null;
+            /** Bounce Kind */
+            bounce_kind: string | null;
             /** Is Active */
             is_active: boolean;
             /** Customer State */
@@ -17378,6 +17575,10 @@ export interface components {
             subscribed: boolean;
             /** Unsubscribed At */
             unsubscribed_at: string | null;
+            /** Bounced At */
+            bounced_at: string | null;
+            /** Bounce Kind */
+            bounce_kind: string | null;
             /** Is Active */
             is_active: boolean;
             /** Customer State */
@@ -21978,7 +22179,7 @@ export interface components {
              */
             message_hidden: boolean;
             /** Made For */
-            made_for?: "tele" | null;
+            made_for?: ("tele" | "telko") | null;
         };
         /** LoginForm */
         LoginForm: {
@@ -23914,11 +24115,11 @@ export interface components {
          */
         MyAppearance: {
             /** Theme */
-            theme?: ("standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele") | ("navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora" | "tele_dark") | null;
+            theme?: ("standard" | "minimal" | "classic" | "elegant" | "classy" | "modern" | "tele" | "telko") | ("navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora" | "tele_dark" | "telko_dark") | null;
             /** Font Body */
-            font_body?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            font_body?: ("inter" | "inter-display" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Heading */
-            font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            font_heading?: ("inter" | "inter-display" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "funnel-sans" | "tele-display" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Color */
             font_color?: ("graphite" | "jet" | "navy" | "forest" | "plum" | "espresso") | ("snow" | "silver" | "ice" | "mint" | "lavender" | "sand") | null;
             /** Menu Color */
@@ -26463,6 +26664,10 @@ export interface components {
             status: string;
             /** Error */
             error: string | null;
+            /** Bounced At */
+            bounced_at: string | null;
+            /** Bounce Kind */
+            bounce_kind: string | null;
             /** Sent At */
             sent_at: string | null;
             /** Opened At */
@@ -28200,6 +28405,8 @@ export interface components {
             sent: number;
             /** Failed */
             failed: number;
+            /** Bounced */
+            bounced: number;
             /** Skipped */
             skipped: number;
             /** Queued */
@@ -30144,6 +30351,11 @@ export interface components {
             lines: number;
             /** Countries */
             countries: number;
+        };
+        /** SpeedIn */
+        SpeedIn: {
+            /** Rate Per Minute */
+            rate_per_minute: number;
         };
         /** SpikeOut */
         SpikeOut: {
@@ -49211,6 +49423,112 @@ export interface operations {
             };
         };
     };
+    get_bounces_api_v1_campaigns_mail_settings_bounces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BounceBoxOut"];
+                };
+            };
+        };
+    };
+    save_bounces_api_v1_campaigns_mail_settings_bounces_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BounceBoxForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BounceBoxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_bounces_api_v1_campaigns_mail_settings_bounces_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BounceBoxForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BounceCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_bounces_api_v1_campaigns_mail_settings_bounces_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BounceCheckOut"];
+                };
+            };
+        };
+    };
     save_details_api_v1_campaigns_mail_settings_details_put: {
         parameters: {
             query?: never;
@@ -49957,7 +50275,7 @@ export interface operations {
             query?: {
                 tenant_id?: string | null;
                 q?: string | null;
-                subscribed?: ("yes" | "no") | null;
+                subscribed?: ("yes" | "no" | "bounced") | null;
                 state?: ("none" | "active" | "expired" | "customer" | "inactive") | null;
                 source?: ("shop" | "import" | "manual" | "external") | null;
                 tag?: string | null;
@@ -50030,7 +50348,7 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string | null;
-                subscribed?: ("yes" | "no") | null;
+                subscribed?: ("yes" | "no" | "bounced") | null;
             };
             header?: never;
             path?: never;
@@ -50193,7 +50511,7 @@ export interface operations {
             query?: {
                 tenant_id?: string | null;
                 q?: string | null;
-                subscribed?: ("yes" | "no") | null;
+                subscribed?: ("yes" | "no" | "bounced") | null;
                 tag?: string | null;
                 country?: string | null;
                 check?: boolean;
@@ -50364,6 +50682,37 @@ export interface operations {
                 "application/json": components["schemas"]["SubscriptionIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_bounce_api_v1_campaigns_contacts__contact_id__clear_bounce_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -51079,6 +51428,41 @@ export interface operations {
             };
         };
     };
+    set_speed_api_v1_campaigns__campaign_id__speed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     schedule_api_v1_campaigns__campaign_id__schedule_post: {
         parameters: {
             query?: never;
@@ -51396,7 +51780,7 @@ export interface operations {
     recipients_api_v1_campaigns__campaign_id__recipients_get: {
         parameters: {
             query?: {
-                status?: ("queued" | "sent" | "failed" | "skipped" | "opened" | "clicked" | "unsubscribed") | null;
+                status?: ("queued" | "sent" | "failed" | "bounced" | "skipped" | "opened" | "clicked" | "unsubscribed") | null;
                 q?: string | null;
                 page?: number;
                 size?: number;

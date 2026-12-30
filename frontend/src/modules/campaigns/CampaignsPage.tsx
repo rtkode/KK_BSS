@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import {
-  AlertTriangle, BarChart3, CalendarClock, Copy, LayoutTemplate, MailCheck, MailOpen, MousePointerClick, Plus, Search, Send, UserMinus, Users,
+  AlertTriangle, BarChart3, CalendarClock, Copy, LayoutTemplate, MailCheck, MailOpen, MousePointerClick, Plus, Search, Send, Undo2, UserMinus, Users,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -53,7 +53,7 @@ export function CampaignsPage() {
           <Kpi icon={Users} label={t("campaigns.kpi.audience")} value={fmt.num(tot.subscribed)} to="/campaigns/contacts" hue="indigo"
             sub={t("campaigns.kpi.audienceSub", { contacts: fmt.num(tot.contacts), unsub: fmt.num(tot.unsubscribed) })} />
           <Kpi icon={MailCheck} label={t("campaigns.kpi.delivered")} value={fmt.num(tot.mails_sent)} to="/campaigns" hue="emerald"
-            sub={t("campaigns.kpi.deliveredSub", { rate: pct(tot.delivery_rate), failed: fmt.num(tot.mails_failed) })} />
+            sub={t("campaigns.kpi.deliveredSub", { rate: pct(tot.delivery_rate), failed: fmt.num(tot.mails_failed), bounced: fmt.num(tot.mails_bounced) })} />
           <Kpi icon={MailOpen} label={t("campaigns.kpi.openRate")} value={pct(tot.open_rate)} to="/campaigns" hue="sky"
             sub={t("campaigns.kpi.openSub", { opened: fmt.num(tot.opened) })} />
           <Kpi icon={MousePointerClick} label={t("campaigns.kpi.clickRate")} value={pct(tot.click_rate)} to="/campaigns" hue="violet"
@@ -141,6 +141,7 @@ export function CampaignsPage() {
                         <Stat icon={MailOpen} v={pct(c.open_rate)} label={t("campaigns.m.opened")} />
                         <Stat icon={MousePointerClick} v={pct(c.click_rate)} label={t("campaigns.m.clicked")} />
                         {c.failed > 0 && <Stat icon={AlertTriangle} v={fmt.num(c.failed)} label={t("campaigns.m.failed")} bad />}
+                        {c.bounced > 0 && <Stat icon={Undo2} v={fmt.num(c.bounced)} label={t("campaigns.m.bounced")} bad />}
                         {c.unsubscribed > 0 && <Stat icon={UserMinus} v={fmt.num(c.unsubscribed)} label={t("campaigns.m.unsubscribed")} />}
                       </div>
                     ) : <span className="text-xs text-slate-400">—</span>}
@@ -173,7 +174,7 @@ function Stat({ icon: Icon, v, label, bad }: { icon: typeof MailOpen; v: string;
 }
 
 function Progress({ c }: { c: CampaignRow }) {
-  const done = c.sent + c.failed + c.skipped;
+  const done = c.sent + c.failed + c.bounced + c.skipped;
   return (
     <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
       <div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 transition-all" style={{ width: `${(100 * done) / Math.max(1, c.total)}%` }} />

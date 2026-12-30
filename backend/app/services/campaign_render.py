@@ -24,6 +24,7 @@ from urllib.parse import quote, urlencode
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.services import campaign_dark as dark
 from app.services import campaign_dots as dots
 from app.services.campaign_copy import CODE
 from app.services.mail_render import FONTS
@@ -191,6 +192,9 @@ class DesignSettings(BaseModel):
     heading_weight: int = Field(default=800, ge=300, le=900)
     heading_spacing: float = Field(default=0, ge=-2, le=8)  # letter spacing of headings, px
     button_caps: bool = False  # buttons in spaced capitals
+    # Keep the designed colours when Gmail is in dark mode (campaign_dark). Not set: on for
+    # designs with colour boxes, whose pictures are drawn for the box's own colour.
+    keep_colors: bool | None = None
 
     @field_validator(
         "background",
@@ -710,6 +714,15 @@ def _button_block(p: dict[str, Any], ctx: Ctx) -> str:
     )
 
 
+def _gutter(i: int, n: int, gap: int) -> tuple[str, str]:
+    """Class and side padding of column i of n: the gap sits only between columns, each giving up
+    the same share, so the row's edges line up with the other blocks. (Negative margins would do
+    it too, but Gmail drops them and keeps the wider row, which then runs over its right side.)"""
+    share = round(gap * (n - 1) / n)
+    left = round(share * i / (n - 1)) if n > 1 else 0
+    return "kk-col kk-end" if i == n - 1 else "kk-col", f"0 {share - left}px 0 {left}px"
+
+
 def _columns(p: dict[str, Any], ctx: Ctx) -> str:
     items = [c for c in (p.get("items") or []) if isinstance(c, dict)][:3]
     if not items:
@@ -732,7 +745,7 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
     img_pad = _n(p, "image_pad", 0, 0, 40)
     valign = p.get("valign") if p.get("valign") in ("top", "middle", "bottom") else "top"
     cells = []
-    for it in items:
+    for i, it in enumerate(items):
         parts = []
         item_bg = _c(it, "background", None) or card_bg
         src = safe_url(_s(it, "image_url") or asset_url(it, ctx))
@@ -807,14 +820,15 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
         bg = f"background:{item_bg};border-radius:{radius}px;" if item_bg else ""
         if border:
             bg += f"border:1px solid {border};border-radius:{radius}px;"
+        cls, gutter = _gutter(i, n, gap)
         cells.append(
-            f'<td class="kk-col" width="{width}%" valign="{valign}" '
-            f'style="padding:0 {gap // 2}px;vertical-align:{valign}">'
+            f'<td class="{cls}" width="{width}%" valign="{valign}" '
+            f'style="padding:{gutter};vertical-align:{valign}">'
             f'<div style="{bg}overflow:hidden">{"".join(parts)}</div></td>'
         )
     table = (
-        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        f'style="margin:0 -{gap // 2}px;width:calc(100% + {gap}px)"><tr>{"".join(cells)}</tr></table>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="width:100%"><tr>{"".join(cells)}</tr></table>'
     )
     return _wrap(table, p, ctx, pad=(10, 10))
 
@@ -1239,7 +1253,7 @@ def _stats(p: dict[str, Any], ctx: Ctx) -> str:
     label = _c(p, "label_color", None) or ctx.st.text_color
     align = _align(p, "left")
     cells = []
-    for value, words in rows:
+    for i, (value, words) in enumerate(rows):
         inner = (
             f'<div style="font-family:{ctx.heading_font};font-size:{size}px;line-height:1.05;'
             f"font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;"
@@ -1251,13 +1265,14 @@ def _stats(p: dict[str, Any], ctx: Ctx) -> str:
                 f'color:{label};margin-top:6px">{html.escape(words)}</div>'
             )
         style = f"background:{box};border-radius:{radius}px;padding:18px 16px;" if box else ""
+        cls, gutter = _gutter(i, len(rows), gap)
         cells.append(
-            f'<td class="kk-col" width="{width}%" valign="top" style="padding:0 {gap // 2}px">'
+            f'<td class="{cls}" width="{width}%" valign="top" style="padding:{gutter}">'
             f'<div style="{style}text-align:{align}">{inner}</div></td>'
         )
     table = (
-        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        f'style="margin:0 -{gap // 2}px;width:calc(100% + {gap}px)"><tr>{"".join(cells)}</tr></table>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="width:100%"><tr>{"".join(cells)}</tr></table>'
     )
     return _wrap(table, p, ctx, pad=(12, 12))
 
@@ -1409,6 +1424,12 @@ class Rendered:
     links: list[str]
 
 
+def keeps_colors(design: Design) -> bool:
+    if design.settings.keep_colors is not None:
+        return design.settings.keep_colors
+    return any(_c(b.props, "box_color", None) for b in design.blocks)
+
+
 def render(
     design: Design,
     *,
@@ -1491,14 +1512,14 @@ body{{margin:0;padding:0;-webkit-text-size-adjust:100%}} img{{-ms-interpolation-
 a{{color:{st.link_color}}}
 {ANIM_CSS}
 @media only screen and (max-width:{st.content_width + 20}px){{
- .kk-wrap{{width:100%!important}} .kk-col{{display:block!important;width:100%!important;padding:0 0 16px 0!important}}
+ .kk-wrap{{width:100%!important}} .kk-col{{display:block!important;width:100%!important;padding:0 0 16px 0!important}} .kk-col.kk-end{{padding-bottom:0!important}}
  .kk-pad{{padding-left:18px!important;padding-right:18px!important}}
  .kk-box{{padding-left:16px!important;padding-right:16px!important}} .kk-hide-m{{display:none!important}}
  .kk-code{{letter-spacing:1px!important}}
  .kk-hide-d,.kk-hide-d td{{display:table-cell!important;max-height:none!important;overflow:visible!important}}
 }}
 </style></head>
-<body style="margin:0;padding:0;background:{st.background}">{pre}
+<body class="body" style="margin:0;padding:0;background:{st.background}">{pre}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{st.background}">
 <tr><td align="center" style="padding:24px 10px">
 <table role="presentation" class="kk-wrap" width="{st.content_width}" cellpadding="0" cellspacing="0"
@@ -1509,6 +1530,8 @@ a{{color:{st.link_color}}}
 {legal}
 </table>{pixel}
 </td></tr></table></body></html>"""
+    if keeps_colors(design):
+        page = dark.keep_colors(page)
     return Rendered(page, plain_text(design, unsubscribe_text, view_text), links)
 
 

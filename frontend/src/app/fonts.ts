@@ -11,6 +11,7 @@ const SERIF = "ui-serif, Georgia, serif";
 
 export const FONTS: FontDef[] = [
   { id: "inter", name: "Inter", category: "sans", note: "Neutral and highly legible", stack: `"Inter", ${SANS}` },
+  { id: "inter-display", name: "Inter Display", category: "sans", note: "telko.lab headline font", stack: `"Inter Variable", "Inter", ${SANS}` },
   { id: "poppins", name: "Poppins", category: "sans", note: "Geometric, friendly and bold", stack: `"Poppins", ${SANS}` },
   { id: "raleway", name: "Raleway", category: "sans", note: "Slim, stylish display sans", stack: `"Raleway", ${SANS}` },
   { id: "nunito", name: "Nunito", category: "sans", note: "Soft rounded strokes", stack: `"Nunito", ${SANS}` },
@@ -49,6 +50,7 @@ const teleDisplay = () => import("@/modules/campaigns/render").then((m) => m.loa
 /** [regular weight only (for previews), every weight the app uses]. */
 const LOADERS: Record<string, [() => Promise<unknown>, () => Promise<unknown>]> = {
   "inter": [() => import("@fontsource/inter/400.css"), () => Promise.all([import("@fontsource/inter/400.css"), import("@fontsource/inter/500.css"), import("@fontsource/inter/600.css"), import("@fontsource/inter/700.css")])],
+  "inter-display": [() => import("@fontsource-variable/inter/opsz.css"), () => import("@fontsource-variable/inter/opsz.css")],
   "poppins": [() => import("@fontsource/poppins/400.css"), () => Promise.all([import("@fontsource/poppins/400.css"), import("@fontsource/poppins/500.css"), import("@fontsource/poppins/600.css"), import("@fontsource/poppins/700.css")])],
   "raleway": [() => import("@fontsource/raleway/400.css"), () => Promise.all([import("@fontsource/raleway/400.css"), import("@fontsource/raleway/500.css"), import("@fontsource/raleway/600.css"), import("@fontsource/raleway/700.css")])],
   "nunito": [() => import("@fontsource/nunito/400.css"), () => Promise.all([import("@fontsource/nunito/400.css"), import("@fontsource/nunito/500.css"), import("@fontsource/nunito/600.css"), import("@fontsource/nunito/700.css")])],
@@ -84,6 +86,9 @@ const LOADERS: Record<string, [() => Promise<unknown>, () => Promise<unknown>]> 
 };
 
 const loaded = new Map<string, Promise<unknown>>();
+
+/** The italic serif of the telko.lab logo, for the soft words of a signature headline. */
+export const loadSignatureSerif = () => import("@fontsource/instrument-serif/400-italic.css").catch(() => undefined);
 
 /** Loads a font's files once. `previewOnly` fetches just the regular weight. */
 export function loadFont(id: string | null | undefined, previewOnly = false): Promise<unknown> {

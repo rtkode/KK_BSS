@@ -106,6 +106,7 @@ from app.modules.wallets.router import router as wallets_router
 from app.services import (
     api_guard,
     automation,
+    campaign_bounces,
     cdr_import,
     db_monitor,
     db_worker,
@@ -229,11 +230,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.db_monitor and settings.app_env != "test" and app.state.db_config is not None:
             worker = db_worker.Worker(app.state, settings)
             worker.start()
-        sender = None
+        sender = bounces = None
         if settings.campaign_worker and settings.app_env != "test" and app.state.db_config:
             sender = campaign_svc.Worker(app.state, settings)
             sender.start()
             app.state.campaign_worker = sender
+            bounces = campaign_bounces.Worker(app.state, settings)
+            bounces.start()
         monitor = None
         if settings.service_worker and settings.app_env != "test" and app.state.db_config:
             monitor = service_monitor.Worker(app.state, settings)
@@ -273,6 +276,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             monitor.shutdown()
         if worker is not None:
             worker.shutdown()
+        if bounces is not None:
+            bounces.shutdown()
         if sender is not None:
             sender.shutdown()
         app.state.database.dispose()

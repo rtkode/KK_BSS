@@ -57,7 +57,7 @@ from app.models import (
 )
 from app.models.base import UUIDBin, utcnow
 from app.models.campaign import TEMPLATE_CATEGORIES
-from app.services import audit, mail, marketing_mail, partners
+from app.services import audit, campaign_bounces, mail, marketing_mail, partners
 from app.services import campaign_limits as limits
 from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
@@ -199,6 +199,7 @@ class CampaignTotals(BaseModel):
     sent_campaigns: int
     mails_sent: int
     mails_failed: int
+    mails_bounced: int
     opened: int
     clicked: int
     unsubscribes: int
@@ -231,6 +232,7 @@ class CampaignRow(BaseModel):
     total: int
     sent: int
     failed: int
+    bounced: int
     skipped: int
     queued: int
     opened: int
@@ -287,7 +289,7 @@ def overview(
     cids = list(db.scalars(select(Campaign.id).where(Campaign.tenant_id.in_(_in(scope)))))
     st = svc.Stats()
     for s in svc.stats(db, cids).values():
-        for k in ("sent", "failed", "opened", "clicked", "unsubscribed"):
+        for k in ("sent", "failed", "bounced", "opened", "clicked", "unsubscribed"):
             setattr(st, k, getattr(st, k) + getattr(s, k))
     since = utcnow() - timedelta(days=days)
     R = CampaignRecipient
@@ -332,7 +334,6 @@ def overview(
                 clicked=int(click_days.get(d, 0)),
             )
         )
-    done = st.sent + st.failed
     totals = CampaignTotals(
         contacts=n,
         subscribed=sub,
@@ -347,12 +348,13 @@ def overview(
         sent_campaigns=camp_st.get("sent", 0),
         mails_sent=st.sent,
         mails_failed=st.failed,
+        mails_bounced=st.bounced,
         opened=st.opened,
         clicked=st.clicked,
         unsubscribes=st.unsubscribed,
         open_rate=st.rate(st.opened),
         click_rate=st.rate(st.clicked),
-        delivery_rate=round(100 * st.sent / done, 1) if done else 0.0,
+        delivery_rate=st.delivery_rate,
     )
     recent = list(
         db.scalars(
@@ -401,6 +403,9 @@ class ContactRow(BaseModel):
     source: str
     subscribed: bool
     unsubscribed_at: datetime | None
+    # An email to this address came back for good: campaigns leave it out.
+    bounced_at: datetime | None
+    bounce_kind: str | None
     is_active: bool
     # "none" never bought a plan, "active" has a live plan, "expired" plans ended.
     customer_state: str
@@ -436,6 +441,7 @@ class ContactMail(BaseModel):
     opened_at: datetime | None
     clicked_at: datetime | None
     error: str | None
+    bounce_kind: str | None
 
 
 class ContactDetail(ContactRow):
@@ -555,7 +561,7 @@ class BulkMatch(BaseModel):
 
     tenant_id: uuid.UUID | None = None
     q: str | None = Field(None, max_length=100)
-    subscribed: Literal["yes", "no"] | None = None
+    subscribed: Literal["yes", "no", "bounced"] | None = None
     state: Literal["none", "active", "expired", "customer", "inactive"] | None = None
     source: Literal["shop", "import", "manual", "external"] | None = None
     tag: str | None = Field(None, max_length=40)
@@ -598,6 +604,8 @@ def _contact_row(c: CampaignContact, names: dict[uuid.UUID, str]) -> ContactRow:
         source=c.source,
         subscribed=c.subscribed,
         unsubscribed_at=c.unsubscribed_at,
+        bounced_at=c.bounced_at,
+        bounce_kind=c.bounce_kind,
         is_active=c.is_active,
         customer_state=c.customer_state,
         plan_ended_at=c.plan_ended_at,
@@ -640,9 +648,11 @@ def _contact_filter(
             )
         )
     if subscribed == "yes":
-        stmt = stmt.where(C.subscribed.is_(True))
+        stmt = stmt.where(C.subscribed.is_(True), C.bounced_at.is_(None))
     elif subscribed == "no":
         stmt = stmt.where(C.subscribed.is_(False))
+    elif subscribed == "bounced":
+        stmt = stmt.where(C.bounced_at.is_not(None))
     if state in ("none", "active", "expired"):
         stmt = stmt.where(C.customer_state == state)
     elif state == "customer":
@@ -664,7 +674,7 @@ def list_contacts(
     ctx: ViewCtx,
     tenant_id: TenantQ = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
-    subscribed: Annotated[Literal["yes", "no"] | None, Query()] = None,
+    subscribed: Annotated[Literal["yes", "no", "bounced"] | None, Query()] = None,
     state: Annotated[
         Literal["none", "active", "expired", "customer", "inactive"] | None, Query()
     ] = None,
@@ -710,7 +720,7 @@ def export_contacts(
     db: DbDep,
     ctx: ViewCtx,
     tenant_id: TenantQ = None,
-    subscribed: Annotated[Literal["yes", "no"] | None, Query()] = None,
+    subscribed: Annotated[Literal["yes", "no", "bounced"] | None, Query()] = None,
 ) -> Response:
     scope = _scope(db, ctx, tenant_id)
     C = CampaignContact
@@ -732,6 +742,7 @@ def export_contacts(
             "account",
             "source",
             "subscribed",
+            "bounced",
             "customer_status",
             "plan_ended",
             "tags",
@@ -751,6 +762,7 @@ def export_contacts(
                 names.get(c.tenant_id, ""),
                 c.source,
                 "yes" if c.subscribed else "no",
+                "yes" if c.bounced_at else "no",
                 c.customer_state,
                 c.plan_ended_at.date().isoformat() if c.plan_ended_at else "",
                 ";".join(c.tags or []),
@@ -1076,7 +1088,7 @@ def delete_external(
     ctx: ContactsCtx,
     tenant_id: TenantQ = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
-    subscribed: Annotated[Literal["yes", "no"] | None, Query()] = None,
+    subscribed: Annotated[Literal["yes", "no", "bounced"] | None, Query()] = None,
     tag: Annotated[str | None, Query(max_length=40)] = None,
     country: Annotated[str | None, Query(max_length=2)] = None,
     check: bool = False,
@@ -1159,6 +1171,7 @@ def get_contact(contact_id: str, db: DbDep, ctx: ViewCtx) -> ContactDetail:
                 opened_at=r.opened_at,
                 clicked_at=r.clicked_at,
                 error=r.error,
+                bounce_kind=r.bounce_kind,
             )
             for r, n in recs
         ],
@@ -1212,6 +1225,18 @@ def subscription(
         c.id,
         after={"reason": body.reason},
     )
+    return get_contact(c.id, db, ctx)
+
+
+@router.post("/contacts/{contact_id}/clear-bounce", response_model=ContactDetail)
+def clear_bounce(contact_id: str, db: DbDep, meta: MetaDep, ctx: ContactsCtx) -> ContactDetail:
+    """The address works again (or never was wrong): campaigns may email it once more."""
+    c = _contact(db, ctx, contact_id)
+    before = {"bounced_at": str(c.bounced_at), "bounce_kind": c.bounce_kind}
+    c.bounced_at = c.bounce_kind = None
+    db.flush()
+    _record(db, meta, ctx, "campaigns.contact.clear_bounce", "campaign_contact", c.id,
+            before=before)  # fmt: skip
     return get_contact(c.id, db, ctx)
 
 
@@ -1813,6 +1838,7 @@ class AudienceEstimate(BaseModel):
     reachable: int
     not_subscribed: int
     unsubscribed: int
+    bounced: int  # left out: an earlier email to the address came back
     by_account: list[dict[str, Any]]
 
 
@@ -1874,6 +1900,8 @@ class RecipientRow(BaseModel):
     tenant_name: str
     status: str
     error: str | None
+    bounced_at: datetime | None
+    bounce_kind: str | None
     sent_at: datetime | None
     opened_at: datetime | None
     opens: int
@@ -1906,6 +1934,7 @@ class CampaignAccountStat(BaseModel):
     opened: int
     clicked: int
     failed: int
+    bounced: int
 
 
 class CampaignReport(BaseModel):
@@ -1921,6 +1950,10 @@ class CampaignReport(BaseModel):
     links: list[CampaignLinkStat]
     accounts: list[CampaignAccountStat]
     errors: list[dict[str, Any]]
+    bounces: dict[str, int]  # why emails came back (BOUNCE_KINDS): how many
+    # Bounced emails are being looked for: its own mailbox is read, or the one of the account
+    # above that sends for it. False: nobody looks, so "sent" may include bad addresses.
+    bounce_reading: bool
     retryable: int  # failed emails that can be sent again
 
 
@@ -1948,6 +1981,7 @@ def _campaign_rows(db: Session, rows: list[Campaign]) -> list[CampaignRow]:
                 total=c.total,
                 sent=s.sent,
                 failed=s.failed,
+                bounced=s.bounced,
                 skipped=s.skipped,
                 queued=s.queued,
                 opened=s.opened,
@@ -1996,6 +2030,7 @@ def _estimate_out(db: Session, e: svc.Estimate) -> AudienceEstimate:
         reachable=e.reachable,
         not_subscribed=e.not_subscribed,
         unsubscribed=e.unsubscribed,
+        bounced=e.bounced,
         by_account=sorted(
             (
                 {"tenant_id": str(k), "tenant_name": names.get(k, ""), "count": v}
@@ -2099,6 +2134,7 @@ class RunningCampaign(BaseModel):
     total: int
     sent: int
     failed: int
+    bounced: int
     skipped: int
     queued: int
     started_at: datetime | None
@@ -2155,6 +2191,7 @@ def running(db: DbDep, ctx: ViewCtx) -> list[RunningCampaign]:
                 total=c.total,
                 sent=p.sent,
                 failed=p.failed,
+                bounced=p.bounced,
                 skipped=p.skipped,
                 queued=p.queued,
                 started_at=c.started_at,
@@ -2255,6 +2292,28 @@ def update_campaign(
     _record(
         db, meta, ctx, "campaigns.campaign.update", "campaign", c.id, after={"fields": sorted(data)}
     )
+    return _campaign_out(db, ctx, c)
+
+
+class SpeedIn(BaseModel):
+    rate_per_minute: int = Field(ge=10, le=2000)
+
+
+@router.post("/{campaign_id}/speed", response_model=CampaignOut)
+def set_speed(
+    campaign_id: str, body: SpeedIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> CampaignOut:
+    """How many emails a minute at most, also while it is being sent (from the next round on)."""
+    c = _campaign(db, ctx, campaign_id)
+    if c.status in ("sent", "cancelled"):
+        raise _bad("This campaign has ended.")
+    before = c.rate_per_minute
+    c.rate_per_minute = body.rate_per_minute
+    c.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, "campaigns.campaign.speed", "campaign", c.id,
+            before={"rate_per_minute": before},
+            after={"rate_per_minute": body.rate_per_minute})  # fmt: skip
     return _campaign_out(db, ctx, c)
 
 
@@ -2520,6 +2579,7 @@ def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> CampaignReport:
             func.sum(case((R.opened_at.is_not(None), 1), else_=0)),
             func.sum(case((R.clicked_at.is_not(None), 1), else_=0)),
             func.sum(case((R.status == "failed", 1), else_=0)),
+            func.sum(case((R.status == "bounced", 1), else_=0)),
         )
         .where(R.campaign_id == c.id)
         .group_by(R.tenant_id)
@@ -2536,10 +2596,18 @@ def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> CampaignReport:
         .order_by(func.count().desc())
         .limit(10)
     ).all()
-    done = s.sent + s.failed
+    bounces = {
+        k or "other": int(n)
+        for k, n in db.execute(
+            select(R.bounce_kind, func.count())
+            .where(R.campaign_id == c.id, R.status == "bounced")
+            .group_by(R.bounce_kind)
+            .order_by(func.count().desc())
+        )
+    }
     return CampaignReport(
         campaign=row,
-        delivery_rate=round(100 * s.sent / done, 1) if done else 0.0,
+        delivery_rate=s.delivery_rate,
         open_rate=s.rate(s.opened),
         click_rate=s.rate(s.clicked),
         click_to_open=round(100 * s.clicked / s.opened, 1) if s.opened else 0.0,
@@ -2556,9 +2624,12 @@ def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> CampaignReport:
                 opened=int(a[2] or 0),
                 clicked=int(a[3] or 0),
                 failed=int(a[4] or 0),
+                bounced=int(a[5] or 0),
             )
             for a in acc
         ],
+        bounces=bounces,
+        bounce_reading=campaign_bounces.is_reading(db, c.tenant_id),
         errors=[{"error": e, "count": int(n)} for e, n in errors],
         retryable=db.scalar(select(func.count()).where(svc.retryable(c.id))) or 0,
     )
@@ -2570,7 +2641,10 @@ def recipients(
     db: DbDep,
     ctx: ViewCtx,
     status_: Annotated[
-        Literal["queued", "sent", "failed", "skipped", "opened", "clicked", "unsubscribed"] | None,
+        Literal[
+            "queued", "sent", "failed", "bounced", "skipped", "opened", "clicked", "unsubscribed"
+        ]
+        | None,
         Query(alias="status"),
     ] = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
@@ -2580,7 +2654,7 @@ def recipients(
     c = _campaign(db, ctx, campaign_id)
     R = CampaignRecipient
     stmt = select(R).where(R.campaign_id == c.id)
-    if status_ in ("queued", "sent", "failed", "skipped"):
+    if status_ in ("queued", "sent", "failed", "bounced", "skipped"):
         stmt = stmt.where(R.status == status_)
     elif status_ == "opened":
         stmt = stmt.where(R.opened_at.is_not(None))
@@ -2603,6 +2677,8 @@ def recipients(
                 tenant_name=names.get(r.tenant_id, ""),
                 status=r.status,
                 error=r.error,
+                bounced_at=r.bounced_at,
+                bounce_kind=r.bounce_kind,
                 sent_at=r.sent_at,
                 opened_at=r.opened_at,
                 opens=r.opens,
