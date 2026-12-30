@@ -1,4 +1,4 @@
-/** The logo openings. A browser sees the first one on its first visit and the next one every time the site is opened again, then they start over.
+/** The logo openings. Every time the site is opened one of them is picked by chance, never the same twice in a row in one browser.
     Each has four lines of the same length in time; the last one stays while the opening leaves. Keep lines short enough to read in a second and a half.
     The place in this list is the number of the opening (?opening=2 shows the second). `scene` is what the lines are told with, drawn in components/scenes.ts. */
 export type Scene = 'order' | 'waves' | 'world' | 'signal';
