@@ -19,5 +19,7 @@ export default {
   pageExtensions: preview ? ['tsx', 'ts'] : ['server.tsx', 'server.ts', 'tsx', 'ts'],
   ...(preview
     ? { output: 'export', assetPrefix: '.' }
-    : { output: 'standalone', experimental: { inlineCss: true }, outputFileTracingRoot: import.meta.dirname, headers: async () => [{ source: '/:path*', headers }] }),
+    : { output: 'standalone', experimental: { inlineCss: true }, outputFileTracingRoot: import.meta.dirname, headers: async () => [{ source: '/:path*', headers }],
+        // Before the launch proxy.server.ts marks the homepage, and the countdown (app/soon) stands in its place.
+        rewrites: async () => ({ beforeFiles: [{ source: '/', has: [{ type: 'header', key: 'x-soon' }], destination: '/soon' }] }) }),
 };
