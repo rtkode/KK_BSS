@@ -71,7 +71,7 @@ test('short links lead to real pages and nowhere else', () => {
 });
 test('every page has its own search title, description and share picture', () => {
   assert.deepEqual(Object.keys(PAGES).sort(), ['/', '/why', '/platform', '/investors', '/privacy', '/terms', '/APIs/Documentation', '/APIs/Documentation/B2B', '/APIs/Documentation/B2C', ...ITEMS.map(x => x.path).filter(p => p !== '/APIs/Documentation'), ...MARKETS.map(m => `/${m.slug}`)].sort());
-  for (const [p, s] of Object.entries(PAGES)) { assert.ok(pageTitle(p).length <= 62, `${p} title ${pageTitle(p).length}`); assert.ok(s.description.length >= 90 && s.description.length <= 160, `${p} description ${s.description.length}`); assert.ok(existsSync(new URL(`../public/media/share/${p.slice(1) || 'home'}.jpg`, import.meta.url)), p); }
+  for (const [p, s] of Object.entries(PAGES)) { assert.ok(pageTitle(p).length <= 62, `${p} title ${pageTitle(p).length}`); assert.ok(s.description.length >= 90 && s.description.length <= 160, `${p} description ${s.description.length}`); assert.ok(existsSync(new URL(`../public/media/share/${p.slice(1) || 'logo'}.jpg`, import.meta.url)), p); }
   for (const k of ['title', 'description'] as const) assert.equal(new Set(Object.values(PAGES).map(s => s[k])).size, Object.keys(PAGES).length);
 });
 
