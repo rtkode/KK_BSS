@@ -8687,6 +8687,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaign_id}/speed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Speed
+         * @description How many emails a minute at most, also while it is being sent (from the next round on).
+         */
+        post: operations["set_speed_api_v1_campaigns__campaign_id__speed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaign_id}/schedule": {
         parameters: {
             query?: never;
@@ -30145,6 +30165,11 @@ export interface components {
             /** Countries */
             countries: number;
         };
+        /** SpeedIn */
+        SpeedIn: {
+            /** Rate Per Minute */
+            rate_per_minute: number;
+        };
         /** SpikeOut */
         SpikeOut: {
             /** Metric */
@@ -51067,6 +51092,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_speed_api_v1_campaigns__campaign_id__speed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
             };
             /** @description Validation Error */
             422: {

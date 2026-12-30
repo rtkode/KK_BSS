@@ -30,6 +30,9 @@ from app.services import marketing_mail
 
 DAY = timedelta(hours=24)
 GMAIL_HOSTS = ("smtp.gmail.com", "smtp.googlemail.com")
+MAILBOX_HOSTS = (*GMAIL_HOSTS, "smtp.office365.com", "smtp-mail.outlook.com", "smtp.mail.yahoo.com")
+MAILBOX_LANES = 3
+BULK_LANES = 20
 FREE_GMAIL = ("gmail.com", "googlemail.com")
 # (Gmail's limit, campaigns' share on a mailbox of their own, share when everyday emails
 # go through the same mailbox)
@@ -56,6 +59,7 @@ _BUSY = re.compile(
     r"|\b4\.7\.(?:0|28)\b|concurrent connections",
     re.I | re.S,
 )
+_TOO_FAST = re.compile(r"maximum sending rate|sending rate exceeded", re.I)
 _CONFIG = re.compile(r"relay|authenticat|not permitted|not allowed to send", re.I)
 
 
@@ -74,6 +78,12 @@ def kind_of(s: marketing_mail.Sender) -> str:
         return "other"
     who = (s.username or s.from_email).strip().lower()
     return "gmail" if who.rsplit("@", 1)[-1] in FREE_GMAIL else "workspace"
+
+
+def lanes_of(s: marketing_mail.Sender) -> int:
+    """How many emails may be handed to the server at the same moment. Mailbox providers allow
+    few connections per mailbox; bulk services and own servers take more."""
+    return MAILBOX_LANES if s.host.strip().lower() in MAILBOX_HOSTS else BULK_LANES
 
 
 def automatic_cap(db: Session, s: marketing_mail.Sender, tenant_id: uuid.UUID) -> int | None:
@@ -242,6 +252,11 @@ def meaning(exc: Exception) -> str:
     if isinstance(exc, OSError):
         return "down"
     return "message"
+
+
+def too_fast(exc: Exception) -> bool:
+    """More per second than the server takes, but welcome a moment later (Amazon SES)."""
+    return isinstance(exc, smtplib.SMTPException) and bool(_TOO_FAST.search(_detail(exc)[1]))
 
 
 def server_words(exc: Exception) -> str:

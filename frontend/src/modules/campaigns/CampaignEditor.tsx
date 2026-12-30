@@ -540,7 +540,7 @@ function SendStep({ f, set, c, busy, onSchedule }: { f: Form; set: (p: Partial<F
         <Box title={t("campaigns.send.options")}>
           <div className="space-y-4">
             <L label={t("campaigns.send.rate", { n: f.rate_per_minute })} hint={!reach ? undefined : days > 1 ? t("campaigns.send.rateHintDays") : t("campaigns.send.rateHint", { minutes })}>
-              <input type="range" min={10} max={1000} step={10} value={f.rate_per_minute} onChange={(e) => set({ rate_per_minute: Number(e.target.value) })} className="w-full accent-[var(--brand-primary)]" />
+              <input type="range" min={10} max={2000} step={10} value={f.rate_per_minute} onChange={(e) => set({ rate_per_minute: Number(e.target.value) })} className="w-full accent-[var(--brand-primary)]" />
             </L>
             <Check label={t("campaigns.send.trackOpens")} hint={t("campaigns.send.trackOpensHint")} checked={f.track_opens} onChange={(v) => set({ track_opens: v })} />
             <Check label={t("campaigns.send.trackClicks")} hint={t("campaigns.send.trackClicksHint")} checked={f.track_clicks} onChange={(v) => set({ track_clicks: v })} />
@@ -636,6 +636,7 @@ function ReportView({ c }: { c: CampaignOut }) {
             <div>{run ? <RunNote c={run} /> : s.status === "paused" ? t("campaigns.r.paused") : t("campaigns.r.live")}</div>
             {run && c.can_manage && <RunActions c={run} only="try" />}
           </div>
+          {c.can_manage && <SpeedBar c={c} />}
         </div>
       )}
 
@@ -713,6 +714,28 @@ function ReportView({ c }: { c: CampaignOut }) {
         </>
       )}
       {preview && <PreviewModal campaignId={c.id} subject={c.subject} onClose={() => setPreview(false)} />}
+    </div>
+  );
+}
+
+/** How fast a started campaign goes: applies from the next half minute on, without stopping it. */
+function SpeedBar({ c }: { c: CampaignOut }) {
+  const t = useT();
+  const changed = useCampaignsChanged();
+  const [rate, setRate] = useState(c.rate_per_minute);
+  const save = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/campaigns/{campaign_id}/speed", { params: { path: { campaign_id: c.id } }, body: { rate_per_minute: rate } })),
+    onSuccess: changed,
+  });
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-sm">
+      <label className="flex min-w-64 flex-1 items-center gap-3">
+        <span className="shrink-0 text-slate-600">{t("campaigns.send.rate", { n: rate })}</span>
+        <input type="range" min={10} max={2000} step={10} value={rate} onChange={(e) => { setRate(Number(e.target.value)); save.reset(); }} className="w-full accent-[var(--brand-primary)]" />
+      </label>
+      <Button variant="secondary" className="!py-1.5" disabled={rate === c.rate_per_minute} busy={save.isPending} onClick={() => save.mutate()}>{t("campaigns.run.setSpeed")}</Button>
+      <p className="w-full text-xs text-slate-500">{t("campaigns.run.speedHint")}</p>
+      {save.error && <Alert>{save.error.message}</Alert>}
     </div>
   );
 }
