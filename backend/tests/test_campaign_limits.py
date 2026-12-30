@@ -263,7 +263,7 @@ def test_worker_sends_and_pause_stops_at_once(
     monkeypatch.setattr(svc, "TICK_S", 5)
     worker = svc.Worker(app.state, app.state.settings)
     # Another process sending: this one keeps out.
-    with svc._only_one(app.state.database) as mine:
+    with svc.only_one(app.state.database) as mine:
         assert mine and worker.tick() == 0
     # Paused by someone in the middle of a round.
     seen = 0
@@ -310,9 +310,9 @@ def test_another_database_on_the_server_does_not_block(admin: Session) -> None:
     with app.state.database.engine.connect() as other:
         name = {"n": svc.LOCK, "db": "some_other_database"}
         assert other.execute(text("SELECT GET_LOCK(CONCAT(:n, SHA1(:db)), 0)"), name).scalar() == 1
-        with svc._only_one(app.state.database) as mine:
+        with svc.only_one(app.state.database) as mine:
             assert mine
-            with svc._only_one(app.state.database) as second:
+            with svc.only_one(app.state.database) as second:
                 assert not second
 
 

@@ -106,7 +106,7 @@ export function statusTone(s: string): "slate" | "green" | "red" | "amber" | "bl
     case "approved": case "sent": case "active": return "green";
     case "pending": case "scheduled": case "paused": return "amber";
     case "sending": return "blue";
-    case "rejected": case "failed": case "cancelled": return "red";
+    case "rejected": case "failed": case "bounced": case "cancelled": return "red";
     default: return "slate";
   }
 }

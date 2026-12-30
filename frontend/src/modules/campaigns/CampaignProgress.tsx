@@ -27,7 +27,7 @@ export const useRunning = () =>
 
 export const stateOf = (c: Running): RunState =>
   c.status === "sent" ? "done" : c.status === "paused" ? "paused" : c.waiting ? "waiting" : "sending";
-export const doneOf = (c: Running) => c.sent + c.failed + c.skipped;
+export const doneOf = (c: Running) => c.sent + c.failed + c.bounced + c.skipped;
 /** Whole percent, never 100 before the last one is out. */
 export const percentOf = (done: number, total: number) => (done >= total ? 100 : Math.min(99, Math.floor((100 * done) / Math.max(1, total))));
 
@@ -52,7 +52,7 @@ export function RunNote({ c }: { c: Running }) {
   const t = useT();
   const fmt = useFmt();
   const st = stateOf(c);
-  if (st === "done") return <>{t("campaigns.run.doneAt", { at: c.finished_at ? whenText(c.finished_at) : "", sent: fmt.num(c.sent) })}{c.failed > 0 && ` ${t("campaigns.run.failed", { count: c.failed })}`}</>;
+  if (st === "done") return <>{t("campaigns.run.doneAt", { at: c.finished_at ? whenText(c.finished_at) : "", sent: fmt.num(c.sent) })}{c.failed > 0 && ` ${t("campaigns.run.failed", { count: c.failed })}`}{c.bounced > 0 && ` ${t("campaigns.run.bounced", { count: c.bounced })}`}</>;
   if (st === "paused") return <>{c.note || t("campaigns.r.paused")}</>;
   const end = c.finish_at ? ` ${t("campaigns.run.finish", { at: whenText(c.finish_at) })}` : "";
   if (st === "waiting") {

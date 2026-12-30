@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  BellOff, CheckCircle2, Download, FileUp, MailOpen, MousePointerClick, Plus, RefreshCw, Search, Send, Tag, Trash2, Users,
+  BellOff, CheckCircle2, Download, FileUp, MailOpen, MousePointerClick, Plus, RefreshCw, RotateCw, Search, Send, Tag, Trash2, Users,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { api, call } from "@/api/client";
@@ -11,7 +11,7 @@ import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { CampaignData } from "./CampaignData";
 import { ConfirmBox, ExternalContacts } from "./ExternalContacts";
-import { CustomerPill, EmailPill, STATE_STYLE } from "./StatusPills";
+import { BouncedPill, CustomerPill, EmailPill, STATE_STYLE } from "./StatusPills";
 import {
   CUSTOMER_STATES, IMPORT_CHUNK, IMPORT_FIELDS, IMPORT_MAX, attrKey, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
 } from "./campaigns";
@@ -133,7 +133,7 @@ export function ContactsPage() {
                 className="w-64 rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-sm" />
             </div>
             <Filter value={subscribed} onChange={(v) => reset(() => setSubscribed(v))} all={t("campaigns.contacts.f.anySubscription")}
-              options={[["yes", t("campaigns.contacts.subscribed")], ["no", t("campaigns.contacts.unsubscribed")]]} />
+              options={[["yes", t("campaigns.contacts.subscribed")], ["no", t("campaigns.contacts.unsubscribed")], ["bounced", t("campaigns.bounce.pill")]]} />
             <Filter value={state} onChange={(v) => reset(() => setState(v))} all={t("campaigns.contacts.f.anyState")}
               options={[...CUSTOMER_STATES.map((s) => [s, t(`campaigns.cstate.${s}`)] as [string, string]), ["inactive", t("campaigns.cstate.inactive")]]} />
             <Filter value={source} onChange={(v) => reset(() => setSource(v))} all={t("campaigns.contacts.f.anySource")}
@@ -198,6 +198,7 @@ export function ContactsPage() {
                       <div className="flex flex-wrap gap-1">
                         <CustomerPill state={c.customer_state} />
                         <EmailPill on={c.subscribed} />
+                        {c.bounced_at && <BouncedPill kind={c.bounce_kind} />}
                       </div>
                     </td>
                     <td className="px-3 py-2"><div className="flex max-w-[14rem] flex-wrap gap-1">{c.tags.map((x) => <span key={x} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{x}</span>)}</div></td>
@@ -546,6 +547,10 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
     mutationFn: (subscribed: boolean) => call(api.POST("/api/v1/campaigns/contacts/{contact_id}/subscription", { params: { path: { contact_id: id } }, body: { subscribed, reason: null } })),
     onSuccess: changed,
   });
+  const again = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/campaigns/contacts/{contact_id}/clear-bounce", { params: { path: { contact_id: id } } })),
+    onSuccess: changed,
+  });
   const c = q.data;
   return (
     <Modal title={c?.name || c?.email || t("campaigns.contacts.contact")} onClose={onClose} wide>
@@ -560,6 +565,7 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
             <div className="flex flex-col items-end gap-1.5">
               <CustomerPill state={c.customer_state} size="md" />
               <EmailPill on={c.subscribed} />
+              {c.bounced_at && <BouncedPill kind={c.bounce_kind} />}
             </div>
           </div>
 
@@ -569,6 +575,15 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
             <Mini icon={<MousePointerClick className="size-4" />} label={t("campaigns.contacts.lastClick")} value={c.last_clicked_at ? fmtDate(c.last_clicked_at) : "—"} />
           </div>
 
+          {c.bounced_at && (
+            <Alert tone="info">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1">{t("campaigns.bounce.contact", { date: fmtDate(c.bounced_at), reason: t(`campaigns.bounce.kind.${c.bounce_kind ?? "other"}`) })}</span>
+                {canEdit && <Button variant="secondary" busy={again.isPending} onClick={() => again.mutate()}><RotateCw className="size-4" />{t("campaigns.bounce.again")}</Button>}
+              </div>
+            </Alert>
+          )}
+          {again.error && <Alert>{again.error.message}</Alert>}
           {!c.subscribed && (
             <Alert tone="info">
               {t("campaigns.contacts.unsubscribedOn", { date: fmtDate(c.unsubscribed_at) })}
@@ -658,7 +673,7 @@ const Row = ({ k, v }: { k: string; v: string | null | undefined }) => (
   </>
 );
 
-type ExtQuery = { tenant_id?: string; q?: string; subscribed?: "yes" | "no"; tag?: string };
+type ExtQuery = { tenant_id?: string; q?: string; subscribed?: "yes" | "no" | "bounced"; tag?: string };
 
 /** Delete the external system's emails that match the list filters (never ones linked to a shop customer). */
 function ExternalDelete({ query, onClose, onDone }: { query: ExtQuery; onClose: () => void; onDone: (n: number) => void }) {

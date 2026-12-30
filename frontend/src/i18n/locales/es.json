@@ -10731,6 +10731,10 @@
           "limit": {
             "title": "Límite diario",
             "body": "Los servidores de correo solo aceptan cierto número de correos al día. Las campañas no pasan de este número y siguen solas al día siguiente."
+          },
+          "bounces": {
+            "title": "Correos devueltos",
+            "body": "Deja que la aplicación lea el buzón desde el que envías las campañas. Las direcciones erróneas se marcan como Devuelto y quedan fuera la próxima vez."
           }
         }
       },
@@ -11620,7 +11624,7 @@
       "audience": "Contactos que reciben emails",
       "audienceSub": "{contacts} contactos · {unsub} dados de baja",
       "delivered": "Correos enviados",
-      "deliveredSub": "{rate} aceptados por el servidor de correo · {failed} fallidos",
+      "deliveredSub": "{rate} aceptados por el servidor de correo · {failed} fallidos · {bounced} devueltos",
       "openRate": "Tasa de apertura",
       "openSub": "{opened} personas abrieron",
       "clickRate": "Tasa de clics",
@@ -11631,7 +11635,8 @@
       "opened": "Abiertos",
       "clicked": "Con clic",
       "failed": "Fallidos",
-      "unsubscribed": "Bajas"
+      "unsubscribed": "Bajas",
+      "bounced": "Devueltos"
     },
     "col": {
       "campaign": "Campaña",
@@ -11668,7 +11673,8 @@
       "skipped": "Omitido",
       "opened": "Abierto",
       "clicked": "Con clic",
-      "unsubscribed": "Baja"
+      "unsubscribed": "Baja",
+      "bounced": "Devuelto"
     },
     "source": {
       "shop": "Cliente de la tienda",
@@ -11767,7 +11773,8 @@
         "externalHint": "Personas cargadas desde tu otro sistema (Contactos > Contactos externos).",
         "all": "Ambos",
         "allHint": "Contactos internos y externos juntos. Cada email recibe un solo correo."
-      }
+      },
+      "bounced": "Un correo anterior fue devuelto"
     },
     "send": {
       "when": "¿Cuándo debe salir?",
@@ -11841,7 +11848,14 @@
       "errors": "Por qué algunos correos no se enviaron",
       "recipientsTitle": "Destinatarios",
       "sentAt": "Enviado",
-      "noRecipients": "Nadie coincide."
+      "noRecipients": "Nadie coincide.",
+      "bounced": "Devueltos",
+      "bouncedSub": "{rate} fueron devueltos",
+      "bouncedOff": "No se comprueba",
+      "sentNoteReading": "Enviado significa que el servidor de correo aceptó el mensaje. Los que se devuelven después pasan de Enviado a Devuelto, normalmente en minutos y a veces tras unos días.",
+      "turnOnBounces": "Marcarlos aquí automáticamente",
+      "bounceReasons": "Por qué se devolvieron",
+      "bounceNote": "Las direcciones que no existen o están desactivadas quedan fuera de tus próximas campañas. Las demás se intentan de nuevo."
     },
     "templates": {
       "title": "Plantillas de correo",
@@ -12955,7 +12969,49 @@
         "login": "El servidor de correo rechazó el usuario o la contraseña. Revisa Ajustes de correo. Nuevo intento: {at}.",
         "sender": "El servidor de correo rechazó la dirección del remitente. Revisa Ajustes de correo. Nuevo intento: {at}.",
         "retrying": "Las últimas direcciones pidieron probar más tarde. Nuevo intento: {at}."
-      }
+      },
+      "bounced_one": "{count} fue devuelto.",
+      "bounced_other": "{count} fueron devueltos."
+    },
+    "bounce": {
+      "pill": "Devuelto",
+      "kind": {
+        "no_address": "La dirección no existe",
+        "no_domain": "El dominio no existe o no acepta correo",
+        "disabled": "El buzón está desactivado",
+        "full": "El buzón está lleno",
+        "blocked": "Rechazado como spam o por una regla de seguridad",
+        "gave_up": "El otro servidor no respondió a tiempo",
+        "other": "Rechazado por otro motivo"
+      },
+      "contact": "Un correo a esta dirección fue devuelto el {date}: {reason}. Las campañas la dejan fuera.",
+      "again": "Volver a enviarle",
+      "title": "Correos devueltos",
+      "text": "Los correos a direcciones que no existen vuelven a {email}. La aplicación puede leer ese buzón, marcar a esas personas como Devuelto y dejarlas fuera de tus próximas campañas.",
+      "aboveOn": "{owner} envía tus campañas y se lee su buzón, así que los correos devueltos se marcan por ti.",
+      "aboveOff": "{owner} envía tus campañas. Solo {owner} puede activarlo, en sus propios ajustes de correo.",
+      "on": "Buscar correos devueltos",
+      "onHint": "Mira cada cinco minutos. Tus correos solo se leen: no se borra, mueve ni marca nada como leído.",
+      "same": "Usar el mismo acceso que para enviar",
+      "sameHint": "Lee la bandeja en {host} con el usuario y la contraseña con que se envían las campañas.",
+      "loginHint": "Escribe el acceso del buzón {email}. Un servicio masivo como Amazon SES no tiene bandeja propia.",
+      "host": "Servidor del buzón (IMAP)",
+      "hostHint": "Gmail y Google Workspace: imap.gmail.com",
+      "port": "Puerto",
+      "username": "Usuario",
+      "password": "Contraseña",
+      "passwordHint": "Gmail necesita una contraseña de aplicación, no la habitual.",
+      "passwordKept": "Déjalo vacío para conservar la contraseña guardada.",
+      "found": "correos devueltos encontrados",
+      "reading": "Funciona",
+      "notReading": "No se puede leer",
+      "lastCheck": "Última revisión {at}",
+      "notYet": "Primera revisión en cinco minutos",
+      "testOk": "El buzón se abre. Guarda para empezar.",
+      "checked_one": "Listo. {count} correo devuelto nuevo.",
+      "checked_other": "Listo. {count} correos devueltos nuevos.",
+      "saved": "Guardado. La primera revisión mira hasta 14 días atrás.",
+      "checkNow": "Revisar ahora"
     }
   },
   "service": {

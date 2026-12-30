@@ -274,6 +274,7 @@ class Estimate:
     reachable: int
     not_subscribed: int
     unsubscribed: int
+    bounced: int = 0
     by_account: dict[uuid.UUID, int] = field(default_factory=dict)
 
 
@@ -284,13 +285,16 @@ def estimate(db: Session, sender: uuid.UUID, aud: Audience) -> Estimate:
     supp = exists().where(
         CampaignUnsubscribe.tenant_id == sender, CampaignUnsubscribe.email == sub.c.email
     )
-    ok = and_(sub.c.subscribed.is_(True), ~supp)
+    works = sub.c.bounced_at.is_(None)
+    wants = and_(sub.c.subscribed.is_(True), ~supp)
+    ok = and_(wants, works)
     row = db.execute(
         select(
             func.count(),
             func.coalesce(func.sum(case((ok, 1), else_=0)), 0),
             func.coalesce(func.sum(case((sub.c.subscribed.is_(False), 1), else_=0)), 0),
             func.coalesce(func.sum(case((and_(sub.c.subscribed.is_(True), supp), 1), else_=0)), 0),
+            func.coalesce(func.sum(case((and_(wants, ~works), 1), else_=0)), 0),
         ).select_from(sub)
     ).one()
     by = dict(
@@ -303,7 +307,7 @@ def estimate(db: Session, sender: uuid.UUID, aud: Audience) -> Estimate:
         .tuples()
         .all()
     )
-    return Estimate(int(row[0]), int(row[1]), int(row[2]), int(row[3]), by)
+    return Estimate(int(row[0]), int(row[1]), int(row[2]), int(row[3]), int(row[4]), by)
 
 
 def unsubscribe(
@@ -542,18 +546,19 @@ def start(db: Session, campaign: Campaign) -> int:
             CampaignContact.first_name,
             CampaignContact.last_name,
             CampaignContact.subscribed,
+            CampaignContact.bounced_at,
             suppressed(campaign.tenant_id).label("supp"),
         )
     ).all()
     seen: set[str] = set()
     people: list[dict[str, Any]] = []
     now = utcnow()
-    for cid, tid, email, first, last, subscribed, supp in rows:
+    for cid, tid, email, first, last, subscribed, bounced_at, supp in rows:
         email = norm_email(email)
         if email in seen:
             continue  # the same person in two accounts: one mail
         seen.add(email)
-        if not subscribed or supp:
+        if not subscribed or supp or bounced_at is not None:
             continue
         nm = " ".join(x for x in (first, last) if x) or None
         people.append(
@@ -881,8 +886,15 @@ def send_batch(
                 taken += 1
                 held_until = time.monotonic() + slower
                 contact = contacts.get(r.contact_id or "")
-                if r.email in gone:
-                    r.status, r.error = "skipped", "Unsubscribed"
+                skip = (
+                    "Unsubscribed"
+                    if r.email in gone
+                    else BOUNCED_BEFORE
+                    if contact is not None and contact.bounced_at is not None
+                    else None
+                )
+                if skip:
+                    r.status, r.error = "skipped", skip
                     handled += 1
                     db.commit()
                     continue
@@ -940,6 +952,7 @@ def _deliver(connect: Any, conn: mail.Connection, smtp: Any, msg: EmailMessage) 
         return Delivery(smtp, exc)
 
 
+BOUNCED_BEFORE = "An earlier email to this address came back."
 ADDRESS_REFUSED = "The server refused the recipient address."
 
 
@@ -957,7 +970,7 @@ def _refused_in_a_row(db: Session, c: Campaign) -> bool:
     R = CampaignRecipient
     last = db.execute(
         select(R.status, R.error)
-        .where(R.campaign_id == c.id, R.status.in_(("sent", "failed")))
+        .where(R.campaign_id == c.id, R.status.in_(("sent", "failed", "bounced")))
         .order_by(R.id.desc())
         .limit(REFUSED_IN_A_ROW)
     ).all()
@@ -1022,27 +1035,28 @@ def run_due(
 
 
 @contextlib.contextmanager
-def _only_one(database: Database) -> Iterator[bool]:
-    """Campaigns are sent by one process at a time. The lock has its own connection: MySQL ties
-    it to the connection, and the sending ones change with every commit. Lock names count for the
-    whole MySQL server, so the database is part of it: live and development can share one."""
+def only_one(database: Database, lock: str = LOCK) -> Iterator[bool]:
+    """Campaigns are sent by one process at a time (`lock` names the job). The lock has its own
+    connection: MySQL ties it to the connection, and the sending ones change with every commit.
+    Lock names count for the whole MySQL server, so the database is part of it: live and
+    development can share one."""
     with database.engine.connect() as conn:
         got = bool(
             conn.execute(
-                text("SELECT GET_LOCK(CONCAT(:n, SHA1(DATABASE())), 0)"), {"n": LOCK}
+                text("SELECT GET_LOCK(CONCAT(:n, SHA1(DATABASE())), 0)"), {"n": lock}
             ).scalar()
         )
         try:
             yield got
         finally:
             if got:
-                conn.execute(text("SELECT RELEASE_LOCK(CONCAT(:n, SHA1(DATABASE())))"), {"n": LOCK})
+                conn.execute(text("SELECT RELEASE_LOCK(CONCAT(:n, SHA1(DATABASE())))"), {"n": lock})
 
 
 def send_first(database: Database, settings: Settings, campaign_id: str) -> None:
     """The first batch of a campaign just started, without the scheduler (it is switched off or
     runs elsewhere). Nothing when the scheduler is busy: it takes the campaign by itself."""
-    with _only_one(database) as mine:
+    with only_one(database) as mine:
         if not mine:
             return
         with database.session() as db:
@@ -1094,7 +1108,7 @@ class Worker:
         database: Database = self.state.database
         if not database.configured:
             return 0
-        with _only_one(database) as mine:
+        with only_one(database) as mine:
             if not mine:
                 return 0
             with database.session() as db:
@@ -1145,6 +1159,7 @@ class Progress:
     sent: int = 0
     failed: int = 0
     skipped: int = 0
+    bounced: int = 0
     queued: int = 0
     # Why it stands still, None while mails go out: see campaign_limits, or "retrying" when only
     # addresses put off by their own server are left.
@@ -1276,10 +1291,16 @@ class Stats:
     unsubscribed: int = 0
     opens: int = 0
     clicks: int = 0
+    bounced: int = 0
 
     @property
     def delivered(self) -> int:
         return self.sent
+
+    @property
+    def delivery_rate(self) -> float:
+        done = self.sent + self.failed + self.bounced
+        return round(100 * self.sent / done, 1) if done else 0.0
 
     def rate(self, part: int) -> float:
         return round(100 * part / self.sent, 1) if self.sent else 0.0
@@ -1302,6 +1323,7 @@ def stats(db: Session, campaign_ids: list[str]) -> dict[str, Stats]:
             func.sum(case((R.unsubscribed_at.is_not(None), 1), else_=0)),
             func.coalesce(func.sum(R.opens), 0),
             func.coalesce(func.sum(R.clicks), 0),
+            func.sum(case((R.status == "bounced", 1), else_=0)),
         )
         .where(R.campaign_id.in_(campaign_ids))
         .group_by(R.campaign_id)

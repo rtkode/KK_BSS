@@ -1,4 +1,4 @@
-import { BadgeCheck, CalendarX2, CircleDashed, Mail, MailX, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarX2, CircleDashed, Mail, MailX, Undo2, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n";
 import { cx } from "@/ui";
 
@@ -60,6 +60,17 @@ export function EmailPill({ on, size = "sm" }: { on: boolean; size?: "sm" | "md"
       on ? "bg-sky-50 text-sky-700" : "bg-rose-50 text-rose-700")}>
       <Icon className={size === "md" ? "size-4" : "size-3"} />
       {t(on ? "campaigns.contacts.subscribed" : "campaigns.contacts.unsubscribed")}
+    </span>
+  );
+}
+
+/** The last email to the address came back, so campaigns leave it out. */
+export function BouncedPill({ kind }: { kind?: string | null }) {
+  const t = useT();
+  return (
+    <span title={kind ? t(`campaigns.bounce.kind.${kind}`) : undefined}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-medium text-orange-800">
+      <Undo2 className="size-3" />{t("campaigns.bounce.pill")}
     </span>
   );
 }
