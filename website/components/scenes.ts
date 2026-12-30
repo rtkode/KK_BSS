@@ -122,3 +122,69 @@ export function play(canvas: HTMLCanvasElement, scene: Scene) {
   paint();
   return () => cancelAnimationFrame(frame);
 }
+
+// ---- The launch (components/Launch.tsx) ----
+const COLOURS = [MINT, '255,255,255', RED, '0,184,173', '255,214,140'];
+/** One firework: sparks fly out, slow down and fall. */
+function burst(c: C, s: number, x: number, y: number, many: number, reach: number, life: number, seed: number, one?: string) {
+  if (s <= 0 || s >= life) return;
+  const at = (v: number, a: number, sp: number): [number, number] => { const d = sp * (1 - Math.exp(-2.6 * v)); return [x + Math.cos(a) * d, y + Math.sin(a) * d + 34 * v * v]; };
+  c.lineCap = 'round';
+  for (let i = 0; i < many; i++) {
+    const a = i * 2.399963 + seed, r = chance(i + seed * 97), sp = reach * (.18 + .82 * Math.sqrt(r)), fade = clamp(1 - s / (life * (.6 + .4 * chance(i * 3 + seed)))); if (!fade) continue;
+    const [x1, y1] = at(s, a, sp), [x0, y0] = at(Math.max(0, s - .07 - .05 * r), a, sp), glint = s > life * .45 ? .55 + .45 * Math.sin(s * 26 + i) : 1;
+    c.strokeStyle = `rgba(${one && i % 4 ? one : COLOURS[i % COLOURS.length]},${fade * glint})`; c.lineWidth = (1 + 1.5 * fade) * clamp(.25 + s * 5); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  }
+}
+
+type Now = { left: number; since: number };
+/** Before: points in the dark, one after the other takes its place while the time runs out, and every second a light runs out from the dot along the line. In the last ten seconds the dot draws everything in.
+    At the launch it lets go of all of it, and the points stand in perfect order. */
+function night(c: C, t: number, { left, since }: Now, p: Place & { y: number }) {
+  const live = since >= 0, dx = p.x, dy = p.y - p.half * .097, far = Math.hypot(p.w, p.h);
+  const gap = Math.max(28, Math.sqrt(p.w * p.h / 560)), cols = Math.ceil(p.w / gap), rows = Math.ceil(p.h / gap), ox = (p.w - (cols - 1) * gap) / 2, oy = (p.h - (rows - 1) * gap) / 2;
+  const done = clamp(1 - left / 172800000), beat = 1 - (left / 1000 % 1), pull = live ? 0 : ease(1 - left / 10000) * .94, wave = live ? out(since / 2.6) * far : beat * far * .5, inn = clamp(t / 1.6);
+  const calm = (x: number, y: number) => { const a = (x - p.w / 2) / (p.half * 1.5), b = (y - p.h * .5) / (p.h * .42); return .16 + .84 * clamp(a * a + b * b - .5); };
+  for (let i = 0; i < cols * rows; i++) {
+    const a = chance(i), b = chance(i + 5000), k = live ? 1 : ease((done - chance(i + 9000) * .96) * 60);
+    const gx = ox + (i % cols) * gap, gy = oy + Math.floor(i / cols) * gap, lx = a * p.w + Math.sin(t * .22 * (1 + b) + i) * 60, ly = b * p.h + Math.cos(t * .19 * (1 + a) + i * 2) * 60;
+    let x = lx + (gx - lx) * k, y = ly + (gy - ly) * k;
+    if (pull) { const v = pull * (.7 + .3 * a), ang = Math.atan2(y - dy, x - dx) + v * 2.2, d = Math.hypot(x - dx, y - dy) * (1 - v); x = dx + Math.cos(ang) * d; y = dy + Math.sin(ang) * d; }
+    const from = Math.hypot(x - dx, y - dy), glow = clamp(1 - Math.abs(from - wave) / 120) * (live ? 1 - clamp((since - 1.6) / 1) : (1 - beat) * .9), shown = live ? clamp((wave - from) / 60) : 1;
+    dot(c, x, y, 1.5 + k * .4 + glow * 1.8 + pull, k > .5 || glow > .4 ? MINT : '255,255,255', inn * shown * (pull ? Math.max(pull, calm(x, y)) : calm(x, y)) * Math.min(1, .5 + glow * .6 + pull * .4));
+  }
+  if (!live) { // the light on the line, once a second
+    const go = out(beat) * p.w * .62, a = (1 - beat) * inn;
+    for (const side of [-1, 1]) { const g = c.createLinearGradient(dx + side * Math.max(0, go - 170), 0, dx + side * go, 0); g.addColorStop(0, `rgba(${MINT},0)`); g.addColorStop(1, `rgba(${MINT},${a})`); c.strokeStyle = g; c.lineWidth = 2.4; c.beginPath(); c.moveTo(dx + side * Math.max(0, go - 170), p.y); c.lineTo(dx + side * go, p.y); c.stroke(); }
+    if (pull) { const r = 30 + pull * 90 + Math.sin(beat * Math.PI) * 14, g = c.createRadialGradient(dx, dy, 0, dx, dy, r); g.addColorStop(0, `rgba(${RED},${pull * .85})`); g.addColorStop(1, `rgba(${RED},0)`); c.fillStyle = g; c.fillRect(dx - r, dy - r, r * 2, r * 2); }
+    return;
+  }
+  c.globalCompositeOperation = 'lighter';
+  const light = 1 - clamp(since / 1.1);
+  if (light) { const g = c.createRadialGradient(dx, dy, 0, dx, dy, far * .75); g.addColorStop(0, `rgba(255,255,255,${light * .95})`); g.addColorStop(.18, `rgba(${MINT},${light * .6})`); g.addColorStop(1, `rgba(0,120,111,0)`); c.fillStyle = g; c.fillRect(0, 0, p.w, p.h); }
+  for (let i = 0; i < 3; i++) { const s = since - i * .22, k = out(s / 1.9); if (s > 0 && k < 1) { c.strokeStyle = `rgba(${i ? MINT : '255,255,255'},${(1 - k) * .8})`; c.lineWidth = 1 + (1 - k) * 5; c.beginPath(); c.arc(dx, dy, k * far * .62, 0, TAU); c.stroke(); } }
+  burst(c, since, dx, dy, 620, Math.min(far * .62, 900), 3.6, 1);
+  for (let i = 0; i < 19; i++) { // rockets, left and right in turn, clear of the words
+    const at = 1.5 + i * .5 + chance(i + 70) * .3, side = i % 2 ? 1 : -1, wide = p.w >= 900, edge = wide ? .08 + chance(i + 20) * .16 : .1 + chance(i + 20) * .3;
+    const x = side < 0 ? p.w * edge : p.w * (1 - edge), y = p.h * (wide ? .14 + chance(i + 40) * .5 : i % 3 ? .06 + chance(i + 40) * .09 : .84), up = since - at + .75;
+    if (up > 0 && up < .75) { const k = out(up / .75), yy = p.h + (y - p.h) * k, g = c.createLinearGradient(0, yy, 0, yy + 90); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = g; c.lineWidth = 2; c.beginPath(); c.moveTo(x, yy); c.lineTo(x, yy + 90 * (1 - k * .6)); c.stroke(); }
+    burst(c, since - at, x, y, 110, Math.min(p.w * .24, wide ? 240 : 150), 2.4, i + 2, COLOURS[i % COLOURS.length]);
+  }
+  c.globalCompositeOperation = 'source-over';
+}
+
+/** Draws the night of the launch until the returned function is called. `tell` gets the time of the picture in ms and says how far the launch is. */
+export function sky(canvas: HTMLCanvasElement, tell: (t: number) => Now) {
+  const c = canvas.getContext('2d'); let frame = 0, first = 0; if (!c) return () => {};
+  const paint = (t: number) => {
+    first ||= t;
+    const w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(2, devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
+    c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h);
+    const lw = Math.min(w * .66, 560, h * .72);
+    if (w) night(c, (t - first) / 1000, tell(t), { w, h, half: lw / 2 + 14, x: w / 2 + lw * .058, y: h * .34 });
+    frame = requestAnimationFrame(paint);
+  };
+  frame = requestAnimationFrame(paint);
+  return () => cancelAnimationFrame(frame);
+}

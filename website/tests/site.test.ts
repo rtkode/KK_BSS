@@ -95,3 +95,12 @@ test('every logo opening can be read in time and has its place in the styles', a
     if (i) assert.ok(a.scene && css.includes(`[data-act="${i}"] .intro:not(.go) p[data-a="${i}"]`));
   });
 });
+
+test('the launch clock reaches zero at midnight in India on 1 January 2027', async () => {
+  const { LAUNCH, clock } = await import('../content/launch.ts');
+  assert.equal(new Date(LAUNCH).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata' }), '01/01/2027, 00:00:00');
+  assert.equal(clock(((29 * 60 + 5) * 60 + 9) * 1000).short, '1d 05:05:09');
+  assert.equal(clock(1).all, 1); assert.equal(clock(0).all, 0); assert.equal(clock(-5000).all, 0); assert.equal(clock(10000).all, 10);
+  const ics = (await import('node:fs')).readFileSync(new URL('../public/launch.ics', import.meta.url), 'utf8');
+  assert.ok(ics.includes(`DTSTART:${new Date(LAUNCH).toISOString().replace(/[-:]|\.000/g, '')}`));
+});
