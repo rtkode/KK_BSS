@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Logo } from './Bits';
 import { Footer } from './Footer';
 import { Arrive } from './Arrive';
+import { LaunchPill } from './Launch';
 import { PREVIEW, to } from '@/lib/links';
 import { ITEMS, MENU } from '@/content/developers';
 
@@ -51,4 +52,4 @@ export function Nav() {
   </header>;
 }
 
-export const Page = ({ children }: { children: ReactNode }) => <><a className="skip" href="#main">Skip to content</a><Nav /><Arrive /><main id="main">{children}</main><Footer /></>;
+export const Page = ({ children }: { children: ReactNode }) => <><a className="skip" href="#main">Skip to content</a><Nav /><Arrive /><main id="main">{children}</main><Footer /><LaunchPill /></>;
