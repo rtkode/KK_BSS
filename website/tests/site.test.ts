@@ -104,3 +104,10 @@ test('the launch clock reaches zero at midnight in India on 1 January 2027', asy
   const ics = (await import('node:fs')).readFileSync(new URL('../public/launch.ics', import.meta.url), 'utf8');
   assert.ok(ics.includes(`DTSTART:${new Date(LAUNCH).toISOString().replace(/[-:]|\.000/g, '')}`));
 });
+
+test('before the launch only the countdown is open, after it every page', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../proxy.server.ts', import.meta.url), 'utf8');
+  const m = new RegExp(`^${/matcher: \['(.+)'\]/.exec(src)![1].replaceAll('\\\\', '\\')}$`);
+  for (const p of [...Object.keys(PAGES), '/media', '/soon', '/nothing', '/docs', '/desks']) assert.ok(m.test(p), `${p} is closed`);
+  for (const p of ['/_next/static/a.js', '/media/film.mp4', '/api/enquiry', '/desk', '/desk/visitors', '/go/linkedin', '/launch.ics', '/robots.txt', '/sitemap.xml', '/favicon.svg']) assert.ok(!m.test(p), `${p} stays open`);
+});

@@ -1,5 +1,5 @@
-/** The launch: 1 January 2027, midnight in India. Until then the homepage opens with a countdown, at zero it plays the launch, and for WEEK after it every browser sees that moment once.
-    After that nothing of it shows, and this file, components/Launch.tsx and app/launch.css can go. */
+/** The launch: 1 January 2027, midnight in India. Until then the countdown is all there is to see (proxy.server.ts, app/soon), at zero it plays the launch and the site opens, and for WEEK after it every browser sees that moment once.
+    After that nothing of it shows, and this file, components/Launch.tsx, app/launch.css, app/soon and the first part of proxy.server.ts can go. */
 export const LAUNCH = Date.UTC(2026, 11, 31, 18, 30);
 export const WEEK = 7 * 86400000;
 export const WORDS = {
