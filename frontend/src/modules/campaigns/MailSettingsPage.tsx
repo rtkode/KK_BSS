@@ -42,7 +42,7 @@ export function MailSettingsPage() {
           </div>
           <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
             <div className="space-y-6">
-              {tab === "brand" ? <BrandTab m={q.data} canEdit={canEdit} /> : <><ServerTab m={q.data} canEdit={canEdit} /><DailyLimitCard m={q.data} canEdit={canEdit} /></>}
+              {tab === "brand" ? <BrandTab m={q.data} canEdit={canEdit} /> : <><ServerTab m={q.data} canEdit={canEdit} /><DailyLimitCard m={q.data} canEdit={canEdit} /><BounceCard canEdit={canEdit} /></>}
             </div>
             <div className="space-y-6">
               {canEdit && <TestCard disabled={q.data.in_use.server === "none"} />}
@@ -370,6 +370,105 @@ function DailyLimitCard({ m, canEdit }: { m: MM; canEdit: boolean }) {
         {save.isSuccess && <Alert tone="success">{t("campaigns.mm.limit.saved")}</Alert>}
         {canEdit && <div className="flex justify-end"><Button type="submit" busy={save.isPending}>{t("common.save")}</Button></div>}
       </form>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ bounced emails
+
+type BB = Schemas["BounceBoxOut"];
+const BKEY = [...KEY, "bounces"] as const;
+
+/** Reads the mailbox emails come back to, so bad addresses are marked and left out next time. */
+function BounceCard({ canEdit }: { canEdit: boolean }) {
+  const q = useQuery({ queryKey: BKEY, queryFn: () => call(api.GET("/api/v1/campaigns/mail-settings/bounces")) });
+  // A new sender starts the form afresh.
+  return q.data ? <BounceForm key={`${q.data.mailbox}:${q.data.from_email}`} b={q.data} canEdit={canEdit} /> : null;
+}
+
+function BounceForm({ b, canEdit }: { b: BB; canEdit: boolean }) {
+  const t = useT();
+  const fmt = useFmt();
+  const qc = useQueryClient();
+  const formEl = useRef<HTMLFormElement>(null);
+  const [on, setOn] = useState(b.reading);
+  const [f, setF] = useState({
+    same: !!b.same_login_host && b.same_login, host: b.host ?? "", port: String(b.port ?? 993), username: b.username ?? b.from_email ?? "", password: "",
+  });
+  const body = (reading: boolean): Schemas["BounceBoxForm"] => ({
+    reading, same_login: f.same, host: f.same ? null : f.host.trim() || null, port: f.same ? null : Number(f.port) || null,
+    username: f.same ? null : f.username.trim() || null, password: f.same ? null : f.password || null,
+  });
+  const fresh = () => { test.reset(); save.reset(); check.reset(); };
+  const test = useMutation({ mutationFn: () => call(api.POST("/api/v1/campaigns/mail-settings/bounces/test", { body: body(true) })) });
+  const save = useMutation({
+    mutationFn: (reading: boolean) => call(api.PUT("/api/v1/campaigns/mail-settings/bounces", { body: body(reading) })),
+    onSuccess: (r) => { qc.setQueryData(BKEY, r); setF((x) => ({ ...x, password: "" })); test.reset(); },
+  });
+  const check = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/campaigns/mail-settings/bounces/check")),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
+  });
+  const turn = (v: boolean) => { setOn(v); fresh(); if (!v && b.reading) save.mutate(false); };
+  const set = (k: "host" | "port" | "username" | "password") => (e: React.ChangeEvent<HTMLInputElement>) => { setF({ ...f, [k]: e.target.value }); fresh(); };
+  const kept = b.password_set && f.host.trim().toLowerCase() === (b.host ?? "") && f.username.trim() === (b.username ?? "");
+  if (b.mailbox === "none") return null;
+  return (
+    <Card title={t("campaigns.bounce.title")}>
+      <div className="space-y-4" data-tour="mm-bounces">
+        <p className="text-sm text-slate-600">{t("campaigns.bounce.text", { email: b.from_email ?? "" })}</p>
+        {b.mailbox === "above" ? (
+          <Alert tone="info">{t(b.reading ? "campaigns.bounce.aboveOn" : "campaigns.bounce.aboveOff", { owner: b.owner ?? "" })}</Alert>
+        ) : (
+          <>
+            <Check label={t("campaigns.bounce.on")} hint={t("campaigns.bounce.onHint")} checked={on} disabled={!canEdit} onChange={turn} />
+            {on && (
+              <form ref={formEl} className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(true); }}>
+                <fieldset disabled={!canEdit} className="space-y-4">
+                  {b.same_login_host && (
+                    <Check label={t("campaigns.bounce.same")} hint={t("campaigns.bounce.sameHint", { host: b.same_login_host })} checked={f.same} disabled={!canEdit} onChange={(v) => { setF({ ...f, same: v }); fresh(); }} />
+                  )}
+                  {!f.same && (
+                    <>
+                      <p className="text-sm text-slate-500">{t("campaigns.bounce.loginHint", { email: b.from_email ?? "" })}</p>
+                      <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+                        <Field label={t("campaigns.bounce.host")} required maxLength={253} value={f.host} onChange={set("host")} placeholder="imap.gmail.com" hint={t("campaigns.bounce.hostHint")} />
+                        <Field label={t("campaigns.bounce.port")} type="number" min={1} max={65535} required value={f.port} onChange={set("port")} />
+                      </div>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <Field label={t("campaigns.bounce.username")} required maxLength={254} autoComplete="off" value={f.username} onChange={set("username")} />
+                        <Field label={t("campaigns.bounce.password")} type="password" required={!kept} maxLength={500} autoComplete="new-password" value={f.password} onChange={set("password")}
+                          placeholder={kept ? "••••••••" : ""} hint={t(kept ? "campaigns.bounce.passwordKept" : "campaigns.bounce.passwordHint")} />
+                      </div>
+                    </>
+                  )}
+                </fieldset>
+                {b.reading && (
+                  <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 ring-1 ring-slate-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span><b className="mr-1 text-lg tabular-nums text-slate-900">{fmt.num(b.found)}</b>{t("campaigns.bounce.found")}</span>
+                      <span className="text-xs">{b.last_check_at ? <>{b.last_ok ? <Badge tone="green">{t("campaigns.bounce.reading")}</Badge> : <Badge tone="red">{t("campaigns.bounce.notReading")}</Badge>} {t("campaigns.bounce.lastCheck", { at: fmtDate(b.last_check_at) })}</> : t("campaigns.bounce.notYet")}</span>
+                    </div>
+                    {b.last_error && <p className="mt-1 break-words text-xs text-red-600">{b.last_error}</p>}
+                  </div>
+                )}
+                {test.data && (test.data.ok ? <Alert tone="success">{t("campaigns.bounce.testOk")}</Alert> : <Alert>{test.data.error}</Alert>)}
+                {check.data && (check.data.ok ? <Alert tone="success">{t("campaigns.bounce.checked", { count: check.data.new })}</Alert> : <Alert>{check.data.error}</Alert>)}
+                {(save.error || test.error || check.error) && <Alert>{(save.error ?? test.error ?? check.error)?.message}</Alert>}
+                {save.isSuccess && b.reading && <Alert tone="success">{t("campaigns.bounce.saved")}</Alert>}
+                {canEdit && (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {b.reading && <Button type="button" variant="secondary" busy={check.isPending} onClick={() => { fresh(); check.mutate(); }}>{t("campaigns.bounce.checkNow")}</Button>}
+                    <Button type="button" variant="secondary" busy={test.isPending} onClick={() => { if (formEl.current?.reportValidity()) test.mutate(); }}>{t("setup.test")}</Button>
+                    <Button type="submit" busy={save.isPending}>{t("common.save")}</Button>
+                  </div>
+                )}
+              </form>
+            )}
+            {!on && save.error && <Alert>{save.error.message}</Alert>}
+          </>
+        )}
+      </div>
     </Card>
   );
 }

@@ -60,8 +60,11 @@ CAMPAIGN_STATUSES = ("draft", "scheduled", "sending", "paused", "sent", "cancell
 # queued   waiting for its turn
 # sent     our mail server took it; it can still bounce later or land in spam
 # failed   the mail server refused it, or there was no mail server
+# bounced  it came back: the address does not exist, its mailbox is full, or it was blocked
 # skipped  not sent: unsubscribed, no consent, or the address was already in this campaign
-RECIPIENT_STATUSES = ("queued", "sent", "failed", "skipped")
+RECIPIENT_STATUSES = ("queued", "sent", "failed", "bounced", "skipped")
+# Why an email came back (services/campaign_bounces); the first three mean the address is no good.
+BOUNCE_KINDS = ("no_address", "no_domain", "disabled", "full", "blocked", "gave_up", "other")
 # Where a contact stands as a customer: never bought, a live plan, or plans that ended.
 CUSTOMER_STATES = ("none", "active", "expired")
 
@@ -93,6 +96,9 @@ class CampaignContact(TimestampMixin, Base):
     consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     unsubscribed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     unsubscribe_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # The address turned out not to work (an email came back): campaigns leave it out.
+    bounced_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    bounce_kind: Mapped[str | None] = mapped_column(String(12), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     customer_state: Mapped[str] = mapped_column(String(8), nullable=False, default="none")
     # When the last plan ended, for state "expired".
@@ -229,6 +235,8 @@ class CampaignRecipient(Base):
     status: Mapped[str] = mapped_column(String(8), nullable=False, default="queued")
     error: Mapped[str | None] = mapped_column(String(300), nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    bounced_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    bounce_kind: Mapped[str | None] = mapped_column(String(12), nullable=True)  # BOUNCE_KINDS
     # The mailbox it went through (services/campaign_limits.mailbox_key), for its daily limit.
     mailbox: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # Put off by the receiving server: how often it was tried, and when to try again.
@@ -255,6 +263,36 @@ class CampaignMailbox(Base):
     error: Mapped[str | None] = mapped_column(String(300), nullable=True)
     # Rests in a row without a mail going out: each one is longer.
     strikes: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
+class CampaignBounceBox(TimestampMixin, Base):
+    """The mailbox bounced campaign emails come back to, read by services/campaign_bounces.
+
+    Bounces return to the address campaigns are sent from. The mailbox is only looked at: nothing
+    in it is changed, marked as read or deleted.
+    """
+
+    __tablename__ = "campaign_bounce_boxes"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
+    )
+    reading: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Sign in with the sending server's user name and password (only at the same provider).
+    same_login: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    host: Mapped[str | None] = mapped_column(String(253), nullable=True)
+    port: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    username: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    password_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # How far it was read: the last message number, valid for this mailbox and numbering.
+    cursor_box: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    uid_validity: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_uid: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_check_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    found: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
 
 
 class CampaignEvent(Base):

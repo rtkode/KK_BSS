@@ -24356,6 +24356,131 @@
         }
       }
     },
+    "/api/v1/campaigns/mail-settings/bounces": {
+      "get": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Get Bounces",
+        "operationId": "get_bounces_api_v1_campaigns_mail_settings_bounces_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BounceBoxOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Save Bounces",
+        "description": "Read bounced emails from the mailbox campaigns are sent from, or stop reading it.",
+        "operationId": "save_bounces_api_v1_campaigns_mail_settings_bounces_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BounceBoxForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BounceBoxOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/mail-settings/bounces/test": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Test Bounces",
+        "description": "Sign in to the mailbox and open its inbox, without saving or reading anything.",
+        "operationId": "test_bounces_api_v1_campaigns_mail_settings_bounces_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BounceBoxForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BounceCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/mail-settings/bounces/check": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Check Bounces",
+        "description": "Look for bounced emails now instead of at the next round.",
+        "operationId": "check_bounces_api_v1_campaigns_mail_settings_bounces_check_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BounceCheckOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/campaigns/mail-settings/details": {
       "put": {
         "tags": [
@@ -25592,7 +25717,8 @@
                 {
                   "enum": [
                     "yes",
-                    "no"
+                    "no",
+                    "bounced"
                   ],
                   "type": "string"
                 },
@@ -25823,7 +25949,8 @@
                 {
                   "enum": [
                     "yes",
-                    "no"
+                    "no",
+                    "bounced"
                   ],
                   "type": "string"
                 },
@@ -26119,7 +26246,8 @@
                 {
                   "enum": [
                     "yes",
-                    "no"
+                    "no",
+                    "bounced"
                   ],
                   "type": "string"
                 },
@@ -26402,6 +26530,49 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/contacts/{contact_id}/clear-bounce": {
+      "post": {
+        "tags": [
+          "campaigns"
+        ],
+        "summary": "Clear Bounce",
+        "description": "The address works again (or never was wrong): campaigns may email it once more.",
+        "operationId": "clear_bounce_api_v1_campaigns_contacts__contact_id__clear_bounce_post",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contact Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -27993,6 +28164,7 @@
                     "queued",
                     "sent",
                     "failed",
+                    "bounced",
                     "skipped",
                     "opened",
                     "clicked",
@@ -42750,6 +42922,10 @@
             "type": "integer",
             "title": "Unsubscribed"
           },
+          "bounced": {
+            "type": "integer",
+            "title": "Bounced"
+          },
           "by_account": {
             "items": {
               "additionalProperties": true,
@@ -42765,6 +42941,7 @@
           "reachable",
           "not_subscribed",
           "unsubscribed",
+          "bounced",
           "by_account"
         ],
         "title": "AudienceEstimate"
@@ -46642,6 +46819,248 @@
         "type": "object",
         "title": "BotUpdate"
       },
+      "BounceBoxForm": {
+        "properties": {
+          "reading": {
+            "type": "boolean",
+            "title": "Reading",
+            "default": true
+          },
+          "same_login": {
+            "type": "boolean",
+            "title": "Same Login",
+            "default": true
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 253
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "BounceBoxForm"
+      },
+      "BounceBoxOut": {
+        "properties": {
+          "reading": {
+            "type": "boolean",
+            "title": "Reading"
+          },
+          "mailbox": {
+            "type": "string",
+            "enum": [
+              "own",
+              "above",
+              "none"
+            ],
+            "title": "Mailbox"
+          },
+          "from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Email"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "same_login_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same Login Host"
+          },
+          "same_login": {
+            "type": "boolean",
+            "title": "Same Login"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password_set": {
+            "type": "boolean",
+            "title": "Password Set"
+          },
+          "last_check_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check At"
+          },
+          "last_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "found": {
+            "type": "integer",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reading",
+          "mailbox",
+          "from_email",
+          "owner",
+          "same_login_host",
+          "same_login",
+          "host",
+          "port",
+          "username",
+          "password_set",
+          "last_check_at",
+          "last_ok",
+          "last_error",
+          "found"
+        ],
+        "title": "BounceBoxOut",
+        "description": "The mailbox bounced campaign emails come back to (services/campaign_bounces)."
+      },
+      "BounceCheckOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "new": {
+            "type": "integer",
+            "title": "New",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "BounceCheckOut"
+      },
       "BrandingOut": {
         "properties": {
           "platform_name": {
@@ -47491,7 +47910,8 @@
                 "type": "string",
                 "enum": [
                   "yes",
-                  "no"
+                  "no",
+                  "bounced"
                 ]
               },
               {
@@ -48415,6 +48835,10 @@
           "failed": {
             "type": "integer",
             "title": "Failed"
+          },
+          "bounced": {
+            "type": "integer",
+            "title": "Bounced"
           }
         },
         "type": "object",
@@ -48424,7 +48848,8 @@
           "sent",
           "opened",
           "clicked",
-          "failed"
+          "failed",
+          "bounced"
         ],
         "title": "CampaignAccountStat"
       },
@@ -48711,6 +49136,10 @@
             "type": "integer",
             "title": "Failed"
           },
+          "bounced": {
+            "type": "integer",
+            "title": "Bounced"
+          },
           "skipped": {
             "type": "integer",
             "title": "Skipped"
@@ -48853,6 +49282,7 @@
           "total",
           "sent",
           "failed",
+          "bounced",
           "skipped",
           "queued",
           "opened",
@@ -49119,6 +49549,17 @@
             "type": "array",
             "title": "Errors"
           },
+          "bounces": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Bounces"
+          },
+          "bounce_reading": {
+            "type": "boolean",
+            "title": "Bounce Reading"
+          },
           "retryable": {
             "type": "integer",
             "title": "Retryable"
@@ -49138,6 +49579,8 @@
           "links",
           "accounts",
           "errors",
+          "bounces",
+          "bounce_reading",
           "retryable"
         ],
         "title": "CampaignReport"
@@ -49261,6 +49704,10 @@
             "type": "integer",
             "title": "Failed"
           },
+          "bounced": {
+            "type": "integer",
+            "title": "Bounced"
+          },
           "skipped": {
             "type": "integer",
             "title": "Skipped"
@@ -49324,6 +49771,7 @@
           "total",
           "sent",
           "failed",
+          "bounced",
           "skipped",
           "queued",
           "opened",
@@ -49709,6 +50157,10 @@
             "type": "integer",
             "title": "Mails Failed"
           },
+          "mails_bounced": {
+            "type": "integer",
+            "title": "Mails Bounced"
+          },
           "opened": {
             "type": "integer",
             "title": "Opened"
@@ -49749,6 +50201,7 @@
           "sent_campaigns",
           "mails_sent",
           "mails_failed",
+          "mails_bounced",
           "opened",
           "clicked",
           "unsubscribes",
@@ -54859,6 +55312,29 @@
             ],
             "title": "Unsubscribed At"
           },
+          "bounced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounced At"
+          },
+          "bounce_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounce Kind"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
@@ -55015,6 +55491,8 @@
           "source",
           "subscribed",
           "unsubscribed_at",
+          "bounced_at",
+          "bounce_kind",
           "is_active",
           "customer_state",
           "plan_ended_at",
@@ -55298,6 +55776,17 @@
               }
             ],
             "title": "Error"
+          },
+          "bounce_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounce Kind"
           }
         },
         "type": "object",
@@ -55308,7 +55797,8 @@
           "sent_at",
           "opened_at",
           "clicked_at",
-          "error"
+          "error",
+          "bounce_kind"
         ],
         "title": "ContactMail"
       },
@@ -55539,6 +56029,29 @@
             ],
             "title": "Unsubscribed At"
           },
+          "bounced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounced At"
+          },
+          "bounce_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounce Kind"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
@@ -55630,6 +56143,8 @@
           "source",
           "subscribed",
           "unsubscribed_at",
+          "bounced_at",
+          "bounce_kind",
           "is_active",
           "customer_state",
           "plan_ended_at",
@@ -55741,6 +56256,29 @@
             ],
             "title": "Unsubscribed At"
           },
+          "bounced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounced At"
+          },
+          "bounce_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounce Kind"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
@@ -55837,6 +56375,8 @@
           "source",
           "subscribed",
           "unsubscribed_at",
+          "bounced_at",
+          "bounce_kind",
           "is_active",
           "customer_state",
           "plan_ended_at",
@@ -84418,6 +84958,29 @@
             ],
             "title": "Error"
           },
+          "bounced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounced At"
+          },
+          "bounce_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounce Kind"
+          },
           "sent_at": {
             "anyOf": [
               {
@@ -84483,6 +85046,8 @@
           "tenant_name",
           "status",
           "error",
+          "bounced_at",
+          "bounce_kind",
           "sent_at",
           "opened_at",
           "opens",
@@ -89972,6 +90537,10 @@
             "type": "integer",
             "title": "Failed"
           },
+          "bounced": {
+            "type": "integer",
+            "title": "Bounced"
+          },
           "skipped": {
             "type": "integer",
             "title": "Skipped"
@@ -90080,6 +90649,7 @@
           "total",
           "sent",
           "failed",
+          "bounced",
           "skipped",
           "queued",
           "started_at",

@@ -10350,6 +10350,10 @@
           "limit": {
             "title": "Daily limit",
             "body": "Mail servers only take so many emails a day. Campaigns stay under this number and go on by themselves the next day."
+          },
+          "bounces": {
+            "title": "Emails that come back",
+            "body": "Let the app read the mailbox your campaigns are sent from. Wrong addresses are marked as Bounced and left out next time."
           }
         }
       },
@@ -11239,7 +11243,7 @@
       "audience": "Contacts who get emails",
       "audienceSub": "{contacts} contacts · {unsub} unsubscribed",
       "delivered": "Mails sent",
-      "deliveredSub": "{rate} accepted by the mail server · {failed} failed",
+      "deliveredSub": "{rate} accepted by the mail server · {failed} failed · {bounced} bounced",
       "openRate": "Open rate",
       "openSub": "{opened} people opened",
       "clickRate": "Click rate",
@@ -11250,7 +11254,8 @@
       "opened": "Opened",
       "clicked": "Clicked",
       "failed": "Failed",
-      "unsubscribed": "Unsubscribed"
+      "unsubscribed": "Unsubscribed",
+      "bounced": "Bounced"
     },
     "col": {
       "campaign": "Campaign",
@@ -11287,7 +11292,8 @@
       "skipped": "Skipped",
       "opened": "Opened",
       "clicked": "Clicked",
-      "unsubscribed": "Unsubscribed"
+      "unsubscribed": "Unsubscribed",
+      "bounced": "Bounced"
     },
     "source": {
       "shop": "Shop customer",
@@ -11386,7 +11392,8 @@
         "externalHint": "People loaded from your other system (Contacts > External contacts).",
         "all": "Both",
         "allHint": "Internal and external contacts together. One email gets one mail."
-      }
+      },
+      "bounced": "Earlier email came back"
     },
     "send": {
       "when": "When should it go out?",
@@ -11460,7 +11467,14 @@
       "errors": "Why some mails weren't sent",
       "recipientsTitle": "Recipients",
       "sentAt": "Sent",
-      "noRecipients": "No one matches."
+      "noRecipients": "No one matches.",
+      "bounced": "Bounced",
+      "bouncedSub": "{rate} came back",
+      "bouncedOff": "Not being checked",
+      "sentNoteReading": "Sent means the mail server accepted the email. Emails that come back later move from Sent to Bounced, usually within minutes, sometimes after a few days.",
+      "turnOnBounces": "Mark them here automatically",
+      "bounceReasons": "Why emails came back",
+      "bounceNote": "Addresses that don't exist or are switched off are left out of your next campaigns. The others are tried again."
     },
     "templates": {
       "title": "Email templates",
@@ -12574,7 +12588,49 @@
         "login": "The mail server refused the user name or password. Check Mail settings. It tries again {at}.",
         "sender": "The mail server refused the From address. Check Mail settings. It tries again {at}.",
         "retrying": "The last addresses asked to try later. They are tried again {at}."
-      }
+      },
+      "bounced_one": "{count} came back.",
+      "bounced_other": "{count} came back."
+    },
+    "bounce": {
+      "pill": "Bounced",
+      "kind": {
+        "no_address": "The address doesn't exist",
+        "no_domain": "The email domain doesn't exist or takes no email",
+        "disabled": "The mailbox is switched off",
+        "full": "The mailbox is full",
+        "blocked": "Refused as spam or by a security rule",
+        "gave_up": "The other server didn't answer in time",
+        "other": "Refused for another reason"
+      },
+      "contact": "An email to this address came back on {date}: {reason}. Campaigns leave it out.",
+      "again": "Email again",
+      "title": "Emails that come back",
+      "text": "Emails to addresses that don't exist come back to {email}. The app can read that mailbox, mark those people as Bounced and leave them out of your next campaigns.",
+      "aboveOn": "{owner} sends your campaigns and its mailbox is read, so bounced emails are marked for you.",
+      "aboveOff": "{owner} sends your campaigns. Only {owner} can switch this on, in its own Mail settings.",
+      "on": "Find bounced emails",
+      "onHint": "Looks every five minutes. Your emails are only read: nothing is deleted, moved or marked as read.",
+      "same": "Use the same login as sending",
+      "sameHint": "Reads the inbox at {host} with the user name and password campaigns are sent with.",
+      "loginHint": "Enter the login of the mailbox {email}. A bulk service such as Amazon SES has no inbox of its own.",
+      "host": "Mailbox server (IMAP)",
+      "hostHint": "Gmail and Google Workspace: imap.gmail.com",
+      "port": "Port",
+      "username": "User name",
+      "password": "Password",
+      "passwordHint": "Gmail needs an app password, not your normal one.",
+      "passwordKept": "Leave empty to keep the saved password.",
+      "found": "bounced emails found",
+      "reading": "Working",
+      "notReading": "Can't read it",
+      "lastCheck": "Last looked {at}",
+      "notYet": "First look within five minutes",
+      "testOk": "The mailbox opens. Save to start.",
+      "checked_one": "Done. {count} new bounced email.",
+      "checked_other": "Done. {count} new bounced emails.",
+      "saved": "Saved. The first look goes back up to 14 days.",
+      "checkNow": "Check now"
     }
   },
   "service": {

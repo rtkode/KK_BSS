@@ -10,6 +10,7 @@ from app.models.billing import LedgerEntry, RatedCharge
 from app.models.campaign import (
     Campaign,
     CampaignAsset,
+    CampaignBounceBox,
     CampaignContact,
     CampaignEvent,
     CampaignMailbox,
@@ -160,6 +161,7 @@ __all__ = [
     "Branding",
     "Campaign",
     "CampaignAsset",
+    "CampaignBounceBox",
     "CampaignContact",
     "CampaignEvent",
     "CampaignMailbox",
