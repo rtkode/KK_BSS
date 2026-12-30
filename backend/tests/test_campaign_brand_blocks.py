@@ -106,7 +106,7 @@ def test_big_numbers_and_tags():
         ]
     )
     page = cr.render(d, subject="Hi")
-    assert page.html.count('class="kk-col" width="50%"') == 2
+    assert page.html.count(' width="50%" valign="top"') == 2
     assert "200+</div>" in page.html and "background:#9FFC8E" in page.html
     assert page.html.count("border-radius:999px;background:#000000") == 4
     assert "color:#FFFFFF" in page.html and "&lt;b&gt;" in page.html
@@ -151,7 +151,7 @@ def test_colour_box_and_card_options() -> None:
         }
     )
     html = cr.render(d, subject="x", asset_base="https://app.example.com").html
-    assert 'class="kk-box" style="background:#000000;border-radius:28px 28px 0 0' in html
+    assert 'kk-box" style="background:#000000;border-radius:28px 28px 0 0' in html
     assert "padding:6px 40px 6px 40px" in html
     assert "https://app.example.com/api/v1/c/b/tele/wrapup-ready.png" in html
     assert 'valign="middle"' in html and "color:#C4C4BC" in html

@@ -11933,6 +11933,8 @@
       "headingWeight": "Heading weight",
       "headingSpacing": "Heading letter spacing",
       "buttonCaps": "Buttons in spaced capitals",
+      "keepColors": "Keep my colours in Gmail dark mode",
+      "keepColorsHint": "Gmail's dark mode turns colours round but not pictures. This keeps the email as designed.",
       "fontsSerif": "Serif (My appearance)",
       "fontsSans": "Sans serif (My appearance)",
       "fontsSafe": "Email-safe",

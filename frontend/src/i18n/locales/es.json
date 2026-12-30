@@ -12314,6 +12314,8 @@
       "headingWeight": "Grosor de los títulos",
       "headingSpacing": "Espaciado de letras en títulos",
       "buttonCaps": "Botones en mayúsculas espaciadas",
+      "keepColors": "Mantener mis colores en el modo oscuro de Gmail",
+      "keepColorsHint": "El modo oscuro de Gmail invierte los colores, pero no las imágenes. Esto mantiene el correo como se diseñó.",
       "fontsSerif": "Serif (Mi apariencia)",
       "fontsSans": "Sans serif (Mi apariencia)",
       "fontsSafe": "Seguras para email",

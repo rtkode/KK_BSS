@@ -21,7 +21,7 @@ import {
   ANIM_CSS, BADGE_THEMES, BRAND_FONTS, DEFAULT_SETTINGS, DOT_PALETTES, DOT_SHAPES, FONTS, WEB_FONTS, fontStack, loadBrandFont, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, BUTTON_STYLES, LOGO_THEMES, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
-  BOX_ROUNDS,
+  BOX_ROUNDS, keepsColors, phoneCss,
 } from "./render";
 import { BRAND_PRESETS, TELE, TELE_COLOURS, TELE_SWATCHES, brandBlocks, rebrand, teleKitOf, type TeleColour } from "./teleStarters";
 
@@ -252,7 +252,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
           <div className="max-h-[calc(100vh-14rem)] overflow-y-auto p-3">
             {panel === "blocks" && <Palette_ disabled={!canEdit} onAdd={(type) => insert(block(type))} onPreset={(key) => insertMany(brandBlocks(key, design))} />}
             {panel === "layers" && <LayersPanel blocks={blocks} selected={selected} onSelect={setSelected} onMove={move} disabled={!canEdit} />}
-            {panel === "style" && <StylePanel s={design.settings} onChange={setSettings} disabled={!canEdit}
+            {panel === "style" && <StylePanel s={design.settings} keeps={keepsColors(design)} onChange={setSettings} disabled={!canEdit}
               brand={teleKitOf(design)} onBrand={(c, m) => update(rebrand(design, c, m))}
               onTheme={(th) => update({ settings: { ...design.settings, ...th.settings }, blocks: blocks.map((b) => (b.type === "hero" && !b.props.image_url ? { ...b, props: { ...b.props, background: th.hero[0], gradient: th.hero[1] } } : b)) })} />}
             {panel === "images" && <ImageLibrary disabled={!canEdit} onPick={(url) => {
@@ -389,8 +389,8 @@ function LayersPanel({ blocks, selected, onSelect, onMove, disabled }: { blocks:
 
 const label = (b: Block) => (String(b.props.title ?? b.props.text ?? b.props.label ?? "").split("\n")[0] ?? "").replace(/[*[\]]/g, "").slice(0, 40);
 
-function StylePanel({ s, onChange, onTheme, brand, onBrand, disabled }: {
-  s: DesignSettings; onChange: (s: Partial<DesignSettings>) => void; onTheme: (th: (typeof THEMES)[number]) => void;
+function StylePanel({ s, keeps, onChange, onTheme, brand, onBrand, disabled }: {
+  s: DesignSettings; keeps: boolean; onChange: (s: Partial<DesignSettings>) => void; onTheme: (th: (typeof THEMES)[number]) => void;
   brand: { colour: TeleColour; mode: "light" | "dark" }; onBrand: (c: TeleColour, m: "light" | "dark") => void; disabled: boolean;
 }) {
   const t = useT();
@@ -436,6 +436,10 @@ function StylePanel({ s, onChange, onTheme, brand, onBrand, disabled }: {
       <RangeF label={t("campaigns.style.headingWeight")} value={s.heading_weight ?? 800} min={300} max={900} step={100} onChange={(v) => onChange({ heading_weight: v })} />
       <RangeF label={t("campaigns.style.headingSpacing")} value={s.heading_spacing ?? 0} min={-2} max={8} step={0.5} unit="px" onChange={(v) => onChange({ heading_spacing: v })} />
       <ToggleF label={t("campaigns.style.buttonCaps")} value={!!s.button_caps} onChange={(v) => onChange({ button_caps: v })} />
+      <div>
+        <ToggleF label={t("campaigns.style.keepColors")} value={keeps} onChange={(v) => onChange({ keep_colors: v })} />
+        <p className="mt-1.5 text-[11px] leading-snug text-slate-500">{t("campaigns.style.keepColorsHint")}</p>
+      </div>
       <RangeF label={t("campaigns.style.width")} value={s.content_width} min={480} max={760} step={10} unit="px" onChange={(v) => onChange({ content_width: v })} />
       <RangeF label={t("campaigns.style.radius")} value={s.radius} min={0} max={32} unit="px" onChange={(v) => onChange({ radius: v })} />
       <RangeF label={t("campaigns.style.fontSize")} value={s.font_size} min={12} max={20} unit="px" onChange={(v) => onChange({ font_size: v })} />
@@ -551,7 +555,7 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onDrop
   return (
     <div className="min-h-[70vh] overflow-x-auto rounded-2xl p-4 shadow-inner ring-1 ring-slate-200/80 sm:p-8" style={{ background: st.background }}
       onClick={() => onSelect(null)} data-tour="designer-canvas">
-      <style>{`.kk-mobile .kk-col{display:block!important;width:100%!important;padding:0 0 16px 0!important}.kk-mobile .kk-pad{padding-left:18px!important;padding-right:18px!important}.kk-canvas a{pointer-events:none}${ANIM_CSS}`}</style>
+      <style>{`${phoneCss(".kk-mobile ")}.kk-canvas a{pointer-events:none}${ANIM_CSS}`}</style>
       <div className={cx("kk-canvas mx-auto transition-[width] duration-300", device === "mobile" && "kk-mobile")} style={{ width }}
         onDragOver={(e) => { if (!design.blocks.length) { e.preventDefault(); setDrop({ index: 0 }); } }} onDrop={dropped} onDragLeave={(e) => { if (e.currentTarget === e.target) setDrop(null); }}>
         {device === "mobile" && <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-900/20" />}
