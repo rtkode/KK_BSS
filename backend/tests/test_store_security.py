@@ -226,6 +226,7 @@ PUBLIC = {
     "/api/v1/auth/lock", "/api/v1/branding/public", "/api/v1/health", "/api/v1/media/{name}",
     "/api/v1/license/check", "/api/v1/license/redeem", "/api/v1/system/database/job",
     "/s/{slug}", "/s/{slug}/signed-in", "/s/{slug}/{path:path}", "/_storefront/{path:path}",
+    "/api/v1/branding/public/social",  # only the platform's own page links, for the website
     "/store-api/b2c/v1/test-pay/{order_id}",  # the pretend payment page: needs the order's key
 }  # fmt: skip
 PUBLIC_UNDER = ("/api/v1/c/", "/store-api/v1/")
