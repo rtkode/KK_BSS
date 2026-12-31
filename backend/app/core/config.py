@@ -133,6 +133,8 @@ class Settings(BaseSettings):
     cdr_worker: bool = True
     # Renews MVNO subscriptions: reminders, saved cards, suspensions (app/services/mvno_billing.py).
     mvno_worker: bool = True
+    # Sends the automatic emails of Customers > Engagement (app/services/engagement.py).
+    engagement_worker: bool = True
     anthropic_api_key: SecretStr | None = None
 
     # Tata Communications MOVE (Suppliers > API console, "Tata Communications MOVE" integration).

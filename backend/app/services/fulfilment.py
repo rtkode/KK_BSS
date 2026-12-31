@@ -13,7 +13,9 @@
     -> emails, in the seller's branding and wording (Settings > Email > Messages):
          customer_order   at once
          customer_esim    when the eSIM is issued (QR code, SM-DP+ address, activation code)
-         customer_how_to  right after, if the account's customer data settings send it
+         customer_how_to  right after, unless switched off
+       The account switches the first and last on or off in Customers > Engagement, which also
+       sends everything that follows (activation, usage, reminders): services/engagement.
 
 Everything here can run more than once: the order row is locked and its state says what is
 left to do, so the payment webhook and the customer's order page can both call `run`.
@@ -533,6 +535,11 @@ def _send_order(db: Session, settings: Settings, send: Send, order: StoreOrder,
     # A B2C API order: the portal confirmed the payment, and our total is the account's cost.
     if order.confirmation_sent_at is not None or order.channel == "b2c":
         return
+    from app.services import engagement
+
+    if not engagement.wants(db, order.tenant_id, "order"):
+        order.confirmation_sent_at = utcnow()  # switched off in Engagement: dealt with
+        return
     url = order_url(db, settings, order, fallback_url)
     values = {
         **_base_values(db, order, None, customer),
@@ -587,7 +594,9 @@ def send_esim(db: Session, settings: Settings, send: Send, service: CustomerServ
         raise FulfilmentError("This eSIM has no activation code in stock.")
     sent = _send(send, customer, "customer_esim", values)
     service.esim_sent_at = utcnow()
-    if how_to and cust.settings_for(db, service.tenant_id).send_how_to:
+    from app.services import engagement
+
+    if how_to and engagement.wants(db, service.tenant_id, "how_to"):
         _send(send, customer, "customer_how_to",
               {**base, "iccid": sim.iccid, "service_tips": service_tips(service)})  # fmt: skip
         service.how_to_sent_at = utcnow()

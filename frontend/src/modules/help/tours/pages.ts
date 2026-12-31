@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, Brush, Coins, Compass, Layers, Route, Wand2, CreditCard, Database, Eye, FileText, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, Receipt,
-  ScrollText, Settings, ShieldCheck, Store, TrendingUp, UserCog, Users, Wallet,
+  ScrollText, Settings, ShieldCheck, Store, TrendingUp, UserCog, Users, Heart, Wallet,
 } from "lucide-react";
 import type { Tour } from "../types";
 import { ACTIONS, BODY, HEADER, TABLE, btn, card, input, pageTour } from "./kit";
@@ -109,6 +109,16 @@ export const customers = pageTour({
   steps: [
     { id: "search", target: input("customers.search"), optional: true },
     { id: "list", target: BODY },
+  ],
+});
+
+export const engagement = pageTour({
+  id: "engagement", module: "partners", icon: Heart, pages: ["/engagement"], need: ["customers.view"],
+  at: { path: "/engagement" },
+  steps: [
+    { id: "figures", target: '[data-tour="engage-figures"]', optional: true },
+    { id: "emails", target: '[data-tour="engage-emails"]', optional: true },
+    { id: "tabs", target: '[data-tour="engage-tabs"]', optional: true },
   ],
 });
 

@@ -24,6 +24,7 @@ READ_ONLY_POSTS = {
     f"{API}/campaigns/estimate",
     f"{API}/campaigns/segments/preview",
     f"{API}/campaigns/templates/preview",
+    f"{API}/engagement/journeys/{{key}}/preview",
     f"{API}/partners/{{tenant_id}}/invoices/preview",
     f"{API}/promotions/preview",
     f"{API}/promotions/quote",

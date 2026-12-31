@@ -42,6 +42,8 @@ from app.modules.customers.router import router as customers_router
 from app.modules.dashboard.commerce import router as commerce_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.devtools.router import router as devtools_router
+from app.modules.engagement.public import router as engagement_public_router
+from app.modules.engagement.router import router as engagement_router
 from app.modules.geo.networks import router as geo_networks_router
 from app.modules.geo.router import router as geo_router
 from app.modules.iam.router import router as iam_router
@@ -110,6 +112,7 @@ from app.services import (
     cdr_import,
     db_monitor,
     db_worker,
+    engagement,
     esim_rescue,
     geoip,
     licensing,
@@ -261,7 +264,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.mvno_worker and settings.app_env != "test" and app.state.db_config:
             mvno = mvno_billing.Worker(app.state, settings)
             mvno.start()
+        engage = None
+        if settings.engagement_worker and settings.app_env != "test" and app.state.db_config:
+            engage = engagement.Worker(app.state, settings)
+            engage.start()
         yield
+        if engage is not None:
+            engage.shutdown()
         if mvno is not None:
             mvno.shutdown()
         if rescue is not None:
@@ -454,11 +463,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         campaign_external_router,
         campaigns_router,
         campaign_public_router,
+        engagement_public_router,
         service_router,
         support_router,
         view_as_router,
         customers_router,
         esim_alarms_router,
+        engagement_router,
         service_flows_router,
         mvno_router,
         mvno_subscribers_router,

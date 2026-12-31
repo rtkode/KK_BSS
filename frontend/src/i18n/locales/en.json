@@ -4066,7 +4066,8 @@
       "resellers": "Resellers",
       "mvnoCard": "MVNO rate card",
       "mvnoPlans": "MVNO plans",
-      "mvnoSubs": "MVNO subscribers"
+      "mvnoSubs": "MVNO subscribers",
+      "engagement": "Engagement"
     },
     "page": {
       "continue": "Continue setup",
@@ -4399,6 +4400,10 @@
       "noneYet": "None yet",
       "usage": {
         "sub": "in 30 days"
+      },
+      "engagement": {
+        "sub": "of {total} on, {sent} sent",
+        "paused": "Paused"
       }
     },
     "across": {
@@ -8051,14 +8056,13 @@
       "emailOrder": "Order received: as soon as the payment goes through",
       "emailEsim": "Your eSIM is ready: the QR code and codes to type in by hand",
       "emailKyc": "ID check not passed: when you reject a check",
-      "howTo": "Also send the how-to-use guide",
-      "howToHint": "Right after the eSIM email: installing, switching on, data roaming.",
       "editEmails": "Edit the email wording",
       "save": "Save settings",
       "saveOwn": "Save as this account's own settings",
       "saved": "Saved.",
       "reset": "Use the settings from above",
-      "resetConfirm": "Drop this account's own settings and use the ones from the account above (or the defaults)?"
+      "resetConfirm": "Drop this account's own settings and use the ones from the account above (or the defaults)?",
+      "engagement": "Choose which emails go out"
     },
     "edit": "Edit",
     "back": "All customers",
@@ -10512,6 +10516,28 @@
           "list": {
             "title": "The list",
             "body": "Use Next step when the network answers. Completing a port out ends the subscription."
+          }
+        }
+      },
+      "engagement": {
+        "title": "Engagement",
+        "summary": "Which automatic emails your customers get, and how they do.",
+        "steps": {
+          "intro": {
+            "title": "Engagement",
+            "body": "Automatic emails from the first sign-up to bringing customers back."
+          },
+          "figures": {
+            "title": "How it is doing",
+            "body": "Emails switched on, sent and opened, and the orders that followed."
+          },
+          "tabs": {
+            "title": "Three parts",
+            "body": "Emails to choose from, what was sent to whom, and the rules on hours and how often."
+          },
+          "emails": {
+            "title": "Pick your emails",
+            "body": "Switch each one on or off. Open it to change its timing, words and promo code, or to send yourself a test."
           }
         }
       }
@@ -16653,6 +16679,229 @@
       "none": "No usage read from the supplier's files yet.",
       "until": "Starts again on {date}.",
       "unpriced": "Used in {countries} without a roaming cost from the supplier. It goes on the next bill once you add one."
+    }
+  },
+  "engagement": {
+    "title": "Engagement",
+    "subtitle": "Automatic emails that welcome, guide and win back your customers.",
+    "account": "Account",
+    "noAccounts": "No accounts with customers yet.",
+    "tabs": {
+      "emails": "Emails",
+      "activity": "Sent",
+      "rules": "Rules"
+    },
+    "kpi": {
+      "on": "Emails switched on",
+      "onSub": "of {total}",
+      "sent": "Emails sent",
+      "days_one": "last {count} day",
+      "days_other": "last {count} days",
+      "opened": "Opened",
+      "clicked": "{percent} clicked",
+      "orders": "Orders after an email",
+      "ordersSub": "paid within 14 days of an email"
+    },
+    "noMail": "No mail server is set up, so no email can go out.",
+    "setUpMail": "Set it up",
+    "pausedNote": "Paused. Order, eSIM and how-to emails still go out; everything else waits until you resume.",
+    "recommended_one": "Switch on {count} recommended email",
+    "recommended_other": "Switch on {count} recommended emails",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stage": {
+      "welcome": {
+        "title": "Say hello",
+        "hint": "From signing up to the first order"
+      },
+      "order": {
+        "title": "Order and set up",
+        "hint": "From paying to having the eSIM ready"
+      },
+      "plan": {
+        "title": "While they travel",
+        "hint": "What happens on their plan"
+      },
+      "winback": {
+        "title": "Bring them back",
+        "hint": "After the trip, and when they go quiet"
+      }
+    },
+    "reach": "These only go to customers who agreed to offers: {reachable} of {total}.",
+    "askConsent": "Ask for it at checkout",
+    "alwaysSent": "Always sent, and not listed here: sign-in codes, ID check results, eSIM delay notices and support replies.",
+    "always": "Always on",
+    "turnOn": "Switch on {name}",
+    "turnOff": "Switch off {name}",
+    "consentOnly": "Needs consent",
+    "sent": "sent",
+    "opened": "opened",
+    "clicked": "clicked",
+    "failed_one": "{count} failed",
+    "failed_other": "{count} failed",
+    "off": "Off",
+    "offRecommended": "Off, recommended",
+    "problem": {
+      "noMail": "Can't go out: no mail server is set up.",
+      "blocked": "Can't go out: switched off in Settings, Email.",
+      "noReview": "Add your review link under Rules first.",
+      "code": "The promo code can't be used any more, so the email goes without it.",
+      "consent": "No customer has agreed to offers yet, so nobody gets this."
+    },
+    "unit": {
+      "percent": "at {count}%",
+      "days_one": "after {count} day",
+      "days_other": "after {count} days",
+      "days_before_one": "{count} day before",
+      "days_before_other": "{count} days before",
+      "hours_one": "after {count} hour",
+      "hours_other": "after {count} hours"
+    },
+    "j": {
+      "welcome": {
+        "name": "Welcome",
+        "when": "When someone creates an account in the shop."
+      },
+      "never_bought": {
+        "name": "First plan nudge",
+        "when": "Signed up but hasn't bought anything yet."
+      },
+      "checkout_left": {
+        "name": "Unfinished checkout",
+        "when": "Started an order and left without paying."
+      },
+      "order": {
+        "name": "Order confirmation",
+        "when": "Right after a paid order."
+      },
+      "esim": {
+        "name": "eSIM details",
+        "when": "When the eSIM is ready, with its QR code."
+      },
+      "how_to": {
+        "name": "How to install the eSIM",
+        "when": "Right after the eSIM email: installing, switching on, data roaming."
+      },
+      "unused": {
+        "name": "Plan not used yet",
+        "when": "Bought a plan but hasn't started using it."
+      },
+      "activated": {
+        "name": "Plan is active",
+        "when": "When the plan starts."
+      },
+      "arrived": {
+        "name": "Arrived at the destination",
+        "when": "First use in a country their plan covers."
+      },
+      "usage": {
+        "name": "Data running low",
+        "when": "When their usage passes the level you set."
+      },
+      "used_up": {
+        "name": "Plan used up",
+        "when": "When all the data is used, with a way to buy more."
+      },
+      "expiring": {
+        "name": "Plan ends soon",
+        "when": "Before the plan's last day."
+      },
+      "expired": {
+        "name": "Plan has ended",
+        "when": "After the plan's last day."
+      },
+      "feedback": {
+        "name": "Ask for a review",
+        "when": "After the plan has ended."
+      },
+      "inactive_login": {
+        "name": "We miss you",
+        "when": "Hasn't signed in for a while."
+      },
+      "no_purchase": {
+        "name": "Time for a new plan",
+        "when": "Hasn't bought a plan for a while."
+      },
+      "birthday": {
+        "name": "Birthday wish",
+        "when": "On the customer's birthday, when the shop asks for it."
+      }
+    },
+    "edit": {
+      "marketing_one": "Only for customers who agreed to offers, at most one such email every {count} day.",
+      "marketing_other": "Only for customers who agreed to offers, at most one such email every {count} days.",
+      "reminder": "Goes out during the hours set under Rules.",
+      "fromUsage": "This follows your suppliers' usage files, so it arrives as fast as they send them.",
+      "lastUsage": "Last usage received: {at}.",
+      "noUsage": "No usage received yet.",
+      "timing": {
+        "percent": "Send when this much data is used",
+        "days": "Send after",
+        "days_before": "Send before the end",
+        "hours": "Send after"
+      },
+      "unit": {
+        "percent": "%",
+        "days": "days",
+        "days_before": "days",
+        "hours": "hours"
+      },
+      "removeStep": "Remove",
+      "addStep": "Add another",
+      "range": "Between {low} and {high}, each one once.",
+      "code": "Promo code in this email",
+      "noCode": "No code",
+      "codeHint": "Running promotions with one shared code.",
+      "noCodes": "No running promotion with a shared code. Make one under Promotions.",
+      "words": "Words",
+      "language": "Language",
+      "saveFirst": "Save your changes first",
+      "subject": "Subject",
+      "body": "Message",
+      "button": "Button",
+      "details": "Details you can use",
+      "reset": "Back to the standard words",
+      "preview": "Email preview",
+      "phone": "See it on a phone",
+      "wide": "See it on a computer",
+      "test": "Send me a test",
+      "testSent": "Test sent to {to}.",
+      "seeSent": "See who got it"
+    },
+    "rules": {
+      "hours": "Sending hours",
+      "hoursHint": "Reminders and offers only go out between these hours. Emails about an order or a plan go out at once.",
+      "from": "From",
+      "to": "Until",
+      "timezone": "Time zone",
+      "cap": "Not too often",
+      "capHint": "A customer gets at most one offer or win-back email in this many days, whatever is switched on.",
+      "capDays": "Days",
+      "review": "Reviews",
+      "reviewUrl": "Review link",
+      "reviewHint": "Where the review email leads, such as your Google or Trustpilot page."
+    },
+    "activity": {
+      "search": "Name or email",
+      "email": "Email",
+      "allEmails": "All emails",
+      "state": "Status",
+      "allStates": "Any status",
+      "customer": "Customer",
+      "when": "When",
+      "none": "Nothing sent yet. Order and eSIM emails are listed on each customer's page.",
+      "unsubscribed": "Unsubscribed",
+      "range": "{from} to {to} of {total}",
+      "newer": "Newer",
+      "older": "Older"
+    },
+    "state": {
+      "queued": "Waiting",
+      "sent": "Sent",
+      "opened": "Opened",
+      "clicked": "Clicked",
+      "failed": "Failed",
+      "skipped": "Not sent"
     }
   }
 }

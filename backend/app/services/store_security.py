@@ -53,7 +53,7 @@ PERMISSIONS = (
 HSTS = "max-age=31536000"
 SHOP_PATHS = ("/store-api/", "/s/", "/_storefront")
 # Admin API addresses that stay open on a shop's domain: pictures and links in emails.
-_OPEN_ON_SHOPS = ("/api/v1/media/", "/api/v1/c/")
+_OPEN_ON_SHOPS = ("/api/v1/media/", "/api/v1/c/", "/api/v1/e/")
 _CLOSED_ON_SHOPS = ("/api/", "/partner-api/")
 _HOST = re.compile(r"[a-z0-9.-]+(:\d{1,5})?")
 _LOOPBACK = {"localhost", "127.0.0.1", "::1"}
