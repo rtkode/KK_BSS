@@ -18,13 +18,14 @@ from sqlalchemy import ColumnElement, false, func, or_, select
 
 from app.core.deps import DbDep, SessionContext, require, tenant_in_scope
 from app.models import SimCard, Supplier, Tenant, TenantType
+from app.services import promo_esims
 from app.services import reseller_stock as svc
 
 router = APIRouter(tags=["partners"])
 
 ViewCtx = Annotated[SessionContext, Depends(require("tenants.view"))]
 
-Show = Literal["all", "free", "ready", "printed", "active", "other"]
+Show = Literal["all", "free", "ready", "printed", "promo", "active", "other"]
 
 
 class HolderOut(BaseModel):
@@ -36,6 +37,7 @@ class HolderOut(BaseModel):
     free: int = 0  # in stock, no plan
     ready: int = 0  # in stock, plan bound
     printed: int = 0  # voucher printed, not installed yet
+    promo: int = 0  # with a brand as a promotion, not used yet
     active: int = 0  # installed / in use
     other: int = 0  # suspended, faulty, terminated
 
@@ -46,12 +48,15 @@ class HeldSimRow(BaseModel):
     supplier_name: str
     form_factor: str
     status: str
-    state: str  # free | ready | printed | active | <status>
+    state: str  # free | ready | printed | promo | active | <status>
     holder_id: uuid.UUID | None
     holder_name: str
     own: bool
     plan_name: str | None
     since: datetime | None
+    # Out on (or activated from) a brand promotion: the brand and the issue, for the QR icon.
+    promo: str | None = None
+    promo_batch_id: str | None = None
 
 
 class HeldStock(BaseModel):
@@ -77,7 +82,17 @@ def resellers_of(db: Any, t: Tenant) -> list[Tenant]:
     return out
 
 
+def _with_brand() -> ColumnElement[bool]:
+    return (
+        SimCard.promo_esim_id.is_not(None)
+        & (SimCard.status == "reserved")
+        & SimCard.installed_at.is_(None)
+    )
+
+
 def _state(s: SimCard) -> str:
+    if s.promo_esim_id and s.status == "reserved" and s.installed_at is None:
+        return "promo"
     if s.installed_at is not None or s.status in ("reserved", "assigned", "active"):
         return "active"
     if s.status != "available":
@@ -109,8 +124,10 @@ def _show(show: Show) -> ColumnElement[bool] | None:
             )
         case "printed":
             return avail & SimCard.printed_at.is_not(None) & SimCard.installed_at.is_(None)
+        case "promo":
+            return _with_brand()
         case "active":
-            return used
+            return used & ~_with_brand()
         case "other":
             return ~avail & ~used
     return None
@@ -147,13 +164,14 @@ def held_stock(
             id=r.id, name=r.name, own=False,
             parent_name=names.get(r.parent_id) if r.parent_id != t.id and r.parent_id else None,
         )  # fmt: skip
-    for pid, st, has_plan, printed, installed, n in db.execute(
+    for pid, st, has_plan, printed, installed, promo, n in db.execute(
         select(
             SimCard.partner_id,
             SimCard.status,
             SimCard.plan_bundle_id.is_not(None),
             SimCard.printed_at.is_not(None),
             SimCard.installed_at.is_not(None),
+            _with_brand(),
             func.count(),
         )
         .where(every)
@@ -163,11 +181,14 @@ def held_stock(
             SimCard.plan_bundle_id.is_not(None),
             SimCard.printed_at.is_not(None),
             SimCard.installed_at.is_not(None),
+            _with_brand(),
         )
     ):
         h = holders[pid if pid in names else None]
         h.total += n
-        if installed or st in ("reserved", "assigned", "active"):
+        if promo:
+            h.promo += n
+        elif installed or st in ("reserved", "assigned", "active"):
             h.active += n
         elif st != "available":
             h.other += n
@@ -199,6 +220,7 @@ def held_stock(
     for rid in {s.partner_id for s in rows if s.partner_id in names and s.plan_bundle_id}:
         r = next(x for x in resellers if x.id == rid)
         plans.update({(p.bundle_id, p.area): p.name for p in svc.plans_of(db, r)})
+    marks = promo_esims.marks(db, rows)
     return HeldStock(
         holders=list(holders.values()),
         total=total,
@@ -214,6 +236,8 @@ def held_stock(
                 holder_name=names.get(s.partner_id, t.name) if s.partner_id else t.name,
                 own=s.partner_id not in names,
                 plan_name=plans.get((s.plan_bundle_id, s.plan_area)) if s.plan_bundle_id else None,
+                promo=f"{m.brand_name} · {m.number}" if (m := marks.get(s.id)) else None,
+                promo_batch_id=m.batch_id if m else None,
                 since=s.installed_at or s.activated_at or s.printed_at or s.allocated_at,
             )
             for s in rows

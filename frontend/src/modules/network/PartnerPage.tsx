@@ -38,6 +38,7 @@ import { SignInPanel } from "./SignInPanel";
 import { EngagementPanel } from "@/modules/engagement/EngagementPage";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
+import { AccountPromoEsims } from "@/modules/promo-esims/PromoEsimsPage";
 import { AccountPromotions } from "@/modules/promotions/PromotionsPage";
 import { ShopPanels } from "@/modules/storefronts/StorefrontEditor";
 import { MvnoPlansPanel } from "@/modules/mvno/PlansPage";
@@ -145,6 +146,7 @@ export function PartnerPage() {
       {tab === "usage" && <AccountUsagePanel tenantId={p.id} onInvoice={tabs.includes("invoices") ? (m) => setParams({ tab: "invoices", month: m }, { replace: true }) : undefined} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}
       {tab === "promotions" && <AccountPromotions tenantId={p.id} />}
+      {tab === "promoEsims" && <AccountPromoEsims tenantId={p.id} />}
       {tab === "storefront" && <ShopPanels tenantId={p.id} />}
       {tab === "customers" && <AccountCustomers tenantId={p.id} />}
       {tab === "engagement" && <EngagementPanel key={p.id} tenantId={p.id} />}

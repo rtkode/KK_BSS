@@ -398,11 +398,13 @@ def _bounced(tenant_id: uuid.UUID) -> Any:
 
 def _plans(tenant_id: uuid.UUID, *cols: Any) -> Any:
     """Plans whose customer may be written to: not blocked, address works, and not sold through
-    the API by a caller that writes to its customers itself."""
+    the API by a caller that writes to its customers itself. Vouchers and promotional eSIMs have
+    a stand-in customer without a real address."""
     return (
         select(S, C, U, *cols).join(C, C.id == S.customer_id)
         .outerjoin(U, U.service_id == S.id).outerjoin(O, O.id == S.order_id)
         .where(S.tenant_id == tenant_id, C.status == "active", ~_bounced(tenant_id),
+               C.email.not_like("%@vouchers.invalid"),
                or_(O.id.is_(None), O.email_customer.is_(True)))
     )  # fmt: skip
 

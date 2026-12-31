@@ -34,6 +34,8 @@ import { SupportSettingsPage } from "@/modules/service/SupportSettingsPage";
 import { TicketsPage } from "@/modules/service/TicketsPage";
 import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
+import { PromoEsimPage } from "@/modules/promo-esims/PromoEsimPage";
+import { PromoEsimsPage } from "@/modules/promo-esims/PromoEsimsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
 import { AccountPaymentsPage, PaymentsPage } from "@/modules/payments/PaymentsPage";
 import { ReportsPage } from "@/modules/reports/ReportsPage";
@@ -114,12 +116,15 @@ export const adminRoutes = (
     <Route path="network/:tenantId/catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><PartnerWorkspace area="catalogues"><CatalogueEditor /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/promotions/new" element={<Need any={["promo.manage"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/promotions/:promotionId" element={<Need any={["promo.view"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/promo-esims/:batchId" element={<Need any={["promo.view"]}><PartnerWorkspace area="promoEsims"><PromoEsimPage /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/subscribers/:id" element={<Need any={["mvno.view"]}><PartnerWorkspace area="mvnoSubs"><MvnoSubscriberPage /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/customers/:customerId" element={<Need any={["customers.view"]}><PartnerWorkspace area="customers"><CustomerPage /></PartnerWorkspace></Need>} />
     <Route path="catalogues" element={<Need any={["catalogue.view"]}><CataloguesPage /></Need>} />
     <Route path="catalogues/plans" element={<Need any={["catalogue.view"]}><AllPlansPage /></Need>} />
     <Route path="catalogues/new" element={<Need any={["catalogue.manage"]}><CatalogueEditor /></Need>} />
     <Route path="catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><CatalogueEditor /></Need>} />
+    <Route path="promo-esims" element={<Need any={["promo.view"]}><PromoEsimsPage /></Need>} />
+    <Route path="promo-esims/:tenantId/:batchId" element={<Need any={["promo.view"]}><PromoEsimPage /></Need>} />
     <Route path="promotions" element={<Need any={["promo.view"]}><PromotionsPage /></Need>} />
     <Route path="promotions/new" element={<Need any={["promo.manage"]}><PromotionEditor /></Need>} />
     <Route path="promotions/:promotionId" element={<Need any={["promo.view"]}><PromotionEditor /></Need>} />

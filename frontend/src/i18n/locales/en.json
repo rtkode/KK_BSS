@@ -3540,7 +3540,10 @@
       "released": "Taken back from a partner",
       "withdrawn": "Withdrawn by the account above",
       "plan_added": "Plan added",
-      "installed": "Installed"
+      "installed": "Installed",
+      "promo_issued": "Given to a brand",
+      "promo_activated": "Activated from a promotion",
+      "promo_returned": "Taken back from a brand"
     },
     "fields": {
       "msisdn": "MSISDN",
@@ -3577,7 +3580,10 @@
       "subscriber": "Customer (subscriber) id",
       "subscriber_id": "Customer id",
       "order": "Order",
-      "order_ref": "Order"
+      "order_ref": "Order",
+      "batch": "Issue",
+      "brand": "Brand",
+      "how": "How"
     },
     "rowMsg": {
       "repeat": "Same ICCID as row {row}.",
@@ -4067,7 +4073,8 @@
       "mvnoCard": "MVNO rate card",
       "mvnoPlans": "MVNO plans",
       "mvnoSubs": "MVNO subscribers",
-      "engagement": "Engagement"
+      "engagement": "Engagement",
+      "promoEsims": "Promo eSIMs"
     },
     "page": {
       "continue": "Continue setup",
@@ -4404,6 +4411,9 @@
       "engagement": {
         "sub": "of {total} on, {sent} sent",
         "paused": "Paused"
+      },
+      "promoEsims": {
+        "sub": "with brands, {used} activated"
       }
     },
     "across": {
@@ -7498,7 +7508,9 @@
       "expenses": "Expenses",
       "net_profit": "Net profit",
       "net_margin": "Net margin",
-      "bookedHint": "Other income and expenses come from Accounts > Transactions."
+      "bookedHint": "Other income and expenses come from Accounts > Transactions.",
+      "promo_cost": "Of which promotional eSIMs (no revenue)",
+      "promo_esims": "Promotional eSIMs activated"
     },
     "cons": {
       "title": "Your sales by source",
@@ -10538,6 +10550,50 @@
           "emails": {
             "title": "Pick your emails",
             "body": "Switch each one on or off. Open it to change its timing, words and promo code, or to send yourself a test."
+          }
+        }
+      },
+      "promoEsims": {
+        "title": "Promo eSIMs",
+        "summary": "Give eSIMs to brands as QR codes and take back what isn't used.",
+        "steps": {
+          "intro": {
+            "title": "eSIMs for brands",
+            "body": "Give a brand eSIMs with a plan on them. They cost you only when activated, and never count as revenue."
+          },
+          "issue": {
+            "title": "Issue QR codes",
+            "body": "Choose the brand, the plan, how many eSIMs and how many days the brand has."
+          },
+          "list": {
+            "title": "Who has what",
+            "body": "Every issue with its progress. Amber means time is up and eSIMs can be taken back."
+          },
+          "report": {
+            "title": "Cost report",
+            "body": "What promotions cost by brand, issue, plan or month."
+          }
+        }
+      },
+      "promoEsim": {
+        "title": "eSIMs given to a brand",
+        "summary": "Coupons, status of every eSIM and taking back.",
+        "steps": {
+          "intro": {
+            "title": "One issue",
+            "body": "Everything about the eSIMs one brand received."
+          },
+          "codes": {
+            "title": "Hand out the QR codes",
+            "body": "Print coupons, or download pictures or links for the brand."
+          },
+          "states": {
+            "title": "Where each eSIM stands",
+            "body": "Click a figure to list only those eSIMs. Tick eSIMs to mark or take back."
+          },
+          "check": {
+            "title": "Ask the supplier",
+            "body": "Finds eSIMs that are installed and activates them."
           }
         }
       }
@@ -15629,7 +15685,8 @@
       "active": "Installed",
       "suspended": "Suspended",
       "faulty": "Faulty",
-      "terminated": "Terminated"
+      "terminated": "Terminated",
+      "promo": "Given to a brand"
     },
     "dashTitle": "Your stock",
     "dashSubtitle": "The SIMs and plans the account above gives you to sell.",
@@ -15782,7 +15839,9 @@
       "printed_one": "{count} printed",
       "printed_other": "{count} printed",
       "active_one": "{count} installed",
-      "active_other": "{count} installed"
+      "active_other": "{count} installed",
+      "promo_one": "{count} with a brand",
+      "promo_other": "{count} with brands"
     },
     "holder": "Held by",
     "everyone": "Everyone",
@@ -16902,6 +16961,230 @@
       "clicked": "Clicked",
       "failed": "Failed",
       "skipped": "Not sent"
+    }
+  },
+  "promoEsims": {
+    "title": "Promo eSIMs",
+    "subtitle": "eSIMs given to brands as QR codes: a cost, with no revenue.",
+    "noAccounts": "No partner to show yet.",
+    "mark": "Promotion for {brand} ({number}): {state}",
+    "markHeld": "Promotion: {name}",
+    "onSim": "Promotion for {brand} ({number})",
+    "filter": "Given to brands",
+    "paidWith": "Promotion, no revenue",
+    "reportNote_one": "{count} promotional eSIM was activated: {amount} of cost with no revenue. It is not counted as an order.",
+    "reportNote_other": "{count} promotional eSIMs were activated: {amount} of cost with no revenue. They are not counted as orders.",
+    "days_one": "{count} day",
+    "days_other": "{count} days",
+    "left_one": "{count} day left",
+    "left_other": "{count} days left",
+    "esims_one": "{count} eSIM",
+    "esims_other": "{count} eSIMs",
+    "dueCount_one": "{count} to take back",
+    "dueCount_other": "{count} to take back",
+    "used": "{used} of {total} activated",
+    "search": "Search brand, name, number or plan",
+    "noFree": "No free eSIMs with an activation code in this partner's stock. Allocate some first.",
+    "state": {
+      "issued": "Not opened",
+      "opened": "Opened",
+      "activated": "Activated",
+      "expired": "Time is up",
+      "returned": "Taken back"
+    },
+    "stateSub": {
+      "issued": "With the brand",
+      "opened": "Code seen, not used yet",
+      "activated": "Plan running",
+      "expired": "Not used, take back",
+      "returned": "In stock again"
+    },
+    "how": {
+      "manual": "Marked by hand",
+      "usage": "Seen in usage",
+      "supplier": "Confirmed by the supplier"
+    },
+    "show": {
+      "all": "All",
+      "running": "Running",
+      "due": "To take back",
+      "closed": "Closed"
+    },
+    "view": {
+      "list": "Issued to brands",
+      "report": "Cost report"
+    },
+    "kpi": {
+      "free": "Free eSIMs",
+      "freeSub": "ready to issue",
+      "out": "With brands",
+      "openedSub_one": "{count} opened",
+      "openedSub_other": "{count} opened",
+      "activated": "Activated",
+      "ofIssued": "{pct}% of issued",
+      "due": "Time is up, take back",
+      "cost": "Cost so far",
+      "noRevenue": "no revenue",
+      "partners": "Partners using it"
+    },
+    "acc": {
+      "live": "running",
+      "part": "eSIMs to take back",
+      "off": "nothing with brands",
+      "line": "{out} with brands · {used} activated",
+      "none": "Nothing issued yet",
+      "pill": {
+        "live": "Running",
+        "off": "None"
+      },
+      "view": "Open"
+    },
+    "due": {
+      "title_one": "{count} promotional eSIM was not used in time",
+      "title_other": "{count} promotional eSIMs were not used in time",
+      "text": "Their QR codes have stopped working. Open an issue to take its eSIMs back into stock or give the brand more time."
+    },
+    "empty": {
+      "title": "No eSIMs given to brands yet",
+      "body": "Pick a brand, a plan and how many eSIMs. You get a QR code for each one to print or send."
+    },
+    "col": {
+      "brand": "Brand",
+      "plan": "Plan",
+      "progress": "Progress",
+      "until": "Use before",
+      "cost": "Cost",
+      "state": "Status"
+    },
+    "issue": {
+      "button": "Issue QR codes",
+      "title": "Issue eSIM QR codes to a brand",
+      "checkTitle": "Check before issuing to {brand}",
+      "brand": "Brand",
+      "name": "Promotion name (optional)",
+      "contact": "Contact person (optional)",
+      "email": "Contact email (optional)",
+      "emailHint": "For your records. Nothing is sent to it.",
+      "plan": "Plan on every eSIM",
+      "each": "{amount} each",
+      "byCount": "How many",
+      "byList": "These ICCIDs",
+      "howMany": "Number of eSIMs",
+      "days": "Days the brand has to use them",
+      "daysHint": "After that the QR codes stop and you are alerted to take the eSIMs back.",
+      "note": "Note (optional)",
+      "next": "Check",
+      "change": "Change",
+      "noPlans": "This partner has no plans on sale. Put a catalogue on sale first.",
+      "problem": {
+        "no_card": "No active rate card",
+        "no_cost": "Not on the rate card"
+      },
+      "esims": "eSIMs to issue",
+      "costIfAll": "Cost if all are used",
+      "until": "Use before",
+      "say": {
+        "plan": "{plan} is bound to every eSIM. It starts when the eSIM is activated.",
+        "cost": "You pay only for the eSIMs that are activated. They show in reports as cost with no revenue.",
+        "back": "Unused eSIMs can be taken back into stock after {date}."
+      },
+      "short": "{have} of {want} eSIMs can be issued",
+      "need": {
+        "brand": "Enter the brand's name.",
+        "plan": "Pick the plan to put on the eSIMs.",
+        "count": "Say how many eSIMs, or paste their ICCIDs.",
+        "days": "Enter between 1 and 730 days."
+      },
+      "free_one": "{count} free eSIM fits",
+      "free_other": "{count} free eSIMs fit",
+      "leftFree_one": "{count} left free in stock",
+      "leftFree_other": "{count} left free in stock",
+      "go_one": "Issue {count} eSIM",
+      "go_other": "Issue {count} eSIMs"
+    },
+    "page": {
+      "print": "Print coupons",
+      "zip": "QR pictures (ZIP)",
+      "csv": "Links (CSV)",
+      "extend": "Give more time",
+      "back": "Take eSIMs back",
+      "backEarly": "Take back early",
+      "check": "Check with supplier",
+      "checkHint": "Asks the supplier which eSIMs are installed and activates those",
+      "checked": "{checked} eSIMs checked, {activated} newly activated.",
+      "noApi": "No connection for this check: {names}.",
+      "when": "When",
+      "seen": "code was seen",
+      "openedOn": "Opened {date}",
+      "money": "Cost and revenue",
+      "costSoFar": "Cost so far",
+      "details": "Details",
+      "issued": "Issued",
+      "by": "Issued by",
+      "backCount_one": "Take back {count}",
+      "backCount_other": "Take back {count}",
+      "used_one": "Mark {count} activated",
+      "used_other": "Mark {count} activated",
+      "ended_one": "Time was up on {date}. {count} eSIM was not used and its QR code no longer works.",
+      "ended_other": "Time was up on {date}. {count} eSIMs were not used and their QR codes no longer work.",
+      "endedOpened_one": "Someone has seen the activation code of {count} of them.",
+      "endedOpened_other": "Someone has seen the activation code of {count} of them.",
+      "checkFailed_one": "The supplier didn't answer for {count}.",
+      "checkFailed_other": "The supplier didn't answer for {count}.",
+      "planCost_one": "Plan on {count} activated eSIM",
+      "planCost_other": "Plans on {count} activated eSIMs",
+      "moreIfAll_one": "{amount} more if the {count} unused eSIM is activated too.",
+      "moreIfAll_other": "{amount} more if the {count} unused eSIMs are activated too."
+    },
+    "extend": {
+      "text": "The QR codes work until the new day, also the ones that had stopped.",
+      "days": "Days from today"
+    },
+    "back": {
+      "title": "Take eSIMs back into stock",
+      "text_one": "{count} eSIM goes back to free stock without its plan. Its QR code stops working for good.",
+      "text_other": "{count} eSIMs go back to free stock without their plan. Their QR codes stop working for good.",
+      "opened_one": "Also take back {count} eSIM whose code was seen",
+      "opened_other": "Also take back {count} eSIMs whose code was seen",
+      "openedOn": "Including the eSIMs whose code was seen",
+      "openedHint": "Someone may have saved the activation code and could still install it after the next customer gets this eSIM. Check with the supplier first.",
+      "early": "The brand still has until {date}. Take them back now",
+      "earlyHint": "Coupons already handed out by {brand} stop working at once."
+    },
+    "used2": {
+      "title_one": "Mark {count} eSIM as activated",
+      "title_other": "Mark {count} eSIMs as activated",
+      "text": "Their plans start now and {amount} is booked as cost. This can't be undone. Use it when the supplier can't tell by itself.",
+      "go": "Mark as activated",
+      "some": "{done} marked. The others could not be:"
+    },
+    "report": {
+      "by": {
+        "brand": "Brand",
+        "issue": "Issue",
+        "plan": "Plan",
+        "month": "Month"
+      },
+      "from": "From",
+      "to": "To",
+      "issued": "Issued",
+      "activated": "Activated",
+      "returned": "Taken back",
+      "planCost": "Plan cost",
+      "fees": "eSIM charges",
+      "cost": "Total cost",
+      "revenue": "Revenue",
+      "net": "Net",
+      "retail": "Shop price of the plans",
+      "none": "Nothing in these days.",
+      "hint": "Plan costs also show in Financial reports. eSIM charges are the activation and network fees on the rate card."
+    },
+    "coupon": {
+      "gift": "A gift from {brand}",
+      "scan": "Scan the code with your phone to get your eSIM.",
+      "until": "Use before {date}",
+      "count_one": "{count} coupon",
+      "count_other": "{count} coupons"
     }
   }
 }

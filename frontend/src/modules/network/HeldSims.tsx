@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { CardSim, Handshake, PackageCheck, Search, Smartphone, Store } from "lucide-react";
+import { CardSim, Handshake, PackageCheck, QrCode, Search, Smartphone, Store } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Spinner, cx } from "@/ui";
 
-type Show = "all" | "free" | "ready" | "printed" | "active" | "other";
+type Show = "all" | "free" | "ready" | "printed" | "promo" | "active" | "other";
 type Holder = Schemas["HolderOut"];
 
 const TONE: Record<string, string> = {
-  free: "bg-slate-100 text-slate-700", ready: "bg-sky-50 text-sky-700", printed: "bg-violet-50 text-violet-700", active: "bg-emerald-50 text-emerald-700",
+  free: "bg-slate-100 text-slate-700", ready: "bg-sky-50 text-sky-700", printed: "bg-violet-50 text-violet-700", promo: "bg-pink-50 text-pink-700", active: "bg-emerald-50 text-emerald-700",
 };
 
 /** An account's whole SIM stock: what it holds and what its resellers hold, a card per holder and
@@ -64,6 +65,7 @@ export function HeldSims({ tenantId }: { tenantId: string }) {
                     <span>{t("heldSims.n.free", { count: h.free })}</span>
                     <span>{t("heldSims.n.ready", { count: h.ready })}</span>
                     {h.printed > 0 && <span>{t("heldSims.n.printed", { count: h.printed })}</span>}
+                    {h.promo > 0 && <span className="text-pink-700">{t("heldSims.n.promo", { count: h.promo })}</span>}
                     <span className="text-emerald-700">{t("heldSims.n.active", { count: h.active })}</span>
                   </span>
                 </button>
@@ -87,7 +89,7 @@ export function HeldSims({ tenantId }: { tenantId: string }) {
             </select>
           )}
           <select value={show} onChange={(e) => { setShow(e.target.value as Show); setPage(1); }} aria-label={t("resellerStock.show")} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            {(["all", "free", "ready", "printed", "active"] as const).map((x) => <option key={x} value={x}>{t(`resellerStock.state.${x}`)}</option>)}
+            {(["all", "free", "ready", "printed", "promo", "active"] as const).map((x) => <option key={x} value={x}>{t(`resellerStock.state.${x}`)}</option>)}
             <option value="other">{t("heldSims.other")}</option>
           </select>
         </div>
@@ -103,7 +105,9 @@ export function HeldSims({ tenantId }: { tenantId: string }) {
               {items.length === 0 && <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-500">{t("resellerStock.noSims")}</td></tr>}
               {items.map((s) => (
                 <tr key={s.id} className="border-t border-slate-50">
-                  <td className="px-4 py-2 font-mono text-xs">{s.iccid}</td>
+                  <td className="px-4 py-2 font-mono text-xs"><span className="inline-flex items-center gap-1.5">{s.iccid}
+                    {s.promo && s.promo_batch_id && <Link to={`/network/${tenantId}/promo-esims/${s.promo_batch_id}`} title={t("promoEsims.markHeld", { name: s.promo })} aria-label={t("promoEsims.markHeld", { name: s.promo })}
+                      className="inline-flex size-[1.15rem] items-center justify-center rounded bg-pink-100 text-pink-700 hover:ring-2 hover:ring-brand/40"><QrCode className="size-3.5" /></Link>}</span></td>
                   <td className="px-4 py-2">
                     {s.own
                       ? <span className="text-xs text-slate-500">{t("heldSims.ownTag")}</span>

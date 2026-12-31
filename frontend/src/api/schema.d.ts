@@ -7313,6 +7313,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/promo-esims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description Every partner the caller can see, with what its promotional eSIMs are doing.
+         */
+        get: operations["accounts_api_v1_promo_esims_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batches
+         * @description A partner's issues, those with eSIMs to take back first, then the newest.
+         */
+        get: operations["batches_api_v1_promo_esims__tenant_id__get"];
+        put?: never;
+        /**
+         * Issue
+         * @description Issue eSIMs to a brand with a plan on them. apply=false only says what would happen.
+         */
+        post: operations["issue_api_v1_promo_esims__tenant_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans
+         * @description The partner's plans that can go on promotional eSIMs, with what each one costs it.
+         */
+        get: operations["plans_api_v1_promo_esims__tenant_id__plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description What the partner's promotional eSIMs cost it from start to end: no revenue comes in.
+         */
+        get: operations["report_api_v1_promo_esims__tenant_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_v1_promo_esims__tenant_id___batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Codes
+         * @description The QR codes still working, to print as coupons (kept in the audit log).
+         */
+        post: operations["codes_api_v1_promo_esims__tenant_id___batch_id__codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download
+         * @description The QR codes for the brand: a list of links (csv), or that list and a picture of each
+         *     code (zip).
+         */
+        post: operations["download_api_v1_promo_esims__tenant_id___batch_id__download_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extend
+         * @description More time for the brand: the QR codes work until the new day.
+         */
+        post: operations["extend_api_v1_promo_esims__tenant_id___batch_id__extend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Back
+         * @description Unused eSIMs back into the partner's stock, without the plan. apply=false only counts.
+         */
+        post: operations["take_back_api_v1_promo_esims__tenant_id___batch_id__take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/activated": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Activated
+         * @description Mark eSIMs as activated by hand, when the supplier can't tell: their plans start now.
+         */
+        post: operations["mark_activated_api_v1_promo_esims__tenant_id___batch_id__activated_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check
+         * @description Ask the supplier which of the eSIMs still out are installed; those are activated.
+         */
+        post: operations["check_api_v1_promo_esims__tenant_id___batch_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resellers/{tenant_id}/sims/installed": {
         parameters: {
             query?: never;
@@ -20846,6 +21068,10 @@ export interface components {
             plan_name: string | null;
             /** Since */
             since: string | null;
+            /** Promo */
+            promo?: string | null;
+            /** Promo Batch Id */
+            promo_batch_id?: string | null;
         };
         /** HeldStock */
         HeldStock: {
@@ -20929,6 +21155,11 @@ export interface components {
              * @default 0
              */
             printed: number;
+            /**
+             * Promo
+             * @default 0
+             */
+            promo: number;
             /**
              * Active
              * @default 0
@@ -21046,6 +21277,15 @@ export interface components {
             orders_30d: number;
             /** Sales 30D */
             sales_30d: components["schemas"]["HubMoney"][];
+        };
+        /** HubPromoEsims */
+        HubPromoEsims: {
+            /** Running */
+            running: number;
+            /** Activated */
+            activated: number;
+            /** Due */
+            due: number;
         };
         /** HubResellers */
         HubResellers: {
@@ -25420,6 +25660,7 @@ export interface components {
         PartnerHub: {
             catalogues?: components["schemas"]["HubCount"] | null;
             promotions?: components["schemas"]["HubCount"] | null;
+            promo_esims?: components["schemas"]["HubPromoEsims"] | null;
             storefront?: components["schemas"]["HubShop"] | null;
             customers?: components["schemas"]["HubCustomers"] | null;
             engagement?: components["schemas"]["HubEngagement"] | null;
@@ -26313,6 +26554,395 @@ export interface components {
              * @default 0
              */
             catalogues_on_sale: number;
+        };
+        /**
+         * PromoDue
+         * @description eSIMs given to a brand whose time is up unused: they can be taken back.
+         */
+        PromoDue: {
+            /** Batch Id */
+            batch_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Number */
+            number: string;
+            /** Name */
+            name: string;
+            /** Brand Name */
+            brand_name: string;
+            /** Expired */
+            expired: number;
+            /** Opened */
+            opened: number;
+            /**
+             * Expired At
+             * Format: date-time
+             */
+            expired_at: string;
+        };
+        /** PromoEsimAccount */
+        PromoEsimAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Own */
+            own: boolean;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Issues */
+            issues: number;
+            /** Running */
+            running: number;
+            /** Due */
+            due: number;
+            figures: components["schemas"]["PromoEsimFigures"];
+        };
+        /** PromoEsimBatchOut */
+        PromoEsimBatchOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Number */
+            number: string;
+            /** Name */
+            name: string;
+            /** Brand Name */
+            brand_name: string;
+            /** Brand Contact */
+            brand_contact: string | null;
+            /** Brand Email */
+            brand_email: string | null;
+            /** Note */
+            note: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Data Label */
+            data_label: string | null;
+            /** Validity Days */
+            validity_days: number;
+            /** Price */
+            price: string | null;
+            /** Currency */
+            currency: string;
+            /** Plan Cost */
+            plan_cost: string | null;
+            /** Fees */
+            fees: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Issued By */
+            issued_by: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "due" | "closed";
+            figures: components["schemas"]["PromoEsimFigures"];
+        };
+        /** PromoEsimCheckOut */
+        PromoEsimCheckOut: {
+            /** Checked */
+            checked: number;
+            /** Activated */
+            activated: number;
+            /** Failed */
+            failed: number;
+            /** No Api */
+            no_api: string[];
+            batch: components["schemas"]["PromoEsimBatchOut"];
+        };
+        /** PromoEsimCode */
+        PromoEsimCode: {
+            /** Iccid */
+            iccid: string;
+            /** Url */
+            url: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "issued" | "opened" | "activated" | "expired" | "returned";
+        };
+        /**
+         * PromoEsimCodes
+         * @description What the printed coupons need.
+         */
+        PromoEsimCodes: {
+            /** Partner Name */
+            partner_name: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Color */
+            color: string;
+            batch: components["schemas"]["PromoEsimBatchOut"];
+            /** Codes */
+            codes: components["schemas"]["PromoEsimCode"][];
+        };
+        /** PromoEsimDetail */
+        PromoEsimDetail: {
+            batch: components["schemas"]["PromoEsimBatchOut"];
+            /** Items */
+            items: components["schemas"]["PromoEsimRow"][];
+            /** Total */
+            total: number;
+        };
+        /** PromoEsimExtendIn */
+        PromoEsimExtendIn: {
+            /** Days */
+            days: number;
+        };
+        /** PromoEsimFigures */
+        PromoEsimFigures: {
+            /** Issued */
+            issued: number;
+            /** Waiting */
+            waiting: number;
+            /** Opened */
+            opened: number;
+            /** Activated */
+            activated: number;
+            /** Expired */
+            expired: number;
+            /** Expired Opened */
+            expired_opened: number;
+            /** Returned */
+            returned: number;
+            /** Plan Cost */
+            plan_cost: string;
+            /** Fees */
+            fees: string;
+            /** Cost */
+            cost: string;
+        };
+        /** PromoEsimIssueIn */
+        PromoEsimIssueIn: {
+            /** Name */
+            name: string;
+            /** Brand Name */
+            brand_name: string;
+            /** Brand Contact */
+            brand_contact?: string | null;
+            /** Brand Email */
+            brand_email?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Bundle Id */
+            bundle_id: string;
+            /**
+             * Area
+             * @default
+             */
+            area: string;
+            /** Quantity */
+            quantity?: number | null;
+            /** Iccids */
+            iccids?: string[];
+            /** Days */
+            days: number;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
+        /** PromoEsimIssueOut */
+        PromoEsimIssueOut: {
+            /** Applied */
+            applied: boolean;
+            /** Matched */
+            matched: number;
+            /** Free */
+            free: number;
+            /** Problems */
+            problems: string[];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            batch?: components["schemas"]["PromoEsimBatchOut"] | null;
+        };
+        /** PromoEsimList */
+        PromoEsimList: {
+            /** Can Issue */
+            can_issue: boolean;
+            /** Free */
+            free: number;
+            totals: components["schemas"]["PromoEsimFigures"];
+            /** Currency */
+            currency: string | null;
+            /** Items */
+            items: components["schemas"]["PromoEsimBatchOut"][];
+        };
+        /** PromoEsimPlan */
+        PromoEsimPlan: {
+            /** Bundle Id */
+            bundle_id: string;
+            /** Area */
+            area: string;
+            /** Name */
+            name: string;
+            /** Catalogue Name */
+            catalogue_name: string;
+            /** Data Label */
+            data_label: string;
+            /** Validity Days */
+            validity_days: number;
+            /** Price */
+            price: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Cost */
+            cost: string | null;
+            /** Fees */
+            fees: string;
+            /** Free */
+            free: number;
+            /** Problem */
+            problem: ("no_card" | "no_cost") | null;
+        };
+        /** PromoEsimReport */
+        PromoEsimReport: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** By */
+            by: string;
+            /** Rows */
+            rows: components["schemas"]["PromoEsimReportRow"][];
+            /** Totals */
+            totals: components["schemas"]["PromoEsimReportRow"][];
+        };
+        /** PromoEsimReportRow */
+        PromoEsimReportRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Currency */
+            currency: string;
+            /** Issued */
+            issued: number;
+            /** Opened */
+            opened: number;
+            /** Activated */
+            activated: number;
+            /** Returned */
+            returned: number;
+            /** Plan Cost */
+            plan_cost: string;
+            /** Fees */
+            fees: string;
+            /** Cost */
+            cost: string;
+            /**
+             * Revenue
+             * @default 0
+             */
+            revenue: string;
+            /** Retail */
+            retail: string;
+        };
+        /** PromoEsimRow */
+        PromoEsimRow: {
+            /** Id */
+            id: string;
+            /** Sim Id */
+            sim_id: string;
+            /** Iccid */
+            iccid: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "issued" | "opened" | "activated" | "expired" | "returned";
+            /** Opened At */
+            opened_at: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Activated How */
+            activated_how: string | null;
+            /** Returned At */
+            returned_at: string | null;
+            /** Returned By */
+            returned_by: string | null;
+            /** Cost */
+            cost: string | null;
+        };
+        /** PromoEsimTakeBackIn */
+        PromoEsimTakeBackIn: {
+            /** Iccids */
+            iccids?: string[];
+            /**
+             * Include Opened
+             * @default false
+             */
+            include_opened: boolean;
+            /**
+             * Early
+             * @default false
+             */
+            early: boolean;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
+        /** PromoEsimTakeBackOut */
+        PromoEsimTakeBackOut: {
+            /** Applied */
+            applied: boolean;
+            /** Returned */
+            returned: number;
+            /** Opened Left */
+            opened_left: number;
+            batch: components["schemas"]["PromoEsimBatchOut"];
+        };
+        /** PromoEsimUsedIn */
+        PromoEsimUsedIn: {
+            /** Iccids */
+            iccids: string[];
+        };
+        /** PromoEsimUsedOut */
+        PromoEsimUsedOut: {
+            /** Activated */
+            activated: number;
+            /** Problems */
+            problems: string[];
+            batch: components["schemas"]["PromoEsimBatchOut"];
         };
         /** PromotionDetail */
         PromotionDetail: {
@@ -27885,6 +28515,13 @@ export interface components {
             under_cost: number;
             /** Under Cost Loss */
             under_cost_loss: number | null;
+            /**
+             * Promo Esims
+             * @default 0
+             */
+            promo_esims: number;
+            /** Promo Cost */
+            promo_cost?: number | null;
         };
         /** ReportWallet */
         ReportWallet: {
@@ -30486,6 +31123,7 @@ export interface components {
              * @default []
              */
             iccids: components["schemas"]["IccidOut"][];
+            promo?: components["schemas"]["SimPromo"] | null;
             /** Msisdn2 */
             msisdn2: string | null;
             /** Msisdn3 */
@@ -30626,6 +31264,7 @@ export interface components {
              * @default []
              */
             iccids: components["schemas"]["IccidOut"][];
+            promo?: components["schemas"]["SimPromo"] | null;
         };
         /** SimPage */
         SimPage: {
@@ -30682,6 +31321,32 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * SimPromo
+         * @description The brand promotion an eSIM is out on, or was activated from (Promo eSIMs).
+         */
+        SimPromo: {
+            /** Batch Id */
+            batch_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Number */
+            number: string;
+            /** Name */
+            name: string;
+            /** Brand Name */
+            brand_name: string;
+            /** State */
+            state: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** SimSecrets */
         SimSecrets: {
@@ -31078,6 +31743,11 @@ export interface components {
              * @default []
              */
             partners: components["schemas"]["HoldingPartner"][];
+            /**
+             * Promo Due
+             * @default []
+             */
+            promo_due: components["schemas"]["PromoDue"][];
         };
         /** StopForm */
         StopForm: {
@@ -48168,6 +48838,7 @@ export interface operations {
                 partner_id?: string | null;
                 source?: ("s2p" | "direct") | null;
                 supply_type?: string | null;
+                promo?: boolean;
             };
             header?: never;
             path?: never;
@@ -48245,6 +48916,7 @@ export interface operations {
                 partner_id?: string | null;
                 source?: ("s2p" | "direct") | null;
                 supply_type?: string | null;
+                promo?: boolean;
             };
             header?: never;
             path?: never;
@@ -48746,6 +49418,402 @@ export interface operations {
             };
         };
     };
+    accounts_api_v1_promo_esims_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimAccount"][];
+                };
+            };
+        };
+    };
+    batches_api_v1_promo_esims__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_api_v1_promo_esims__tenant_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoEsimIssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimIssueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_api_v1_promo_esims__tenant_id__plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimPlan"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_api_v1_promo_esims__tenant_id__report_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                by?: "brand" | "issue" | "plan" | "month";
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_api_v1_promo_esims__tenant_id___batch_id__get: {
+        parameters: {
+            query?: {
+                show?: ("issued" | "opened" | "activated" | "expired" | "returned") | null;
+                q?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    codes_api_v1_promo_esims__tenant_id___batch_id__codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimCodes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_v1_promo_esims__tenant_id___batch_id__download_post: {
+        parameters: {
+            query?: {
+                format?: "csv" | "zip";
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extend_api_v1_promo_esims__tenant_id___batch_id__extend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoEsimExtendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_api_v1_promo_esims__tenant_id___batch_id__take_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoEsimTakeBackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimTakeBackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_activated_api_v1_promo_esims__tenant_id___batch_id__activated_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoEsimUsedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimUsedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_api_v1_promo_esims__tenant_id___batch_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoEsimCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mark_installed_api_v1_resellers__tenant_id__sims_installed_post: {
         parameters: {
             query?: never;
@@ -49017,7 +50085,7 @@ export interface operations {
         parameters: {
             query?: {
                 holder?: string | null;
-                show?: "all" | "free" | "ready" | "printed" | "active" | "other";
+                show?: "all" | "free" | "ready" | "printed" | "promo" | "active" | "other";
                 q?: string | null;
                 page?: number;
                 size?: number;

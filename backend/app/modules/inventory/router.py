@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 import uuid
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal
@@ -46,7 +47,7 @@ from app.models.s2p import PROFILE
 from app.models.sim_inventory import IN_STOCK
 from app.modules.suppliers.router import _platform
 from app.modules.suppliers.s2p import profile_slots
-from app.services import audit, geo_legacy
+from app.services import audit, geo_legacy, promo_esims
 from app.services import sim_inventory as svc
 from app.services import suppliers as supplier_svc
 from app.services.fulfilment import summary_values
@@ -136,6 +137,18 @@ class IccidOut(BaseModel):
     msisdn: str | None
 
 
+class SimPromo(BaseModel):
+    """The brand promotion an eSIM is out on, or was activated from (Promo eSIMs)."""
+
+    batch_id: str
+    tenant_id: uuid.UUID
+    number: str
+    name: str
+    brand_name: str
+    state: str  # issued, opened, activated, expired
+    expires_at: datetime
+
+
 class SimOut(BaseModel):
     id: str
     iccid: str
@@ -166,6 +179,7 @@ class SimOut(BaseModel):
     # (slot 1 is `iccid`). None / empty for a supplier's own SIM.
     s2p_name: str | None = None
     iccids: list[IccidOut] = []
+    promo: SimPromo | None = None
 
 
 class SimEventOut(BaseModel):
@@ -519,6 +533,20 @@ class HoldingPartner(BaseModel):
     logo_url: str | None = None
 
 
+class PromoDue(BaseModel):
+    """eSIMs given to a brand whose time is up unused: they can be taken back."""
+
+    batch_id: str
+    tenant_id: uuid.UUID
+    tenant_name: str
+    number: str
+    name: str
+    brand_name: str
+    expired: int
+    opened: int  # of those, someone has seen the activation code
+    expired_at: datetime
+
+
 class StockSummary(BaseModel):
     total: int
     by_status: dict[str, int]
@@ -535,6 +563,7 @@ class StockSummary(BaseModel):
     # Who holds the stock: every supplier against every partner it is allocated to.
     holdings: list[Holding] = []
     partners: list[HoldingPartner] = []
+    promo_due: list[PromoDue] = []
 
 
 class OptionSupplier(BaseModel):
@@ -632,6 +661,10 @@ def _out(s: SimCard, sup: Supplier, tenants: dict[uuid.UUID, str]) -> SimOut:
     )  # fmt: skip
 
 
+def _promos(db: Session, sims: Iterable[SimCard]) -> dict[str, SimPromo]:
+    return {k: SimPromo(**vars(m)) for k, m in promo_esims.marks(db, sims).items()}
+
+
 def _iccids(db: Session, sim_ids: list[str]) -> dict[str, list[IccidOut]]:
     """The ICCIDs of S2P SIMs, by SIM, in slot order."""
     out: dict[str, list[IccidOut]] = defaultdict(list)
@@ -690,6 +723,9 @@ def _plain(v: Any) -> Any:
     return v
 
 
+PROMO_OUT = "This eSIM is with a brand as a promotion. Take it back from Promo eSIMs first."
+
+
 def _move(s: SimCard, to: str, change: StatusChange, now: datetime) -> dict[str, Any]:
     """Apply a status change and what goes with it; returns the fields that changed."""
     before = {k: getattr(s, k) for k in ("status", "assigned_to", "tenant_id", "subscriber_id",
@@ -698,7 +734,7 @@ def _move(s: SimCard, to: str, change: StatusChange, now: datetime) -> dict[str,
     s.status_changed_at = now
     if to == "available" and before["status"] != "available":  # back in stock: no one has it
         s.assigned_to = s.subscriber_id = s.order_ref = None
-        s.tenant_id = None
+        s.tenant_id = s.promo_esim_id = None
     if to in ("reserved", "assigned", "active", "suspended"):
         for k in ("assigned_to", "tenant_id", "subscriber_id", "order_ref"):
             v = getattr(change, k)
@@ -727,8 +763,11 @@ def _filtered(
     partner_id: uuid.UUID | None = None,
     source: str | None = None,
     supply_type: str | None = None,
+    promo: bool = False,
 ) -> Select[tuple[SimCard]]:
     stmt = select(SimCard)
+    if promo:
+        stmt = stmt.where(SimCard.promo_esim_id.is_not(None))
     if supply_type:
         stmt = stmt.where(SimCard.supply_type == supply_type)
     if source:
@@ -797,13 +836,15 @@ class Filters:
         partner_id: uuid.UUID | None = None,
         source: Literal["s2p", "direct"] | None = None,
         supply_type: Annotated[str | None, Query(max_length=10)] = None,
+        promo: bool = False,  # only eSIMs given to brands (Promo eSIMs)
     ) -> None:
         statuses = [str(x) for x in status or []]
         self.args = (q, supplier_id, statuses, form_factor, service_type, batch_id,
-                     tenant_id, expiring, lot, partner_id, source, supply_type)  # fmt: skip
+                     tenant_id, expiring, lot, partner_id, source, supply_type, promo)  # fmt: skip
 
     def stmt(self, *, with_status: bool = True) -> Select[tuple[SimCard]]:
-        q, sup, st, form, service, batch, tenant, expiring, lot, partner, source, kind = self.args
+        (q, sup, st, form, service, batch, tenant, expiring, lot, partner, source, kind,
+         promo) = self.args  # fmt: skip
         return _filtered(
             q,
             sup,
@@ -817,6 +858,7 @@ class Filters:
             partner,
             source,
             kind,
+            promo,
         )
 
 
@@ -1020,6 +1062,11 @@ def summary(db: DbDep, view: StockCtx) -> StockSummary:
                   for (s, p), c in held.items() if s in sups],
         partners=sorted((HoldingPartner(id=t.id, name=t.name, logo_url=media_url(t.logo_file))
                          for t in holders), key=lambda x: x.name.lower()),
+        promo_due=[PromoDue(
+            batch_id=d.batch.id, tenant_id=d.batch.tenant_id, tenant_name=d.tenant_name,
+            number=d.batch.number, name=d.batch.name, brand_name=d.batch.brand_name,
+            expired=d.expired, opened=d.opened, expired_at=d.batch.expires_at,
+        ) for d in promo_esims.due(db, None if mine else list(view.scope or []))],
     )  # fmt: skip
 
 
@@ -1078,8 +1125,9 @@ def list_sims(
     sups = _suppliers(db)
     tenants = _tenant_names(db, {x for s in sims for x in (s.tenant_id, s.partner_id) if x})
     more = _iccids(db, [s.id for s in sims if sups[s.supplier_id].kind == PROFILE])
-    items = [_out(s, sups[s.supplier_id], tenants).model_copy(update={"iccids": more.get(s.id, [])})
-             for s in sims]  # fmt: skip
+    promo = _promos(db, sims)
+    items = [_out(s, sups[s.supplier_id], tenants).model_copy(
+        update={"iccids": more.get(s.id, []), "promo": promo.get(s.id)}) for s in sims]  # fmt: skip
     return SimPage(items=items, total=total,
                    page=page, size=size, counts=counts)  # fmt: skip
 
@@ -1184,9 +1232,10 @@ def _detail(db: Session, s: SimCard) -> SimDetail:
     tenants = _tenant_names(db, {x for x in (s.tenant_id, s.partner_id) if x})
     events = db.scalars(select(SimEvent).where(SimEvent.sim_id == s.id)
                         .order_by(SimEvent.at.desc()).limit(200)).all()  # fmt: skip
-    base = _out(s, sup, tenants).model_dump(exclude={"iccids"})
+    base = _out(s, sup, tenants).model_dump(exclude={"iccids", "promo"})
     return SimDetail(
-        **base, iccids=_iccids(db, [s.id])[s.id], msisdn2=s.msisdn2, msisdn3=s.msisdn3,
+        **base, promo=_promos(db, [s]).get(s.id),
+        iccids=_iccids(db, [s.id])[s.id], msisdn2=s.msisdn2, msisdn3=s.msisdn3,
         imsi2=s.imsi2, imsi3=s.imsi3,
         smdp_address=s.smdp_address, eid=s.eid,
         unit_cost=float(s.unit_cost) if s.unit_cost is not None else None, currency=s.currency,
@@ -1388,6 +1437,8 @@ def change_status(sim_id: str, form: StatusChange, db: DbDep, meta: MetaDep,
     frm = s.status
     if form.status != frm and form.status not in svc.MOVES[frm]:
         raise HTTPException(status.HTTP_409_CONFLICT, "status_not_allowed")
+    if form.status != frm and promo_esims.out_on_promo(db, [s]):
+        raise HTTPException(status.HTTP_409_CONFLICT, [PROMO_OUT])
     changes = _move(s, form.status, form, _now())
     if form.status != frm or changes:
         _event(db, s.id, "status" if form.status != frm else "assigned", ctx.user.email,
@@ -1435,13 +1486,14 @@ def bulk(form: BulkAction, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> BulkResu
     not_allowed: list[dict[str, str]] = []
     same = 0
     todo: list[SimCard] = []
+    with_brand = promo_esims.out_on_promo(db, sims.values())
     for s in sims.values():
         if s.status == form.status:
             same += 1
             if any(getattr(form, k) for k in ("assigned_to", "tenant_id", "subscriber_id",
                                               "order_ref")):  # fmt: skip
                 todo.append(s)
-        elif form.status in svc.MOVES[s.status]:
+        elif form.status in svc.MOVES[s.status] and s.id not in with_brand:
             todo.append(s)
         else:
             not_allowed.append({"iccid": s.iccid, "status": s.status})

@@ -1,5 +1,5 @@
 import { CountText } from "@/app/CountUp";
-import { ArrowDownRight, ArrowUpRight, CircleAlert, Download, FlaskConical, Info, Search, TrendingUp, Wallet, Receipt, Coins, ChevronRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CircleAlert, Download, FlaskConical, Info, QrCode, Search, TrendingUp, Wallet, Receipt, Coins, ChevronRight } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -158,6 +158,9 @@ function Notices({ head, totals, set }: { head: Head; totals?: Totals; set: SetF
       )}
       {totals && totals.missing > 0 && (
         <div className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-900"><CircleAlert className="size-4" />{t("reports.n.missing", { count: totals.missing })}</div>
+      )}
+      {totals && totals.promo_esims > 0 && (
+        <div className="flex items-center gap-2 rounded-xl bg-pink-50 px-3 py-2 text-sm text-pink-900"><QrCode className="size-4 shrink-0" />{t("promoEsims.reportNote", { count: totals.promo_esims, amount: fmtMoney(totals.promo_cost, head.currency) })}</div>
       )}
       {totals && totals.under_cost > 0 && (
         <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"><CircleAlert className="mt-0.5 size-4 shrink-0" />
@@ -447,7 +450,7 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                           {r.own && !!r.discount && <span className="block text-[0.7rem] text-emerald-600">−{money(r.discount)}{r.promo_code ? ` · ${r.promo_code}` : ""}</span>}
                           {r.paid_with && r.paid_with !== "card" && (
                             <span className="block text-[0.7rem] font-medium text-amber-700">
-                              {r.paid_with === "split" ? t("reports.wallet.paidSplit", { amount: money(r.wallet_amount) }) : t(r.paid_with === "wallet" ? "api.paidWallet" : r.paid_with === "partner" ? "api.paidPartner" : "reports.wallet.paidTokens")}
+                              {r.paid_with === "split" ? t("reports.wallet.paidSplit", { amount: money(r.wallet_amount) }) : t(r.paid_with === "promo" ? "promoEsims.paidWith" : r.paid_with === "wallet" ? "api.paidWallet" : r.paid_with === "partner" ? "api.paidPartner" : "reports.wallet.paidTokens")}
                             </span>
                           )}
                         </td>
@@ -484,7 +487,7 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
 // ---------------------------------------------------------------- P&L
 
 const SUBTOTALS = new Set(["own_sales", "revenue", "profit", "net_profit"]);
-const MEMO = new Set(["orders", "refunds", "refunded"]);
+const MEMO = new Set(["orders", "promo_esims", "refunds", "refunded"]);
 // Shown with a minus: taken off what is above them.
 const LESS = (key: string) => key.endsWith("discounts") || key === "cost" || key === "expenses" || key.startsWith("expense:");
 const STRONG = new Set(["profit", "net_profit"]);

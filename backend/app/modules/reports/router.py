@@ -98,6 +98,8 @@ class ReportTotals(BaseModel):
     estimated: int
     under_cost: int
     under_cost_loss: float | None
+    promo_esims: int = 0  # given to brands (Promo eSIMs): no revenue
+    promo_cost: float | None = None  # their part of `cost`
 
 
 class ReportPeriod(BaseModel):
@@ -613,7 +615,8 @@ SALES_CSV = ["Paid at (UTC)", "Order", "Status", "Mode", "Sold to", "Plan", "Dat
              "Your sale", "Your cost", "Your profit", "Margin %", "Estimated",
              "Note", "Paid with", "Tokens used", "Paid from wallet"]  # fmt: skip
 PAID_WITH = {"card": "Card", "tokens": "Wallet", "split": "Wallet + card",
-             "wallet": "Prepaid wallet", "partner": "Paid to the partner"}  # fmt: skip
+             "wallet": "Prepaid wallet", "partner": "Paid to the partner",
+             "promo": "Promotion (no revenue)"}  # fmt: skip
 
 
 def _paid_with(o: Any, own: bool) -> dict[str, Any]:
@@ -660,7 +663,7 @@ def sales(
             price=_m(ln.price), discount=_m(ln.discount), total=_m(ln.total),
             revenue=_m(ln.revenue), cost=_m(ln.cost), profit=_m(ln.profit),
             margin=fin.pct(ln.profit, ln.revenue),
-            shop_loss=own and ln.profit is not None and ln.profit < 0,
+            shop_loss=own and not ln.promo and ln.profit is not None and ln.profit < 0,
             estimated=ln.estimated, missing=ln.missing, problem=o.cost_problem,
             **_paid_with(o, own),
         ))  # fmt: skip
@@ -684,9 +687,11 @@ PNL_KEYS: tuple[tuple[str, str, str], ...] = (
     ("resale", "money", "Sales to partners below you"),
     ("revenue", "money", "Total revenue"),
     ("cost", "money", "Cost of sales"),
+    ("promo_cost", "money", "Of which promotional eSIMs (no revenue)"),
     ("profit", "money", "Gross profit"),
     ("margin", "pct", "Gross margin %"),
     ("orders", "count", "Orders"),
+    ("promo_esims", "count", "Promotional eSIMs activated"),
     ("refunds", "count", "Refunded orders"),
     ("refunded", "money", "Refunded sales"),
 )
@@ -755,6 +760,8 @@ def pnl(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportPnl | Response:
         if key.startswith("own_") and not has_shop:
             continue
         if key == "resale" and not has_below:
+            continue
+        if key.startswith("promo_") and not total["promo_esims"]:
             continue
         lines.append(ReportPnlLine(key=key, kind=kind,
                              values=[o[key] for o in outs], total=total[key]))  # fmt: skip
