@@ -453,7 +453,8 @@ def _paid_counts(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
         return {}
     return dict(db.execute(
         select(StoreOrder.tenant_id, func.count()).where(
-            StoreOrder.tenant_id.in_(ids), StoreOrder.status == "paid"
+            StoreOrder.tenant_id.in_(ids), StoreOrder.status == "paid",
+            StoreOrder.channel != "promo",
         ).group_by(StoreOrder.tenant_id)
     ).tuples().all())  # fmt: skip
 
@@ -470,7 +471,8 @@ def _account_out(db: Session, settings: SettingsDep, request: Request, ctx: Sess
     can_gw = platform and "payments.gateways" in ctx.permissions
     taken = {x.gateway_id for x in tgs}
     counts = _counts(db)
-    orders = db.scalars(select(StoreOrder).where(StoreOrder.tenant_id == t.id)
+    orders = db.scalars(select(StoreOrder).where(StoreOrder.tenant_id == t.id,
+                                 StoreOrder.channel != "promo")
                         .order_by(StoreOrder.created_at.desc()).limit(25))  # fmt: skip
     return AccountPaymentsOut(
         account=_pay_account(db, ctx, t, parents, tgs, currency,  # type: ignore[arg-type]
@@ -664,7 +666,7 @@ def account_orders(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[OrderOut]:  # fmt: skip
     t = _account(db, ctx, tenant_id)
-    q = select(StoreOrder).where(StoreOrder.tenant_id == t.id)
+    q = select(StoreOrder).where(StoreOrder.tenant_id == t.id, StoreOrder.channel != "promo")
     if status_:
         q = q.where(StoreOrder.status == status_)
     rows = db.scalars(q.order_by(StoreOrder.created_at.desc()).limit(limit))

@@ -23,6 +23,7 @@ from app.models import (
     EngagementMessage,
     PartnerCatalogue,
     PartnerInvoice,
+    PromoEsim,
     Promotion,
     SimCard,
     Storefront,
@@ -34,7 +35,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.modules.resellers.held import resellers_of
-from app.services import engagement, wallets
+from app.services import engagement, promo_esims, wallets
 from app.services import storefronts as shops
 
 from .router import ViewCtx
@@ -45,6 +46,12 @@ router = APIRouter(prefix="/partners", tags=["partners"])
 class HubCount(BaseModel):
     total: int
     active: int
+
+
+class HubPromoEsims(BaseModel):
+    running: int  # eSIMs with brands, not used yet
+    activated: int
+    due: int  # unused past the end: to take back
 
 
 class HubShop(BaseModel):
@@ -116,6 +123,7 @@ class HubResellers(BaseModel):
 class PartnerHub(BaseModel):
     catalogues: HubCount | None = None
     promotions: HubCount | None = None
+    promo_esims: HubPromoEsims | None = None
     storefront: HubShop | None = None
     customers: HubCustomers | None = None
     engagement: HubEngagement | None = None
@@ -147,6 +155,10 @@ def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
             total=count(Promotion, Promotion.tenant_id == t.id, Promotion.status != "archived"),
             active=count(Promotion, Promotion.tenant_id == t.id, Promotion.status == "active"),
         )
+        if promo_esims.can_issue(t):
+            figs = promo_esims.figures(db, PromoEsim.tenant_id == t.id, by=PromoEsim.tenant_id)
+            f = figs.get(t.id, promo_esims.Figures())
+            out.promo_esims = HubPromoEsims(running=f.out, activated=f.activated, due=f.expired)
     if can("storefront.view"):
         s = db.get(Storefront, t.id)
         out.storefront = HubShop(
@@ -176,7 +188,7 @@ def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
     if can("payments.view"):
         since = utcnow() - timedelta(days=30)
         paid = (StoreOrder.tenant_id == t.id, StoreOrder.status == "paid",
-                StoreOrder.paid_at >= since)  # fmt: skip
+                StoreOrder.paid_at >= since, StoreOrder.channel != "promo")  # fmt: skip
         sales = db.execute(
             select(StoreOrder.currency, func.sum(StoreOrder.total))
             .where(*paid)

@@ -184,7 +184,8 @@ def _payments(db: DbDep, viewer: Tenant, tenants: dict[uuid.UUID, Tenant],
         TenantPaymentGateway.last_check_ok.is_(False))) or 0)  # fmt: skip
     counts = {str(k): int(n) for k, n in db.execute(
         select(StoreOrder.status, func.count()).where(
-            StoreOrder.tenant_id.in_(ids), StoreOrder.created_at >= since)
+            StoreOrder.tenant_id.in_(ids), StoreOrder.created_at >= since,
+            StoreOrder.channel != "promo")
         .group_by(StoreOrder.status)).tuples()}  # fmt: skip
     sold = counts.get("paid", 0) + counts.get("refunded", 0)
     finished = sold + counts.get("failed", 0) + counts.get("expired", 0)

@@ -38,6 +38,8 @@ export type SimFilters = {
   source?: "s2p" | "direct";
   /** travel, local or iot. */
   supply_type?: string;
+  /** Given to a brand as a promotion (Promo eSIMs). */
+  promo?: boolean;
 };
 
 export function useInventoryRights() {

@@ -60,6 +60,7 @@ def test_menu_has_suppliers(admin: Session) -> None:
         "/suppliers",
         "/s2p",
         "/inventory",
+        "/promo-esims",
         "/suppliers/rates",
         "/suppliers/api-console",
         "/suppliers/cdr",

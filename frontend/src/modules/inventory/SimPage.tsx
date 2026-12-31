@@ -9,6 +9,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx, fmtDate } from "@/ui";
 import { PlanCard, PlanCards, planCount } from "@/modules/customers/PlanCard";
 import { fmtDay } from "@/modules/suppliers/rates";
+import { PromoMark } from "@/modules/promo-esims/promoEsims";
 import { EditSimDialog, StatusDialog } from "./SimDialogs";
 import { FormChip, Iccid, SimStatusBadge, fmtMoney, invKeys, useInventoryRights, useServiceName, useSim, type SimDetail } from "./inventory";
 
@@ -44,6 +45,7 @@ export function SimPage() {
             <div className="flex flex-wrap items-center gap-3">
               <SimStatusBadge status={s.status} />
               <FormChip form={s.form_factor} />
+              {s.promo && <span className="inline-flex items-center gap-1.5 text-xs text-slate-700"><PromoMark promo={s.promo} />{t("promoEsims.onSim", { brand: s.promo.brand_name, number: s.promo.number })} · {t(`promoEsims.state.${s.promo.state}`)}</span>}
               {s.status_changed_at && <span className="text-xs text-slate-500">{t("inventory.detail.since", { date: fmtDate(s.status_changed_at) })}</span>}
             </div>
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">

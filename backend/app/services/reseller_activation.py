@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -313,15 +313,21 @@ def looks_installed(data: Any) -> bool:
 @dataclass
 class CheckResult:
     checked: int
-    installed: list[Activated]
+    installed: list[Any]  # what `start` returned: Activated for resellers
     failed: int
     no_api: list[str]  # supplier names that can't be asked
 
 
 def check_installed(
-    db: Session, settings: Settings, sims: list[SimCard], *, actor: str
+    db: Session,
+    settings: Settings,
+    sims: list[SimCard],
+    *,
+    actor: str,
+    start: Callable[..., Any] = activate,
 ) -> CheckResult:
-    """Ask each SIM's supplier whether it is installed; activate those that are."""
+    """Ask each SIM's supplier whether it is installed; activate those that are. `start` is what
+    activates one (promotional eSIMs have their own)."""
     from app.services import supplier_api
 
     res = CheckResult(0, [], 0, [])
@@ -343,7 +349,7 @@ def check_installed(
             res.failed += 1
             continue
         if looks_installed(out.result.data):
-            got = activate(db, sim, how="supplier", actor=actor)
+            got = start(db, sim, how="supplier", actor=actor)
             if got is not None:
                 res.installed.append(got)
         if sim.eid is None and isinstance(out.result.data, dict):

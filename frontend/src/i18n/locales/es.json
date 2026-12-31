@@ -2056,6 +2056,8 @@
     "Monthly plans with a permanent number, sold as subscriptions": "Planes mensuales con número permanente, vendidos como suscripción",
     "Engagement": "Fidelización",
     "Automatic emails that welcome, guide and win back your customers": "Correos automáticos que dan la bienvenida, guían y recuperan a tus clientes",
+    "Promo eSIMs": "eSIM promocionales",
+    "eSIMs given to brands as QR coupons, and what came of them": "eSIM entregadas a marcas, con su plan",
     "Social accounts": "Redes sociales",
     "Your Facebook, Instagram, LinkedIn and YouTube pages": "Tus páginas de Facebook, Instagram, LinkedIn y YouTube"
   },
@@ -2292,7 +2294,17 @@
     "The email couldn't be sent. Check the email settings.": "No se pudo enviar el correo. Revisa los ajustes de correo.",
     "Type the subscription's number to end it.": "Escribe el número de la suscripción para terminarla.",
     "A payment for this just came in. Open it again first.": "Acaba de llegar un pago. Vuelve a abrirla primero.",
-    "MVNO plans belong to a partner. Pick the partner whose shop sells them.": "Los planes OMV pertenecen a un socio. Elige el socio cuya tienda los vende."
+    "MVNO plans belong to a partner. Pick the partner whose shop sells them.": "Los planes OMV pertenecen a un socio. Elige el socio cuya tienda los vende.",
+    "Only a partner issues promotional eSIMs.": "Solo un socio entrega eSIM promocionales.",
+    "The partner isn't active yet.": "El socio aún no está activo.",
+    "The partner has no active rate card, so the plan has no cost.": "El socio no tiene un tarifario activo, así que el plan no tiene costo.",
+    "The rate card doesn't price every country of this plan.": "El tarifario no tiene precio para todos los países de este plan.",
+    "Some of these eSIMs were just taken. Try again.": "Algunas de estas eSIM se acaban de usar. Inténtalo de nuevo.",
+    "This promotion is still running.": "Esta promoción sigue en curso.",
+    "Pick a later day than the one it has now.": "Elige un día posterior al que tiene ahora.",
+    "Pick one of this partner's plans.": "Elige uno de los planes de este socio.",
+    "This promotion has ended, so its QR codes no longer work. Give it more time first.": "Esta promoción terminó y sus códigos QR ya no funcionan. Dale más tiempo primero.",
+    "Pick a start day before the end day, three years apart at most.": "Elige un día de inicio anterior al final, con tres años de diferencia como máximo."
   },
   "geo": {
     "country": "País",
@@ -3925,7 +3937,10 @@
       "released": "Recuperada de un socio",
       "withdrawn": "Retirada por la cuenta superior",
       "plan_added": "Plan añadido",
-      "installed": "Instalada"
+      "installed": "Instalada",
+      "promo_issued": "Entregada a una marca",
+      "promo_activated": "Activada desde una promoción",
+      "promo_returned": "Recuperada de una marca"
     },
     "fields": {
       "msisdn": "MSISDN",
@@ -3962,7 +3977,10 @@
       "subscriber": "ID de cliente (suscriptor)",
       "subscriber_id": "ID de cliente",
       "order": "Pedido",
-      "order_ref": "Pedido"
+      "order_ref": "Pedido",
+      "batch": "Entrega",
+      "brand": "Marca",
+      "how": "Cómo"
     },
     "rowMsg": {
       "repeat": "Mismo ICCID que la fila {row}.",
@@ -4452,7 +4470,8 @@
       "mvnoCard": "Tarifa OMV",
       "mvnoPlans": "Planes OMV",
       "mvnoSubs": "Suscriptores OMV",
-      "engagement": "Fidelización"
+      "engagement": "Fidelización",
+      "promoEsims": "eSIM promocionales"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -4789,6 +4808,9 @@
       "engagement": {
         "sub": "de {total} activos, {sent} enviados",
         "paused": "En pausa"
+      },
+      "promoEsims": {
+        "sub": "con marcas, {used} activadas"
       }
     },
     "across": {
@@ -7883,7 +7905,9 @@
       "expenses": "Gastos",
       "net_profit": "Beneficio neto",
       "net_margin": "Margen neto",
-      "bookedHint": "Los otros ingresos y gastos vienen de Contabilidad > Movimientos."
+      "bookedHint": "Los otros ingresos y gastos vienen de Contabilidad > Movimientos.",
+      "promo_cost": "De ello, eSIM promocionales (sin ingresos)",
+      "promo_esims": "eSIM promocionales activadas"
     },
     "cons": {
       "title": "Tus ventas por origen",
@@ -10923,6 +10947,50 @@
           "emails": {
             "title": "Elige tus correos",
             "body": "Activa o desactiva cada uno. Ábrelo para cambiar cuándo sale, el texto y el código, o para enviarte una prueba."
+          }
+        }
+      },
+      "promoEsims": {
+        "title": "eSIM promocionales",
+        "summary": "Entrega eSIM a marcas como códigos QR y recupera lo que no se use.",
+        "steps": {
+          "intro": {
+            "title": "eSIM para marcas",
+            "body": "Entrega a una marca eSIM con un plan. Solo cuestan cuando se activan y nunca cuentan como ingreso."
+          },
+          "issue": {
+            "title": "Emitir códigos QR",
+            "body": "Elige la marca, el plan, cuántas eSIM y cuántos días tiene la marca."
+          },
+          "list": {
+            "title": "Quién tiene qué",
+            "body": "Cada entrega con su avance. Ámbar significa que venció el plazo y se pueden recuperar eSIM."
+          },
+          "report": {
+            "title": "Informe de costos",
+            "body": "Lo que cuestan las promociones por marca, entrega, plan o mes."
+          }
+        }
+      },
+      "promoEsim": {
+        "title": "eSIM entregadas a una marca",
+        "summary": "Cupones, estado de cada eSIM y recuperación.",
+        "steps": {
+          "intro": {
+            "title": "Una entrega",
+            "body": "Todo sobre las eSIM que recibió una marca."
+          },
+          "codes": {
+            "title": "Reparte los códigos QR",
+            "body": "Imprime cupones o descarga imágenes o enlaces para la marca."
+          },
+          "states": {
+            "title": "Cómo va cada eSIM",
+            "body": "Pulsa una cifra para ver solo esas eSIM. Márcalas para activar o recuperar."
+          },
+          "check": {
+            "title": "Consulta al proveedor",
+            "body": "Encuentra las eSIM instaladas y las activa."
           }
         }
       },
@@ -16332,7 +16400,8 @@
       "active": "Instaladas",
       "suspended": "Suspendidas",
       "faulty": "Defectuosas",
-      "terminated": "Dadas de baja"
+      "terminated": "Dadas de baja",
+      "promo": "Entregada a una marca"
     },
     "dashTitle": "Tu stock",
     "dashSubtitle": "Las SIM y los planes que la cuenta de arriba te da para vender.",
@@ -16485,7 +16554,9 @@
       "printed_one": "{count} impresa",
       "printed_other": "{count} impresas",
       "active_one": "{count} instalada",
-      "active_other": "{count} instaladas"
+      "active_other": "{count} instaladas",
+      "promo_one": "{count} con una marca",
+      "promo_other": "{count} con marcas"
     },
     "holder": "En manos de",
     "everyone": "Todos",
@@ -17605,6 +17676,230 @@
       "clicked": "Con clic",
       "failed": "Fallido",
       "skipped": "No enviado"
+    }
+  },
+  "promoEsims": {
+    "title": "eSIM promocionales",
+    "subtitle": "eSIM entregadas a marcas como códigos QR: un costo, sin ingresos.",
+    "noAccounts": "Todavía no hay socios que mostrar.",
+    "mark": "Promoción para {brand} ({number}): {state}",
+    "markHeld": "Promoción: {name}",
+    "onSim": "Promoción para {brand} ({number})",
+    "filter": "Entregadas a marcas",
+    "paidWith": "Promoción, sin ingresos",
+    "reportNote_one": "Se activó {count} eSIM promocional: {amount} de costo sin ingresos. No cuenta como pedido.",
+    "reportNote_other": "Se activaron {count} eSIM promocionales: {amount} de costo sin ingresos. No cuentan como pedidos.",
+    "days_one": "{count} día",
+    "days_other": "{count} días",
+    "left_one": "queda {count} día",
+    "left_other": "quedan {count} días",
+    "esims_one": "{count} eSIM",
+    "esims_other": "{count} eSIM",
+    "dueCount_one": "{count} por recuperar",
+    "dueCount_other": "{count} por recuperar",
+    "used": "{used} de {total} activadas",
+    "search": "Buscar marca, nombre, número o plan",
+    "noFree": "Este socio no tiene eSIM libres con código de activación. Asigna algunas primero.",
+    "state": {
+      "issued": "Sin abrir",
+      "opened": "Abierta",
+      "activated": "Activada",
+      "expired": "Vencida",
+      "returned": "Recuperada"
+    },
+    "stateSub": {
+      "issued": "En manos de la marca",
+      "opened": "Código visto, aún sin usar",
+      "activated": "Plan en marcha",
+      "expired": "Sin usar, recuperar",
+      "returned": "De nuevo en inventario"
+    },
+    "how": {
+      "manual": "Marcada a mano",
+      "usage": "Vista en el consumo",
+      "supplier": "Confirmada por el proveedor"
+    },
+    "show": {
+      "all": "Todas",
+      "running": "En curso",
+      "due": "Por recuperar",
+      "closed": "Cerradas"
+    },
+    "view": {
+      "list": "Entregadas a marcas",
+      "report": "Informe de costos"
+    },
+    "kpi": {
+      "free": "eSIM libres",
+      "freeSub": "listas para entregar",
+      "out": "En manos de marcas",
+      "openedSub_one": "{count} abierta",
+      "openedSub_other": "{count} abiertas",
+      "activated": "Activadas",
+      "ofIssued": "{pct}% de las entregadas",
+      "due": "Vencidas, por recuperar",
+      "cost": "Costo hasta ahora",
+      "noRevenue": "sin ingresos",
+      "partners": "Socios que lo usan"
+    },
+    "acc": {
+      "live": "en curso",
+      "part": "eSIM por recuperar",
+      "off": "nada con marcas",
+      "line": "{out} con marcas · {used} activadas",
+      "none": "Nada entregado todavía",
+      "pill": {
+        "live": "En curso",
+        "off": "Ninguna"
+      },
+      "view": "Abrir"
+    },
+    "due": {
+      "title_one": "{count} eSIM promocional no se usó a tiempo",
+      "title_other": "{count} eSIM promocionales no se usaron a tiempo",
+      "text": "Sus códigos QR ya no funcionan. Abre una entrega para devolver sus eSIM al inventario o dar más tiempo a la marca."
+    },
+    "empty": {
+      "title": "Todavía no hay eSIM entregadas a marcas",
+      "body": "Elige una marca, un plan y cuántas eSIM. Obtienes un código QR para cada una, para imprimir o enviar."
+    },
+    "col": {
+      "brand": "Marca",
+      "plan": "Plan",
+      "progress": "Avance",
+      "until": "Usar antes de",
+      "cost": "Costo",
+      "state": "Estado"
+    },
+    "issue": {
+      "button": "Emitir códigos QR",
+      "title": "Emitir códigos QR de eSIM para una marca",
+      "checkTitle": "Revisa antes de entregar a {brand}",
+      "brand": "Marca",
+      "name": "Nombre de la promoción (opcional)",
+      "contact": "Persona de contacto (opcional)",
+      "email": "Correo de contacto (opcional)",
+      "emailHint": "Para tu registro. No se le envía nada.",
+      "plan": "Plan en cada eSIM",
+      "each": "{amount} cada una",
+      "byCount": "Cantidad",
+      "byList": "Estos ICCID",
+      "howMany": "Número de eSIM",
+      "days": "Días que tiene la marca para usarlas",
+      "daysHint": "Después los códigos QR dejan de funcionar y se te avisa para recuperar las eSIM.",
+      "note": "Nota (opcional)",
+      "next": "Revisar",
+      "change": "Cambiar",
+      "noPlans": "Este socio no tiene planes a la venta. Pon primero un catálogo a la venta.",
+      "problem": {
+        "no_card": "Sin tarifario activo",
+        "no_cost": "No está en el tarifario"
+      },
+      "esims": "eSIM a entregar",
+      "costIfAll": "Costo si se usan todas",
+      "until": "Usar antes de",
+      "say": {
+        "plan": "{plan} queda vinculado a cada eSIM. Empieza cuando se activa la eSIM.",
+        "cost": "Pagas solo las eSIM que se activen. Aparecen en los informes como costo sin ingresos.",
+        "back": "Las eSIM sin usar pueden volver al inventario después del {date}."
+      },
+      "short": "Se pueden entregar {have} de {want} eSIM",
+      "need": {
+        "brand": "Escribe el nombre de la marca.",
+        "plan": "Elige el plan para las eSIM.",
+        "count": "Indica cuántas eSIM o pega sus ICCID.",
+        "days": "Escribe entre 1 y 730 días."
+      },
+      "free_one": "{count} eSIM libre sirve",
+      "free_other": "{count} eSIM libres sirven",
+      "leftFree_one": "queda {count} libre",
+      "leftFree_other": "quedan {count} libres",
+      "go_one": "Entregar {count} eSIM",
+      "go_other": "Entregar {count} eSIM"
+    },
+    "page": {
+      "print": "Imprimir cupones",
+      "zip": "Imágenes QR (ZIP)",
+      "csv": "Enlaces (CSV)",
+      "extend": "Dar más tiempo",
+      "back": "Recuperar eSIM",
+      "backEarly": "Recuperar antes",
+      "check": "Consultar al proveedor",
+      "checkHint": "Pregunta al proveedor qué eSIM están instaladas y las activa",
+      "checked": "{checked} eSIM consultadas, {activated} recién activadas.",
+      "noApi": "Sin conexión para esta consulta: {names}.",
+      "when": "Cuándo",
+      "seen": "código visto",
+      "openedOn": "Abierta {date}",
+      "money": "Costo e ingresos",
+      "costSoFar": "Costo hasta ahora",
+      "details": "Detalles",
+      "issued": "Entregadas",
+      "by": "Entregadas por",
+      "backCount_one": "Recuperar {count}",
+      "backCount_other": "Recuperar {count}",
+      "used_one": "Marcar {count} activada",
+      "used_other": "Marcar {count} activadas",
+      "ended_one": "El plazo terminó el {date}. {count} eSIM no se usó y su código QR ya no funciona.",
+      "ended_other": "El plazo terminó el {date}. {count} eSIM no se usaron y sus códigos QR ya no funcionan.",
+      "endedOpened_one": "Alguien vio el código de activación de {count} de ellas.",
+      "endedOpened_other": "Alguien vio el código de activación de {count} de ellas.",
+      "checkFailed_one": "El proveedor no respondió por {count}.",
+      "checkFailed_other": "El proveedor no respondió por {count}.",
+      "planCost_one": "Plan de {count} eSIM activada",
+      "planCost_other": "Planes de {count} eSIM activadas",
+      "moreIfAll_one": "{amount} más si también se activa la {count} eSIM sin usar.",
+      "moreIfAll_other": "{amount} más si también se activan las {count} eSIM sin usar."
+    },
+    "extend": {
+      "text": "Los códigos QR funcionan hasta el nuevo día, también los que habían dejado de funcionar.",
+      "days": "Días desde hoy"
+    },
+    "back": {
+      "title": "Devolver eSIM al inventario",
+      "text_one": "{count} eSIM vuelve al inventario libre sin su plan. Su código QR deja de funcionar definitivamente.",
+      "text_other": "{count} eSIM vuelven al inventario libre sin su plan. Sus códigos QR dejan de funcionar definitivamente.",
+      "opened_one": "Recuperar también {count} eSIM cuyo código fue visto",
+      "opened_other": "Recuperar también {count} eSIM cuyo código fue visto",
+      "openedOn": "Incluidas las eSIM cuyo código fue visto",
+      "openedHint": "Alguien puede haber guardado el código y aún podría instalarla después de que la reciba otro cliente. Consulta antes al proveedor.",
+      "early": "La marca aún tiene hasta el {date}. Recuperarlas ahora",
+      "earlyHint": "Los cupones que {brand} ya entregó dejan de funcionar de inmediato."
+    },
+    "used2": {
+      "title_one": "Marcar {count} eSIM como activada",
+      "title_other": "Marcar {count} eSIM como activadas",
+      "text": "Sus planes empiezan ahora y se registra un costo de {amount}. No se puede deshacer. Úsalo cuando el proveedor no pueda informarlo.",
+      "go": "Marcar como activadas",
+      "some": "{done} marcadas. Las demás no se pudieron:"
+    },
+    "report": {
+      "by": {
+        "brand": "Marca",
+        "issue": "Entrega",
+        "plan": "Plan",
+        "month": "Mes"
+      },
+      "from": "Desde",
+      "to": "Hasta",
+      "issued": "Entregadas",
+      "activated": "Activadas",
+      "returned": "Recuperadas",
+      "planCost": "Costo del plan",
+      "fees": "Cargos de eSIM",
+      "cost": "Costo total",
+      "revenue": "Ingresos",
+      "net": "Neto",
+      "retail": "Precio de venta de los planes",
+      "none": "Nada en estos días.",
+      "hint": "Los costos de planes también aparecen en Informes financieros. Los cargos de eSIM son las tarifas de activación y red del tarifario."
+    },
+    "coupon": {
+      "gift": "Un regalo de {brand}",
+      "scan": "Escanea el código con tu teléfono para obtener tu eSIM.",
+      "until": "Usar antes del {date}",
+      "count_one": "{count} cupón",
+      "count_other": "{count} cupones"
     }
   },
   "social": {
