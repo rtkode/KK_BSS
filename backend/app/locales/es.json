@@ -139,6 +139,76 @@
         "subject": "La clave de API {{key_name}} caduca en {{days}} días",
         "body": "# Renueve pronto esta clave\n\nHola {{name}}, la clave de la {{api_name}} **{{key_name}}** de {{account_name}} caduca el {{date}}. Después se rechazarán sus llamadas.\n\nRenueve la clave para obtener una nueva. La antigua puede seguir funcionando hasta 7 días mientras la cambia.\n\n{{button}}",
         "button_label": "Renovar la clave"
+      },
+      "customer_welcome": {
+        "subject": "Le damos la bienvenida a {{shop_name}}, {{name}}",
+        "body": "# Bienvenido, {{name}}\n\nSu cuenta de {{shop_name}} está lista. A partir de ahora, conectarse en el extranjero le llevará unos dos minutos.\n\n- **Elija un plan** para el país o la región que visita\n- **Instale su eSIM** escaneando un código QR\n- **Aterrice con conexión**, sin buscar tiendas ni cambiar de SIM\n\n{{button}}\n\nSus planes, eSIM y recibos quedan en su cuenta, siempre a mano.\n\n¿Tiene preguntas? Escriba a {{support_email}}. Le ayudaremos con gusto.",
+        "button_label": "Ver planes"
+      },
+      "customer_activated": {
+        "subject": "Ya tiene conexión: {{plan_name}} está activo",
+        "body": "# Ya tiene conexión\n\nHola {{name}}, su plan **{{plan_name}}** ya está activo.\n\n- Datos: **{{data}}**\n- Válido hasta: **{{end_date}}**\n\nMantenga activada la itinerancia de datos en esta eSIM y desactive los datos de su SIM habitual para evitar cargos adicionales.\n\n{{button}}\n\n¿Algo no funciona? Escriba a {{support_email}}.",
+        "button_label": "Ver mi plan"
+      },
+      "customer_arrived": {
+        "subject": "Bienvenido a {{country}}. Ya tiene conexión",
+        "body": "# Bienvenido a {{country}}\n\nHola {{name}}, su plan **{{plan_name}}** acaba de conectarse en {{country}}. Todo listo.\n\n- Datos: **{{data}}**\n- Válido hasta: **{{end_date}}**\n\n**Para que le dure más**\n\n- Descargue mapas y series con wifi\n- Desactive las actualizaciones automáticas de aplicaciones con datos móviles\n- ¿Va lento? Active y desactive una vez el modo avión\n\n{{button}}\n\nDisfrute del viaje. Si nos necesita, escriba a {{support_email}}.",
+        "button_label": "Ver mi plan"
+      },
+      "customer_usage": {
+        "subject": "Ha usado el {{percent}} % de los datos de {{plan_name}}",
+        "body": "# Ha usado el {{percent}} % de sus datos\n\nHola {{name}}, así va su plan **{{plan_name}}**.\n\n{{usage_bar}}\n\n- Usado: **{{used}}** de {{data}}\n- Le quedan: **{{left}}**\n- Válido hasta: {{end_date}}\n\nAñada un plan nuevo antes de que se agote y siga conectado sin interrupciones.\n\n{{button}}\n\nLa red nos comunica el consumo con cierto retraso, así que la cifra real puede ser algo mayor.",
+        "button_label": "Añadir más datos"
+      },
+      "customer_used_up": {
+        "subject": "Se han agotado los datos de {{plan_name}}",
+        "body": "# Se han agotado sus datos\n\nHola {{name}}, ha usado los **{{data}}** de su plan **{{plan_name}}**.\n\n{{usage_bar}}\n\n¿Sigue de viaje? Elija un plan nuevo y volverá a tener conexión en un par de minutos.\n\n{{button}}\n\n¿Tiene preguntas? Escriba a {{support_email}}.",
+        "button_label": "Conseguir un plan nuevo"
+      },
+      "customer_expiring": {
+        "subject": "Su plan {{plan_name}} termina el {{end_date}}",
+        "body": "# Su plan termina pronto\n\nHola {{name}}, su plan **{{plan_name}}** termina el **{{end_date}}**.\n\n¿Se queda más tiempo? Consiga ahora su próximo plan y úselo cuando termine este.\n\n{{button}}\n\n¿Vuelve a casa? No tiene que hacer nada.",
+        "button_label": "Seguir conectado"
+      },
+      "customer_expired": {
+        "subject": "Su plan {{plan_name}} ha terminado",
+        "body": "# Su plan ha terminado\n\nHola {{name}}, su plan **{{plan_name}}** terminó el {{end_date}}. Gracias por viajar con {{shop_name}}.\n\n¿Sigue fuera o ya planea el próximo viaje? Su próximo plan está a unos toques.\n\n{{button}}\n\nYa puede desactivar la itinerancia de datos de esta eSIM.",
+        "button_label": "Ver planes"
+      },
+      "customer_unused": {
+        "subject": "Su plan {{plan_name}} le está esperando",
+        "body": "# Su plan está listo cuando usted quiera\n\nHola {{name}}, compró **{{plan_name}}** ({{data}}, {{validity_days}} días) y todavía no lo ha usado. Los días solo empiezan a contar cuando se conecta por primera vez, así que no ha perdido nada.\n\n**Prepárese en dos minutos**\n\n- Instale la eSIM mientras tenga wifi\n- Al aterrizar, elíjala para los datos móviles\n- Active su itinerancia de datos\n\n{{button}}\n\n¿Se ha atascado en algún paso? Escriba a {{support_email}} con el número de pedido {{order_number}} y lo resolvemos juntos.",
+        "button_label": "Abrir mi pedido"
+      },
+      "customer_checkout_left": {
+        "subject": "¿Sigue pensando en {{plan_name}}?",
+        "body": "# Le faltaba muy poco\n\nHola {{name}}, eligió **{{plan_name}}** ({{data}}, {{validity_days}} días) pero no terminó el pedido.\n\nSolo lleva un minuto más y la eSIM le llega por correo.\n\n**{{offer}}**\n\n{{button}}\n\n¿Tuvo algún problema con el pago? Escriba a {{support_email}} y le ayudaremos.",
+        "button_label": "Terminar mi pedido"
+      },
+      "customer_first_plan": {
+        "subject": "Su primer viaje con {{shop_name}}",
+        "body": "# ¿Cuál es el próximo destino?\n\nHola {{name}}, su cuenta de {{shop_name}} está lista para su primer viaje.\n\n- Elija adónde va\n- Reciba su eSIM por correo\n- Aterrice con los datos funcionando\n\n**{{offer}}**\n\n{{button}}",
+        "button_label": "Buscar mi plan"
+      },
+      "customer_miss_you": {
+        "subject": "Hace tiempo que no le vemos, {{name}}",
+        "body": "# Cuánto tiempo\n\nHola {{name}}, hace tiempo que no le vemos por {{shop_name}}. Su cuenta, sus eSIM y sus recibos siguen donde los dejó, y puede que haya destinos nuevos desde su última visita.\n\n**{{offer}}**\n\n{{button}}",
+        "button_label": "Ver las novedades"
+      },
+      "customer_win_back": {
+        "subject": "¿Planea su próximo viaje, {{name}}?",
+        "body": "# ¿Listo para el siguiente?\n\nHola {{name}}, ha pasado un tiempo desde su último viaje con {{shop_name}}. Vaya donde vaya ahora, puede volver a aterrizar con conexión.\n\n**{{offer}}**\n\n{{button}}\n\nYa sabe cómo funciona: elija, instale y viaje.",
+        "button_label": "Planear mi próximo viaje"
+      },
+      "customer_feedback": {
+        "subject": "¿Qué tal {{plan_name}}?",
+        "body": "# ¿Cómo le ha ido?\n\nHola {{name}}, esperamos que **{{plan_name}}** le haya mantenido conectado. Dos minutos de su tiempo nos ayudan a nosotros y a otros viajeros.\n\n{{button}}\n\n¿Prefiere contárnoslo directamente? Responda a este correo. Leemos todas las respuestas.",
+        "button_label": "Dejar una opinión"
+      },
+      "customer_birthday": {
+        "subject": "Feliz cumpleaños, {{name}}",
+        "body": "# Feliz cumpleaños, {{name}}\n\nTodo el equipo de {{shop_name}} le desea un día estupendo y un año lleno de buenos viajes.\n\n**{{offer}}**\n\n{{button}}",
+        "button_label": "Regalarme un viaje"
       }
     }
   },
@@ -159,5 +229,8 @@
     "copy_help": "Cópialo y pégalo al pagar.",
     "copy_done": "Copiado",
     "copy_said": "El código está copiado. Pégalo al pagar."
+  },
+  "engagement": {
+    "offer": "Use el código {code} al pagar."
   }
 }

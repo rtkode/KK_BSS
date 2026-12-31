@@ -4,7 +4,7 @@ import { LIVE, MAIL, SITE } from './links';
 
 /** Title, description, one true address and a share picture for a page. Search engines are let in only when SITE_URL is set. */
 export function meta(path: string): Metadata {
-  const { description } = PAGES[path], title = pageTitle(path), image = `/media/share/${path.slice(1) || 'home'}.jpg`;
+  const { description } = PAGES[path], title = pageTitle(path), image = `/media/share/${path.slice(1) || 'logo'}.jpg`;
   return {
     title: { absolute: title }, description,
     ...(LIVE ? { alternates: { canonical: path } } : {}),

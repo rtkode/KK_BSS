@@ -3,8 +3,8 @@
 - branding.social_links: the account's own Facebook, Instagram, LinkedIn and YouTube pages.
 - Menu: "Social accounts" (/settings/social) at the end of the group holding Branding.
 
-Revision ID: 0108
-Revises: 0107
+Revision ID: 0110
+Revises: 0109
 Create Date: 2026-12-30 13:30:00
 """
 
@@ -15,8 +15,8 @@ from datetime import UTC, datetime
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0108"
-down_revision: str | None = "0107"
+revision: str = "0110"
+down_revision: str | None = "0109"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

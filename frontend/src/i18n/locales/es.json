@@ -2054,6 +2054,8 @@
     "Permanent SIMs with their number, PIN and PUK": "SIM permanentes con su número, PIN y PUK",
     "Customers, their plan, bills and number": "Clientes, su plan, facturas y número",
     "Monthly plans with a permanent number, sold as subscriptions": "Planes mensuales con número permanente, vendidos como suscripción",
+    "Engagement": "Fidelización",
+    "Automatic emails that welcome, guide and win back your customers": "Correos automáticos que dan la bienvenida, guían y recuperan a tus clientes",
     "Social accounts": "Redes sociales",
     "Your Facebook, Instagram, LinkedIn and YouTube pages": "Tus páginas de Facebook, Instagram, LinkedIn y YouTube"
   },
@@ -4449,7 +4451,8 @@
       "resellers": "Revendedores",
       "mvnoCard": "Tarifa OMV",
       "mvnoPlans": "Planes OMV",
-      "mvnoSubs": "Suscriptores OMV"
+      "mvnoSubs": "Suscriptores OMV",
+      "engagement": "Fidelización"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -4782,6 +4785,10 @@
       "noneYet": "Nada todavía",
       "usage": {
         "sub": "en 30 días"
+      },
+      "engagement": {
+        "sub": "de {total} activos, {sent} enviados",
+        "paused": "En pausa"
       }
     },
     "across": {
@@ -8434,14 +8441,13 @@
       "emailOrder": "Pedido recibido: en cuanto se confirma el pago",
       "emailEsim": "Tu eSIM está listo: el código QR y los códigos para escribir a mano",
       "emailKyc": "Verificación no superada: cuando rechazas una verificación",
-      "howTo": "Enviar también la guía de uso",
-      "howToHint": "Justo después del email del eSIM: instalar, activar, itinerancia de datos.",
       "editEmails": "Editar el texto de los emails",
       "save": "Guardar ajustes",
       "saveOwn": "Guardar como ajustes propios de esta cuenta",
       "saved": "Guardado.",
       "reset": "Usar los ajustes de la cuenta superior",
-      "resetConfirm": "¿Quitar los ajustes propios de esta cuenta y usar los de la cuenta superior (o los valores por defecto)?"
+      "resetConfirm": "¿Quitar los ajustes propios de esta cuenta y usar los de la cuenta superior (o los valores por defecto)?",
+      "engagement": "Elige qué correos se envían"
     },
     "edit": "Editar",
     "back": "Todos los clientes",
@@ -10895,6 +10901,28 @@
           "list": {
             "title": "La lista",
             "body": "Usa Siguiente paso cuando responda la red. Completar una salida termina la suscripción."
+          }
+        }
+      },
+      "engagement": {
+        "title": "Fidelización",
+        "summary": "Qué correos automáticos reciben tus clientes y cómo funcionan.",
+        "steps": {
+          "intro": {
+            "title": "Fidelización",
+            "body": "Correos automáticos desde el registro hasta recuperar clientes."
+          },
+          "figures": {
+            "title": "Cómo va",
+            "body": "Correos activados, enviados y abiertos, y los pedidos que llegaron después."
+          },
+          "tabs": {
+            "title": "Tres partes",
+            "body": "Los correos disponibles, lo enviado a cada cliente y las reglas de horario y frecuencia."
+          },
+          "emails": {
+            "title": "Elige tus correos",
+            "body": "Activa o desactiva cada uno. Ábrelo para cambiar cuándo sale, el texto y el código, o para enviarte una prueba."
           }
         }
       },
@@ -17354,6 +17382,229 @@
       "none": "Todavía no se ha leído ningún uso de los archivos del proveedor.",
       "until": "Vuelve a empezar el {date}.",
       "unpriced": "Usado en {countries} sin coste de roaming del proveedor. Irá en la próxima factura cuando añada uno."
+    }
+  },
+  "engagement": {
+    "title": "Fidelización",
+    "subtitle": "Correos automáticos que dan la bienvenida, guían y recuperan a tus clientes.",
+    "account": "Cuenta",
+    "noAccounts": "Aún no hay cuentas con clientes.",
+    "tabs": {
+      "emails": "Correos",
+      "activity": "Enviados",
+      "rules": "Reglas"
+    },
+    "kpi": {
+      "on": "Correos activados",
+      "onSub": "de {total}",
+      "sent": "Correos enviados",
+      "days_one": "último {count} día",
+      "days_other": "últimos {count} días",
+      "opened": "Abiertos",
+      "clicked": "{percent} con clic",
+      "orders": "Pedidos tras un correo",
+      "ordersSub": "pagados en los 14 días tras un correo"
+    },
+    "noMail": "No hay servidor de correo configurado, así que no puede salir ningún correo.",
+    "setUpMail": "Configurarlo",
+    "pausedNote": "En pausa. Los correos de pedido, eSIM y guía siguen saliendo; el resto espera hasta que lo reanudes.",
+    "recommended_one": "Activar {count} correo recomendado",
+    "recommended_other": "Activar {count} correos recomendados",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "stage": {
+      "welcome": {
+        "title": "Dar la bienvenida",
+        "hint": "Del registro al primer pedido"
+      },
+      "order": {
+        "title": "Pedido y puesta en marcha",
+        "hint": "Del pago a tener la eSIM lista"
+      },
+      "plan": {
+        "title": "Durante el viaje",
+        "hint": "Lo que pasa con su plan"
+      },
+      "winback": {
+        "title": "Hacer que vuelvan",
+        "hint": "Después del viaje y cuando dejan de venir"
+      }
+    },
+    "reach": "Solo llegan a los clientes que aceptaron recibir ofertas: {reachable} de {total}.",
+    "askConsent": "Pídelo al pagar",
+    "alwaysSent": "Siempre se envían y no están en esta lista: códigos de acceso, resultados de la verificación de identidad, avisos de retraso de la eSIM y respuestas de soporte.",
+    "always": "Siempre activo",
+    "turnOn": "Activar {name}",
+    "turnOff": "Desactivar {name}",
+    "consentOnly": "Requiere permiso",
+    "sent": "enviados",
+    "opened": "abiertos",
+    "clicked": "clics",
+    "failed_one": "{count} fallido",
+    "failed_other": "{count} fallidos",
+    "off": "Desactivado",
+    "offRecommended": "Desactivado, recomendado",
+    "problem": {
+      "noMail": "No puede salir: no hay servidor de correo.",
+      "blocked": "No puede salir: desactivado en Ajustes, Correo.",
+      "noReview": "Añade antes tu enlace de reseñas en Reglas.",
+      "code": "El código promocional ya no se puede usar; el correo sale sin él.",
+      "consent": "Ningún cliente ha aceptado recibir ofertas todavía, así que nadie lo recibe."
+    },
+    "unit": {
+      "percent": "al {count} %",
+      "days_one": "tras {count} día",
+      "days_other": "tras {count} días",
+      "days_before_one": "{count} día antes",
+      "days_before_other": "{count} días antes",
+      "hours_one": "tras {count} hora",
+      "hours_other": "tras {count} horas"
+    },
+    "j": {
+      "welcome": {
+        "name": "Bienvenida",
+        "when": "Cuando alguien crea una cuenta en la tienda."
+      },
+      "never_bought": {
+        "name": "Impulso al primer plan",
+        "when": "Se registró pero aún no ha comprado nada."
+      },
+      "checkout_left": {
+        "name": "Compra sin terminar",
+        "when": "Empezó un pedido y se fue sin pagar."
+      },
+      "order": {
+        "name": "Confirmación del pedido",
+        "when": "Justo después de pagar un pedido."
+      },
+      "esim": {
+        "name": "Datos de la eSIM",
+        "when": "Cuando la eSIM está lista, con su código QR."
+      },
+      "how_to": {
+        "name": "Cómo instalar la eSIM",
+        "when": "Justo después del correo de la eSIM: instalar, activar, itinerancia de datos."
+      },
+      "unused": {
+        "name": "Plan sin usar",
+        "when": "Compró un plan pero no ha empezado a usarlo."
+      },
+      "activated": {
+        "name": "Plan activo",
+        "when": "Cuando empieza el plan."
+      },
+      "arrived": {
+        "name": "Llegada al destino",
+        "when": "Primer uso en un país que cubre su plan."
+      },
+      "usage": {
+        "name": "Quedan pocos datos",
+        "when": "Cuando su consumo pasa del nivel que indiques."
+      },
+      "used_up": {
+        "name": "Plan agotado",
+        "when": "Cuando se gastan todos los datos, con la opción de comprar más."
+      },
+      "expiring": {
+        "name": "El plan termina pronto",
+        "when": "Antes del último día del plan."
+      },
+      "expired": {
+        "name": "El plan ha terminado",
+        "when": "Después del último día del plan."
+      },
+      "feedback": {
+        "name": "Pedir una reseña",
+        "when": "Después de que termine el plan."
+      },
+      "inactive_login": {
+        "name": "Te echamos de menos",
+        "when": "Hace tiempo que no inicia sesión."
+      },
+      "no_purchase": {
+        "name": "Hora de un nuevo plan",
+        "when": "Hace tiempo que no compra un plan."
+      },
+      "birthday": {
+        "name": "Felicitación de cumpleaños",
+        "when": "En el cumpleaños del cliente, si la tienda lo pide."
+      }
+    },
+    "edit": {
+      "marketing_one": "Solo para clientes que aceptaron ofertas, como máximo un correo así cada {count} días.",
+      "marketing_other": "Solo para clientes que aceptaron ofertas, como máximo un correo así cada {count} días.",
+      "reminder": "Sale en el horario indicado en Reglas.",
+      "fromUsage": "Depende de los archivos de consumo de tus proveedores, así que llega tan rápido como ellos los envían.",
+      "lastUsage": "Último consumo recibido: {at}.",
+      "noUsage": "Aún no se ha recibido consumo.",
+      "timing": {
+        "percent": "Enviar cuando se hayan usado estos datos",
+        "days": "Enviar después de",
+        "days_before": "Enviar antes del final",
+        "hours": "Enviar después de"
+      },
+      "unit": {
+        "percent": "%",
+        "days": "días",
+        "days_before": "días",
+        "hours": "horas"
+      },
+      "removeStep": "Quitar",
+      "addStep": "Añadir otro",
+      "range": "Entre {low} y {high}, sin repetir.",
+      "code": "Código promocional en este correo",
+      "noCode": "Sin código",
+      "codeHint": "Promociones en curso con un código compartido.",
+      "noCodes": "No hay promociones en curso con código compartido. Crea una en Promociones.",
+      "words": "Texto",
+      "language": "Idioma",
+      "saveFirst": "Guarda antes los cambios",
+      "subject": "Asunto",
+      "body": "Mensaje",
+      "button": "Botón",
+      "details": "Datos que puedes usar",
+      "reset": "Volver al texto estándar",
+      "preview": "Vista previa del correo",
+      "phone": "Ver en un teléfono",
+      "wide": "Ver en un ordenador",
+      "test": "Enviarme una prueba",
+      "testSent": "Prueba enviada a {to}.",
+      "seeSent": "Ver quién lo recibió"
+    },
+    "rules": {
+      "hours": "Horario de envío",
+      "hoursHint": "Los recordatorios y las ofertas solo salen en este horario. Los correos sobre un pedido o un plan salen al momento.",
+      "from": "Desde",
+      "to": "Hasta",
+      "timezone": "Zona horaria",
+      "cap": "Sin exceso",
+      "capHint": "Un cliente recibe como máximo un correo de oferta o recuperación en este número de días, sea lo que sea lo activado.",
+      "capDays": "Días",
+      "review": "Reseñas",
+      "reviewUrl": "Enlace de reseñas",
+      "reviewHint": "Adónde lleva el correo de reseñas, como tu página de Google o Trustpilot."
+    },
+    "activity": {
+      "search": "Nombre o correo",
+      "email": "Correo",
+      "allEmails": "Todos los correos",
+      "state": "Estado",
+      "allStates": "Cualquier estado",
+      "customer": "Cliente",
+      "when": "Cuándo",
+      "none": "Aún no se ha enviado nada. Los correos de pedido y eSIM están en la página de cada cliente.",
+      "unsubscribed": "Baja",
+      "range": "{from} a {to} de {total}",
+      "newer": "Más recientes",
+      "older": "Más antiguos"
+    },
+    "state": {
+      "queued": "En espera",
+      "sent": "Enviado",
+      "opened": "Abierto",
+      "clicked": "Con clic",
+      "failed": "Fallido",
+      "skipped": "No enviado"
     }
   },
   "social": {

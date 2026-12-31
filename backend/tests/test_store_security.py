@@ -82,6 +82,7 @@ def test_a_shop_domain_never_serves_the_admin_api(admin: Session) -> None:
         assert storefronts.own_domains(db) == [DOMAIN]  # the ones that get a certificate
     # Pictures and links in emails keep working there, and the platform's own address too.
     assert c.get("/api/v1/c/o/unknown.gif", headers=shop).status_code == 200
+    assert c.get("/api/v1/e/o/unknown.gif", headers=shop).status_code == 200
     assert c.get("/api/v1/health").status_code == 200
     # Which shop a page is for comes from the address itself, not a header anyone can add.
     r = c.get("/_storefront/", headers={"host": "testserver", "x-forwarded-host": DOMAIN})
@@ -229,7 +230,7 @@ PUBLIC = {
     "/api/v1/branding/public/social",  # only the platform's own page links, for the website
     "/store-api/b2c/v1/test-pay/{order_id}",  # the pretend payment page: needs the order's key
 }  # fmt: skip
-PUBLIC_UNDER = ("/api/v1/c/", "/store-api/v1/")
+PUBLIC_UNDER = ("/api/v1/c/", "/api/v1/e/", "/store-api/v1/")
 SIGNED_IN = {
     "get_session_context", "get_current", "get_partner", "get_b2c", "require.<locals>.checker",
     "require_any.<locals>.checker", "require_scope.<locals>.checker",

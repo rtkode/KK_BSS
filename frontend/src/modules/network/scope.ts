@@ -51,6 +51,7 @@ export function useAccountLinks() {
       : `/storefronts/${tenantId}${section ? `?section=${section}` : ""}`,
     builder: (tenantId: string) => `/storefronts/${tenantId}/builder${b ? "?from=partner" : ""}`,
     customers: (tenantId: string) => b ? `${b}?tab=customers` : `/customers?account=${tenantId}`,
+    engagement: (tenantId: string) => b ? `${b}?tab=engagement` : `/engagement?account=${tenantId}`,
     customer: (id: string) => b ? `${b}/customers/${id}` : `/customers/${id}`,
   };
 }

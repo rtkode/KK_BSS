@@ -1,7 +1,7 @@
 import { CountText } from "@/app/CountUp";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, BadgePercent, BookOpen, Building2, CardSim, ChevronRight, Coins, CreditCard, FileText, Handshake, KeyRound, Network, Pencil, Phone, Plus,
+  Activity, BadgePercent, BookOpen, Building2, CardSim, ChevronRight, Coins, CreditCard, FileText, Handshake, Heart, KeyRound, Network, Pencil, Phone, Plus,
   ReceiptText, ShieldCheck, Smartphone, Store, Truck, UserCog, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
@@ -35,12 +35,12 @@ export function usePartnerHub(id: string) {
 export const HUB_GROUPS: { key: string; hue: KpiHue; icon: LucideIcon; tabs: string[] }[] = [
   { key: "supply", hue: "orange", icon: Truck, tabs: ["suppliers", "rates", "mvnoCard", "stock", "usage"] },
   { key: "selling", hue: "indigo", icon: Store, tabs: ["catalogues", "mvnoPlans", "promotions", "storefront", "resellers"] },
-  { key: "money", hue: "emerald", icon: Users, tabs: ["customers", "mvnoSubs", "payments", "wallet", "tokens", "invoices"] },
+  { key: "money", hue: "emerald", icon: Users, tabs: ["customers", "engagement", "mvnoSubs", "payments", "wallet", "tokens", "invoices"] },
   { key: "account", hue: "violet", icon: Building2, tabs: ["details", "users", "access", "network", "api"] },
 ];
 
 const ICON: Record<string, LucideIcon> = {
-  catalogues: BookOpen, promotions: BadgePercent, storefront: Store, customers: Users, payments: CreditCard, tokens: Coins,
+  catalogues: BookOpen, promotions: BadgePercent, storefront: Store, customers: Users, engagement: Heart, payments: CreditCard, tokens: Coins,
   wallet: Wallet, rates: ReceiptText, invoices: FileText, usage: Activity, suppliers: Truck, stock: CardSim, resellers: Handshake,
   details: Building2, access: ShieldCheck, users: UserCog, network: Network, api: KeyRound,
   mvnoCard: ReceiptText, mvnoPlans: Smartphone, mvnoSubs: Phone,
@@ -164,6 +164,12 @@ export function PartnerHub({ p, tabs, fit }: { p: Partner; tabs: readonly string
           value: fmt.num(c.total), sub: t("partners.hub.customers.sub", { active: fmt.num(c.active_services) }), state: c.kyc_waiting ? "todo" : some(c.total),
           waiting: c.kyc_waiting ? { label: t("partners.hub.customers.kyc", { count: c.kyc_waiting }), to: partnerArea(p.id, "customers", { kyc: "submitted" }) } : undefined,
         };
+      }
+      case "engagement": {
+        const c = h?.engagement;
+        if (!c) return loading;
+        if (c.paused) return { value: t("partners.hub.engagement.paused"), word: true, sub: "", state: "todo" };
+        return { value: fmt.num(c.on), sub: t("partners.hub.engagement.sub", { total: c.total, sent: fmt.num(c.sent_30d) }), state: some(c.on) };
       }
       case "payments": {
         const c = h?.payments;

@@ -49,10 +49,10 @@ const HEADER_PREFIXES = ["/automation"];
 const inHeader = (to: string) => HEADER_PREFIXES.some((p) => to === p || to.startsWith(`${p}/`));
 
 /** Pages a partner's hub opens (Partner network > a partner): catalogues, promotions, shops,
- * customers, payments, wallets and tokens are run through the partner, so they leave the
+ * customers, engagement, payments, wallets and tokens are run through the partner, so they leave the
  * sidebar whenever Partner network is in it. They stay in quick search, page titles and their
  * routes, and the partners page links the lists that cover every partner. */
-export const HUB_PREFIXES = ["/catalogues", "/promotions", "/storefronts", "/customers", "/payments", "/wallets", "/tokens"];
+export const HUB_PREFIXES = ["/catalogues", "/promotions", "/storefronts", "/customers", "/engagement", "/payments", "/wallets", "/tokens"];
 const inHub = (to: string) => HUB_PREFIXES.some((p) => to === p || to.startsWith(`${p}/`));
 const NETWORK = "/network";
 

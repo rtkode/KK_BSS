@@ -6,7 +6,7 @@ import { ITEMS } from './developers.ts';
 import { MARKETS } from './markets.ts';
 
 export const PARTS: Record<string, string> = {
-  top: 'First screen',
+  top: 'First screen', launch: 'Launch countdown',
   'tale-open': 'Opening line', ...Object.fromEntries(STEPS.map(s => [`tale-${s.id}`, `Story: ${s.soft} ${s.strong}`])),
   'whole-open': 'Opening line', ...Object.fromEntries(WHOLE.map(s => [`whole-${s.id}`, `Story: ${s.soft} ${s.strong}`])), 'whole-last': 'Story: the last moment',
   how: 'One platform, who does what', markets: 'Who follows you (markets)', studio: 'Their brand on a SIM, shop and email', trust: 'Our promises', questions: 'Questions and answers',

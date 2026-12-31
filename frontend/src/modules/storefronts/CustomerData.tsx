@@ -3,7 +3,9 @@ import { MapPin, RotateCcw, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, call } from "@/api/client";
+import { useCan } from "@/app/access";
 import { useT } from "@/i18n";
+import { useAccountLinks } from "@/modules/network/scope";
 import { Alert, Button, Card, Check, Spinner, cx, fmtDate } from "@/ui";
 import { customerKeys, useDataSettings, type DataSettings, type DataSettingsOut, type FieldMode } from "@/modules/customers/customers";
 import { shopKeys } from "./storefronts";
@@ -98,6 +100,8 @@ export function CustomerDataSettings({ tenant, intro }: { tenant: string; intro?
   const q = useDataSettings(tenant);
   const qc = useQueryClient();
   const changed = () => { void qc.invalidateQueries({ queryKey: customerKeys.all }); void qc.invalidateQueries({ queryKey: shopKeys.accounts }); };
+  const canCustomers = useCan("customers.view");
+  const links = useAccountLinks();
   const [form, setForm] = useState<DataSettings | null>(null);
   const [countries, setCountries] = useState("");
   const [titles, setTitles] = useState("");
@@ -232,8 +236,8 @@ export function CustomerDataSettings({ tenant, intro }: { tenant: string; intro?
           <li>{t("customers.set.emailEsim")}</li>
           <li>{t("customers.set.emailKyc")}</li>
         </ul>
-        <Check disabled={ro} label={t("customers.set.howTo")} hint={t("customers.set.howToHint")} checked={form.send_how_to ?? true} onChange={(v) => patch({ send_how_to: v })} />
-        <Link to="/settings/mail" className="mt-3 inline-block text-sm font-medium text-brand hover:underline">{t("customers.set.editEmails")}</Link>
+        {canCustomers && tenant && <Link to={links.engagement(tenant)} className="mr-4 inline-block text-sm font-medium text-brand hover:underline">{t("customers.set.engagement")}</Link>}
+        <Link to="/settings/mail" className="inline-block text-sm font-medium text-brand hover:underline">{t("customers.set.editEmails")}</Link>
       </Card>
 
       {save.error && <Alert>{save.error.message}</Alert>}

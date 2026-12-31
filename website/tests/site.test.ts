@@ -77,7 +77,7 @@ test('short links lead to real pages and nowhere else', () => {
 });
 test('every page has its own search title, description and share picture', () => {
   assert.deepEqual(Object.keys(PAGES).sort(), ['/', '/why', '/platform', '/investors', '/privacy', '/terms', '/APIs/Documentation', '/APIs/Documentation/B2B', '/APIs/Documentation/B2C', ...ITEMS.map(x => x.path).filter(p => p !== '/APIs/Documentation'), ...MARKETS.map(m => `/${m.slug}`)].sort());
-  for (const [p, s] of Object.entries(PAGES)) { assert.ok(pageTitle(p).length <= 62, `${p} title ${pageTitle(p).length}`); assert.ok(s.description.length >= 90 && s.description.length <= 160, `${p} description ${s.description.length}`); assert.ok(existsSync(new URL(`../public/media/share/${p.slice(1) || 'home'}.jpg`, import.meta.url)), p); }
+  for (const [p, s] of Object.entries(PAGES)) { assert.ok(pageTitle(p).length <= 62, `${p} title ${pageTitle(p).length}`); assert.ok(s.description.length >= 90 && s.description.length <= 160, `${p} description ${s.description.length}`); assert.ok(existsSync(new URL(`../public/media/share/${p.slice(1) || 'logo'}.jpg`, import.meta.url)), p); }
   for (const k of ['title', 'description'] as const) assert.equal(new Set(Object.values(PAGES).map(s => s[k])).size, Object.keys(PAGES).length);
 });
 
@@ -100,4 +100,20 @@ test('every logo opening can be read in time and has its place in the styles', a
     a.lines.forEach(l => assert.ok(l.length <= 32, l));
     if (i) assert.ok(a.scene && css.includes(`[data-act="${i}"] .intro:not(.go) p[data-a="${i}"]`));
   });
+});
+
+test('the launch clock reaches zero at midnight in India on 1 January 2027', async () => {
+  const { LAUNCH, clock } = await import('../content/launch.ts');
+  assert.equal(new Date(LAUNCH).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata' }), '01/01/2027, 00:00:00');
+  assert.equal(clock(((29 * 60 + 5) * 60 + 9) * 1000).short, '1d 05:05:09');
+  assert.equal(clock(1).all, 1); assert.equal(clock(0).all, 0); assert.equal(clock(-5000).all, 0); assert.equal(clock(10000).all, 10);
+  const ics = (await import('node:fs')).readFileSync(new URL('../public/launch.ics', import.meta.url), 'utf8');
+  assert.ok(ics.includes(`DTSTART:${new Date(LAUNCH).toISOString().replace(/[-:]|\.000/g, '')}`));
+});
+
+test('before the launch only the countdown is open, after it every page', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../proxy.server.ts', import.meta.url), 'utf8');
+  const m = new RegExp(`^${/matcher: \['(.+)'\]/.exec(src)![1].replaceAll('\\\\', '\\')}$`);
+  for (const p of [...Object.keys(PAGES), '/media', '/soon', '/nothing', '/docs', '/desks']) assert.ok(m.test(p), `${p} is closed`);
+  for (const p of ['/_next/static/a.js', '/media/film.mp4', '/api/enquiry', '/desk', '/desk/visitors', '/go/linkedin', '/launch.ics', '/robots.txt', '/sitemap.xml', '/favicon.svg']) assert.ok(!m.test(p), `${p} stays open`);
 });

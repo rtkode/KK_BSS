@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//telko.lab//Launch//EN
+BEGIN:VEVENT
+UID:launch-2027@telkolab.com
+DTSTAMP:20261230T120000Z
+DTSTART:20261231T183000Z
+DTEND:20261231T190000Z
+SUMMARY:telko.lab launches
+DESCRIPTION:On the first of the first\, be one. https://telkolab.com
+URL:https://telkolab.com
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:telko.lab launches in 10 minutes
+TRIGGER:-PT10M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

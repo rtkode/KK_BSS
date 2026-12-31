@@ -64,7 +64,7 @@ def test_a_partner_cannot_read_another_partners_data(
     for path, route in _routes(app.routes):
         if "GET" not in route.methods or not path.startswith("/api/v1"):
             continue
-        if path.startswith("/api/v1/c/"):  # links in emails, public by nature
+        if path.startswith(("/api/v1/c/", "/api/v1/e/")):  # links in emails, public by nature
             continue
         params = re.findall(r"{[^}]+}", path)
         if not params:
