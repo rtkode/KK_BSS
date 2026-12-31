@@ -376,6 +376,7 @@ def plans(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> list[PromoEsimPlan]:
             .where(SimCard.id.in_(select(ids.c.id)))
             .group_by(SimCard.supplier_id, SimCard.supply_type)).tuples()
     }  # fmt: skip
+    currency = svc.currency_of(db, t)  # the rate card's: plans are costed and priced in it
     out = []
     for o in svc.options(db, t):
         p = o.plan
@@ -385,7 +386,7 @@ def plans(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> list[PromoEsimPlan]:
             bundle_id=p.bundle_id, area=p.area, name=p.name, catalogue_name=p.catalogue_name,
             data_label="Unlimited" if p.data_unlimited else
             f"{p.data_amount.normalize():f} {p.data_unit}",
-            validity_days=p.validity_days, price=p.price, currency=p.currency, cost=o.cost,
+            validity_days=p.validity_days, price=p.price, currency=currency, cost=o.cost,
             fees=o.fees, free=n, problem=o.problem,
         ))  # fmt: skip
     return out

@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight, ClipboardPaste, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardPaste, QrCode, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { DownloadMenu, fmtDay } from "@/modules/suppliers/rates";
 import { SUPPLY_TYPES, SupplyBadge } from "@/modules/suppliers/suppliers";
+import { PromoMark } from "@/modules/promo-esims/promoEsims";
 import { BulkDialog } from "./SimDialogs";
 import {
   FormChip, Iccid, MoreIccids, S2PMark, STATUSES, SimStatusBadge, exportUrl, fmtNum, useInventoryRights, useOptions, useServiceName, useSims,
@@ -12,7 +13,7 @@ import {
 } from "./inventory";
 
 const SIZE = 50;
-const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot", "partner_id", "source", "supply_type"] as const;
+const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot", "partner_id", "source", "supply_type", "promo"] as const;
 const SOURCES = ["", "direct", "s2p"] as const;
 
 /** Every SIM, with search, filters, selection for bulk changes, and downloads. */
@@ -30,7 +31,7 @@ export function SimsTab() {
     tenant_id: params.get("tenant_id") ?? undefined, expiring: params.get("expiring") === "1", lot: params.get("lot") ?? undefined,
     partner_id: params.get("partner_id") ?? undefined,
     source: (params.get("source") as "s2p" | "direct") || undefined,
-    supply_type: params.get("supply_type") ?? undefined,
+    supply_type: params.get("supply_type") ?? undefined, promo: params.get("promo") === "1",
   }), [params]);
   // The type filter and labels only matter once a supplier has more than one type.
   const supplyTypes = [...new Set((options.data?.suppliers ?? []).flatMap((s) => s.supply_types ?? []))];
@@ -128,11 +129,15 @@ export function SimsTab() {
           className={cx("rounded-full px-3 py-1 text-xs font-medium ring-1", filters.expiring ? "bg-amber-600 text-white ring-amber-600" : "bg-white text-amber-700 ring-amber-200")}>
           {t("inventory.sims.expiring")}
         </button>
+        <button type="button" aria-pressed={!!filters.promo} onClick={() => set({ promo: filters.promo ? null : "1" })}
+          className={cx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1", filters.promo ? "bg-pink-600 text-white ring-pink-600" : "bg-white text-pink-700 ring-pink-200")}>
+          <QrCode className="size-3.5" />{t("promoEsims.filter")}
+        </button>
         {active.map((k) => (
           <span key={k} className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand-ink">
             {k === "supplier_id" ? supplierName(params.get(k)!) : k === "batch_id" ? t("inventory.sims.oneLoad") :
              k === "form_factor" ? t(`inventory.form.${params.get(k)}`) : k === "service_type" ? serviceName(params.get(k)!) :
-             k === "expiring" ? t("inventory.sims.expiring") : k === "supply_type" ? t(`supply.types.${params.get(k)}`) :
+             k === "expiring" ? t("inventory.sims.expiring") : k === "promo" ? t("promoEsims.filter") : k === "supply_type" ? t(`supply.types.${params.get(k)}`) :
              k === "partner_id" ? `${t("inventory.sims.filter.partner_id")}: ${list.data?.items[0]?.partner_name ?? "…"}` : `${t(`inventory.sims.filter.${k}`)}: ${params.get(k)}`}
             <button type="button" aria-label={t("inventory.sims.clearFilter")} onClick={() => set({ [k]: null })}><X className="h-3 w-3" /></button>
           </span>
@@ -182,6 +187,7 @@ export function SimsTab() {
                       <div className="flex items-center gap-1.5">
                         {s.s2p_name && <S2PMark name={s.s2p_name} />}
                         <Iccid value={s.iccid} className="text-[0.82rem] text-slate-900" />
+                        {s.promo && <PromoMark promo={s.promo} />}
                         <MoreIccids iccids={s.iccids} />
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5"><FormChip form={s.form_factor} /><span className="text-[0.7rem] text-slate-500">{serviceName(s.service_type)}</span>

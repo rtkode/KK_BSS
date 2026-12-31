@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, Brush, Coins, Compass, Layers, Route, Wand2, CreditCard, Database, Eye, FileText, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, Receipt,
+  ArrowRightLeft, Brush, Coins, Compass, Layers, Route, Wand2, CreditCard, Database, Eye, FileText, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, QrCode, Receipt,
   ScrollText, Settings, ShieldCheck, Store, TrendingUp, UserCog, Users, Wallet,
 } from "lucide-react";
 import type { Tour } from "../types";
@@ -81,6 +81,26 @@ export const promotions = pageTour({
     { id: "new", target: [btn("promos.new"), ACTIONS], optional: true },
     { id: "search", target: [input("promos.search"), input("catalogues.dash.search")], optional: true },
     { id: "list", target: BODY },
+  ],
+});
+
+export const promoEsims = pageTour({
+  id: "promoEsims", module: "partners", icon: QrCode, pages: ["/promo-esims"], need: ["promo.view"],
+  at: { path: "/promo-esims" },
+  steps: [
+    { id: "issue", target: btn("promoEsims.issue.button"), optional: true },
+    { id: "list", target: BODY },
+    { id: "report", target: { text: "promoEsims.view.report" }, optional: true },
+  ],
+});
+
+export const promoEsim = pageTour({
+  id: "promoEsim", module: "partners", icon: QrCode, pages: ["/promo-esims/:tenantId/:batchId", "/network/:tenantId/promo-esims/:batchId"], need: ["promo.view"], contextOnly: true,
+  at: null,
+  steps: [
+    { id: "codes", target: ACTIONS, optional: true },
+    { id: "states", target: BODY },
+    { id: "check", target: btn("promoEsims.page.check"), optional: true },
   ],
 });
 

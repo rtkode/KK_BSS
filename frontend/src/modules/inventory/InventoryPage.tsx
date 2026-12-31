@@ -1,5 +1,6 @@
 import { CountUp } from "@/app/CountUp";
-import { AlertTriangle, ArrowRight, CalendarClock, ChevronDown, ChevronUp, DatabaseZap, Gauge, Layers, PackageCheck, Pencil, Plus, Upload } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, ChevronDown, ChevronUp, DatabaseZap, Gauge, Layers, PackageCheck, Pencil, QrCode, Plus, Upload } from "lucide-react";
+import { useCan } from "@/app/access";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -115,6 +116,7 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
 
   return (
     <div className="space-y-6">
+      <PromoDueAlert rows={data.promo_due} />
       <StockHero data={data} go={go} />
       <SupplierStock rows={data.rows} go={go} onLevel={rights.manage ? (r) => setLevel({ supplier_id: r.supplier_id, form_factor: r.form_factor, service_type: "" }) : undefined} />
       <div className="flex justify-center">
@@ -248,6 +250,27 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
       </div>
       </>}
       {level && <LevelDialog start={level} levels={data.levels} onClose={() => setLevel(null)} />}
+    </div>
+  );
+}
+
+/** eSIMs given to brands whose time is up unused: each leads to its issue, where they are taken back. */
+function PromoDueAlert({ rows }: { rows: StockSummary["promo_due"] }) {
+  const t = useT();
+  const open = useCan("promo.view");
+  if (!rows.length) return null;
+  const total = rows.reduce((n, r) => n + r.expired, 0);
+  return (
+    <div role="alert" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+      <p className="flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4" />{t("promoEsims.due.title", { count: total })}</p>
+      <p className="mt-0.5 text-xs">{t("promoEsims.due.text")}</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {rows.map((r) => {
+          const label = <>{r.brand_name} · {r.tenant_name} · {t("promoEsims.esims", { count: r.expired })}</>;
+          const cls = "inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium ring-1 ring-amber-200";
+          return <li key={r.batch_id}>{open ? <Link to={`/promo-esims/${r.tenant_id}/${r.batch_id}`} className={cx(cls, "hover:ring-amber-400")}>{label}<ArrowRight className="h-3 w-3" /></Link> : <span className={cls}>{label}</span>}</li>;
+        })}
+      </ul>
     </div>
   );
 }

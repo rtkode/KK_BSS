@@ -252,7 +252,7 @@ def issue(
         brand_contact=brand_contact, brand_email=brand_email, note=note,
         catalogue_id=plan.catalogue_id, bundle_id=plan.bundle_id, area=plan.area,
         plan_name=plan.name, data_label=cat.size_text(b.data_amount, b.data_unit, b.data_unlimited),
-        validity_days=plan.validity_days, price=plan.price, currency=_currency(db, t),
+        validity_days=plan.validity_days, price=plan.price, currency=currency_of(db, t),
         plan_cost=opt.cost, fees=opt.fees, quantity=len(ids), issued_at=now, issued_by=actor,
         expires_at=ends,
     )  # fmt: skip
@@ -287,7 +287,7 @@ def issue(
     return out
 
 
-def _currency(db: Session, t: Tenant) -> str:
+def currency_of(db: Session, t: Tenant) -> str:
     card = pr.active_card(db, t.id)
     return (card.currency if card else None) or "USD"
 

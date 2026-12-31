@@ -13,7 +13,7 @@ import { partnerArea, usePartnerScope } from "./scope";
 // Resellers below an account are listed on its Resellers tab, never with its partners (rajivt
 // 2026-12-17); a reseller only ever has resellers below it, so it has no "network" tab.
 const RESELLER_TABS = new Set<string>(["overview", "details", "access", "usage", "stock", "resellers", "users"]);
-export const TABS = ["overview", "details", "access", "suppliers", "rates", "mvnoCard", "invoices", "usage", "catalogues", "mvnoPlans", "promotions", "storefront", "customers", "mvnoSubs", "payments", "wallet", "tokens", "stock", "resellers", "network", "users", "api"] as const;
+export const TABS = ["overview", "details", "access", "suppliers", "rates", "mvnoCard", "invoices", "usage", "catalogues", "mvnoPlans", "promotions", "promoEsims", "storefront", "customers", "mvnoSubs", "payments", "wallet", "tokens", "stock", "resellers", "network", "users", "api"] as const;
 export type Tab = (typeof TABS)[number];
 
 /** The areas of a partner the caller may open, in the page's order. The three MVNO areas show once
@@ -46,6 +46,7 @@ export function usePartnerTabs(p: Partner | undefined, current?: string | null):
       case "usage": return notPlatform;
       case "catalogues": return notPlatform && !mobileOnly && has("catalogue.view");
       case "promotions": return notPlatform && has("promo.view");
+      case "promoEsims": return notPlatform && has("promo.view");
       case "storefront": return notPlatform && has("storefront.view");
       case "customers": return notPlatform && has("customers.view");
       case "payments": return notPlatform && has("payments.view");
