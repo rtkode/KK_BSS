@@ -5,7 +5,7 @@ promo_esims: each eSIM of an issue, with its QR link and what became of it.
 sim_cards.promo_esim_id: the issue a SIM is out on (or was activated from): the QR icon.
 Menu: Promo eSIMs, next to SIM inventory.
 
-Revision ID: 0110
+Revision ID: 0111
 Revises: 0109
 Create Date: 2026-12-31 15:00:00
 """
@@ -18,8 +18,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.mysql import DATETIME
 
-revision: str = "0110"
-down_revision: str | None = "0109"
+revision: str = "0111"
+down_revision: str | None = "0109"  # 0110 is on the social accounts branch
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
