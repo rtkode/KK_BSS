@@ -21538,6 +21538,16 @@
               ],
               "title": "Supply Type"
             }
+          },
+          {
+            "name": "promo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Promo"
+            }
           }
         ],
         "responses": {
@@ -21849,6 +21859,16 @@
                 }
               ],
               "title": "Supply Type"
+            }
+          },
+          {
+            "name": "promo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Promo"
             }
           }
         ],
@@ -22580,6 +22600,759 @@
         }
       }
     },
+    "/api/v1/promo-esims": {
+      "get": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Accounts",
+        "description": "Every partner the caller can see, with what its promotional eSIMs are doing.",
+        "operationId": "accounts_api_v1_promo_esims_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PromoEsimAccount"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts Api V1 Promo Esims Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}": {
+      "get": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Batches",
+        "description": "A partner's issues, those with eSIMs to take back first, then the newest.",
+        "operationId": "batches_api_v1_promo_esims__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Issue",
+        "description": "Issue eSIMs to a brand with a plan on them. apply=false only says what would happen.",
+        "operationId": "issue_api_v1_promo_esims__tenant_id__post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoEsimIssueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimIssueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/plans": {
+      "get": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Plans",
+        "description": "The partner's plans that can go on promotional eSIMs, with what each one costs it.",
+        "operationId": "plans_api_v1_promo_esims__tenant_id__plans_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PromoEsimPlan"
+                  },
+                  "title": "Response Plans Api V1 Promo Esims  Tenant Id  Plans Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/report": {
+      "get": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Report",
+        "description": "What the partner's promotional eSIMs cost it from start to end: no revenue comes in.",
+        "operationId": "report_api_v1_promo_esims__tenant_id__report_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "brand",
+                "issue",
+                "plan",
+                "month"
+              ],
+              "type": "string",
+              "default": "brand",
+              "title": "By"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}": {
+      "get": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_api_v1_promo_esims__tenant_id___batch_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "issued",
+                    "opened",
+                    "activated",
+                    "expired",
+                    "returned"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Show"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/codes": {
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Codes",
+        "description": "The QR codes still working, to print as coupons (kept in the audit log).",
+        "operationId": "codes_api_v1_promo_esims__tenant_id___batch_id__codes_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimCodes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/download": {
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Download",
+        "description": "The QR codes for the brand: a list of links (csv), or that list and a picture of each\ncode (zip).",
+        "operationId": "download_api_v1_promo_esims__tenant_id___batch_id__download_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "csv",
+                "zip"
+              ],
+              "type": "string",
+              "default": "zip",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/extend": {
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Extend",
+        "description": "More time for the brand: the QR codes work until the new day.",
+        "operationId": "extend_api_v1_promo_esims__tenant_id___batch_id__extend_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoEsimExtendIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimBatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/take-back": {
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Take Back",
+        "description": "Unused eSIMs back into the partner's stock, without the plan. apply=false only counts.",
+        "operationId": "take_back_api_v1_promo_esims__tenant_id___batch_id__take_back_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoEsimTakeBackIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimTakeBackOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/activated": {
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Mark Activated",
+        "description": "Mark eSIMs as activated by hand, when the supplier can't tell: their plans start now.",
+        "operationId": "mark_activated_api_v1_promo_esims__tenant_id___batch_id__activated_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoEsimUsedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimUsedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/{batch_id}/check": {
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Check",
+        "description": "Ask the supplier which of the eSIMs still out are installed; those are activated.",
+        "operationId": "check_api_v1_promo_esims__tenant_id___batch_id__check_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoEsimCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/resellers/{tenant_id}/sims/installed": {
       "post": {
         "tags": [
@@ -23034,6 +23807,7 @@
                 "free",
                 "ready",
                 "printed",
+                "promo",
                 "active",
                 "other"
               ],
@@ -65544,6 +66318,28 @@
               }
             ],
             "title": "Since"
+          },
+          "promo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo"
+          },
+          "promo_batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo Batch Id"
           }
         },
         "type": "object",
@@ -65740,6 +66536,11 @@
           "printed": {
             "type": "integer",
             "title": "Printed",
+            "default": 0
+          },
+          "promo": {
+            "type": "integer",
+            "title": "Promo",
             "default": 0
           },
           "active": {
@@ -65998,6 +66799,29 @@
           "sales_30d"
         ],
         "title": "HubPayments"
+      },
+      "HubPromoEsims": {
+        "properties": {
+          "running": {
+            "type": "integer",
+            "title": "Running"
+          },
+          "activated": {
+            "type": "integer",
+            "title": "Activated"
+          },
+          "due": {
+            "type": "integer",
+            "title": "Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "running",
+          "activated",
+          "due"
+        ],
+        "title": "HubPromoEsims"
       },
       "HubResellers": {
         "properties": {
@@ -79666,6 +80490,16 @@
               }
             ]
           },
+          "promo_esims": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubPromoEsims"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "storefront": {
             "anyOf": [
               {
@@ -82477,6 +83311,1114 @@
           "own"
         ],
         "title": "PromoAccount"
+      },
+      "PromoDue": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired"
+          },
+          "opened": {
+            "type": "integer",
+            "title": "Opened"
+          },
+          "expired_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expired At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "tenant_id",
+          "tenant_name",
+          "number",
+          "name",
+          "brand_name",
+          "expired",
+          "opened",
+          "expired_at"
+        ],
+        "title": "PromoDue",
+        "description": "eSIMs given to a brand whose time is up unused: they can be taken back."
+      },
+      "PromoEsimAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "issues": {
+            "type": "integer",
+            "title": "Issues"
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running"
+          },
+          "due": {
+            "type": "integer",
+            "title": "Due"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/PromoEsimFigures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "parent_name",
+          "own",
+          "logo_url",
+          "issues",
+          "running",
+          "due",
+          "figures"
+        ],
+        "title": "PromoEsimAccount"
+      },
+      "PromoEsimBatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "brand_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Contact"
+          },
+          "brand_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Email"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "data_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Label"
+          },
+          "validity_days": {
+            "type": "integer",
+            "title": "Validity Days"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "plan_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Cost"
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "issued_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued By"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "due",
+              "closed"
+            ],
+            "title": "State"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/PromoEsimFigures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "number",
+          "name",
+          "brand_name",
+          "brand_contact",
+          "brand_email",
+          "note",
+          "plan_name",
+          "data_label",
+          "validity_days",
+          "price",
+          "currency",
+          "plan_cost",
+          "fees",
+          "issued_at",
+          "issued_by",
+          "expires_at",
+          "state",
+          "figures"
+        ],
+        "title": "PromoEsimBatchOut"
+      },
+      "PromoEsimCheckOut": {
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "activated": {
+            "type": "integer",
+            "title": "Activated"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "no_api": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Api"
+          },
+          "batch": {
+            "$ref": "#/components/schemas/PromoEsimBatchOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked",
+          "activated",
+          "failed",
+          "no_api",
+          "batch"
+        ],
+        "title": "PromoEsimCheckOut"
+      },
+      "PromoEsimCode": {
+        "properties": {
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "opened",
+              "activated",
+              "expired",
+              "returned"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccid",
+          "url",
+          "state"
+        ],
+        "title": "PromoEsimCode"
+      },
+      "PromoEsimCodes": {
+        "properties": {
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "batch": {
+            "$ref": "#/components/schemas/PromoEsimBatchOut"
+          },
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/PromoEsimCode"
+            },
+            "type": "array",
+            "title": "Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_name",
+          "logo_url",
+          "color",
+          "batch",
+          "codes"
+        ],
+        "title": "PromoEsimCodes",
+        "description": "What the printed coupons need."
+      },
+      "PromoEsimDetail": {
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/PromoEsimBatchOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromoEsimRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch",
+          "items",
+          "total"
+        ],
+        "title": "PromoEsimDetail"
+      },
+      "PromoEsimExtendIn": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "PromoEsimExtendIn"
+      },
+      "PromoEsimFigures": {
+        "properties": {
+          "issued": {
+            "type": "integer",
+            "title": "Issued"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "opened": {
+            "type": "integer",
+            "title": "Opened"
+          },
+          "activated": {
+            "type": "integer",
+            "title": "Activated"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired"
+          },
+          "expired_opened": {
+            "type": "integer",
+            "title": "Expired Opened"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "plan_cost": {
+            "type": "string",
+            "title": "Plan Cost"
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issued",
+          "waiting",
+          "opened",
+          "activated",
+          "expired",
+          "expired_opened",
+          "returned",
+          "plan_cost",
+          "fees",
+          "cost"
+        ],
+        "title": "PromoEsimFigures"
+      },
+      "PromoEsimIssueIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "brand_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Brand Name"
+          },
+          "brand_contact": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Contact"
+          },
+          "brand_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Email"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "bundle_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Bundle Id"
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Area",
+            "default": ""
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Iccids"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Days"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "brand_name",
+          "bundle_id",
+          "days"
+        ],
+        "title": "PromoEsimIssueIn"
+      },
+      "PromoEsimIssueOut": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromoEsimBatchOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "matched",
+          "free",
+          "problems",
+          "expires_at"
+        ],
+        "title": "PromoEsimIssueOut"
+      },
+      "PromoEsimList": {
+        "properties": {
+          "can_issue": {
+            "type": "boolean",
+            "title": "Can Issue"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PromoEsimFigures"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromoEsimBatchOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_issue",
+          "free",
+          "totals",
+          "currency",
+          "items"
+        ],
+        "title": "PromoEsimList"
+      },
+      "PromoEsimPlan": {
+        "properties": {
+          "bundle_id": {
+            "type": "string",
+            "title": "Bundle Id"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "catalogue_name": {
+            "type": "string",
+            "title": "Catalogue Name"
+          },
+          "data_label": {
+            "type": "string",
+            "title": "Data Label"
+          },
+          "validity_days": {
+            "type": "integer",
+            "title": "Validity Days"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_card",
+                  "no_cost"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bundle_id",
+          "area",
+          "name",
+          "catalogue_name",
+          "data_label",
+          "validity_days",
+          "price",
+          "currency",
+          "cost",
+          "fees",
+          "free",
+          "problem"
+        ],
+        "title": "PromoEsimPlan"
+      },
+      "PromoEsimReport": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PromoEsimReportRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/PromoEsimReportRow"
+            },
+            "type": "array",
+            "title": "Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "by",
+          "rows",
+          "totals"
+        ],
+        "title": "PromoEsimReport"
+      },
+      "PromoEsimReportRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "issued": {
+            "type": "integer",
+            "title": "Issued"
+          },
+          "opened": {
+            "type": "integer",
+            "title": "Opened"
+          },
+          "activated": {
+            "type": "integer",
+            "title": "Activated"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "plan_cost": {
+            "type": "string",
+            "title": "Plan Cost"
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "revenue": {
+            "type": "string",
+            "title": "Revenue",
+            "default": "0"
+          },
+          "retail": {
+            "type": "string",
+            "title": "Retail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "currency",
+          "issued",
+          "opened",
+          "activated",
+          "returned",
+          "plan_cost",
+          "fees",
+          "cost",
+          "retail"
+        ],
+        "title": "PromoEsimReportRow"
+      },
+      "PromoEsimRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sim_id": {
+            "type": "string",
+            "title": "Sim Id"
+          },
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "opened",
+              "activated",
+              "expired",
+              "returned"
+            ],
+            "title": "State"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "activated_how": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated How"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "returned_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sim_id",
+          "iccid",
+          "state",
+          "opened_at",
+          "activated_at",
+          "activated_how",
+          "returned_at",
+          "returned_by",
+          "cost"
+        ],
+        "title": "PromoEsimRow"
+      },
+      "PromoEsimTakeBackIn": {
+        "properties": {
+          "iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Iccids"
+          },
+          "include_opened": {
+            "type": "boolean",
+            "title": "Include Opened",
+            "default": false
+          },
+          "early": {
+            "type": "boolean",
+            "title": "Early",
+            "default": false
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PromoEsimTakeBackIn"
+      },
+      "PromoEsimTakeBackOut": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned"
+          },
+          "opened_left": {
+            "type": "integer",
+            "title": "Opened Left"
+          },
+          "batch": {
+            "$ref": "#/components/schemas/PromoEsimBatchOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "returned",
+          "opened_left",
+          "batch"
+        ],
+        "title": "PromoEsimTakeBackOut"
+      },
+      "PromoEsimUsedIn": {
+        "properties": {
+          "iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Iccids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccids"
+        ],
+        "title": "PromoEsimUsedIn"
+      },
+      "PromoEsimUsedOut": {
+        "properties": {
+          "activated": {
+            "type": "integer",
+            "title": "Activated"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "batch": {
+            "$ref": "#/components/schemas/PromoEsimBatchOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activated",
+          "problems",
+          "batch"
+        ],
+        "title": "PromoEsimUsedOut"
       },
       "PromotionDetail": {
         "properties": {
@@ -87754,6 +89696,22 @@
               }
             ],
             "title": "Under Cost Loss"
+          },
+          "promo_esims": {
+            "type": "integer",
+            "title": "Promo Esims",
+            "default": 0
+          },
+          "promo_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo Cost"
           }
         },
         "type": "object",
@@ -95946,6 +97904,16 @@
             "title": "Iccids",
             "default": []
           },
+          "promo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimPromo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "msisdn2": {
             "anyOf": [
               {
@@ -96493,6 +98461,16 @@
             "type": "array",
             "title": "Iccids",
             "default": []
+          },
+          "promo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimPromo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -96712,6 +98690,52 @@
         ],
         "title": "SimPlanOut",
         "description": "A plan on the SIM (a customer can put several plans on one eSIM)."
+      },
+      "SimPromo": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "tenant_id",
+          "number",
+          "name",
+          "brand_name",
+          "state",
+          "expires_at"
+        ],
+        "title": "SimPromo",
+        "description": "The brand promotion an eSIM is out on, or was activated from (Promo eSIMs)."
       },
       "SimSecrets": {
         "properties": {
@@ -97970,6 +99994,14 @@
             },
             "type": "array",
             "title": "Partners",
+            "default": []
+          },
+          "promo_due": {
+            "items": {
+              "$ref": "#/components/schemas/PromoDue"
+            },
+            "type": "array",
+            "title": "Promo Due",
             "default": []
           }
         },

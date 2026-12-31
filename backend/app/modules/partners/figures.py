@@ -74,6 +74,7 @@ def figures(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, PartnerFigures
         .where(
             StoreOrder.tenant_id.in_(ids),
             StoreOrder.status == "paid",
+            StoreOrder.channel != "promo",
             StoreOrder.paid_at >= start,
         )
         .group_by(StoreOrder.tenant_id, StoreOrder.mode, StoreOrder.currency)

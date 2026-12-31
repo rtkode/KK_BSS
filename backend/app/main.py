@@ -66,6 +66,8 @@ from app.modules.partners.router import router as partners_router
 from app.modules.partners.signin import router as partner_signin_router
 from app.modules.payments.router import router as payments_router
 from app.modules.payments.webhooks import router as payment_webhooks_router
+from app.modules.promo_esims.claim import router as promo_claim_router
+from app.modules.promo_esims.router import router as promo_esims_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.reports.router import router as reports_router
 from app.modules.resellers.activity import router as reseller_activity_router
@@ -441,6 +443,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         usage_router,
         inventory_router,
         inventory_withdrawals_router,
+        promo_esims_router,
         reseller_activity_router,
         reseller_held_router,
         reseller_pnl_router,
@@ -469,6 +472,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(b2c_api_router)
     app.include_router(store_public_router)
     app.include_router(store_account_router)
+    app.include_router(promo_claim_router, prefix=f"{STORE_API_PREFIX}v1")
     app.include_router(mvno_store_router)
     app.include_router(chat_public_router)
     app.include_router(whatsapp_router)

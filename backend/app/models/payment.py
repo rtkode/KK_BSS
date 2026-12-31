@@ -179,6 +179,8 @@ class StoreOrder(TimestampMixin, Base):
     # API: eSIMs come from the account's own stock only) or b2b (the account's own system, through
     # the B2B API). Both APIs' customers paid the account itself: the total is what the account
     # pays, from its prepaid wallet (provider "wallet") or not at all here (provider "partner").
+    # promo: an eSIM given away through a brand (services/promo_esims.py): the total is 0, the
+    # account's own reports count it as a cost, and it is no order of the shop.
     channel: Mapped[str] = mapped_column(
         String(5), nullable=False, default="shop", server_default="shop"
     )

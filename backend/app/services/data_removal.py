@@ -279,6 +279,7 @@ def _return_sims(db: Session, plan: Plan, tally: _Tally) -> None:
                     partner_id=to, tenant_id=None, assigned_to=None, order_ref=None,
                     allocated_at=utcnow() if to else None,
                     plan_bundle_id=None, plan_area="", plan_bound_at=None, printed_at=None,
+                    promo_esim_id=None,
                 )
             )  # fmt: skip
         numbers = list(

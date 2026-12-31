@@ -164,6 +164,9 @@ class SimCard(TimestampMixin, Base):
     # voucher was first printed.
     installed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     printed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # The promo_esims row of the brand promotion this eSIM is out on, or was activated from
+    # (services/promo_esims.py). None again once it is taken back.
+    promo_esim_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True, index=True)
 
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     extra: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)

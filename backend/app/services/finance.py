@@ -327,6 +327,7 @@ class Line:
     estimated: bool
     missing: bool  # a cost or revenue couldn't be worked out
     source: uuid.UUID | None = None  # the account straight below the viewer it came through
+    promo: bool = False  # the viewer gave the eSIM away (services/promo_esims.py): cost only
 
     @property
     def profit(self) -> Decimal | None:
@@ -387,7 +388,7 @@ def load(db: Session, s: Scope) -> tuple[list[Line], list[str], int]:
             total=total, revenue=revenue, cost=cost,
             seller_profit=profit if own else None, viewer_is_seller=own,
             estimated=o.cost_estimated, missing=revenue is None or cost is None,
-            source=source_of(s, o.tenant_id),
+            source=source_of(s, o.tenant_id), promo=own and o.channel == "promo",
         ))  # fmt: skip
     return out, currencies, hidden
 
@@ -424,11 +425,21 @@ class Totals:
     under_cost: int = 0  # sold by the shop for less than it pays at its rate card
     under_cost_loss: Decimal = ZERO
     estimated: int = 0
+    # eSIMs the viewer gave to brands: no order and no revenue, their cost is in `cost` too.
+    promo_esims: int = 0
+    promo_cost: Decimal = ZERO
 
     def add(self, ln: Line) -> None:
         if ln.refunded:
             self.refunds += 1
             self.refunded += ln.total
+            return
+        if ln.promo:
+            self.promo_esims += 1
+            self.promo_cost += ln.cost or ZERO
+            self.cost += ln.cost or ZERO
+            self.missing += ln.missing
+            self.estimated += ln.estimated
             return
         self.orders += 1
         self.gross += ln.price
@@ -465,6 +476,7 @@ class Totals:
             "avg_order": money(self.sales / self.orders) if self.orders else None,
             "missing": self.missing, "estimated": self.estimated,
             "under_cost": self.under_cost, "under_cost_loss": money(self.under_cost_loss),
+            "promo_esims": self.promo_esims, "promo_cost": money(self.promo_cost),
         }  # fmt: skip
 
 

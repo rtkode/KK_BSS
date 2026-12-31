@@ -41,7 +41,14 @@ from app.models import (
     TenantType,
 )
 from app.models.catalogue import BUNDLE_SERVICES
-from app.services import audit, partners, resellers, supplier_offline, supplier_reseller
+from app.services import (
+    audit,
+    partners,
+    promo_esims,
+    resellers,
+    supplier_offline,
+    supplier_reseller,
+)
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
 from app.services import roamability_catalogue as roam
@@ -824,6 +831,10 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
     keys = {a.key for a in sold}
 
     existing = {b.id: b for b in c.bundles}
+    gone = existing.keys() - {bi.id for bi in body.bundles}
+    if gone and (n := promo_esims.bundles_out(db, gone)):
+        raise _bad(f"A bundle you removed is on {n} promotional eSIM(s) still with a brand."
+                   " Switch it off instead, or take those eSIMs back first.")  # fmt: skip
     keep: list[CatalogueBundle] = []
     for i, bi in enumerate(body.bundles):
         b = existing.get(bi.id or "") or CatalogueBundle()
@@ -1603,6 +1614,9 @@ def delete(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> None:
     _not_killed(c)  # kept as the record of what was sold on it
     if c.status == "active":
         raise _bad("Take the catalogue off sale before deleting it.")
+    if n := promo_esims.bundles_out(db, [b.id for b in c.bundles]):
+        raise _bad(f"Its plans are on {n} promotional eSIM(s) still with a brand. Take those back"
+                   " first.")  # fmt: skip
     _record(db, meta, ctx, c, "catalogue.deleted", _snap(c))
     db.delete(c)
     db.commit()
