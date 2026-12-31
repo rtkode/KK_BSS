@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
-import { BrandMark, brandColors } from "@/app/BrandingProvider";
+import { BrandMark, brandColors, useApplyBranding } from "@/app/BrandingProvider";
 import type { Branding, Schemas } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
 import { signinIsSimple, useSigninLook } from "@/app/signinLook";
@@ -29,6 +29,9 @@ type Custom = Schemas["LoginCustom"];
  */
 export function AuthShell({ title, subtitle, children: body }: { title?: string; subtitle?: string; children: ReactNode }) {
   const { data: branding } = usePublicBranding(true);
+  // When a session ends in the app, the page still wears the person's own theme: put the account's
+  // back, or a dark one shows through the light sign-in page (white logo, black selected tab).
+  useApplyBranding(branding);
   // The later sign-in steps (new password, two-step setup or code) can be left at any time.
   const step = useLocation().pathname.startsWith("/login/");
   const children = step ? <>{body}<CancelLink /></> : body;
