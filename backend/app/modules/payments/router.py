@@ -666,8 +666,7 @@ def account_orders(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[OrderOut]:  # fmt: skip
     t = _account(db, ctx, tenant_id)
-    q = select(StoreOrder).where(StoreOrder.tenant_id == t.id,
-                                 StoreOrder.channel != "promo")
+    q = select(StoreOrder).where(StoreOrder.tenant_id == t.id, StoreOrder.channel != "promo")
     if status_:
         q = q.where(StoreOrder.status == status_)
     rows = db.scalars(q.order_by(StoreOrder.created_at.desc()).limit(limit))

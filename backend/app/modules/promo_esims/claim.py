@@ -210,8 +210,7 @@ def claim(token: str, request: Request, db: DbDep, settings: SettingsDep) -> Res
     ua = (request.headers.get("user-agent") or "").lower()
     iphone = f'<a class="btn" href="{esc(v["install_url"])}">{esc(t["iphone"])}</a>'
     android = (
-        f'<a class="btn alt" href="{esc(ANDROID + quote(code, safe=":$"))}">'
-        f"{esc(t['android'])}</a>"
+        f'<a class="btn alt" href="{esc(ANDROID + quote(code, safe=":$"))}">{esc(t["android"])}</a>'
     )
     links = iphone if "iphone" in ua else android if "android" in ua else iphone + android
     body = (
