@@ -431,13 +431,15 @@ def import_file(
         # Permanent (MVNO) SIMs: usage goes to their subscription, roaming on its next bill.
         mvno_usage.after_import(db, c.supplier_id)
         # A reseller's voucher SIM seen in use is installed: its plan starts before rating.
-        from app.services import b2c_portal, promo_esims, reseller_activation
+        from app.services import b2c_portal, engagement, promo_esims, reseller_activation
 
         reseller_activation.after_import(db, f.id)
         # The same for an eSIM a partner gave away through a brand.
         promo_esims.after_import(db, f.id)
         # So is a plan assigned through the B2C API, if its portal didn't say it was started.
         b2c_portal.after_import(db, f.id)
+        # What each plan has used so far, for the emails about it.
+        engagement.after_import(db, f.id)
         rating.after_import(db, f.id)
         sp.commit()
         if run is not None:

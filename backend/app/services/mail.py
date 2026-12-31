@@ -215,8 +215,10 @@ def render_for(
     layout: Layout | None = None,
     wording: Wording | None = None,
     language: str = DEFAULT_LANGUAGE,
+    unsubscribe: tuple[str, str, str] | None = None,
 ) -> Rendered:
-    """Render one message for an account. logo_url: for previews; otherwise an inline image."""
+    """Render one message for an account. logo_url: for previews; otherwise an inline image.
+    unsubscribe: (words, address, postal address) under a marketing message."""
     spec: TemplateDef = TEMPLATE_BY_KEY[key]
     layout = localize_layout(layout or layout_for(db, tenant_id)[0], language)
     wording = wording or wording_for(db, tenant_id, key, language)
@@ -261,6 +263,7 @@ def render_for(
         values=values,
         qr_src=qr_src,
         lock_src=lock_src,
+        unsubscribe=unsubscribe,
     )
     return Rendered(subject, html_body, text, logo, qr, lock)
 

@@ -12,6 +12,7 @@ import { AllPlansPage } from "@/modules/catalogues/AllPlansPage";
 import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
 import { CustomerPage } from "@/modules/customers/CustomerPage";
 import { CustomersPage } from "@/modules/customers/CustomersPage";
+import { EngagementPage } from "@/modules/engagement/EngagementPage";
 import { CampaignEditor } from "@/modules/campaigns/CampaignEditor";
 import { CampaignsPage } from "@/modules/campaigns/CampaignsPage";
 import { ContactsPage } from "@/modules/campaigns/ContactsPage";
@@ -152,6 +153,7 @@ export const adminRoutes = (
     <Route path="automation/settings" element={<Need any={["automation.view"]}><AgentSettingsPage /></Need>} />
     <Route path="storefronts" element={<Need any={["storefront.view"]}><StorefrontsPage /></Need>} />
     <Route path="storefronts/:tenantId" element={<Need any={["storefront.view"]}><StorefrontEditor /></Need>} />
+    <Route path="engagement" element={<Need any={["customers.view"]}><EngagementPage /></Need>} />
     <Route path="customers" element={<Need any={["customers.view"]}><CustomersPage /></Need>} />
     <Route path="customers/:customerId" element={<Need any={["customers.view"]}><CustomerPage /></Need>} />
     <Route path="payments" element={<Need any={["payments.view", "payments.gateways"]}><PaymentsPage /></Need>} />

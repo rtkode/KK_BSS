@@ -39,6 +39,7 @@ from app.models.customer import (
     CustomerSim,
 )
 from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
+from app.models.engagement import EngagementMessage, EngagementSettings, EngagementUsage
 from app.models.esim_rescue import EsimAlarm, EsimRescueSettings
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.license import LicenseEvent, PartnerLicense
@@ -190,6 +191,9 @@ __all__ = [
     "DbAlert",
     "DbBackup",
     "DbMetricSample",
+    "EngagementMessage",
+    "EngagementSettings",
+    "EngagementUsage",
     "EsimAlarm",
     "EsimRescueSettings",
     "ExternalContact",

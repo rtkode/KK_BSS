@@ -26,6 +26,7 @@ const WRITE_RIGHTS: [prefix: string, any: string[]][] = [
   ["/campaigns", ["campaigns.manage"]],
   ["/storefronts", ["storefront.manage", "storefront.customer_data", "storefront.templates"]],
   ["/customers", ["customers.manage"]],
+  ["/engagement", ["customers.manage"]],
   ["/payments", ["payments.manage"]],
   ["/wallets", ["wallet.manage"]],
   ["/tokens", ["tokens.manage"]],

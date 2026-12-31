@@ -12,6 +12,7 @@ inject markup or scripts):
     {{code}}                alone on a line: the one-time code, large in a box. The message
                             then takes the verification look: a lock picture on top, a
                             centred serif heading and grey text around the code.
+    {{usage_bar}}           alone on a line: a bar filled to the {{percent}} variable
     {{name}}                a variable; only the message's listed variables are allowed
 
 Everything is HTML-escaped first; variable values are escaped and inserted last, so a value
@@ -97,12 +98,18 @@ class TemplateDef:
     button_label: str | None
     button_url: str | None  # the variable that holds the button link
     variables: tuple[str, ...]
+    # Marketing: needs the customer's consent, carries an unsubscribe link (services/engagement).
+    marketing: bool = False
 
 
 _COMMON = ("name", "email", "platform_name", "account_name", "login_url", "support_email")
 # Emails to a shop's customers (sent in the name and branding of the account that sold).
 _CUSTOMER = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
              "order_number", "plan_name", "data", "validity_days", "service")  # fmt: skip
+# Automatic emails that guide and win back a shop's customers (services/engagement.py).
+_ENGAGE = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
+           "link_url")  # fmt: skip
+_ENGAGE_PLAN = (*_CUSTOMER, "end_date", "iccid", "link_url")
 # Emails to a shop's MVNO subscriber.
 _MVNO = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
          "subscription_number", "plan_name", "allowance", "term", "phone_number", "iccid",
@@ -451,7 +458,7 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         "Your {{shop_name}} order {{order_number}}",
         "# Thank you for your order\n\nHello {{name}}, we've received your payment for"
         " **{{plan_name}}**.\n\n- Order: **{{order_number}}**\n- Plan: {{plan_name}}"
-        " ({{data}}, {{validity_days}} days)\n- Paid: **{{sims}}**\n\n{{next_step}}\n\n"
+        " ({{data}}, {{validity_days}} days)\n- Paid: **{{total}}**\n\n{{next_step}}\n\n"
         "{{button}}\n\nQuestions? Reply to this email or write to {{support_email}}.",
         "View your order",
         "order_url",
@@ -516,6 +523,194 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         None,
         None,
         (*_CUSTOMER, "service_tips", "iccid"),
+    ),
+    # ------------------------------------------------ engagement (Customers > Engagement)
+    TemplateDef(
+        "customer_welcome",
+        "Engagement: welcome",
+        "Sent when someone signs up in the shop for the first time.",
+        "Welcome to {{shop_name}}, {{name}}",
+        "# Welcome, {{name}}\n\nYour {{shop_name}} account is ready. From now on, getting"
+        " connected abroad takes about two minutes.\n\n- **Pick a plan** for the country or"
+        " region you're visiting\n- **Install your eSIM** by scanning one QR code\n- **Land"
+        " connected**, with no shop to find and no SIM to swap\n\n{{button}}\n\nYour plans, eSIMs"
+        " and receipts stay in your account, so you can always find them again.\n\nQuestions?"
+        " Write to {{support_email}}. We're happy to help.",
+        "Browse plans",
+        "link_url",
+        _ENGAGE,
+    ),
+    TemplateDef(
+        "customer_activated",
+        "Engagement: plan activated",
+        "Sent when a plan starts: how much data it holds and when it ends.",
+        "You're connected: {{plan_name}} is active",
+        "# You're connected\n\nHello {{name}}, your **{{plan_name}}** plan is now active.\n\n"
+        "- Data: **{{data}}**\n- Valid until: **{{end_date}}**\n\nKeep data roaming switched on"
+        " for this eSIM, and keep your usual SIM's data off to avoid extra charges.\n\n"
+        "{{button}}\n\nSomething not working? Write to {{support_email}}.",
+        "View my plan",
+        "link_url",
+        _ENGAGE_PLAN,
+    ),
+    TemplateDef(
+        "customer_arrived",
+        "Engagement: arrived at the destination",
+        "Sent when a plan is first used in one of its countries.",
+        "Welcome to {{country}}. You're online",
+        "# Welcome to {{country}}\n\nHello {{name}}, your **{{plan_name}}** plan just connected"
+        " in {{country}}. You're all set.\n\n- Data: **{{data}}**\n- Valid until:"
+        " **{{end_date}}**\n\n**Make it last**\n\n- Download maps and shows on Wi-Fi\n- Turn off"
+        " automatic app updates on mobile data\n- Slow connection? Switch flight mode on and off"
+        " once\n\n{{button}}\n\nEnjoy your trip. If you need us, write to {{support_email}}.",
+        "View my plan",
+        "link_url",
+        (*_ENGAGE_PLAN, "country"),
+    ),
+    TemplateDef(
+        "customer_usage",
+        "Engagement: data running low",
+        "Sent when a customer passes the share of their data you choose.",
+        "You've used {{percent}}% of your {{plan_name}} data",
+        "# {{percent}}% of your data is used\n\nHello {{name}}, here is where your"
+        " **{{plan_name}}** plan stands.\n\n{{usage_bar}}\n\n- Used: **{{used}}** of {{data}}\n"
+        "- Left: **{{left}}**\n- Valid until: {{end_date}}\n\nAdd a new plan before it runs out"
+        " and stay online without a break.\n\n{{button}}\n\nUsage reaches us from the network"
+        " with some delay, so the real figure can be a little higher.",
+        "Add more data",
+        "link_url",
+        (*_ENGAGE_PLAN, "percent", "used", "left", "usage_bar"),
+    ),
+    TemplateDef(
+        "customer_used_up",
+        "Engagement: data used up",
+        "Sent when a customer has used all the data of their plan.",
+        "Your {{plan_name}} data is used up",
+        "# Your data is used up\n\nHello {{name}}, you've used all **{{data}}** of your"
+        " **{{plan_name}}** plan.\n\n{{usage_bar}}\n\nStill travelling? Pick a new plan and"
+        " you'll be back online in a couple of minutes.\n\n{{button}}\n\nQuestions? Write to"
+        " {{support_email}}.",
+        "Get a new plan",
+        "link_url",
+        (*_ENGAGE_PLAN, "percent", "used", "left", "usage_bar"),
+    ),
+    TemplateDef(
+        "customer_expiring",
+        "Engagement: plan about to end",
+        "Sent shortly before a plan's last day.",
+        "Your {{plan_name}} plan ends on {{end_date}}",
+        "# Your plan ends soon\n\nHello {{name}}, your **{{plan_name}}** plan ends on"
+        " **{{end_date}}**.\n\nStaying longer? Get your next plan now, and use it when this one"
+        " ends.\n\n{{button}}\n\nHeading home? There's nothing you need to do.",
+        "Stay connected",
+        "link_url",
+        _ENGAGE_PLAN,
+    ),
+    TemplateDef(
+        "customer_expired",
+        "Engagement: plan ended",
+        "Sent when a plan's validity ends.",
+        "Your {{plan_name}} plan has ended",
+        "# Your plan has ended\n\nHello {{name}}, your **{{plan_name}}** plan ended on"
+        " {{end_date}}. Thank you for travelling with {{shop_name}}.\n\nStill away, or already"
+        " planning the next trip? Your next plan is a few taps away.\n\n{{button}}\n\nYou can now"
+        " switch data roaming off for this eSIM.",
+        "Browse plans",
+        "link_url",
+        _ENGAGE_PLAN,
+    ),
+    TemplateDef(
+        "customer_unused",
+        "Engagement: plan not used yet",
+        "Reminder to a customer who bought a plan and hasn't used it.",
+        "Your {{plan_name}} plan is waiting for you",
+        "# Your plan is ready when you are\n\nHello {{name}}, you bought **{{plan_name}}**"
+        " ({{data}}, {{validity_days}} days) and haven't used it yet. Your days only start"
+        " counting when it first connects, so nothing is lost.\n\n**Get ready in two minutes**"
+        "\n\n- Install the eSIM while you're on Wi-Fi\n- When you land, choose it for mobile data"
+        "\n- Turn on data roaming for it\n\n{{button}}\n\nStuck on a step? Write to"
+        " {{support_email}} with order number {{order_number}} and we'll sort it out together.",
+        "Open my order",
+        "link_url",
+        _ENGAGE_PLAN,
+    ),
+    TemplateDef(
+        "customer_checkout_left",
+        "Engagement: checkout left unfinished",
+        "Sent to someone who agreed to news, started to buy a plan and didn't pay.",
+        "Still thinking about {{plan_name}}?",
+        "# You were almost there\n\nHello {{name}}, you picked **{{plan_name}}** ({{data}},"
+        " {{validity_days}} days) but didn't finish your order.\n\nIt takes one more minute, and"
+        " your eSIM arrives by email.\n\n**{{offer}}**\n\n{{button}}\n\nDid something go wrong"
+        " with the payment? Write to {{support_email}} and we'll help.",
+        "Finish my order",
+        "link_url",
+        (*_CUSTOMER, "offer", "link_url"),
+        marketing=True,
+    ),
+    TemplateDef(
+        "customer_first_plan",
+        "Engagement: signed up, nothing bought yet",
+        "Sent to someone who signed up and hasn't bought a plan.",
+        "Your first trip with {{shop_name}}",
+        "# Where to next?\n\nHello {{name}}, your {{shop_name}} account is ready and waiting for"
+        " its first trip.\n\n- Choose where you're going\n- Get your eSIM by email\n- Land with"
+        " data already working\n\n**{{offer}}**\n\n{{button}}",
+        "Find my plan",
+        "link_url",
+        (*_ENGAGE, "offer"),
+        marketing=True,
+    ),
+    TemplateDef(
+        "customer_miss_you",
+        "Engagement: hasn't signed in for a while",
+        "Sent to a customer who hasn't signed in to the shop for the days you choose.",
+        "It's been a while, {{name}}",
+        "# It's been a while\n\nHello {{name}}, we haven't seen you at {{shop_name}} for some"
+        " time. Your account, eSIMs and receipts are where you left them, and there may be new"
+        " destinations since your last visit.\n\n**{{offer}}**\n\n{{button}}",
+        "See what's new",
+        "link_url",
+        (*_ENGAGE, "offer"),
+        marketing=True,
+    ),
+    TemplateDef(
+        "customer_win_back",
+        "Engagement: hasn't bought for a while",
+        "Sent to a customer whose last purchase was the days you choose ago.",
+        "Planning your next trip, {{name}}?",
+        "# Ready for the next one?\n\nHello {{name}}, it's been a while since your last trip with"
+        " {{shop_name}}. Wherever you go next, you can land connected again.\n\n**{{offer}}**"
+        "\n\n{{button}}\n\nYou already know how it works: choose, install, go.",
+        "Plan my next trip",
+        "link_url",
+        (*_ENGAGE, "plan_name", "offer"),
+        marketing=True,
+    ),
+    TemplateDef(
+        "customer_feedback",
+        "Engagement: how was it?",
+        "Sent after a plan ends, to ask how it went.",
+        "How was {{plan_name}}?",
+        "# How did it go?\n\nHello {{name}}, we hope **{{plan_name}}** kept you connected. Two"
+        " minutes of your time help us, and other travellers.\n\n{{button}}\n\nPrefer to tell us"
+        " directly? Just reply to this email. We read every answer.",
+        "Leave a review",
+        "link_url",
+        _ENGAGE_PLAN,
+        marketing=True,
+    ),
+    TemplateDef(
+        "customer_birthday",
+        "Engagement: birthday",
+        "Sent on a customer's birthday (when the shop asks for the date of birth).",
+        "Happy birthday, {{name}}",
+        "# Happy birthday, {{name}}\n\nEveryone at {{shop_name}} wishes you a wonderful day, and"
+        " a year with plenty of good trips in it.\n\n**{{offer}}**\n\n{{button}}",
+        "Treat yourself to a trip",
+        "link_url",
+        (*_ENGAGE, "offer"),
+        marketing=True,
     ),
     TemplateDef(
         "customer_kyc_rejected",
@@ -830,6 +1025,13 @@ SAMPLE_VALUES = {
     "message": "Please turn on data roaming for the eSIM and pick the NTT Docomo network by hand"
     " in Settings > Mobile data > Network selection.",
     "ticket_url": "https://shop.example.com/store-api/v1/support/page?t=T-7K3M9Q&k=demo",
+    "link_url": "https://shop.example.com/",
+    "end_date": "14 Jan 2027",
+    "country": "Japan",
+    "percent": "80",
+    "used": "4 GB",
+    "left": "1 GB",
+    "offer": "Use code TRAVEL10 at checkout.",
 }
 
 
@@ -874,6 +1076,8 @@ def sample_values(key: str) -> dict[str, str]:
         return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE}
     if key in ("new_device_sign_in", "sign_in_alert"):
         return {**SAMPLE_VALUES, **SIGN_IN_SAMPLE}
+    if key == "customer_used_up":
+        return {**SAMPLE_VALUES, "percent": "100", "used": "5 GB", "left": "0 MB"}
     return dict(SAMPLE_VALUES)
 
 
@@ -883,6 +1087,9 @@ _BUTTON = "%%KK-BUTTON%%"
 _QR = "%%KK-QR%%"
 _SUBJECT = "%%KK-SUBJECT%%"
 _LOCK = "%%KK-LOCK%%"
+_BAR = "%%KK-BAR%%"
+# Blocks drawn by the renderer, not text with a value.
+_DRAWN = {"button", "qr_code", "code", "usage_bar"}
 
 # A paragraph that is only the one-time code, as written now ({{code}}) or in older wording
 # (**`{{code}}`**, `{{code}}`, ## {{code}}): shown large in a box.
@@ -909,6 +1116,50 @@ def unknown_variables(text: str, allowed: tuple[str, ...]) -> list[str]:
 
 def fill_plain(text: str, values: dict[str, str]) -> str:
     return _VAR_RE.sub(lambda m: values.get(m.group(1), ""), text)
+
+
+def without_empty(body: str, values: dict[str, str]) -> str:
+    """The body without the paragraphs that are only one variable with nothing in it (an offer
+    when there is none), and without list lines whose value isn't known."""
+    kept = []
+    for block in re.split(r"\n\s*\n", body.strip()):
+        m = re.fullmatch(r"(?:\*\*)?\{\{\s*([a-z_]+)\s*\}\}(?:\*\*)?", block.strip())
+        if m and m.group(1) not in _DRAWN and not values.get(m.group(1), "").strip():
+            continue
+        if "\n" in block:
+            lines = [x for x in block.split("\n") if not _bare_item(x, values)]
+            if not lines:
+                continue
+            block = "\n".join(lines)
+        kept.append(block)
+    return "\n\n".join(kept)
+
+
+def _bare_item(line: str, values: dict[str, str]) -> bool:
+    """A list line like "- Valid until: **{{end_date}}**" whose value isn't known."""
+    m = re.fullmatch(r"\s*- [^{}]*:\s*(?:\*\*)?\{\{\s*([a-z_]+)\s*\}\}(?:\*\*)?\s*", line)
+    return m is not None and not values.get(m.group(1), "").strip()
+
+
+def _percent(values: dict[str, str]) -> int:
+    try:
+        return max(0, min(100, int(float(values.get("percent") or 0))))
+    except ValueError:
+        return 0
+
+
+def _bar_html(percent: int, color: str, track: str) -> str:
+    """How much is used, as a rounded bar every mail app can draw (table cells)."""
+    cell = "height:10px;line-height:10px;font-size:1px"
+    full = (
+        f'<td width="{percent}%" style="{cell};background:{color};border-radius:999px">&nbsp;</td>'
+    )
+    rest = f'<td style="{cell}">&nbsp;</td>' if percent < 100 else ""
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="margin:4px 0 22px 0;background:{track};border-radius:999px;'
+        f'border-collapse:separate"><tr>{full if percent else ""}{rest}</tr></table>'
+    )
 
 
 @dataclass
@@ -978,6 +1229,9 @@ def body_html(text: str, st: Style, button_html: str) -> str:
             continue
         if block.replace(" ", "") == "{{qr_code}}":
             blocks.append(_QR)
+            continue
+        if block.replace(" ", "") == "{{usage_bar}}":
+            blocks.append(_BAR)
             continue
         lines = block.split("\n")
         if all(line.lstrip().startswith("- ") for line in lines):
@@ -1052,6 +1306,8 @@ def plain_text(text: str, values: dict[str, str], button: tuple[str, str] | None
             if values.get("activation_code"):
                 out.append(f"eSIM activation code (for the QR code): {values['activation_code']}")
             continue
+        if block.replace(" ", "") == "{{usage_bar}}":
+            continue  # the figures are in the text around it
         block = re.sub(r"^#{1,2} ", "", block)
         block = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", block)
         block = re.sub(r"`([^`\n]+)`", r"\1", block)
@@ -1082,11 +1338,14 @@ def render(
     values: dict[str, str],
     qr_src: str | None = None,
     lock_src: str | None = None,
+    unsubscribe: tuple[str, str, str] | None = None,
 ) -> tuple[str, str, str]:
     """Return (subject, html, text) with every variable filled. qr_src: the eSIM QR code
     picture ("cid:qr" when sending, a data: address in previews) for a {{qr_code}} block.
-    lock_src: the lock picture over a message with a code box ("cid:lock" or a data: address)."""
+    lock_src: the lock picture over a message with a code box ("cid:lock" or a data: address).
+    unsubscribe: (words, address, postal address) under a marketing message."""
     primary = brand.primary_color
+    body = without_empty(body, values)
     st = Style(
         font=FONTS[layout.font_family][1],
         size=layout.font_size,
@@ -1125,6 +1384,8 @@ def render(
         )
     content = content.replace(_QR, qr_html)
     content = content.replace(_LOCK, _lock_html(lock_src) if lock_src else "")
+    if _BAR in content:
+        content = content.replace(_BAR, _bar_html(_percent(values), st.button, st.code_bg))
     content_pad = "40px 32px 16px 32px" if has_code_box(body) else "32px"
 
     header_bg = layout.header_background or brand.accent_color
@@ -1146,6 +1407,14 @@ def render(
         )
     footer = "<br>".join(html.escape(line) for line in layout.footer_text.strip().split("\n"))
     below = "<br>".join(html.escape(line) for line in layout.below_footer_text.strip().split("\n"))
+    if unsubscribe:
+        words, url, postal = unsubscribe
+        if postal:
+            below += "<br>" + "<br>".join(html.escape(x) for x in postal.split("\n"))
+        below += (
+            f'<br><a href="{html.escape(url, quote=True)}" '
+            f'style="color:{_muted(layout.background)};text-decoration:underline">{html.escape(words)}</a>'
+        )
     footer_bg = layout.footer_background or layout.background
     radius = layout.corner_radius
     boxed = footer_bg.lower() != layout.background.lower()  # footer joins the card
@@ -1175,6 +1444,8 @@ def render(
     page = fill_html(page, values).replace(_SUBJECT, html.escape(filled_subject))
     text = plain_text(body, values, (label, button_url) if label and button_url else None)
     text += "\n\n--\n" + fill_plain(layout.footer_text, values)
+    if unsubscribe:
+        text += f"\n\n{unsubscribe[0]}: {unsubscribe[1]}"
     return filled_subject, page, text
 
 

@@ -24,8 +24,8 @@ from app.models import (
     UsageRecord,
 )
 from app.models.base import utcnow
+from app.services import engagement, wallets
 from app.services import promo_esims as svc
-from app.services import wallets
 from tests.conftest import Session, sign_in_new_user
 from tests.test_inventory import _upload, iccid
 from tests.test_storefronts import PARTNERS, _shop_partner
@@ -173,6 +173,8 @@ def test_activation_is_a_cost_without_revenue(admin: Session) -> None:
         assert s.status == "active" and str(s.tenant_id) == pid and s.data_mb == 1024
         o = db.get(StoreOrder, s.order_id)
         assert (o.channel, o.provider, o.total) == ("promo", "promo", Decimal(0))
+        # Nobody's real address is behind it, so the automatic emails leave it alone.
+        assert db.execute(engagement._plans(uuid.UUID(pid))).all() == []
 
     cost = float(b["plan_cost"])
     t = nova.get(f"{API}/reports/overview").json()["totals"]

@@ -10541,6 +10541,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_engagement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Rules
+         * @description Pause or resume, the hours reminders and marketing go out, and how often marketing may.
+         */
+        put: operations["put_rules_api_v1_engagement_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/journeys/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Journey
+         * @description Switch one email on or off and set its timing. Only what happens from then on counts.
+         */
+        put: operations["put_journey_api_v1_engagement_journeys__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/recommended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recommended
+         * @description Switch on every recommended email that is still off.
+         */
+        post: operations["recommended_api_v1_engagement_recommended_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offer Codes
+         * @description Promo codes that can go in an email: running promotions with one shared code.
+         */
+        get: operations["offer_codes_api_v1_engagement_codes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/journeys/{key}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Message */
+        get: operations["get_message_api_v1_engagement_journeys__key__message_get"];
+        /** Put Message */
+        put: operations["put_message_api_v1_engagement_journeys__key__message_put"];
+        post?: never;
+        /**
+         * Reset Message
+         * @description Back to the standard words.
+         */
+        delete: operations["reset_message_api_v1_engagement_journeys__key__message_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/journeys/{key}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description The email with sample details, in the account's design (unsaved words included).
+         */
+        post: operations["preview_api_v1_engagement_journeys__key__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/journeys/{key}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Test
+         * @description Send the saved email with sample details, only ever to the person asking.
+         */
+        post: operations["send_test_api_v1_engagement_journeys__key__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity
+         * @description Emails decided on by Engagement, newest first.
+         */
+        get: operations["activity_api_v1_engagement_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service/flows": {
         parameters: {
             query?: never;
@@ -19541,6 +19720,247 @@ export interface components {
             /** Resend After */
             resend_after: number;
         };
+        /** EngagementActivityOut */
+        EngagementActivityOut: {
+            /** Total */
+            total: number;
+            /** Rows */
+            rows: components["schemas"]["EngagementActivityRow"][];
+        };
+        /** EngagementActivityRow */
+        EngagementActivityRow: {
+            /** Id */
+            id: string;
+            /** Journey */
+            journey: string;
+            /** Step */
+            step: number | null;
+            /** Email */
+            email: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Name */
+            customer_name: string;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Opened At */
+            opened_at: string | null;
+            /** Clicked At */
+            clicked_at: string | null;
+            /** Unsubscribed At */
+            unsubscribed_at: string | null;
+        };
+        /** EngagementCodeOut */
+        EngagementCodeOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** EngagementJourneyIn */
+        EngagementJourneyIn: {
+            /** On */
+            on: boolean;
+            /** Steps */
+            steps?: number[] | null;
+            /** Code */
+            code?: string | null;
+        };
+        /** EngagementJourneyOut */
+        EngagementJourneyOut: {
+            /** Key */
+            key: string;
+            /** Stage */
+            stage: string;
+            /** Kind */
+            kind: string;
+            /** On */
+            on: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Recommended */
+            recommended: boolean;
+            /** Unit */
+            unit: string | null;
+            /** Steps */
+            steps: number[];
+            /** Default Steps */
+            default_steps: number[];
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Max Steps */
+            max_steps: number;
+            /** Takes Offer */
+            takes_offer: boolean;
+            /** Code */
+            code: string | null;
+            /** Code Problem */
+            code_problem: string | null;
+            /** Subject */
+            subject: string;
+            /** Own Wording */
+            own_wording: boolean;
+            /** Blocked */
+            blocked: boolean;
+            /** Since */
+            since: string | null;
+            /** Sent */
+            sent: number;
+            /** Failed */
+            failed: number;
+            /** Queued */
+            queued: number;
+            /** Opened */
+            opened: number;
+            /** Clicked */
+            clicked: number;
+            /** Orders */
+            orders: number;
+        };
+        /** EngagementMessageIn */
+        EngagementMessageIn: {
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Button Label */
+            button_label?: string | null;
+        };
+        /** EngagementMessageOut */
+        EngagementMessageOut: {
+            /** Key */
+            key: string;
+            /** Language */
+            language: string;
+            /** Languages */
+            languages: {
+                [key: string]: string;
+            };
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Button Label */
+            button_label: string | null;
+            /** Has Button */
+            has_button: boolean;
+            /** Own */
+            own: boolean;
+            /** Variables */
+            variables: string[];
+        };
+        /** EngagementMoney */
+        EngagementMoney: {
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
+        /** EngagementOverviewOut */
+        EngagementOverviewOut: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Can Manage */
+            can_manage: boolean;
+            rules: components["schemas"]["EngagementRulesOut"];
+            /** Journeys */
+            journeys: components["schemas"]["EngagementJourneyOut"][];
+            /** Days */
+            days: number;
+            /** Customers */
+            customers: number;
+            /** Reachable */
+            reachable: number;
+            /** Asks Consent */
+            asks_consent: boolean;
+            /** Mail Ready */
+            mail_ready: boolean;
+            /** Marketing Ready */
+            marketing_ready: boolean;
+            /** From Email */
+            from_email: string | null;
+            /** Orders */
+            orders: number;
+            /** Sales */
+            sales: components["schemas"]["EngagementMoney"][];
+            /** Last Usage At */
+            last_usage_at: string | null;
+        };
+        /** EngagementPreviewIn */
+        EngagementPreviewIn: {
+            /** Language */
+            language?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Button Label */
+            button_label?: string | null;
+            /** Code */
+            code?: string | null;
+        };
+        /** EngagementPreviewOut */
+        EngagementPreviewOut: {
+            /** Subject */
+            subject: string;
+            /** Html */
+            html: string;
+        };
+        /** EngagementRulesIn */
+        EngagementRulesIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Hour From */
+            hour_from: number;
+            /** Hour To */
+            hour_to: number;
+            /** Timezone */
+            timezone: string;
+            /** Cap Days */
+            cap_days: number;
+            /** Review Url */
+            review_url?: string | null;
+        };
+        /** EngagementRulesOut */
+        EngagementRulesOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Hour From */
+            hour_from: number;
+            /** Hour To */
+            hour_to: number;
+            /** Timezone */
+            timezone: string;
+            /** Cap Days */
+            cap_days: number;
+            /** Review Url */
+            review_url: string | null;
+        };
+        /** EngagementTestOut */
+        EngagementTestOut: {
+            /** Ok */
+            ok: boolean;
+            /** To */
+            to: string;
+            /** Error */
+            error?: string | null;
+        };
         /** EntryOut */
         EntryOut: {
             /** Id */
@@ -20817,6 +21237,17 @@ export interface components {
             active_services: number;
             /** Kyc Waiting */
             kyc_waiting: number;
+        };
+        /** HubEngagement */
+        HubEngagement: {
+            /** On */
+            on: number;
+            /** Total */
+            total: number;
+            /** Sent 30D */
+            sent_30d: number;
+            /** Paused */
+            paused: boolean;
         };
         /** HubInvoices */
         HubInvoices: {
@@ -25232,6 +25663,7 @@ export interface components {
             promo_esims?: components["schemas"]["HubPromoEsims"] | null;
             storefront?: components["schemas"]["HubShop"] | null;
             customers?: components["schemas"]["HubCustomers"] | null;
+            engagement?: components["schemas"]["HubEngagement"] | null;
             payments?: components["schemas"]["HubPayments"] | null;
             wallet?: components["schemas"]["HubWallet"] | null;
             tokens?: components["schemas"]["HubTokens"] | null;
@@ -55753,6 +56185,384 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EsimDiagnosisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_engagement_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_rules_api_v1_engagement_rules_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementRulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_journey_api_v1_engagement_journeys__key__put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementJourneyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommended_api_v1_engagement_recommended_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offer_codes_api_v1_engagement_codes_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementCodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_message_api_v1_engagement_journeys__key__message_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                language?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_message_api_v1_engagement_journeys__key__message_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                language?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_message_api_v1_engagement_journeys__key__message_delete: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                language?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_engagement_journeys__key__preview_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_test_api_v1_engagement_journeys__key__test_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                language?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_api_v1_engagement_activity_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                journey?: string | null;
+                state?: ("queued" | "sent" | "failed" | "skipped" | "opened" | "clicked") | null;
+                q?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementActivityOut"];
                 };
             };
             /** @description Validation Error */

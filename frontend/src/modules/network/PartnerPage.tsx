@@ -35,6 +35,7 @@ import { ResellerStock } from "./ResellerStock";
 import { HeldSims } from "./HeldSims";
 import { EditReseller, commissionText, useResellers } from "./ResellersPage";
 import { SignInPanel } from "./SignInPanel";
+import { EngagementPanel } from "@/modules/engagement/EngagementPage";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
 import { AccountPromoEsims } from "@/modules/promo-esims/PromoEsimsPage";
@@ -148,6 +149,7 @@ export function PartnerPage() {
       {tab === "promoEsims" && <AccountPromoEsims tenantId={p.id} />}
       {tab === "storefront" && <ShopPanels tenantId={p.id} />}
       {tab === "customers" && <AccountCustomers tenantId={p.id} />}
+      {tab === "engagement" && <EngagementPanel key={p.id} tenantId={p.id} />}
       {tab === "payments" && <PaymentSettings tenantId={p.id} />}
       {tab === "wallet" && <WalletPanel tenantId={p.id} />}
       {tab === "tokens" && <TokenPanel tenantId={p.id} />}

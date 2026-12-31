@@ -20,6 +20,7 @@ from app.models import (
     Customer,
     CustomerService,
     CustomerWallet,
+    EngagementMessage,
     PartnerCatalogue,
     PartnerInvoice,
     PromoEsim,
@@ -34,7 +35,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.modules.resellers.held import resellers_of
-from app.services import promo_esims, wallets
+from app.services import engagement, promo_esims, wallets
 from app.services import storefronts as shops
 
 from .router import ViewCtx
@@ -67,6 +68,13 @@ class HubCustomers(BaseModel):
     total: int
     active_services: int
     kyc_waiting: int
+
+
+class HubEngagement(BaseModel):
+    on: int  # automatic emails switched on, the ones that always go out included
+    total: int
+    sent_30d: int
+    paused: bool
 
 
 class HubMoney(BaseModel):
@@ -118,6 +126,7 @@ class PartnerHub(BaseModel):
     promo_esims: HubPromoEsims | None = None
     storefront: HubShop | None = None
     customers: HubCustomers | None = None
+    engagement: HubEngagement | None = None
     payments: HubPayments | None = None
     wallet: HubWallet | None = None
     tokens: HubTokens | None = None
@@ -167,6 +176,14 @@ def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
                                   CustomerService.status == "active"),
             kyc_waiting=count(Customer, Customer.tenant_id == t.id,
                               Customer.kyc_status == "submitted"),
+        )  # fmt: skip
+        st = engagement.settings_of(db, t.id)
+        out.engagement = HubEngagement(
+            on=sum(engagement.is_on(db, st, j) for j in engagement.JOURNEYS),
+            total=len(engagement.JOURNEYS),
+            sent_30d=count(EngagementMessage, EngagementMessage.tenant_id == t.id,
+                           EngagementMessage.sent_at >= utcnow() - timedelta(days=30)),
+            paused=not st.enabled,
         )  # fmt: skip
     if can("payments.view"):
         since = utcnow() - timedelta(days=30)
