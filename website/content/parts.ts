@@ -13,7 +13,7 @@ export const PARTS: Record<string, string> = {
   gives: 'What their people get', calculator: 'Earnings calculator', first: 'Idea for the first week', uses: 'The hard parts are ours', ideas: 'Idea machine',
   app: 'Your own mobile app', room: 'Your network on one screen', modules: 'Full list of modules',
   proof: 'Brands that did it already', corner: 'Film about the corner of the phone', minds: 'Great minds',
-  'inv-sim': 'Slide: SIM becomes software', 'inv-grow': 'Slide: operators keep growing', 'inv-first': 'Slide: the first ones', 'inv-six': 'Slide: six systems', 'inv-one': 'Slide: all six in one', 'inv-margin': 'Slide: every level earns', 'inv-doors': 'Slide: one platform, many doors', 'inv-end': 'Slide: be one',
+  'inv-sim': 'Slide: SIM becomes software', 'inv-grow': 'Slide: operators keep growing', 'inv-first': 'Slide: the first ones', 'inv-six': 'Slide: seven systems', 'inv-one': 'Slide: all seven in one', 'inv-margin': 'Slide: every level earns', 'inv-doors': 'Slide: one platform, many doors', 'inv-end': 'Slide: be one',
   main: 'Main content', rules: 'Rules to learn once', calls: 'The calls', errors: 'Errors', tests: 'Tests to download', ready: 'Ready to sell for real', more: 'More for developers',
   start: 'Talk to us (chat)', end: 'Foot of the page',
 };
