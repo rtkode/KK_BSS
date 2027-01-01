@@ -17974,7 +17974,7 @@
       "safeHint": "Margen seguro: deja dentro los textos y el código QR.",
       "artwork": "Tu propio diseño",
       "artworkHint": "PNG, JPG o WebP. Lo ideal es {w} × {h} mm con el sangrado, es decir, {pw} × {ph} píxeles a 300 ppp. También puedes soltar una imagen sobre la vista previa.",
-      "uploadArt": "Subir diseño",
+      "uploadArt": "Usar solo como fondo",
       "upload": "Subir imagen",
       "otherPicture": "Cambiar imagen",
       "addPicture": "Añadir una imagen",
@@ -17989,8 +17989,8 @@
         "contain": "Mostrar entera",
         "stretch": "Estirar al tamaño"
       },
-      "onlyArt": "Usar solo mi diseño y el código QR",
-      "onlyArtHint": "Quita los elementos del diseño listo. Después añade el nombre del plan, el logo o las instrucciones donde quieras.",
+      "onlyArt": "Ajustar tamaño y código QR a la imagen",
+      "onlyArtHint": "Quita los demás elementos. Después añade el nombre del plan, el logo o las instrucciones donde quieras.",
       "backColour": "Color de fondo",
       "colour": "Color",
       "fadeTo": "Degradado hacia",
@@ -18190,7 +18190,17 @@
       "noneInRange": "Ninguna eSIM abierta tiene un número en este intervalo.",
       "made": "PDF listo: {vouchers} vales en {pages} páginas.",
       "actualSize": "Imprime al 100 % o a «Tamaño real», no «Ajustar a la página», para que los milímetros sean exactos.",
-      "download": "Descargar PDF"
+      "download": "Descargar PDF",
+      "importArt": "Importar imágenes terminadas",
+      "importing": "Importando {n} de {of}",
+      "importHint": "PNG, JPG o WebP, una o varias. El tamaño y el sangrado se toman de la imagen, y el código QR va en su espacio blanco vacío. Si son varias, cada una se guarda como un diseño.",
+      "imported": "Vale ajustado a {w} × {h} mm con {mm} mm de sangrado, y el código QR está en el espacio blanco vacío. Revisa ambos y guarda.",
+      "importedNoSpot": "Vale ajustado a {w} × {h} mm con {mm} mm de sangrado. La imagen no tiene un espacio blanco vacío, así que arrastra el código QR adonde quieras.",
+      "importedMany_one": "Se guardó {count} imagen como diseño.",
+      "importedMany_other": "Se guardaron {count} imágenes como diseños.",
+      "importedUnsure": "Coloca tú el código QR en: {names}.",
+      "importedFailed": "No se importaron: {names}.",
+      "artPlan": "Las palabras de tu imagen se imprimen tal cual. Estos códigos QR dan {plan}: comprueba que la imagen diga lo mismo."
     }
   }
 }

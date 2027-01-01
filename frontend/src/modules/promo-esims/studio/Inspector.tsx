@@ -79,11 +79,12 @@ function TextPart({ el, colours, onEdit }: { el: TextEl; colours: string[]; onEd
   );
 }
 
-export function UploadButton({ label, onFile, busy }: { label: string; onFile: (f: File) => void; busy: boolean }) {
+/** `onFiles` lets several be picked at once. */
+export function UploadButton({ label, onFile, onFiles, busy }: { label: string; onFile?: (f: File) => void; onFiles?: (f: File[]) => void; busy: boolean }) {
   return (
     <label className={cx("inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-brand hover:bg-slate-50", busy && "pointer-events-none opacity-60")}>
       <Upload className="size-4" />{label}
-      <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
+      <input type="file" multiple={!!onFiles} accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (!f.length) return; if (onFiles) onFiles(f); else onFile?.(f[0]!); }} />
     </label>
   );
 }
