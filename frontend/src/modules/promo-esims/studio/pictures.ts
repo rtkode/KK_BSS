@@ -1,8 +1,9 @@
 /** Pictures ready for the page: the browser's address for the preview, and PNG or JPG bytes for
  *  the PDF. Artwork goes into the PDF exactly as it was uploaded. */
+import { tonesOf } from "./artwork";
 import { mediaUrl, picKey, type PicSource } from "./picSource";
 
-export type Pic = { key: string; href: string; w: number; h: number; kind: "png" | "jpg"; bytes: Uint8Array; see: boolean; bright: number };
+export type Pic = { key: string; href: string; w: number; h: number; kind: "png" | "jpg"; bytes: Uint8Array; see: boolean; bright: number; tones: string[] };
 
 const cache = new Map<string, Promise<Pic>>();
 
@@ -55,7 +56,7 @@ function look(im: HTMLImageElement) {
     if (d[i + 3]! < 128) { clear++; continue; }
     on++; sum += (0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!) / 255;
   }
-  return { see: clear > 48, bright: on ? sum / on : 0 };
+  return { see: clear > 48, bright: on ? sum / on : 0, tones: tonesOf(d) };
 }
 
 async function make(key: string, url: string, tint: string | null): Promise<Pic> {

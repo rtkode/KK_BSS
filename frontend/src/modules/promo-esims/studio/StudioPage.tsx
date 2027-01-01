@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, CircleAlert, FileDown, FileText, Image as ImageIcon, Layers, LayoutTemplate, Lock, Minus, Plus, Printer, QrCode, Redo2, Ruler, Save, Scan, Shapes, Square, Trash2, TriangleAlert, Type, Undo2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, FileDown, FileText, Image as ImageIcon, Layers, LayoutTemplate, Lock, Minus, Plus, Printer, QrCode, Redo2, Ruler, Save, Scan, Shapes, Square, Trash2, TriangleAlert, Type, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useParams } from "react-router-dom";
@@ -11,6 +11,7 @@ import { Alert, Button, Field, Modal, Spinner, cx } from "@/ui";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { HelpButton } from "@/modules/help/HelpCenter";
 import { lastDay, promoEsimKeys, usePromoEsimLinks, type PromoBatch } from "../promoEsims";
+import { fromArtwork, nameOf } from "./artwork";
 import { Canvas, SheetView, VoucherArt } from "./Canvas";
 import { checkDesign, type Issue } from "./check";
 import { Colour, Num, Pick, Section, Toggle } from "./controls";
@@ -117,7 +118,8 @@ function Studio({ back, tenantId, data, batch, iccid, logo }: {
   const ctx: Ctx = useMemo(() => ({ brand, pics: ready.pics, values, link: data.sample_url }), [brand, ready.pics, ready.fonts, values, data.sample_url]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo(() => (ready.loading ? [] : checkDesign(l, values, data.sample_url, brand, ready.pics)), [l, values, data.sample_url, brand, ready]);
   const sheet = useMemo(() => sheetOf(l), [l]);
-  const colours = useMemo(() => [brand.primary, brand.accent, "#0F172A", "#64748B"], [brand]);
+  const art = l.background.file ? ready.pics.get(picKey({ source: "file", file: l.background.file, brand }) ?? "") : undefined;
+  const colours = useMemo(() => [...new Set([...(art?.tones ?? []), brand.primary, brand.accent, "#0F172A", "#64748B"])], [brand, art]);
 
   useEffect(() => {
     if (!unsaved) return;
@@ -136,25 +138,75 @@ function Studio({ back, tenantId, data, batch, iccid, logo }: {
     [list[at], list[to]] = [list[to]!, list[at]!];
     set({ ...l, elements: list });
   };
+  const send = (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return call(api.POST("/api/v1/promo-esims/{tenant_id}/designs/pictures", { params: { path: { tenant_id: tenantId } }, body: body as never, bodySerializer: (b) => b as unknown as FormData }));
+  };
   const upload = useMutation({
-    mutationFn: async ({ file }: { file: File; into: "background" | "new" | string }) => {
-      const body = new FormData();
-      body.append("file", file);
-      return call(api.POST("/api/v1/promo-esims/{tenant_id}/designs/pictures", { params: { path: { tenant_id: tenantId } }, body: body as never, bodySerializer: (b) => b as unknown as FormData }));
-    },
+    mutationFn: ({ file }: { file: File; into: "background" | "new" | string }) => send(file),
     onSuccess: (p, { into }) => {
       if (into === "background") set({ ...l, background: { ...l.background, file: p.file } });
       else if (into === "new") { const w = Math.min(l.width * 0.4, (l.height * 0.4 * p.width) / p.height); add(image({ x: round(l.width * 0.3), y: round(l.height * 0.3), w: round(w), h: round((w * p.height) / p.width) }, "file", { file: p.file })); }
       else edit(into, { source: "file", file: p.file } as Partial<El>);
     },
   });
+  // Finished voucher pictures: one opens here, several are kept as a design each.
+  const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const [artName, setArtName] = useState("");
+  const [step, setStep] = useState<[number, number] | null>(null);
+  const told = (x: Layout, spot: boolean) => ({ ok: spot, text: s(spot ? "imported" : "importedNoSpot", { w: x.width, h: x.height, mm: x.bleed }) });
+  const bring = useMutation({
+    mutationFn: async (files: File[]) => {
+      const made: Design[] = [], failed: string[] = [], unsure: string[] = [], names = data.items.map((d) => d.name);
+      let why = "";
+      for (const [i, f] of files.entries()) {
+        setStep([i + 1, files.length]);
+        try {
+          const got = await fromArtwork(f, (await send(f)).file, l);
+          if (files.length === 1) return { one: got, name: nameOf(f.name, names), made, failed, unsure, why };
+          const name = nameOf(f.name, names);
+          made.push(await call(api.POST("/api/v1/promo-esims/{tenant_id}/designs", { params: { path: { tenant_id: tenantId } }, body: { name, layout: got.layout } })));
+          names.push(name);
+          if (!got.spot) unsure.push(name);
+        } catch (e) {
+          failed.push(f.name);
+          why ||= e instanceof Error ? e.message : "";
+        }
+      }
+      if (!made.length) throw new Error(why || s("failed"));
+      return { one: null, name: "", made, failed, unsure, why };
+    },
+    onMutate: () => setNote(null),
+    onSuccess: (r) => {
+      setSelected(null); setView("voucher");
+      if (r.one) {
+        setOpenId(null); setSaved(null); setArtName(r.name); set(r.one.layout); setPanel("background"); setNote(told(r.one.layout, r.one.spot));
+        return;
+      }
+      void qc.invalidateQueries({ queryKey: designKey(tenantId) });
+      setPanel("designs");
+      // What is open and not saved stays open: the new designs are in the list.
+      if (!unsaved) openDesign(r.made[0]!);
+      setNote({ ok: !r.failed.length && !r.unsure.length, text: [s("importedMany", { count: r.made.length }), r.unsure.length ? s("importedUnsure", { names: r.unsure.join(", ") }) : "", r.failed.length ? `${s("importedFailed", { names: r.failed.join(", ") })} ${r.why}` : ""].filter(Boolean).join(" ") });
+    },
+    onSettled: () => setStep(null),
+  });
+  const refit = useMutation({
+    mutationFn: async () => {
+      const r = await fetch(mediaUrl({ source: "file", file: l.background.file, brand })!);
+      if (!r.ok) throw new Error(s("failed"));
+      return fromArtwork(await r.blob(), l.background.file!, l);
+    },
+    onSuccess: (r) => { set(r.layout); setSelected(null); setNote(told(r.layout, r.spot)); },
+  });
   const drop = (e: DragEvent) => {
-    const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/"));
-    if (!f || !manage) return;
+    const f = [...e.dataTransfer.files].filter((x) => x.type.startsWith("image/"));
+    if (!f.length || !manage) return;
     e.preventDefault();
-    upload.mutate({ file: f, into: "background" });
-    setPanel("background");
+    if (!bring.isPending) bring.mutate(f);
   };
+  const importer = <><UploadButton label={step ? s("importing", { n: step[0], of: step[1] }) : s("importArt")} busy={bring.isPending} onFiles={(f) => bring.mutate(f)} /><p className="text-xs text-slate-500">{s("importHint")}</p></>;
 
   const save = useMutation({
     mutationFn: ({ name, id }: { name: string; id: string | null }) => id
@@ -199,12 +251,13 @@ function Studio({ back, tenantId, data, batch, iccid, logo }: {
 
   const errors = issues.filter((i) => i.level === "error").length;
   const facts = el?.type === "qr" ? s("qrFacts", { mm: moduleSize(data.sample_url, el).toFixed(2), n: qrModules(data.sample_url, el).size }) : null;
-  const err = save.error ?? upload.error ?? drop1.error;
+  const err = save.error ?? upload.error ?? drop1.error ?? bring.error ?? refit.error;
   const middle = (w: number, h2: number) => ({ x: round((l.width - w) / 2), y: round((l.height - h2) / 2), w: round(w), h: round(h2) });
   const unit = Math.min(l.width, l.height);
 
   const panels: Record<Panel, ReactNode> = {
     designs: <>
+      {manage && <Section title={s("artwork")}>{importer}</Section>}
       {data.items.length > 0 && <Section title={s("mine")}>
         <ul className="grid grid-cols-2 gap-2">{data.items.map((d) => (
           <li key={d.id} className={cx("group relative rounded-xl bg-slate-50 p-2 ring-1 transition", d.id === openId ? "ring-2 ring-brand" : "ring-slate-200 hover:ring-slate-400")}>
@@ -235,14 +288,15 @@ function Studio({ back, tenantId, data, batch, iccid, logo }: {
     </>,
     background: <>
       <Section title={s("artwork")}>
-        <p className="text-xs text-slate-500">{s("artworkHint", { w: round(l.width + 2 * l.bleed), h: round(l.height + 2 * l.bleed), pw: Math.ceil(((l.width + 2 * l.bleed) / 25.4) * 300), ph: Math.ceil(((l.height + 2 * l.bleed) / 25.4) * 300) })}</p>
         {l.background.file && <img src={mediaUrl({ source: "file", file: l.background.file, brand })!} alt="" className="max-h-36 w-full rounded-xl bg-slate-100 object-contain ring-1 ring-slate-200" />}
+        {!l.background.file && importer}
+        <p className="text-xs text-slate-500">{s("artworkHint", { w: round(l.width + 2 * l.bleed), h: round(l.height + 2 * l.bleed), pw: Math.ceil(((l.width + 2 * l.bleed) / 25.4) * 300), ph: Math.ceil(((l.height + 2 * l.bleed) / 25.4) * 300) })}</p>
         <div className="flex flex-wrap gap-2"><UploadButton label={s(l.background.file ? "otherPicture" : "uploadArt")} busy={upload.isPending} onFile={(f) => upload.mutate({ file: f, into: "background" })} />
           {l.background.file && <Button type="button" variant="secondary" className="!px-3" onClick={() => set({ ...l, background: { ...l.background, file: null } })}>{s("remove")}</Button>}</div>
         {l.background.file && <>
           <Pick label={s("artArea")} value={l.background.area} options={[["bleed", s("areas.bleed")], ["trim", s("areas.trim")]]} onChange={(v) => set({ ...l, background: { ...l.background, area: v } })} />
           <Pick label={s("fill")} value={l.background.fit} options={[["cover", s("fits.cover")], ["contain", s("fits.contain")], ["stretch", s("fits.stretch")]]} onChange={(v) => set({ ...l, background: { ...l.background, fit: v } })} />
-          <Button type="button" variant="secondary" className="w-full !py-1.5" onClick={() => startFrom("blank")}>{s("onlyArt")}</Button>
+          <Button type="button" variant="secondary" className="w-full !py-1.5" busy={refit.isPending} onClick={() => refit.mutate()}>{s("onlyArt")}</Button>
           <p className="text-xs text-slate-500">{s("onlyArtHint")}</p></>}
       </Section>
       <Section title={s("backColour")}>
@@ -303,6 +357,7 @@ function Studio({ back, tenantId, data, batch, iccid, logo }: {
         <HelpButton />
       </div>
       {err && <div className="px-3 pt-3"><Alert>{err.message}</Alert></div>}
+      {note && <div className={cx("flex items-start gap-2 border-b px-4 py-2 text-sm", note.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900")} role="status">{note.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0" />}<span className="min-w-0 flex-1">{note.text}</span><button type="button" aria-label={t("common.close")} onClick={() => setNote(null)} className="shrink-0 opacity-60 hover:opacity-100"><X className="size-4" /></button></div>}
       <div className="grid grid-cols-1 max-lg:flex-none lg:min-h-0 lg:flex-1 lg:grid-cols-[19rem_minmax(0,1fr)] lg:max-xl:grid-rows-[minmax(0,1fr)_16rem] xl:grid-cols-[19rem_minmax(0,1fr)_18rem]">
         <div className="order-2 flex min-h-0 flex-col border-slate-200 max-lg:border-t lg:order-1 lg:border-r">
           <div role="tablist" data-tour="voucher-panels" className="flex shrink-0 border-b border-slate-200">{PANELS.map(([p, I], i) => (
@@ -323,7 +378,7 @@ function Studio({ back, tenantId, data, batch, iccid, logo }: {
             : <><Section title={s("check")}><Issues issues={issues} onPick={(i) => { if (i.el) { setSelected(i.el); setView("voucher"); } }} /></Section>{manage && <Section title={s("how")}><ul className="space-y-1.5 text-xs text-slate-500">{(["pick", "keys", "fine", "snap", "drop"] as const).map((k) => <li key={k}>{s(`tips.${k}`)}</li>)}</ul></Section>}</>}
         </div>
       </div>
-      {dialog === "save" && <SaveDialog start={opened ? "" : l.template ? s(`templates.${l.template}`) : ""} busy={save.isPending} error={save.error?.message} onSave={(name) => save.mutate({ name, id: null })} onClose={() => setDialog(null)} />}
+      {dialog === "save" && <SaveDialog start={opened ? "" : l.template ? s(`templates.${l.template}`) : l.background.file ? artName : ""} busy={save.isPending} error={save.error?.message} onSave={(name) => save.mutate({ name, id: null })} onClose={() => setDialog(null)} />}
       {dialog === "print" && <PrintDialog l={l} ctx={ctx} batch={manage ? batch : null} tenantId={tenantId} designId={openId} issues={issues} errors={errors} onClose={() => setDialog(null)} />}
       {leaving && <Modal title={s("leaveTitle")} onClose={() => setLeaving(false)}><p className="text-sm text-slate-600">{s("leaveText")}</p><div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={() => setLeaving(false)}>{s("stay")}</Button><Button variant="danger" onClick={() => nav(back)}>{s("leave")}</Button></div></Modal>}
       {ask && <Modal title={s("removeDesign", { name: ask.name })} onClose={() => setAsk(null)}><p className="text-sm text-slate-600">{s("removeText")}</p><div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={() => setAsk(null)}>{t("common.cancel")}</Button><Button variant="danger" onClick={() => { drop1.mutate(ask.id); setAsk(null); }}>{s("remove")}</Button></div></Modal>}
@@ -456,6 +511,7 @@ function PrintDialog({ l, ctx, batch, tenantId, designId, issues, errors, onClos
         {batch && open > 0 && last > 1 && <div className="grid grid-cols-2 gap-3"><Num label={s("from")} unit="" min={1} max={last} step={1} value={from} onChange={(v) => setFrom(Math.round(v))} /><Num label={s("to")} unit="" min={1} max={last} step={1} value={to} onChange={(v) => setTo(Math.round(v))} /></div>}
         {batch && <p className="text-xs text-slate-500">{open > 0 ? s("liveHint", { count: open }) : s("noneOpen")}</p>}
         {!batch && <p className="text-xs text-slate-500">{s("testHint")}</p>}
+        {batch && l.background.file && !l.elements.some((e) => e.type === "text" && !e.hidden && /\{(plan|data)\}/.test(e.text)) && <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200"><TriangleAlert className="mt-0.5 size-4 shrink-0" />{s("artPlan", { plan: batch.plan_name })}</p>}
         {done && <div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-brand transition-all" style={{ width: `${(100 * done[0]) / done[1]}%` }} /></div><p className="mt-1 text-xs tabular-nums text-slate-500">{done[0]} / {done[1]}</p></div>}
         {make.data && <Alert tone="success">{s("made", { vouchers: make.data.vouchers, pages: make.data.pages })}</Alert>}
         {make.error && <Alert>{make.error.message}</Alert>}

@@ -17272,7 +17272,7 @@
       "safeHint": "Safe area: keep words and the QR code inside it.",
       "artwork": "Your own artwork",
       "artworkHint": "PNG, JPG or WebP. Best at {w} × {h} mm with the bleed, which is {pw} × {ph} pixels at 300 dpi. You can also drop a picture on the preview.",
-      "uploadArt": "Upload artwork",
+      "uploadArt": "Use as background only",
       "upload": "Upload picture",
       "otherPicture": "Change picture",
       "addPicture": "Add a picture",
@@ -17287,8 +17287,8 @@
         "contain": "Show all of it",
         "stretch": "Stretch to the size"
       },
-      "onlyArt": "Use only my artwork and the QR code",
-      "onlyArtHint": "Clears the ready-made items. Then add the plan name, logo or instructions where you want them.",
+      "onlyArt": "Fit size and QR code to the picture",
+      "onlyArtHint": "Clears the other items. Then add the plan name, logo or instructions where you want them.",
       "backColour": "Background colour",
       "colour": "Colour",
       "fadeTo": "Fade to",
@@ -17488,7 +17488,17 @@
       "noneInRange": "No open eSIM has a number in this range.",
       "made": "PDF ready: {vouchers} vouchers on {pages} pages.",
       "actualSize": "Print at 100% or “Actual size”, not “Fit to page”, so the millimetres stay exact.",
-      "download": "Download PDF"
+      "download": "Download PDF",
+      "importArt": "Import finished pictures",
+      "importing": "Importing {n} of {of}",
+      "importHint": "PNG, JPG or WebP, one or several. The size and bleed come from the picture, and the QR code goes into its empty white space. Several pictures are saved as a design each.",
+      "imported": "Voucher set to {w} × {h} mm with {mm} mm bleed, and the QR code is in the empty white space. Check both, then save.",
+      "importedNoSpot": "Voucher set to {w} × {h} mm with {mm} mm bleed. The picture has no empty white space, so drag the QR code to where you want it.",
+      "importedMany_one": "{count} picture was saved as a design.",
+      "importedMany_other": "{count} pictures were saved as designs.",
+      "importedUnsure": "Place the QR code yourself on: {names}.",
+      "importedFailed": "Not imported: {names}.",
+      "artPlan": "The words on your picture are printed as they are. These QR codes give {plan}: check that the picture says the same."
     }
   }
 }
