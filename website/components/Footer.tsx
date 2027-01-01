@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LETTERS } from './logoPaths';
 import { useSite } from './Site';
 import { MAIL, PREVIEW, to } from '@/lib/links';
 import { MARKETS } from '@/content/markets';
+import type { Page } from '@/lib/social';
 
 const LINKS = [['/platform', 'Platform'], ['/platform#app', 'Your own app'], ['/why', 'Why now'], ['/investors', 'Investors'], ...(PREVIEW ? [] : [['/APIs/Documentation', 'Developers']]), ['/privacy', 'Privacy'], ['/terms', 'Terms']];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -92,12 +93,19 @@ export function Footer() {
     const io = new IntersectionObserver(([e]) => { document.documentElement.toggleAttribute('data-end', e.isIntersecting); }, { rootMargin: '0px 0px -55% 0px' });
     io.observe(foot.current!); return () => { io.disconnect(); document.documentElement.removeAttribute('data-end'); };
   }, []);
+  // Our own pages, as saved in the app. The line stays as it is while there are none.
+  const [pages, setPages] = useState<Page[]>([]);
+  useEffect(() => {
+    if (PREVIEW) return;
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); fetch('/api/social').then(r => r.ok ? r.json() : []).then(setPages, () => {}); }, { rootMargin: '800px' });
+    io.observe(foot.current!); return () => io.disconnect();
+  }, []);
   return <footer data-part="end" className="foot" ref={foot}>
     <People />
     <BigSign />
     <div className="foot-row">
       <p>{name.trim() ? <><em>Your name.</em> <strong>Run by telko.lab.</strong></> : <><em>Now picture</em> <strong>your name here.</strong></>}</p>
-      <nav aria-label="More pages">{LINKS.map(([h, t]) => <a key={h} href={to(h)}>{t}</a>)}<a href={`mailto:${MAIL}`}>{MAIL}</a></nav>
+      <nav aria-label="More pages">{LINKS.map(([h, t]) => <a key={h} href={to(h)}>{t}</a>)}{pages.map(p => <a key={p.url} href={p.url} rel="me noopener" target="_blank">{p.name}</a>)}<a href={`mailto:${MAIL}`}>{MAIL}</a></nav>
     </div>
     <p className="fine">Edition {edition}, new every Monday. Prices, plans and brand names are examples. The network name on a phone (SPN) is agreed with the network supplier in B2B brand partnerships. Films from Pexels, with <a href={to('/privacy#credits')}>credits</a>.</p>
   </footer>;

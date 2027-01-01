@@ -50,7 +50,7 @@ from app.models.campaign import CUSTOMER_STATES
 from app.services import campaign_limits as limits
 from app.services import campaign_pictures as pictures
 from app.services import campaign_render as cr
-from app.services import mail, marketing_mail
+from app.services import mail, marketing_mail, social_links
 from app.services.tenancy import visible_tenant_ids
 
 log = logging.getLogger(__name__)
@@ -463,6 +463,11 @@ def store_urls(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
     return {"app_store": b.app_store_url, "play_store": b.play_store_url}
 
 
+def social_urls(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
+    """The account's own social pages, for social buttons that have no link of their own."""
+    return social_links.of(db, tenant_id)
+
+
 def brand_values(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
     """Merge tag values from the marketing brand beyond name and support email."""
     b = marketing_mail.brand(db, tenant_id)
@@ -494,6 +499,7 @@ def preview_html(
         lang=lang,
         asset_base=base,
         store_urls=store_urls(db, tenant_id),
+        social_urls=social_urls(db, tenant_id),
     )
     sample = {**cr.sample_values(name, support), **brand_values(db, tenant_id)}
     return cr.fill(page.html, {**sample, **(values or {})})
@@ -646,6 +652,7 @@ class Pages:
             lang=lang,
             asset_base=base,
             store_urls=store_urls(db, c.tenant_id),
+            social_urls=social_urls(db, c.tenant_id),
         )
 
     def page(self, r: CampaignRecipient, contact: CampaignContact | None) -> tuple[str, str, str]:

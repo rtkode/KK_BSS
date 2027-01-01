@@ -524,6 +524,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/branding/public/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Social Links
+         * @description Unauthenticated: the platform's own pages, for the telko.lab website.
+         */
+        get: operations["public_social_links_api_v1_branding_public_social_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branding/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Social Links */
+        get: operations["get_social_links_api_v1_branding_social_get"];
+        /**
+         * Update Social Links
+         * @description Settings > Social accounts. Takes a page's address or only its account name.
+         */
+        put: operations["update_social_links_api_v1_branding_social_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/branding/current": {
         parameters: {
             query?: never;
@@ -16106,6 +16147,13 @@ export interface components {
             store_urls?: {
                 [key: string]: string;
             };
+            /**
+             * Social Urls
+             * @description The account's own social pages, for social buttons without their own link.
+             */
+            social_urls?: {
+                [key: string]: string;
+            };
         };
         /** CampaignTestIn */
         CampaignTestIn: {
@@ -31501,6 +31549,20 @@ export interface components {
             /** Rating */
             rating: number | null;
         };
+        /**
+         * SocialLinks
+         * @description The account's own pages on social networks (None: not opened yet).
+         */
+        SocialLinks: {
+            /** Facebook */
+            facebook?: string | null;
+            /** Instagram */
+            instagram?: string | null;
+            /** Linkedin */
+            linkedin?: string | null;
+            /** Youtube */
+            youtube?: string | null;
+        };
         /** SourceSupplier */
         SourceSupplier: {
             /** Id */
@@ -36807,6 +36869,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_social_links_api_v1_branding_public_social_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialLinks"];
+                };
+            };
+        };
+    };
+    get_social_links_api_v1_branding_social_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialLinks"];
+                };
+            };
+        };
+    };
+    update_social_links_api_v1_branding_social_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialLinks"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialLinks"];
                 };
             };
             /** @description Validation Error */

@@ -2057,7 +2057,9 @@
     "Engagement": "Fidelización",
     "Automatic emails that welcome, guide and win back your customers": "Correos automáticos que dan la bienvenida, guían y recuperan a tus clientes",
     "Promo eSIMs": "eSIM promocionales",
-    "eSIMs given to brands as QR coupons, and what came of them": "eSIM entregadas a marcas, con su plan"
+    "eSIMs given to brands as QR coupons, and what came of them": "eSIM entregadas a marcas, con su plan",
+    "Social accounts": "Redes sociales",
+    "Your Facebook, Instagram, LinkedIn and YouTube pages": "Tus páginas de Facebook, Instagram, LinkedIn y YouTube"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -11019,6 +11021,20 @@
             "body": "Haz primero una página de prueba. El archivo real lleva un código QR por eSIM."
           }
         }
+      },
+      "social": {
+        "title": "Redes sociales",
+        "summary": "Tus páginas de Facebook, Instagram, LinkedIn y YouTube en un solo lugar.",
+        "steps": {
+          "intro": {
+            "title": "Redes sociales",
+            "body": "Guarda una vez las direcciones de tus páginas. Los correos de campaña las usan en los botones sociales."
+          },
+          "cards": {
+            "title": "Una tarjeta por red",
+            "body": "Pega la dirección de la página o escribe el nombre de la cuenta y guarda. Una tarjeta sin página tiene un enlace para crearla."
+          }
+        }
       }
     }
   },
@@ -12255,7 +12271,10 @@
       "mode_light": "Claro",
       "mode_dark": "Oscuro",
       "statsHint": "Uno por línea: número | texto, como 200+ | destinos. Hasta 4.",
-      "tagsHint": "Uno por línea o separados por comas."
+      "tagsHint": "Uno por línea o separados por comas.",
+      "socialFromSettings": "Los botones sin enlace usan tu página guardada.",
+      "socialUnset": "Algunos botones no tienen enlace ni página guardada, así que no se muestran.",
+      "socialOpen": "Redes sociales"
     },
     "block": {
       "header": "Logo",
@@ -18192,5 +18211,16 @@
       "actualSize": "Imprime al 100 % o a «Tamaño real», no «Ajustar a la página», para que los milímetros sean exactos.",
       "download": "Descargar PDF"
     }
+  },
+  "social": {
+    "title": "Redes sociales",
+    "subtitle": "Tus propias páginas, usadas en los correos de campaña.",
+    "subtitlePlatform": "Tus propias páginas, en telkolab.com y en los correos de campaña.",
+    "linked": "Vinculada",
+    "notLinked": "Sin vincular",
+    "address": "Dirección de la página o nombre de la cuenta",
+    "view": "Abrir la página",
+    "create": "Crear una página en {network}",
+    "saved": "Guardado."
   }
 }

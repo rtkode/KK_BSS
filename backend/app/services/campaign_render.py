@@ -332,6 +332,7 @@ class Ctx:
     lang: str = "en"
     # The account's own store links (Marketing > Mail settings), for badges without a link.
     store_urls: dict[str, str] = field(default_factory=dict)
+    social_urls: dict[str, str] = field(default_factory=dict)
 
 
 LOGO_THEMES = ("auto", "light", "dark")
@@ -1054,6 +1055,11 @@ def _social(p: dict[str, Any], ctx: Ctx) -> str:
         net = str(x.get("network")) if x.get("network") in SOCIAL_NETWORKS else "website"
         href = _href(ctx, _s(x, "url"))
         if not href:
+            # The account's own page (Settings > Social accounts), not counted as a click link,
+            # like the store badges below.
+            own = safe_url(ctx.social_urls.get(net, ""))
+            href = html.escape(own, quote=True) if own else None
+        if not href:
             continue
         bg = ctx.st.heading_color if mono else SOCIAL_COLORS[net]
         chips.append(
@@ -1447,6 +1453,7 @@ def render(
     asset_base: str = "",
     copy_text: str = "Copy code",
     store_urls: dict[str, str] | None = None,
+    social_urls: dict[str, str] | None = None,
 ) -> Rendered:
     """The page with merge tags left in. With track_links, every link becomes {{__link_N}} and
     the original addresses are returned in order, for fill() to point at the click tracker."""
@@ -1472,6 +1479,7 @@ def render(
         copy_text=copy_text,
         lang=lang,
         store_urls=store_urls or {},
+        social_urls=social_urls or {},
     )
     rows = "".join(RENDERERS[b.type](b.props, ctx) for b in design.blocks)
     muted = _muted(st.background)

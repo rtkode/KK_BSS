@@ -47,6 +47,10 @@ Any page takes `?utm_source=&utm_medium=&utm_campaign=&utm_content=&utm_term=`. 
 
 `content/campaigns.ts` holds short links: `/go/instagram`, `/go/qr?c=trade-fair`. There are no cookies.
 
+## Our social pages
+
+The footer and the search data show the pages saved in the app under Settings > Social accounts (`lib/social.ts`, asked through `API_URL`, kept five minutes). Nothing shows while none are saved.
+
 ## Enquiries
 
 The form saves to `DATA_DIR/enquiries.jsonl`, then sends an email if `SMTP_URL` is set. `/desk` lists them and downloads CSV (user `desk`, password `DESK_PASSWORD`; off while empty). See `.env.example`.

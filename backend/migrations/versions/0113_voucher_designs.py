@@ -15,7 +15,7 @@ from alembic import op
 from sqlalchemy.dialects.mysql import DATETIME
 
 revision: str = "0113"
-down_revision: str | None = "0111"  # 0112 is on the social accounts branch
+down_revision: str | None = "0111"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

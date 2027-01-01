@@ -355,6 +355,12 @@ export const branding = pageTour({
   ],
 });
 
+export const social = pageTour({
+  id: "social", module: "settings", icon: Globe, pages: ["/settings/social"], need: ["branding.view"],
+  at: { path: "/settings/social" },
+  steps: [{ id: "cards", target: '[data-tour="social-cards"]', optional: true }],
+});
+
 export const mail = pageTour({
   id: "mail", module: "settings", icon: Mail, pages: ["/settings/mail"], need: ["mail.manage"],
   at: { path: "/settings/mail" },

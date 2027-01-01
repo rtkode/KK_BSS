@@ -3,9 +3,6 @@
 - engagement_settings, engagement_messages, engagement_usage (see models/engagement.py).
 - Menu: "Engagement" (/engagement) right after Customers.
 
-0108 belongs to the social accounts pull request (#43). If that merges first, set down_revision
-to "0108" here.
-
 Revision ID: 0109
 Revises: 0107
 Create Date: 2026-12-31 09:00:00

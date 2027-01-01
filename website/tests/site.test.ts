@@ -5,6 +5,7 @@ import { cell, limiter, readEnquiry } from '../lib/enquiry.ts';
 import { OPENINGS, STEPS } from '../content/tale.ts';
 import { editionOf, rotated, nextTurn } from '../lib/edition.ts';
 import { keepVisit, visitFrom } from '../lib/campaign.ts';
+import { pagesOf } from '../lib/social.ts';
 import { SHORT, shortLink } from '../content/campaigns.ts';
 import { PAGES, pageTitle } from '../content/seo.ts';
 import { ITEMS } from '../content/developers.ts';
@@ -45,6 +46,11 @@ test('content is complete', () => {
   assert.equal(MODULES.length, 18); // components/Whole.tsx draws 18 dots, one for each
 });
 test('names lead to their market', () => { for (const [n, s] of [['Harbour FC', 'clubs'], ['City Radio', 'media'], ['Blue Airlines', 'travel'], ['Palm Hotel', 'hotels'], ['First Bank', 'fintech']]) assert.equal(guessMarket(n)?.slug, s, n); assert.equal(guessMarket('Zorblax'), undefined); });
+
+test('only our own saved pages are shown, in one order', () => {
+  assert.deepEqual(pagesOf({ facebook: 'https://www.facebook.com/telkolab', linkedin: 'https://www.linkedin.com/company/telkolab', instagram: null, youtube: 'https://evilyoutube.com/x' }).map(p => p.name), ['LinkedIn', 'Facebook']);
+  assert.deepEqual([pagesOf(null), pagesOf({ instagram: 'javascript:alert(1)' })], [[], []]);
+});
 
 const at = 'https://example.com';
 test('a campaign link is read, and beats the sending site', () => {
