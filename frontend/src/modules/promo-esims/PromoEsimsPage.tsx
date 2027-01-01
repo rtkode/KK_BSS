@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CircleAlert, Download, QrCode, Search } from "lucide-react";
+import { ArrowRight, CircleAlert, Download, Palette, QrCode, Search } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -137,7 +137,7 @@ export function AccountPromoEsims({ tenantId }: { tenantId: string }) {
           <SearchBox value={search} onChange={setSearch} placeholder={t("promoEsims.search")} />
           <Segmented size="sm" value={show} onChange={setShow} options={(["all", "running", "due", "closed"] as const).map((x) => [x, t(`promoEsims.show.${x}`)])} />
         </>}
-        <span className="ml-auto">{issueBtn}</span>
+        <span className="ml-auto flex flex-wrap items-center gap-2"><Button variant="secondary" onClick={() => nav(links.vouchers(tenantId))}><Palette className="size-4" />{t("promoEsims.studio.designsLink")}</Button>{issueBtn}</span>
       </div>
       {view === "report" ? <Report tenantId={tenantId} /> : d.items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-14 text-center">

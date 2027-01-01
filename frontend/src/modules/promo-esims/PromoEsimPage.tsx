@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CalendarPlus, CircleAlert, FileArchive, FileSpreadsheet, Printer, Radar, Smartphone, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useCan } from "@/app/access";
@@ -9,7 +9,6 @@ import { useT } from "@/i18n";
 import { Alert, Button, Card, Check, EmptyRow, Field, Modal, Spinner, fmtDate } from "@/ui";
 import { Iccid, fmtMoney, fmtNum } from "@/modules/inventory/inventory";
 import { BatchState, SearchBox, Tile } from "./PromoEsimsPage";
-import { printCoupons } from "./promoPrint";
 import { ESIM_STATES, EsimStateBadge, daysLeft, lastDay, promoEsimKeys, stateDot, usePromoEsimLinks, usePromoEsimsChanged, type EsimState, type PromoBatch } from "./promoEsims";
 
 const SIZE = 50;
@@ -20,6 +19,7 @@ export function PromoEsimPage() {
   const t = useT();
   const { tenantId = "", batchId = "" } = useParams();
   const links = usePromoEsimLinks();
+  const nav = useNavigate();
   const manage = useCan("promo.manage");
   const changed = usePromoEsimsChanged();
   const [show, setShow] = useState<EsimState | "">("");
@@ -31,13 +31,6 @@ export function PromoEsimPage() {
   const q = useQuery({
     queryKey: [...promoEsimKeys.list(tenantId), batchId, show, search, page], placeholderData: (p) => p,
     queryFn: () => call(api.GET("/api/v1/promo-esims/{tenant_id}/{batch_id}", { params: { path, query: { show: show || undefined, q: search || undefined, page, size: SIZE } } })),
-  });
-  const print = useMutation({
-    mutationFn: async (win: Window | null) => {
-      try {
-        await printCoupons(t, await call(api.POST("/api/v1/promo-esims/{tenant_id}/{batch_id}/codes", { params: { path } })), win);
-      } catch (e) { win?.close(); throw e; }
-    },
   });
   const download = useMutation({
     mutationFn: async (format: "zip" | "csv") => {
@@ -64,14 +57,14 @@ export function PromoEsimPage() {
   const selectable = items.filter((r) => OUT.includes(r.state));
   const allHere = selectable.length > 0 && selectable.every((r) => picked.has(r.iccid));
   const left = daysLeft(b.expires_at);
-  const err = print.error ?? download.error ?? check.error;
+  const err = download.error ?? check.error;
 
   return (
     <div data-tour="promo-esim">
       <PageHeader refresh back={{ to: links.list(tenantId) }} title={b.brand_name} subtitleIsData
         subtitle={[b.number, b.name !== b.brand_name ? b.name : null, b.plan_name].filter(Boolean).join(" · ")}
         actions={manage && open > 0 && <>
-          {out > 0 && <Button busy={print.isPending} onClick={() => print.mutate(window.open("", "_blank"))}><Printer className="size-4" />{t("promoEsims.page.print")}</Button>}
+          {out > 0 && <Button onClick={() => nav(links.vouchers(tenantId, batchId))}><Printer className="size-4" />{t("promoEsims.page.print")}</Button>}
           {out > 0 && <Button variant="secondary" busy={download.isPending && download.variables === "zip"} onClick={() => download.mutate("zip")}><FileArchive className="size-4" />{t("promoEsims.page.zip")}</Button>}
           {out > 0 && <Button variant="secondary" busy={download.isPending && download.variables === "csv"} onClick={() => download.mutate("csv")}><FileSpreadsheet className="size-4" />{t("promoEsims.page.csv")}</Button>}
         </>} />

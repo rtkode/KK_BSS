@@ -22683,6 +22683,260 @@
         }
       }
     },
+    "/api/v1/promo-esims/{tenant_id}/designs": {
+      "get": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Designs",
+        "description": "The partner's voucher designs, the last changed first, and its branding.",
+        "operationId": "designs_api_v1_promo_esims__tenant_id__designs_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherDesigns"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Create Design",
+        "operationId": "create_design_api_v1_promo_esims__tenant_id__designs_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherDesignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherDesignOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/designs/{design_id}": {
+      "put": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Save Design",
+        "operationId": "save_design_api_v1_promo_esims__tenant_id__designs__design_id__put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "design_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Design Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherDesignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherDesignOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Remove Design",
+        "operationId": "remove_design_api_v1_promo_esims__tenant_id__designs__design_id__delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "design_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Design Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promo-esims/{tenant_id}/designs/pictures": {
+      "post": {
+        "tags": [
+          "promo eSIMs"
+        ],
+        "summary": "Upload Picture",
+        "description": "Artwork for a design: a background or a picture, kept at its full quality.",
+        "operationId": "upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherPictureOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/promo-esims": {
       "get": {
         "tags": [
@@ -23082,7 +23336,7 @@
           "promo eSIMs"
         ],
         "summary": "Codes",
-        "description": "The QR codes still working, to print as coupons (kept in the audit log).",
+        "description": "The QR codes still working, to print as vouchers (kept in the audit log).",
         "operationId": "codes_api_v1_promo_esims__tenant_id___batch_id__codes_post",
         "parameters": [
           {
@@ -23105,6 +23359,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PromoEsimPrintIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Form"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -47964,6 +48235,20 @@
           "file"
         ],
         "title": "Body_upload_part_api_v1_campaigns_external_parts_post"
+      },
+      "Body_upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post"
       },
       "Body_upload_template_api_v1_storefronts_templates_post": {
         "properties": {
@@ -85302,6 +85587,17 @@
             "format": "date-time",
             "title": "Expires At"
           },
+          "design_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Id"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -85335,6 +85631,7 @@
           "issued_at",
           "issued_by",
           "expires_at",
+          "design_id",
           "state",
           "figures"
         ],
@@ -85377,6 +85674,10 @@
       },
       "PromoEsimCode": {
         "properties": {
+          "no": {
+            "type": "integer",
+            "title": "No"
+          },
           "iccid": {
             "type": "string",
             "title": "Iccid"
@@ -85399,6 +85700,7 @@
         },
         "type": "object",
         "required": [
+          "no",
           "iccid",
           "url",
           "state"
@@ -85407,25 +85709,6 @@
       },
       "PromoEsimCodes": {
         "properties": {
-          "partner_name": {
-            "type": "string",
-            "title": "Partner Name"
-          },
-          "logo_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Logo Url"
-          },
-          "color": {
-            "type": "string",
-            "title": "Color"
-          },
           "batch": {
             "$ref": "#/components/schemas/PromoEsimBatchOut"
           },
@@ -85439,14 +85722,11 @@
         },
         "type": "object",
         "required": [
-          "partner_name",
-          "logo_url",
-          "color",
           "batch",
           "codes"
         ],
         "title": "PromoEsimCodes",
-        "description": "What the printed coupons need."
+        "description": "What the printed vouchers need (the look comes from a voucher design)."
       },
       "PromoEsimDetail": {
         "properties": {
@@ -85837,6 +86117,24 @@
           "problem"
         ],
         "title": "PromoEsimPlan"
+      },
+      "PromoEsimPrintIn": {
+        "properties": {
+          "design_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Id"
+          }
+        },
+        "type": "object",
+        "title": "PromoEsimPrintIn"
       },
       "PromoEsimReport": {
         "properties": {
@@ -110351,6 +110649,69 @@
         ],
         "title": "Voucher"
       },
+      "VoucherBackground": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "default": "#FFFFFF"
+          },
+          "color2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color2"
+          },
+          "angle": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Angle",
+            "default": 0
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{16,64}\\.(png|jpg|webp)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "bleed",
+              "trim"
+            ],
+            "title": "Area",
+            "default": "bleed"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "cover",
+              "contain",
+              "stretch"
+            ],
+            "title": "Fit",
+            "default": "cover"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VoucherBackground"
+      },
       "VoucherBrand": {
         "properties": {
           "name": {
@@ -110392,6 +110753,150 @@
           "support_email"
         ],
         "title": "VoucherBrand"
+      },
+      "VoucherBranding": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "logo_dark_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Dark Url"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
+          "primary": {
+            "type": "string",
+            "title": "Primary"
+          },
+          "accent": {
+            "type": "string",
+            "title": "Accent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "logo_url",
+          "logo_dark_url",
+          "icon_url",
+          "primary",
+          "accent"
+        ],
+        "title": "VoucherBranding",
+        "description": "The partner's own look, which the ready-made designs start from."
+      },
+      "VoucherDesignIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/VoucherLayout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "layout"
+        ],
+        "title": "VoucherDesignIn"
+      },
+      "VoucherDesignOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/VoucherLayout"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "layout",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "VoucherDesignOut"
+      },
+      "VoucherDesigns": {
+        "properties": {
+          "branding": {
+            "$ref": "#/components/schemas/VoucherBranding"
+          },
+          "sample_url": {
+            "type": "string",
+            "title": "Sample Url"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VoucherDesignOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "branding",
+          "sample_url",
+          "items"
+        ],
+        "title": "VoucherDesigns"
       },
       "VoucherIn": {
         "properties": {
@@ -110440,6 +110945,351 @@
         },
         "type": "object",
         "title": "VoucherIn"
+      },
+      "VoucherLayout": {
+        "properties": {
+          "width": {
+            "type": "number",
+            "maximum": 450.0,
+            "minimum": 15.0,
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "maximum": 450.0,
+            "minimum": 15.0,
+            "title": "Height"
+          },
+          "bleed": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Bleed",
+            "default": 3
+          },
+          "safe": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Safe",
+            "default": 3
+          },
+          "corner": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Corner",
+            "default": 0
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          },
+          "background": {
+            "$ref": "#/components/schemas/VoucherBackground",
+            "default": {
+              "color": "#FFFFFF",
+              "angle": 0.0,
+              "area": "bleed",
+              "fit": "cover"
+            }
+          },
+          "elements": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/VoucherText"
+                },
+                {
+                  "$ref": "#/components/schemas/VoucherPicture"
+                },
+                {
+                  "$ref": "#/components/schemas/VoucherQr"
+                },
+                {
+                  "$ref": "#/components/schemas/VoucherShape"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "image": "#/components/schemas/VoucherPicture",
+                  "qr": "#/components/schemas/VoucherQr",
+                  "shape": "#/components/schemas/VoucherShape",
+                  "text": "#/components/schemas/VoucherText"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 80,
+            "title": "Elements"
+          },
+          "print": {
+            "$ref": "#/components/schemas/VoucherPrint",
+            "default": {
+              "mode": "sheet",
+              "paper": "A4",
+              "paper_w": 210.0,
+              "paper_h": 297.0,
+              "turn": "auto",
+              "margin": 8.0,
+              "gap": 0.0,
+              "marks": true
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "width",
+          "height",
+          "elements"
+        ],
+        "title": "VoucherLayout"
+      },
+      "VoucherPicture": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "W"
+          },
+          "h": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "H"
+          },
+          "rotate": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "title": "Rotate",
+            "default": 0
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "image",
+            "title": "Type"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "logo",
+              "logo-dark",
+              "icon",
+              "file"
+            ],
+            "title": "Source"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{16,64}\\.(png|jpg|webp)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "contain",
+              "cover"
+            ],
+            "title": "Fit",
+            "default": "contain"
+          },
+          "tint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tint"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "center"
+          },
+          "radius": {
+            "type": "number",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Radius",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "w",
+          "h",
+          "type",
+          "source"
+        ],
+        "title": "VoucherPicture"
+      },
+      "VoucherPictureOut": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "url",
+          "width",
+          "height"
+        ],
+        "title": "VoucherPictureOut"
+      },
+      "VoucherPrint": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "sheet"
+            ],
+            "title": "Mode",
+            "default": "sheet"
+          },
+          "paper": {
+            "type": "string",
+            "enum": [
+              "A4",
+              "A3",
+              "SRA3",
+              "Letter",
+              "Tabloid",
+              "custom"
+            ],
+            "title": "Paper",
+            "default": "A4"
+          },
+          "paper_w": {
+            "type": "number",
+            "maximum": 1500.0,
+            "minimum": 50.0,
+            "title": "Paper W",
+            "default": 210
+          },
+          "paper_h": {
+            "type": "number",
+            "maximum": 1500.0,
+            "minimum": 50.0,
+            "title": "Paper H",
+            "default": 297
+          },
+          "turn": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "portrait",
+              "landscape"
+            ],
+            "title": "Turn",
+            "default": "auto"
+          },
+          "margin": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Margin",
+            "default": 8
+          },
+          "gap": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Gap",
+            "default": 0
+          },
+          "marks": {
+            "type": "boolean",
+            "title": "Marks",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VoucherPrint"
       },
       "VoucherPrintRow": {
         "properties": {
@@ -110511,6 +111361,290 @@
         ],
         "title": "VoucherPrintRow"
       },
+      "VoucherQr": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "W"
+          },
+          "h": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "H"
+          },
+          "rotate": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "title": "Rotate",
+            "default": 0
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "qr",
+            "title": "Type"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "default": "#000000"
+          },
+          "eyes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eyes"
+          },
+          "back": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back",
+            "default": "#FFFFFF"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "square",
+              "rounded",
+              "dots"
+            ],
+            "title": "Shape",
+            "default": "square"
+          },
+          "icon": {
+            "type": "boolean",
+            "title": "Icon",
+            "default": false
+          },
+          "quiet": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Quiet",
+            "default": 3
+          },
+          "radius": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Radius",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "w",
+          "h",
+          "type"
+        ],
+        "title": "VoucherQr"
+      },
+      "VoucherShape": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "W"
+          },
+          "h": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "H"
+          },
+          "rotate": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "title": "Rotate",
+            "default": 0
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "shape",
+            "title": "Type"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "line"
+            ],
+            "title": "Kind"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "fill2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill2"
+          },
+          "angle": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Angle",
+            "default": 0
+          },
+          "stroke": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stroke"
+          },
+          "stroke_w": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Stroke W",
+            "default": 0
+          },
+          "dash": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Dash",
+            "default": 0
+          },
+          "radius": {
+            "type": "number",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Radius",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "w",
+          "h",
+          "type",
+          "kind"
+        ],
+        "title": "VoucherShape"
+      },
       "VoucherSheet": {
         "properties": {
           "print_id": {
@@ -110560,6 +111694,162 @@
           "problems"
         ],
         "title": "VoucherSheet"
+      },
+      "VoucherText": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "W"
+          },
+          "h": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "H"
+          },
+          "rotate": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "title": "Rotate",
+            "default": 0
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "text",
+            "title": "Type"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text"
+          },
+          "font": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9-]+$",
+            "title": "Font"
+          },
+          "weight": {
+            "type": "integer",
+            "enum": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "title": "Weight",
+            "default": 400
+          },
+          "size": {
+            "type": "number",
+            "maximum": 400.0,
+            "minimum": 2.0,
+            "title": "Size"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "default": "#0F172A"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "left"
+          },
+          "valign": {
+            "type": "string",
+            "enum": [
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "title": "Valign",
+            "default": "top"
+          },
+          "line": {
+            "type": "number",
+            "maximum": 3.0,
+            "minimum": 0.7,
+            "title": "Line",
+            "default": 1.25
+          },
+          "spacing": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -0.2,
+            "title": "Spacing",
+            "default": 0
+          },
+          "upper": {
+            "type": "boolean",
+            "title": "Upper",
+            "default": false
+          },
+          "fit": {
+            "type": "boolean",
+            "title": "Fit",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "w",
+          "h",
+          "type",
+          "text",
+          "font",
+          "size"
+        ],
+        "title": "VoucherText"
       },
       "WaAgentIn": {
         "properties": {

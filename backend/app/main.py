@@ -69,6 +69,7 @@ from app.modules.partners.signin import router as partner_signin_router
 from app.modules.payments.router import router as payments_router
 from app.modules.payments.webhooks import router as payment_webhooks_router
 from app.modules.promo_esims.claim import router as promo_claim_router
+from app.modules.promo_esims.designs import router as promo_designs_router
 from app.modules.promo_esims.router import router as promo_esims_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.reports.router import router as reports_router
@@ -452,6 +453,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         usage_router,
         inventory_router,
         inventory_withdrawals_router,
+        promo_designs_router,  # before the issues: /designs is not an issue
         promo_esims_router,
         reseller_activity_router,
         reseller_held_router,

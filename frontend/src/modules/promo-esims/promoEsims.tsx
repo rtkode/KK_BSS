@@ -40,6 +40,8 @@ export function usePromoEsimLinks() {
   return {
     list: (tenantId: string) => scope ? `${scope.base}?tab=promoEsims` : `/promo-esims?tenant=${tenantId}`,
     issue: (tenantId: string, id: string) => scope ? `${scope.base}/promo-esims/${id}` : `/promo-esims/${tenantId}/${id}`,
+    /** The voucher studio, for an issue or (without one) for the partner's designs. */
+    vouchers: (tenantId: string, id?: string) => `${scope ? `${scope.base}/promo-esims` : `/promo-esims/${tenantId}`}${id ? `/${id}` : ""}/vouchers`,
   };
 }
 

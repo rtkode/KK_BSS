@@ -7354,6 +7354,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/promo-esims/{tenant_id}/designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Designs
+         * @description The partner's voucher designs, the last changed first, and its branding.
+         */
+        get: operations["designs_api_v1_promo_esims__tenant_id__designs_get"];
+        put?: never;
+        /** Create Design */
+        post: operations["create_design_api_v1_promo_esims__tenant_id__designs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/designs/{design_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Design */
+        put: operations["save_design_api_v1_promo_esims__tenant_id__designs__design_id__put"];
+        post?: never;
+        /** Remove Design */
+        delete: operations["remove_design_api_v1_promo_esims__tenant_id__designs__design_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promo-esims/{tenant_id}/designs/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Picture
+         * @description Artwork for a design: a background or a picture, kept at its full quality.
+         */
+        post: operations["upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/promo-esims": {
         parameters: {
             query?: never;
@@ -7466,7 +7525,7 @@ export interface paths {
         put?: never;
         /**
          * Codes
-         * @description The QR codes still working, to print as coupons (kept in the audit log).
+         * @description The QR codes still working, to print as vouchers (kept in the audit log).
          */
         post: operations["codes_api_v1_promo_esims__tenant_id___batch_id__codes_post"];
         delete?: never;
@@ -14915,6 +14974,11 @@ export interface components {
             file: string;
             /** Upload Id */
             upload_id?: string | null;
+        };
+        /** Body_upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post */
+        Body_upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post: {
+            /** File */
+            file: string;
         };
         /** Body_upload_template_api_v1_storefronts_templates_post */
         Body_upload_template_api_v1_storefronts_templates_post: {
@@ -26705,6 +26769,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Design Id */
+            design_id: string | null;
             /**
              * State
              * @enum {string}
@@ -26726,6 +26792,8 @@ export interface components {
         };
         /** PromoEsimCode */
         PromoEsimCode: {
+            /** No */
+            no: number;
             /** Iccid */
             iccid: string;
             /** Url */
@@ -26738,15 +26806,9 @@ export interface components {
         };
         /**
          * PromoEsimCodes
-         * @description What the printed coupons need.
+         * @description What the printed vouchers need (the look comes from a voucher design).
          */
         PromoEsimCodes: {
-            /** Partner Name */
-            partner_name: string;
-            /** Logo Url */
-            logo_url: string | null;
-            /** Color */
-            color: string;
             batch: components["schemas"]["PromoEsimBatchOut"];
             /** Codes */
             codes: components["schemas"]["PromoEsimCode"][];
@@ -26873,6 +26935,11 @@ export interface components {
             free: number;
             /** Problem */
             problem: ("no_card" | "no_cost") | null;
+        };
+        /** PromoEsimPrintIn */
+        PromoEsimPrintIn: {
+            /** Design Id */
+            design_id?: string | null;
         };
         /** PromoEsimReport */
         PromoEsimReport: {
@@ -34507,6 +34574,35 @@ export interface components {
             /** Reprint */
             reprint: boolean;
         };
+        /** VoucherBackground */
+        VoucherBackground: {
+            /**
+             * Color
+             * @default #FFFFFF
+             */
+            color: string;
+            /** Color2 */
+            color2?: string | null;
+            /**
+             * Angle
+             * @default 0
+             */
+            angle: number;
+            /** File */
+            file?: string | null;
+            /**
+             * Area
+             * @default bleed
+             * @enum {string}
+             */
+            area: "bleed" | "trim";
+            /**
+             * Fit
+             * @default cover
+             * @enum {string}
+             */
+            fit: "cover" | "contain" | "stretch";
+        };
         /** VoucherBrand */
         VoucherBrand: {
             /** Name */
@@ -34517,6 +34613,53 @@ export interface components {
             color: string;
             /** Support Email */
             support_email: string | null;
+        };
+        /**
+         * VoucherBranding
+         * @description The partner's own look, which the ready-made designs start from.
+         */
+        VoucherBranding: {
+            /** Name */
+            name: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url: string | null;
+            /** Icon Url */
+            icon_url: string | null;
+            /** Primary */
+            primary: string;
+            /** Accent */
+            accent: string;
+        };
+        /** VoucherDesignIn */
+        VoucherDesignIn: {
+            /** Name */
+            name: string;
+            layout: components["schemas"]["VoucherLayout"];
+        };
+        /** VoucherDesignOut */
+        VoucherDesignOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            layout: components["schemas"]["VoucherLayout"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** VoucherDesigns */
+        VoucherDesigns: {
+            branding: components["schemas"]["VoucherBranding"];
+            /** Sample Url */
+            sample_url: string;
+            /** Items */
+            items: components["schemas"]["VoucherDesignOut"][];
         };
         /** VoucherIn */
         VoucherIn: {
@@ -34541,6 +34684,175 @@ export interface components {
              */
             reprint: boolean;
         };
+        /** VoucherLayout */
+        VoucherLayout: {
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Bleed
+             * @default 3
+             */
+            bleed: number;
+            /**
+             * Safe
+             * @default 3
+             */
+            safe: number;
+            /**
+             * Corner
+             * @default 0
+             */
+            corner: number;
+            /** Template */
+            template?: string | null;
+            /**
+             * @default {
+             *       "color": "#FFFFFF",
+             *       "angle": 0,
+             *       "area": "bleed",
+             *       "fit": "cover"
+             *     }
+             */
+            background: components["schemas"]["VoucherBackground"];
+            /** Elements */
+            elements: (components["schemas"]["VoucherText"] | components["schemas"]["VoucherPicture"] | components["schemas"]["VoucherQr"] | components["schemas"]["VoucherShape"])[];
+            /**
+             * @default {
+             *       "mode": "sheet",
+             *       "paper": "A4",
+             *       "paper_w": 210,
+             *       "paper_h": 297,
+             *       "turn": "auto",
+             *       "margin": 8,
+             *       "gap": 0,
+             *       "marks": true
+             *     }
+             */
+            print: components["schemas"]["VoucherPrint"];
+        };
+        /** VoucherPicture */
+        VoucherPicture: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /**
+             * Rotate
+             * @default 0
+             */
+            rotate: number;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity: number;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "image";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "logo" | "logo-dark" | "icon" | "file";
+            /** File */
+            file?: string | null;
+            /**
+             * Fit
+             * @default contain
+             * @enum {string}
+             */
+            fit: "contain" | "cover";
+            /** Tint */
+            tint?: string | null;
+            /**
+             * Align
+             * @default center
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /**
+             * Radius
+             * @default 0
+             */
+            radius: number;
+        };
+        /** VoucherPictureOut */
+        VoucherPictureOut: {
+            /** File */
+            file: string;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+        };
+        /** VoucherPrint */
+        VoucherPrint: {
+            /**
+             * Mode
+             * @default sheet
+             * @enum {string}
+             */
+            mode: "single" | "sheet";
+            /**
+             * Paper
+             * @default A4
+             * @enum {string}
+             */
+            paper: "A4" | "A3" | "SRA3" | "Letter" | "Tabloid" | "custom";
+            /**
+             * Paper W
+             * @default 210
+             */
+            paper_w: number;
+            /**
+             * Paper H
+             * @default 297
+             */
+            paper_h: number;
+            /**
+             * Turn
+             * @default auto
+             * @enum {string}
+             */
+            turn: "auto" | "portrait" | "landscape";
+            /**
+             * Margin
+             * @default 8
+             */
+            margin: number;
+            /**
+             * Gap
+             * @default 0
+             */
+            gap: number;
+            /**
+             * Marks
+             * @default true
+             */
+            marks: boolean;
+        };
         /** VoucherPrintRow */
         VoucherPrintRow: {
             /** Id */
@@ -34563,6 +34875,146 @@ export interface components {
             /** Last Iccid */
             last_iccid: string | null;
         };
+        /** VoucherQr */
+        VoucherQr: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /**
+             * Rotate
+             * @default 0
+             */
+            rotate: number;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity: number;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "qr";
+            /**
+             * Color
+             * @default #000000
+             */
+            color: string;
+            /** Eyes */
+            eyes?: string | null;
+            /**
+             * Back
+             * @default #FFFFFF
+             */
+            back: string | null;
+            /**
+             * Shape
+             * @default square
+             * @enum {string}
+             */
+            shape: "square" | "rounded" | "dots";
+            /**
+             * Icon
+             * @default false
+             */
+            icon: boolean;
+            /**
+             * Quiet
+             * @default 3
+             */
+            quiet: number;
+            /**
+             * Radius
+             * @default 0
+             */
+            radius: number;
+        };
+        /** VoucherShape */
+        VoucherShape: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /**
+             * Rotate
+             * @default 0
+             */
+            rotate: number;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity: number;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shape";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rect" | "ellipse" | "line";
+            /** Fill */
+            fill?: string | null;
+            /** Fill2 */
+            fill2?: string | null;
+            /**
+             * Angle
+             * @default 0
+             */
+            angle: number;
+            /** Stroke */
+            stroke?: string | null;
+            /**
+             * Stroke W
+             * @default 0
+             */
+            stroke_w: number;
+            /**
+             * Dash
+             * @default 0
+             */
+            dash: number;
+            /**
+             * Radius
+             * @default 0
+             */
+            radius: number;
+        };
         /** VoucherSheet */
         VoucherSheet: {
             /** Print Id */
@@ -34576,6 +35028,93 @@ export interface components {
             vouchers: components["schemas"]["Voucher"][];
             /** Problems */
             problems: string[];
+        };
+        /** VoucherText */
+        VoucherText: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /**
+             * Rotate
+             * @default 0
+             */
+            rotate: number;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity: number;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+            /** Text */
+            text: string;
+            /** Font */
+            font: string;
+            /**
+             * Weight
+             * @default 400
+             * @enum {integer}
+             */
+            weight: 400 | 500 | 600 | 700;
+            /** Size */
+            size: number;
+            /**
+             * Color
+             * @default #0F172A
+             */
+            color: string;
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /**
+             * Valign
+             * @default top
+             * @enum {string}
+             */
+            valign: "top" | "middle" | "bottom";
+            /**
+             * Line
+             * @default 1.25
+             */
+            line: number;
+            /**
+             * Spacing
+             * @default 0
+             */
+            spacing: number;
+            /**
+             * Upper
+             * @default false
+             */
+            upper: boolean;
+            /**
+             * Fit
+             * @default true
+             */
+            fit: boolean;
         };
         /** WaAgentIn */
         WaAgentIn: {
@@ -49553,6 +50092,173 @@ export interface operations {
             };
         };
     };
+    designs_api_v1_promo_esims__tenant_id__designs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherDesigns"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_design_api_v1_promo_esims__tenant_id__designs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoucherDesignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherDesignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_design_api_v1_promo_esims__tenant_id__designs__design_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                design_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoucherDesignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherDesignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_design_api_v1_promo_esims__tenant_id__designs__design_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                design_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_picture_api_v1_promo_esims__tenant_id__designs_pictures_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherPictureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     accounts_api_v1_promo_esims_get: {
         parameters: {
             query?: never;
@@ -49753,7 +50459,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PromoEsimPrintIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
