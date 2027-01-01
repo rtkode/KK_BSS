@@ -36,12 +36,25 @@ function Developers({ open, set }: { open: boolean; set: (on: boolean) => void }
   </div>;
 }
 
+/** The red dot of the logo bounces once: when the page is there to see (after the opening, if there is one) and when somebody points at the logo. */
+function Home() {
+  const box = useRef<HTMLAnchorElement>(null);
+  const hop = () => box.current?.querySelector('circle')?.classList.add('hop');
+  useEffect(() => {
+    let t = 0; const soon = () => { clearTimeout(t); t = window.setTimeout(hop, 500); };
+    addEventListener('tl-open', soon);
+    if (!document.querySelector('.intro')) soon();
+    return () => { clearTimeout(t); removeEventListener('tl-open', soon); };
+  }, []);
+  return <a href={to('/')} className="home" aria-label="telko.lab, home" ref={box} onPointerEnter={hop} onFocus={hop} onAnimationEnd={e => (e.target as Element).classList.remove('hop')}><Logo /></a>;
+}
+
 export function Nav() {
   const [open, setOpen] = useState(false), [dev, setDev] = useState(false), [solid, setSolid] = useState(false);
   useEffect(() => { const f = () => setSolid(scrollY > 40); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && !dev && setOpen(false); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [dev]);
   return <header className={`nav${solid || open ? ' solid' : ''}`}>
-    <a href={to('/')} className="home" aria-label="telko.lab, home"><Logo /></a>
+    <Home />
     <button className="burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
     <nav id="menu" className={open ? 'open' : ''} onClick={() => { setOpen(false); setDev(false); }}>
       {LINKS.map(([h, t]) => <a key={h} href={to(h)}>{t}</a>)}
