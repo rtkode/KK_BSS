@@ -2302,7 +2302,13 @@
     "Pick a later day than the one it has now.": "Elige un día posterior al que tiene ahora.",
     "Pick one of this partner's plans.": "Elige uno de los planes de este socio.",
     "This promotion has ended, so its QR codes no longer work. Give it more time first.": "Esta promoción terminó y sus códigos QR ya no funcionan. Dale más tiempo primero.",
-    "Pick a start day before the end day, three years apart at most.": "Elige un día de inicio anterior al final, con tres años de diferencia como máximo."
+    "Pick a start day before the end day, three years apart at most.": "Elige un día de inicio anterior al final, con tres años de diferencia como máximo.",
+    "There is a design with this name already.": "Ya hay un diseño con este nombre.",
+    "Upload a picture, or remove the empty one.": "Sube una imagen o elimina la que está vacía.",
+    "A picture of this design is missing. Upload it again.": "Falta una imagen de este diseño. Súbela de nuevo.",
+    "Upload a PNG, JPG or WebP picture of up to 20 MB.": "Sube una imagen PNG, JPG o WebP de hasta 20 MB.",
+    "This picture has too many pixels. 300 dpi at the printed size is enough.": "Esta imagen tiene demasiados píxeles. Bastan 300 ppp al tamaño impreso.",
+    "A partner keeps at most 100 designs: remove some first.": "Un partner guarda como máximo 100 diseños: elimina alguno primero."
   },
   "geo": {
     "country": "País",
@@ -10980,7 +10986,7 @@
           },
           "codes": {
             "title": "Reparte los códigos QR",
-            "body": "Imprime cupones o descarga imágenes o enlaces para la marca."
+            "body": "Diseña e imprime vales, o descarga imágenes o enlaces para la marca."
           },
           "states": {
             "title": "Cómo va cada eSIM",
@@ -10989,6 +10995,28 @@
           "check": {
             "title": "Consulta al proveedor",
             "body": "Encuentra las eSIM instaladas y las activa."
+          }
+        }
+      },
+      "voucherStudio": {
+        "title": "Estudio de vales",
+        "summary": "Diseña vales con QR y crea el archivo de impresión.",
+        "steps": {
+          "intro": {
+            "title": "Diseña, revisa, imprime",
+            "body": "Lo que ves aquí es exactamente lo que imprime el PDF, en milímetros."
+          },
+          "panels": {
+            "title": "Cinco pasos",
+            "body": "Elige el diseño, el tamaño y el sangrado, tu propio fondo, los elementos y el papel."
+          },
+          "save": {
+            "title": "Guarda el diseño",
+            "body": "Los diseños guardados sirven para cualquier marca."
+          },
+          "pdf": {
+            "title": "Crea el PDF",
+            "body": "Haz primero una página de prueba. El archivo real lleva un código QR por eSIM."
           }
         }
       }
@@ -17799,7 +17827,7 @@
       "go_other": "Entregar {count} eSIM"
     },
     "page": {
-      "print": "Imprimir cupones",
+      "print": "Diseñar e imprimir",
       "zip": "Imágenes QR (ZIP)",
       "csv": "Enlaces (CSV)",
       "extend": "Dar más tiempo",
@@ -17875,12 +17903,294 @@
       "none": "Nada en estos días.",
       "hint": "Los costos de planes también aparecen en Informes financieros. Los cargos de eSIM son las tarifas de activación y red del tarifario."
     },
-    "coupon": {
-      "gift": "Un regalo de {brand}",
-      "scan": "Escanea el código con tu teléfono para obtener tu eSIM.",
-      "until": "Usar antes del {date}",
-      "count_one": "{count} cupón",
-      "count_other": "{count} cupones"
+    "studio": {
+      "title": "Estudio de vales",
+      "subtitle": "Diseña los vales con QR que imprime este partner.",
+      "open": "Diseñar e imprimir",
+      "designsLink": "Diseños de vales",
+      "words_gift": "Un regalo de {brand}",
+      "words_scan": "Escanea el código con la cámara del móvil y sigue los pasos para instalar tu eSIM.",
+      "words_until": "Úsalo hasta el {until}",
+      "words_no": "N.º {no}",
+      "words_headline": "Conéctate, invitamos nosotros",
+      "words_days": "Validez",
+      "words_plan": "{data} durante {days}",
+      "words_steps": "1. Escanea el código QR con la cámara del móvil.\n2. Conéctate al Wi-Fi e instala la eSIM.\n3. Activa la itinerancia de datos al llegar.",
+      "yourText": "Tu texto",
+      "sample": {
+        "plan": "Europa 5 GB",
+        "brand": "Marca de ejemplo",
+        "promotion": "Promoción de ejemplo"
+      },
+      "panels": {
+        "designs": "Diseño",
+        "size": "Tamaño",
+        "background": "Fondo",
+        "elements": "Elementos",
+        "print": "Imprimir"
+      },
+      "ready": "Diseños listos",
+      "readyHint": "Hechos con el logo, el icono y los colores de {name}. Elige uno y cambia lo que quieras.",
+      "mine": "Diseños guardados",
+      "removeDesign": "Eliminar {name}",
+      "removeText": "Se elimina el diseño guardado. Los PDF que ya has creado no cambian.",
+      "templates": {
+        "signature": "Firma",
+        "clean": "Limpio",
+        "midnight": "Medianoche",
+        "ticket": "Billete",
+        "poster": "Póster",
+        "elegant": "Elegante",
+        "bold": "Datos en grande",
+        "soft": "Suave",
+        "frame": "Marco",
+        "label": "Etiqueta",
+        "blank": "Solo el código QR"
+      },
+      "size2": "Tamaño final",
+      "swap": "Intercambiar ancho y alto",
+      "width": "Ancho",
+      "height": "Alto",
+      "sizes": {
+        "card": "Tarjeta",
+        "cardTall": "Tarjeta vertical",
+        "business": "Tarjeta de visita",
+        "ticket": "Billete",
+        "dl": "Folleto DL",
+        "a6": "A6",
+        "a6Tall": "A6 vertical",
+        "a5Tall": "A5 vertical",
+        "square": "Cuadrado",
+        "sticker": "Pegatina",
+        "hangTag": "Etiqueta colgante",
+        "tent": "Cartel de mostrador"
+      },
+      "edges": "Bordes",
+      "bleed": "Sangrado",
+      "safe": "Margen seguro",
+      "corners": "Esquinas",
+      "bleedHint": "Sangrado: fondo que se imprime más allá del borde y se corta, para que no quede una línea blanca.",
+      "trimHint": "Línea de corte: el vale final, exactamente {w} × {h} mm.",
+      "safeHint": "Margen seguro: deja dentro los textos y el código QR.",
+      "artwork": "Tu propio diseño",
+      "artworkHint": "PNG, JPG o WebP. Lo ideal es {w} × {h} mm con el sangrado, es decir, {pw} × {ph} píxeles a 300 ppp. También puedes soltar una imagen sobre la vista previa.",
+      "uploadArt": "Subir diseño",
+      "upload": "Subir imagen",
+      "otherPicture": "Cambiar imagen",
+      "addPicture": "Añadir una imagen",
+      "artArea": "La imagen cubre",
+      "areas": {
+        "bleed": "Vale y sangrado",
+        "trim": "Solo el vale"
+      },
+      "fill": "Ajuste",
+      "fits": {
+        "cover": "Rellenar y recortar",
+        "contain": "Mostrar entera",
+        "stretch": "Estirar al tamaño"
+      },
+      "onlyArt": "Usar solo mi diseño y el código QR",
+      "onlyArtHint": "Quita los elementos del diseño listo. Después añade el nombre del plan, el logo o las instrucciones donde quieras.",
+      "backColour": "Color de fondo",
+      "colour": "Color",
+      "fadeTo": "Degradado hacia",
+      "noFade": "Sin degradado",
+      "fadeAngle": "Ángulo del degradado",
+      "add": "Añadir al vale",
+      "adds": {
+        "qr": "Código QR",
+        "logo": "Logo",
+        "icon": "Icono",
+        "plan": "Nombre del plan",
+        "planLine": "Datos y días",
+        "howTo": "Instrucciones",
+        "until": "Fecha límite",
+        "no": "Número de vale",
+        "iccid": "ICCID",
+        "text": "Texto",
+        "rect": "Rectángulo",
+        "ellipse": "Círculo",
+        "lineEl": "Línea"
+      },
+      "layers": "En el vale, de delante hacia atrás",
+      "kind": {
+        "text": "Texto",
+        "image": "Imagen",
+        "qr": "Código QR",
+        "shape": "Forma"
+      },
+      "sources": {
+        "logo": "Logo",
+        "logo-dark": "Logo para fondos oscuros",
+        "icon": "Icono",
+        "file": "Imagen subida"
+      },
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "lock": "Bloquear",
+      "unlock": "Desbloquear",
+      "copy": "Duplicar",
+      "remove": "Eliminar",
+      "turn": "Rotación",
+      "opacity": "Opacidad",
+      "middleX": "Centrar en horizontal",
+      "middleY": "Centrar en vertical",
+      "forward": "Traer adelante",
+      "backward": "Enviar atrás",
+      "words": "Texto",
+      "insert": "Insertar, se rellena en cada vale",
+      "field": {
+        "plan": "Plan",
+        "data": "Datos",
+        "days": "Días",
+        "until": "Fecha límite",
+        "brand": "Marca",
+        "partner": "Partner",
+        "promotion": "Promoción",
+        "no": "N.º de vale",
+        "total": "Total",
+        "iccid": "ICCID",
+        "issue": "N.º de emisión"
+      },
+      "font": "Fuente",
+      "weight": "Grosor",
+      "weights": {
+        "400": "Normal",
+        "500": "Medio",
+        "600": "Seminegrita",
+        "700": "Negrita"
+      },
+      "size": "Tamaño",
+      "line": "Interlineado",
+      "spacing": "Espacio entre letras",
+      "align": {
+        "left": "Izquierda",
+        "center": "Centro",
+        "right": "Derecha",
+        "top": "Arriba",
+        "middle": "En medio",
+        "bottom": "Abajo"
+      },
+      "upper": "Mayúsculas",
+      "fit": "Reducir para que quepa",
+      "fitHint": "Los nombres de plan largos se reducen en vez de cortarse.",
+      "picture": "Imagen",
+      "source": "Mostrar",
+      "tint": "Un solo color",
+      "ownColours": "Colores propios",
+      "alignment": "Alineación",
+      "qrLook": "Aspecto del código",
+      "shapes": {
+        "square": "Cuadrados",
+        "rounded": "Redondeado",
+        "dots": "Puntos"
+      },
+      "qrColour": "Código",
+      "qrEyes": "Marcas de las esquinas",
+      "qrBack": "Detrás del código",
+      "same": "Igual que el código",
+      "clear": "Ninguno",
+      "quiet": "Borde blanco (cuadros)",
+      "qrIcon": "Icono del partner en el centro",
+      "qrIconHint": "El código lleva más corrección de errores para que se siga leyendo.",
+      "qrFacts": "{n} cuadros de {mm} mm",
+      "look": "Aspecto",
+      "border": "Borde",
+      "thickness": "Grosor",
+      "dashes": "Guiones",
+      "output": "Archivo de impresión",
+      "modes": {
+        "sheet": "Hojas para cortar",
+        "sheetHint": "Varios vales en cada página.",
+        "single": "Uno por página",
+        "singleHint": "Para una imprenta o impresora de tarjetas."
+      },
+      "paper": "Papel",
+      "page": "Página",
+      "customPaper": "Otro tamaño",
+      "margin": "Margen de la impresora",
+      "gap": "Espacio entre vales",
+      "direction": "Orientación",
+      "turns": {
+        "auto": "La que quepa más",
+        "portrait": "Vertical",
+        "landscape": "Horizontal"
+      },
+      "marks": "Marcas de corte",
+      "marksHint": "Líneas finas que indican por dónde cortar.",
+      "perSheet": "{n} vales en cada hoja de {w} × {h} mm ({cols} × {rows}).",
+      "perPage": "Cada página mide {w} × {h} mm, con el sangrado.",
+      "check": "Revisión de impresión",
+      "allGood": "Listo para imprimir. Nada que corregir.",
+      "issues": {
+        "noQr": "No hay código QR en el vale.",
+        "paper": "El vale no cabe en este papel.",
+        "qrCut": "Parte del código QR queda fuera del vale y se cortaría.",
+        "qrTiny": "El código QR es demasiado pequeño para leerse ({mm} mm por cuadro). Hazlo más grande.",
+        "qrSmall": "El código QR es pequeño ({mm} mm por cuadro). Más grande se lee mejor.",
+        "qrPale": "El código QR es demasiado claro para su fondo y no se leerá.",
+        "qrWeak": "El código QR tiene poco contraste. Más oscuro se lee mejor.",
+        "qrSee": "El código QR está directamente sobre tu diseño. Es más seguro con un fondo blanco detrás.",
+        "qrQuiet": "El código QR necesita un borde limpio alrededor.",
+        "qrCovered": "Hay algo encima del código QR.",
+        "textCut": "«{text}» no cabe en su cuadro.",
+        "letters": "Ninguna fuente tiene estas letras: {letters}",
+        "textTiny": "«{text}» es muy pequeño ({pt} pt).",
+        "textEdge": "«{text}» está muy cerca de la línea de corte.",
+        "imageEdge": "Una imagen está muy cerca de la línea de corte.",
+        "empty": "Hay una imagen vacía en el vale. Sube una o elimínala.",
+        "imageSoft": "Una imagen tiene solo {dpi} ppp a este tamaño y puede verse borrosa.",
+        "artSoft": "Tu diseño tiene {dpi} ppp a este tamaño. Para una impresión nítida usa {w} × {h} píxeles.",
+        "artTrim": "Tu diseño termina en la línea de corte, así que el sangrado muestra el color de fondo."
+      },
+      "unsaved": "Diseño nuevo",
+      "bleedOf": "{mm} mm de sangrado",
+      "notSaved": "Sin guardar",
+      "viewVoucher": "Vale",
+      "viewSheet": "Hoja de impresión",
+      "undo": "Deshacer",
+      "redo": "Rehacer",
+      "save": "Guardar",
+      "saveAs": "Guardar como nuevo",
+      "pdf": "Crear PDF",
+      "testPdf": "PDF de prueba",
+      "loading": "Cargando fuentes e imágenes",
+      "failed": "No se pudo cargar una fuente o imagen. Revisa la conexión y abre la página de nuevo.",
+      "guides": "Mostrar sangrado, línea de corte y margen seguro",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "zoomFit": "Ajustar a la ventana",
+      "how": "Conviene saber",
+      "tips": {
+        "pick": "Haz clic en cualquier elemento del vale para cambiarlo. Arrastra para mover y tira de una esquina para cambiar el tamaño.",
+        "keys": "Las flechas mueven 0,5 mm; con Mayús, 5 mm; con Alt, 0,1 mm.",
+        "fine": "Escribe X, Y, ancho y alto en mm para un lugar exacto.",
+        "snap": "Los elementos se ajustan a bordes y centros. Mantén Alt para mover libremente.",
+        "drop": "Suelta aquí una imagen para usarla como diseño."
+      },
+      "goBack": "Volver",
+      "leaveTitle": "¿Salir sin guardar?",
+      "leaveText": "Los cambios de este diseño aún no se han guardado.",
+      "stay": "Seguir editando",
+      "leave": "Salir",
+      "saveTitle": "Guardar este diseño",
+      "name": "Nombre",
+      "nameHint": "Se puede usar con cualquier marca de este partner.",
+      "onEach": "Vales por página",
+      "from": "Desde el vale",
+      "to": "Hasta el vale",
+      "fixFirst_one": "Corrige primero {count} problema de la revisión. El PDF de prueba sí funciona.",
+      "fixFirst_other": "Corrige primero {count} problemas de la revisión. El PDF de prueba sí funciona.",
+      "warned_one": "{count} punto por revisar antes de imprimir.",
+      "warned_other": "{count} puntos por revisar antes de imprimir.",
+      "liveHint_one": "{count} vale sigue abierto y lleva su propio código QR. No se incluyen las eSIM activadas ni devueltas. Imprime antes una página de prueba.",
+      "liveHint_other": "{count} vales siguen abiertos y cada uno lleva su propio código QR. No se incluyen las eSIM activadas ni devueltas. Imprime antes una página de prueba.",
+      "noneOpen": "Ya no queda ninguna eSIM abierta en esta emisión, así que solo se puede crear un PDF de prueba.",
+      "testHint": "El PDF de prueba lleva un código QR de ejemplo que no da ninguna eSIM. Abre una emisión para imprimir vales reales.",
+      "noneInRange": "Ninguna eSIM abierta tiene un número en este intervalo.",
+      "made": "PDF listo: {vouchers} vales en {pages} páginas.",
+      "actualSize": "Imprime al 100 % o a «Tamaño real», no «Ajustar a la página», para que los milímetros sean exactos.",
+      "download": "Descargar PDF"
     }
   }
 }

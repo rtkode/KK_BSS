@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Route } from "react-router-dom";
 import { PartnerWorkspace } from "@/modules/network/PartnerBar";
 import { ApiKeysPage } from "@/modules/api/ApiKeysPanel";
@@ -90,6 +91,11 @@ import { RateCardsPage } from "@/modules/suppliers/RateCardsPage";
 import { S2PListPage } from "@/modules/s2p/S2PListPage";
 import { S2PPage } from "@/modules/s2p/S2PPage";
 import { ProfileEditor } from "@/modules/s2p/ProfileEditor";
+import { Spinner } from "@/ui";
+
+// Loaded when opened: it brings its own fonts and PDF tools.
+const Studio = lazy(() => import("@/modules/promo-esims/studio/StudioPage").then((m) => ({ default: m.StudioPage })));
+const VoucherStudio = () => <Suspense fallback={<Spinner />}><Studio /></Suspense>;
 
 /** Every page inside the admin layout. App.tsx matches them; the layout renders them itself
  * (app/drafts/DraftStage.tsx), so a page left unfinished can stay alive as a minimised draft. */
@@ -116,6 +122,8 @@ export const adminRoutes = (
     <Route path="network/:tenantId/catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><PartnerWorkspace area="catalogues"><CatalogueEditor /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/promotions/new" element={<Need any={["promo.manage"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/promotions/:promotionId" element={<Need any={["promo.view"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/promo-esims/vouchers" element={<Need any={["promo.view"]}><PartnerWorkspace area="promoEsims"><VoucherStudio /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/promo-esims/:batchId/vouchers" element={<Need any={["promo.view"]}><PartnerWorkspace area="promoEsims"><VoucherStudio /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/promo-esims/:batchId" element={<Need any={["promo.view"]}><PartnerWorkspace area="promoEsims"><PromoEsimPage /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/subscribers/:id" element={<Need any={["mvno.view"]}><PartnerWorkspace area="mvnoSubs"><MvnoSubscriberPage /></PartnerWorkspace></Need>} />
     <Route path="network/:tenantId/customers/:customerId" element={<Need any={["customers.view"]}><PartnerWorkspace area="customers"><CustomerPage /></PartnerWorkspace></Need>} />
@@ -124,6 +132,8 @@ export const adminRoutes = (
     <Route path="catalogues/new" element={<Need any={["catalogue.manage"]}><CatalogueEditor /></Need>} />
     <Route path="catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><CatalogueEditor /></Need>} />
     <Route path="promo-esims" element={<Need any={["promo.view"]}><PromoEsimsPage /></Need>} />
+    <Route path="promo-esims/:tenantId/vouchers" element={<Need any={["promo.view"]}><VoucherStudio /></Need>} />
+    <Route path="promo-esims/:tenantId/:batchId/vouchers" element={<Need any={["promo.view"]}><VoucherStudio /></Need>} />
     <Route path="promo-esims/:tenantId/:batchId" element={<Need any={["promo.view"]}><PromoEsimPage /></Need>} />
     <Route path="promotions" element={<Need any={["promo.view"]}><PromotionsPage /></Need>} />
     <Route path="promotions/new" element={<Need any={["promo.manage"]}><PromotionEditor /></Need>} />

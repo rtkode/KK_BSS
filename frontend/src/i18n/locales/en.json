@@ -10585,7 +10585,7 @@
           },
           "codes": {
             "title": "Hand out the QR codes",
-            "body": "Print coupons, or download pictures or links for the brand."
+            "body": "Design and print vouchers, or download pictures or links for the brand."
           },
           "states": {
             "title": "Where each eSIM stands",
@@ -10594,6 +10594,28 @@
           "check": {
             "title": "Ask the supplier",
             "body": "Finds eSIMs that are installed and activates them."
+          }
+        }
+      },
+      "voucherStudio": {
+        "title": "Voucher studio",
+        "summary": "Design QR vouchers and make the print file.",
+        "steps": {
+          "intro": {
+            "title": "Design, check, print",
+            "body": "What you see here is exactly what the PDF prints, in millimetres."
+          },
+          "panels": {
+            "title": "Five steps",
+            "body": "Choose a design, the size and bleed, your own artwork, the items on it and the paper."
+          },
+          "save": {
+            "title": "Keep the design",
+            "body": "Saved designs can be used again for any brand."
+          },
+          "pdf": {
+            "title": "Create the PDF",
+            "body": "Make a test page first. The real file has one QR code per eSIM."
           }
         }
       }
@@ -17103,7 +17125,7 @@
       "go_other": "Issue {count} eSIMs"
     },
     "page": {
-      "print": "Print coupons",
+      "print": "Design and print",
       "zip": "QR pictures (ZIP)",
       "csv": "Links (CSV)",
       "extend": "Give more time",
@@ -17179,12 +17201,294 @@
       "none": "Nothing in these days.",
       "hint": "Plan costs also show in Financial reports. eSIM charges are the activation and network fees on the rate card."
     },
-    "coupon": {
-      "gift": "A gift from {brand}",
-      "scan": "Scan the code with your phone to get your eSIM.",
-      "until": "Use before {date}",
-      "count_one": "{count} coupon",
-      "count_other": "{count} coupons"
+    "studio": {
+      "title": "Voucher studio",
+      "subtitle": "Design the QR vouchers this partner prints.",
+      "open": "Design and print",
+      "designsLink": "Voucher designs",
+      "words_gift": "A gift from {brand}",
+      "words_scan": "Scan the code with your phone camera and follow the steps to install your eSIM.",
+      "words_until": "Use by {until}",
+      "words_no": "No. {no}",
+      "words_headline": "Stay connected, on us",
+      "words_days": "Valid for",
+      "words_plan": "{data} for {days}",
+      "words_steps": "1. Scan the QR code with your phone camera.\n2. Connect to Wi-Fi and install the eSIM.\n3. Turn on data roaming when you arrive.",
+      "yourText": "Your text",
+      "sample": {
+        "plan": "Europe 5 GB",
+        "brand": "Sample brand",
+        "promotion": "Sample promotion"
+      },
+      "panels": {
+        "designs": "Design",
+        "size": "Size",
+        "background": "Artwork",
+        "elements": "Items",
+        "print": "Print"
+      },
+      "ready": "Ready-made designs",
+      "readyHint": "Made with the logo, icon and colours of {name}. Pick one, then change anything.",
+      "mine": "Saved designs",
+      "removeDesign": "Remove {name}",
+      "removeText": "The saved design is removed. PDFs you already made stay as they are.",
+      "templates": {
+        "signature": "Signature",
+        "clean": "Clean",
+        "midnight": "Midnight",
+        "ticket": "Ticket",
+        "poster": "Poster",
+        "elegant": "Elegant",
+        "bold": "Big data",
+        "soft": "Soft",
+        "frame": "Frame",
+        "label": "Label",
+        "blank": "Only the QR code"
+      },
+      "size2": "Finished size",
+      "swap": "Swap width and height",
+      "width": "Width",
+      "height": "Height",
+      "sizes": {
+        "card": "Card",
+        "cardTall": "Card, upright",
+        "business": "Business card",
+        "ticket": "Ticket",
+        "dl": "DL flyer",
+        "a6": "A6",
+        "a6Tall": "A6, upright",
+        "a5Tall": "A5, upright",
+        "square": "Square",
+        "sticker": "Sticker",
+        "hangTag": "Hang tag",
+        "tent": "Counter card"
+      },
+      "edges": "Edges",
+      "bleed": "Bleed",
+      "safe": "Safe area",
+      "corners": "Corners",
+      "bleedHint": "Bleed: background that is printed past the edge and cut away, so no white line shows.",
+      "trimHint": "Cut line: the finished voucher, exactly {w} × {h} mm.",
+      "safeHint": "Safe area: keep words and the QR code inside it.",
+      "artwork": "Your own artwork",
+      "artworkHint": "PNG, JPG or WebP. Best at {w} × {h} mm with the bleed, which is {pw} × {ph} pixels at 300 dpi. You can also drop a picture on the preview.",
+      "uploadArt": "Upload artwork",
+      "upload": "Upload picture",
+      "otherPicture": "Change picture",
+      "addPicture": "Add a picture",
+      "artArea": "The picture covers",
+      "areas": {
+        "bleed": "Voucher and bleed",
+        "trim": "Voucher only"
+      },
+      "fill": "Fit",
+      "fits": {
+        "cover": "Fill, cut what is over",
+        "contain": "Show all of it",
+        "stretch": "Stretch to the size"
+      },
+      "onlyArt": "Use only my artwork and the QR code",
+      "onlyArtHint": "Clears the ready-made items. Then add the plan name, logo or instructions where you want them.",
+      "backColour": "Background colour",
+      "colour": "Colour",
+      "fadeTo": "Fade to",
+      "noFade": "No fade",
+      "fadeAngle": "Fade angle",
+      "add": "Add to the voucher",
+      "adds": {
+        "qr": "QR code",
+        "logo": "Logo",
+        "icon": "Icon",
+        "plan": "Plan name",
+        "planLine": "Data and days",
+        "howTo": "Instructions",
+        "until": "Use by date",
+        "no": "Voucher number",
+        "iccid": "ICCID",
+        "text": "Text",
+        "rect": "Box",
+        "ellipse": "Circle",
+        "lineEl": "Line"
+      },
+      "layers": "On the voucher, front to back",
+      "kind": {
+        "text": "Text",
+        "image": "Picture",
+        "qr": "QR code",
+        "shape": "Shape"
+      },
+      "sources": {
+        "logo": "Logo",
+        "logo-dark": "Logo for dark backgrounds",
+        "icon": "Icon",
+        "file": "Uploaded picture"
+      },
+      "show": "Show",
+      "hide": "Hide",
+      "lock": "Lock in place",
+      "unlock": "Unlock",
+      "copy": "Duplicate",
+      "remove": "Remove",
+      "turn": "Rotation",
+      "opacity": "Opacity",
+      "middleX": "Centre across",
+      "middleY": "Centre up and down",
+      "forward": "Bring forward",
+      "backward": "Send back",
+      "words": "Words",
+      "insert": "Insert, filled in for every voucher",
+      "field": {
+        "plan": "Plan",
+        "data": "Data",
+        "days": "Days",
+        "until": "Use by",
+        "brand": "Brand",
+        "partner": "Partner",
+        "promotion": "Promotion",
+        "no": "Voucher no.",
+        "total": "Total",
+        "iccid": "ICCID",
+        "issue": "Issue no."
+      },
+      "font": "Font",
+      "weight": "Weight",
+      "weights": {
+        "400": "Regular",
+        "500": "Medium",
+        "600": "Semi-bold",
+        "700": "Bold"
+      },
+      "size": "Size",
+      "line": "Line height",
+      "spacing": "Letter spacing",
+      "align": {
+        "left": "Left",
+        "center": "Centre",
+        "right": "Right",
+        "top": "Top",
+        "middle": "Middle",
+        "bottom": "Bottom"
+      },
+      "upper": "Capital letters",
+      "fit": "Shrink to fit the box",
+      "fitHint": "Long plan names get smaller instead of being cut.",
+      "picture": "Picture",
+      "source": "Show",
+      "tint": "One colour",
+      "ownColours": "Own colours",
+      "alignment": "Alignment",
+      "qrLook": "Look of the code",
+      "shapes": {
+        "square": "Squares",
+        "rounded": "Rounded",
+        "dots": "Dots"
+      },
+      "qrColour": "Code",
+      "qrEyes": "Corner marks",
+      "qrBack": "Behind the code",
+      "same": "Same as code",
+      "clear": "None",
+      "quiet": "White edge (squares)",
+      "qrIcon": "Partner icon in the middle",
+      "qrIconHint": "The code gets extra error correction so it still scans.",
+      "qrFacts": "{n} squares, {mm} mm each",
+      "look": "Look",
+      "border": "Border",
+      "thickness": "Thickness",
+      "dashes": "Dashes",
+      "output": "Print file",
+      "modes": {
+        "sheet": "Sheets to cut",
+        "sheetHint": "Many vouchers on each page.",
+        "single": "One per page",
+        "singleHint": "For a print shop or card printer."
+      },
+      "paper": "Paper",
+      "page": "Page",
+      "customPaper": "Other size",
+      "margin": "Printer margin",
+      "gap": "Space between",
+      "direction": "Direction",
+      "turns": {
+        "auto": "Whichever fits more",
+        "portrait": "Portrait",
+        "landscape": "Landscape"
+      },
+      "marks": "Crop marks",
+      "marksHint": "Thin lines that show where to cut.",
+      "perSheet": "{n} vouchers on each {w} × {h} mm sheet ({cols} × {rows}).",
+      "perPage": "Each page is {w} × {h} mm, bleed included.",
+      "check": "Print check",
+      "allGood": "Ready to print. Nothing to fix.",
+      "issues": {
+        "noQr": "There is no QR code on the voucher.",
+        "paper": "The voucher does not fit on this paper.",
+        "qrCut": "Part of the QR code is outside the voucher and would be cut off.",
+        "qrTiny": "The QR code is too small to scan ({mm} mm per square). Make it larger.",
+        "qrSmall": "The QR code is small ({mm} mm per square). Larger scans more easily.",
+        "qrPale": "The QR code is too pale for its background to scan.",
+        "qrWeak": "The QR code has little contrast. Darker scans better.",
+        "qrSee": "The QR code lies straight on your artwork. A white background behind it is safer.",
+        "qrQuiet": "The QR code needs a clear edge around it.",
+        "qrCovered": "Something lies over the QR code.",
+        "textCut": "“{text}” does not fit its box.",
+        "letters": "No font has these letters: {letters}",
+        "textTiny": "“{text}” is very small ({pt} pt).",
+        "textEdge": "“{text}” is very close to the cut line.",
+        "imageEdge": "A picture is very close to the cut line.",
+        "empty": "An empty picture is on the voucher. Upload one or remove it.",
+        "imageSoft": "A picture is only {dpi} dpi at this size and may look blurred.",
+        "artSoft": "Your artwork is {dpi} dpi at this size. For sharp print use {w} × {h} pixels.",
+        "artTrim": "Your artwork stops at the cut line, so the bleed shows the background colour."
+      },
+      "unsaved": "New design",
+      "bleedOf": "{mm} mm bleed",
+      "notSaved": "Not saved",
+      "viewVoucher": "Voucher",
+      "viewSheet": "Print sheet",
+      "undo": "Undo",
+      "redo": "Redo",
+      "save": "Save",
+      "saveAs": "Save as new",
+      "pdf": "Create PDF",
+      "testPdf": "Test PDF",
+      "loading": "Loading fonts and pictures",
+      "failed": "A font or picture could not be loaded. Check the connection and open the page again.",
+      "guides": "Show bleed, cut line and safe area",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomFit": "Fit to the window",
+      "how": "Good to know",
+      "tips": {
+        "pick": "Click anything on the voucher to change it. Drag to move, pull a corner to resize.",
+        "keys": "Arrow keys move by 0.5 mm, with Shift 5 mm, with Alt 0.1 mm.",
+        "fine": "Type X, Y, width and height in mm for an exact place.",
+        "snap": "Items snap to edges and centres. Hold Alt to move freely.",
+        "drop": "Drop a picture here to use it as the artwork."
+      },
+      "goBack": "Back",
+      "leaveTitle": "Leave without saving?",
+      "leaveText": "The changes to this design are not saved yet.",
+      "stay": "Keep editing",
+      "leave": "Leave",
+      "saveTitle": "Save this design",
+      "name": "Name",
+      "nameHint": "Used again for any brand of this partner.",
+      "onEach": "Vouchers per page",
+      "from": "From voucher",
+      "to": "To voucher",
+      "fixFirst_one": "Fix {count} problem in the print check first. A test PDF still works.",
+      "fixFirst_other": "Fix {count} problems in the print check first. A test PDF still works.",
+      "warned_one": "{count} thing to look at in the print check.",
+      "warned_other": "{count} things to look at in the print check.",
+      "liveHint_one": "{count} voucher is still open and gets its own QR code. Activated and returned eSIMs are left out. Print one test page first.",
+      "liveHint_other": "{count} vouchers are still open and each gets its own QR code. Activated and returned eSIMs are left out. Print one test page first.",
+      "noneOpen": "No eSIM of this issue is open any more, so only a test PDF can be made.",
+      "testHint": "The test PDF has a sample QR code that gives no eSIM. Open an issue to print real vouchers.",
+      "noneInRange": "No open eSIM has a number in this range.",
+      "made": "PDF ready: {vouchers} vouchers on {pages} pages.",
+      "actualSize": "Print at 100% or “Actual size”, not “Fit to page”, so the millimetres stay exact.",
+      "download": "Download PDF"
     }
   }
 }

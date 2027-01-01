@@ -104,6 +104,18 @@ export const promoEsim = pageTour({
   ],
 });
 
+export const voucherStudio = pageTour({
+  id: "voucherStudio", module: "partners", icon: QrCode, need: ["promo.view"], contextOnly: true,
+  at: null,
+  pages: ["/promo-esims/:tenantId/vouchers", "/promo-esims/:tenantId/:batchId/vouchers", "/network/:tenantId/promo-esims/vouchers", "/network/:tenantId/promo-esims/:batchId/vouchers"],
+  steps: [
+    { id: "intro", target: '[data-tour="voucher-studio"]' },
+    { id: "panels", target: '[data-tour="voucher-panels"]', optional: true },
+    { id: "save", target: btn("promoEsims.studio.save"), optional: true },
+    { id: "pdf", target: [btn("promoEsims.studio.pdf"), btn("promoEsims.studio.testPdf")], optional: true },
+  ],
+});
+
 export const promotionEditor = pageTour({
   id: "promotionEditor", module: "partners", icon: Percent, pages: ["/promotions/new", "/promotions/:promotionId", "/network/:tenantId/promotions/new", "/network/:tenantId/promotions/:promotionId"], need: ["promo.manage"], contextOnly: true,
   at: null,

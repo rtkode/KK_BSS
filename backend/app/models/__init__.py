@@ -92,7 +92,7 @@ from app.models.platform import (
     UserRole,
     UserStatus,
 )
-from app.models.promo_esim import PromoEsim, PromoEsimBatch
+from app.models.promo_esim import PromoEsim, PromoEsimBatch, PromoVoucherDesign
 from app.models.promotion import PromoCode, PromoRedemption, Promotion
 from app.models.reseller import (
     ResellerCommission,
@@ -239,6 +239,7 @@ __all__ = [
     "PromoEsim",
     "PromoEsimBatch",
     "PromoRedemption",
+    "PromoVoucherDesign",
     "Promotion",
     "RatedCharge",
     "ResellerCommission",

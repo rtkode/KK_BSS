@@ -6,8 +6,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, UTCDateTime, UUIDBin, utcnow
@@ -47,6 +48,8 @@ class PromoEsimBatch(Base):
     issued_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
     # Unused eSIMs can be taken back from here on, and their QR codes stop working.
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
+    # The voucher design it was last printed with (no foreign key: designs can be removed).
+    design_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
 
 
 class PromoEsim(Base):
@@ -82,3 +85,22 @@ class PromoEsim(Base):
     # What the activation cost the account: the plan, and the eSIM charges on its rate card.
     plan_cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 6), nullable=True)
     fees: Mapped[Decimal | None] = mapped_column(Numeric(14, 6), nullable=True)
+
+
+class PromoVoucherDesign(Base):
+    """How a partner's printed QR vouchers look: size, bleed, background and every element at its
+    place in millimetres (VoucherLayout in app/modules/promo_esims/designs.py)."""
+
+    __tablename__ = "promo_voucher_designs"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    layout: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
+    updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)

@@ -31,7 +31,14 @@ from app.core.deps import (
     require,
     tenant_in_scope,
 )
-from app.models import Branding, PromoEsim, PromoEsimBatch, SimCard, Tenant, TenantType
+from app.models import (
+    PromoEsim,
+    PromoEsimBatch,
+    PromoVoucherDesign,
+    SimCard,
+    Tenant,
+    TenantType,
+)
 from app.models.base import utcnow
 from app.services import audit, finance, partners
 from app.services import promo_esims as svc
@@ -95,6 +102,7 @@ class PromoEsimBatchOut(BaseModel):
     issued_at: datetime
     issued_by: str | None
     expires_at: datetime
+    design_id: str | None
     state: Literal["running", "due", "closed"]
     figures: PromoEsimFigures
 
@@ -172,17 +180,19 @@ class PromoEsimDetail(BaseModel):
 
 
 class PromoEsimCode(BaseModel):
+    no: int  # its place in the issue, the same on every print
     iccid: str
     url: str
     state: State
 
 
-class PromoEsimCodes(BaseModel):
-    """What the printed coupons need."""
+class PromoEsimPrintIn(BaseModel):
+    design_id: str | None = Field(default=None, max_length=36)  # remembered for the next print
 
-    partner_name: str
-    logo_url: str | None
-    color: str
+
+class PromoEsimCodes(BaseModel):
+    """What the printed vouchers need (the look comes from a voucher design)."""
+
     batch: PromoEsimBatchOut
     codes: list[PromoEsimCode]
 
@@ -279,7 +289,8 @@ def _batch_out(b: PromoEsimBatch, f: svc.Figures | None) -> PromoEsimBatchOut:
         plan_name=b.plan_name, data_label=b.data_label, validity_days=b.validity_days,
         price=b.price, currency=b.currency, plan_cost=b.plan_cost, fees=b.fees,
         issued_at=b.issued_at, issued_by=b.issued_by, expires_at=b.expires_at,
-        state="due" if f.expired else "running" if f.out else "closed", figures=_figures(f),
+        design_id=b.design_id, figures=_figures(f),
+        state="due" if f.expired else "running" if f.out else "closed",
     )  # fmt: skip
 
 
@@ -532,19 +543,23 @@ def _out_rows(db: Session, b: PromoEsimBatch) -> list[PromoEsim]:
 
 @router.post("/{tenant_id}/{batch_id}/codes", response_model=PromoEsimCodes)
 def codes(tenant_id: uuid.UUID, batch_id: str, request: Request, db: DbDep, settings: SettingsDep,
-          ctx: ManageCtx, meta: MetaDep) -> PromoEsimCodes:  # fmt: skip
-    """The QR codes still working, to print as coupons (kept in the audit log)."""
+          ctx: ManageCtx, meta: MetaDep, form: PromoEsimPrintIn | None = None
+          ) -> PromoEsimCodes:  # fmt: skip
+    """The QR codes still working, to print as vouchers (kept in the audit log)."""
     t, b = _batch(db, ctx, tenant_id, batch_id)
     rows = _out_rows(db, b)
+    if form and form.design_id:
+        design = db.get(PromoVoucherDesign, form.design_id)
+        if design is not None and design.tenant_id == t.id:
+            b.design_id = design.id
     _log(db, ctx, meta, b, "print", codes=len(rows))
     db.commit()
-    brand = db.get(Branding, t.id)
+    every = select(PromoEsim.id).where(PromoEsim.batch_id == b.id).order_by(PromoEsim.iccid)
+    no = {i: n for n, i in enumerate(db.scalars(every), 1)}
     return PromoEsimCodes(
-        partner_name=(brand.platform_name if brand else None) or t.name,
-        logo_url=media_url(brand.logo_file if brand and brand.logo_file else t.logo_file),
-        color=brand.primary_color if brand else "#2563EB", batch=_one(db, b),
-        codes=[PromoEsimCode(iccid=r.iccid, url=_claim_url(request, settings, r.token),
-                             state=svc.state(r, b))
+        batch=_one(db, b),
+        codes=[PromoEsimCode(no=no[r.id], iccid=r.iccid,
+                             url=_claim_url(request, settings, r.token), state=svc.state(r, b))
                for r in rows],
     )  # fmt: skip
 
