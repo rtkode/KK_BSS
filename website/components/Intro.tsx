@@ -51,6 +51,7 @@ export function Intro({ soon }: { soon?: boolean }) {
     const behind = document.querySelectorAll<HTMLElement>('.site > :is(.skip,.nav,main,footer)'); behind.forEach(e => { e.inert = true; });
     return () => { behind.forEach(e => { e.inert = false; }); delete document.documentElement.dataset.cover; };
   }, [state]);
+  useEffect(() => { if (state === 'gone') dispatchEvent(new Event('tl-open')); }, [state]); // the dot in the header's logo bounces now
   const enter = useCallback(() => setState(s => (s === 'hold' ? 'out' : s)), []);
   useEffect(() => { if (state !== 'out') return; const t = setTimeout(() => {
     if (!soon) return setState(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'gone' : 'go');
